@@ -28,6 +28,7 @@ const LOCALIZED = [
 	"src/bot/features/pinbottom/**",
 	"src/bot/features/quickrank/**",
 	"src/bot/features/settings/**",
+	"src/bot/features/speedrun/**",
 	"src/bot/features/styles/**",
 	"src/bot/features/tickets/**",
 	"src/bot/features/welcome/**",

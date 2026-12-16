@@ -6,17 +6,20 @@ import {
 	button,
 	container,
 	escapeMarkdown,
+	joinText,
 	layout,
-	raw,
 	row,
 	section,
 	textBlock,
 	thumbnail,
+	userMarkdown,
+	userText,
 	type Button,
+	type Catalog,
 	type Layout,
+	type Text,
 } from "../../framework";
-import { speedrunTimeFormat } from "../../../lib/duration-format";
-import { ordinal, truncate } from "../../../lib/text";
+import { truncate } from "../../../lib/text";
 
 /** The most of a category's rules a message shows (escaping can double it); the rest is on speedrun.com. */
 const MAX_RULES = 1900;
@@ -48,35 +51,56 @@ function flag(code: string): string {
 	);
 }
 
+/** A speedrun.com address, as it is, for a link. */
+const address = (url: string) => userMarkdown(url);
+
 /** A runner as a line shows them: linked name, then their flag. */
-function runnerText(r: Runner | undefined): string {
-	if (!r) return "an unknown runner";
+function runnerText(t: Catalog, r: Runner | undefined): Text {
+	if (!r) return t.speedrun.cards.unknownRunner;
 	const name = r.url
-		? `[${escapeMarkdown(r.name)}](${r.url})`
-		: escapeMarkdown(r.name);
+		? t.speedrun.cards.link(r.name, address(r.url))
+		: userText(r.name);
 	const f = r.country ? flag(r.country) : "";
-	return f ? `${name} ${f}` : name;
+	return f ? t.speedrun.cards.withFlag(name, f) : name;
 }
 
-export function runCard(card: RunCard, buttons: Button<never>[]): Layout {
+/** A run's time, linked to the run. */
+const timeLink = (t: Catalog, seconds: number, url: string) =>
+	t.speedrun.cards.link(t.framework.format.runTime(seconds), address(url));
+
+export function runCard(
+	t: Catalog,
+	card: RunCard,
+	buttons: Button<never>[],
+): Layout {
+	const c = t.speedrun.cards;
+	const ordinal = t.framework.format.ordinal(card.place);
 	const head = [
-		`-# ${ordinal(card.place)} place · [${escapeMarkdown(card.category.name)}](${card.category.url})`,
-		`## [${escapeMarkdown(speedrunTimeFormat(card.seconds))}](${card.url})`,
-		`by ${runnerText(card.runner)}`,
+		c.place(
+			ordinal,
+			c.link(card.category.name, address(card.category.url)),
+		),
+		c.time(timeLink(t, card.seconds, card.url)),
+		c.by(runnerText(t, card.runner)),
 	];
 	const comment = card.comment?.trim();
 	return layout([
 		container({ accent: PLACE_ACCENT[card.place - 1] }, [
 			card.trophy
 				? section(
-						head.map((line) => raw(line)),
+						head,
 						thumbnail(card.trophy, {
-							description: `${ordinal(card.place)} place trophy`,
+							description: c.trophy(ordinal),
 						}),
 					)
-				: textBlock(raw(head.join("\n"))),
+				: textBlock(joinText(head, "\n")),
 			...(comment
-				? [textBlock(raw(quoted(escapeMarkdown(comment))))]
+				? [
+						// the runner's comment, escaped, as a quote
+						textBlock(
+							userMarkdown(quoted(escapeMarkdown(comment))),
+						),
+					]
 				: []),
 			row(...buttons),
 		]),
@@ -99,26 +123,30 @@ export type ListedRun = {
 };
 
 export function boardList(
+	t: Catalog,
 	category: { name: string; url: string },
 	runs: ListedRun[],
 	total: number,
 ): Layout {
-	const lines = runs.map(
-		(r) =>
-			`${r.place}. [${escapeMarkdown(speedrunTimeFormat(r.seconds))}](${r.url}) ${runnerText(r.runner)}`,
+	const c = t.speedrun.cards;
+	const lines = runs.map((r) =>
+		c.listed(
+			r.place,
+			timeLink(t, r.seconds, r.url),
+			runnerText(t, r.runner),
+		),
 	);
-	const more =
-		total > runs.length ? `\n-# and ${total - runs.length} more` : "";
+	const list = lines.length ? joinText(lines, "\n") : c.noRuns;
+	const shown =
+		total > runs.length
+			? joinText([list, c.andMore(total - runs.length)], "\n")
+			: list;
 	return layout([
 		container({}, [
-			textBlock(
-				raw(
-					`## 🏆 ${escapeMarkdown(category.name)}\n${lines.join("\n") || "-# No runs yet."}${more}`,
-				),
-			),
+			textBlock(c.board(category.name, shown)),
 			row(
 				button({
-					label: "All runs on speedrun.com",
+					label: c.allRuns,
 					url: category.url,
 				}),
 			),
@@ -126,20 +154,22 @@ export function boardList(
 	]);
 }
 
-export function rulesCard(category: {
-	name: string;
-	url: string;
-	rules: string;
-}): Layout {
+export function rulesCard(
+	t: Catalog,
+	category: {
+		name: string;
+		url: string;
+		rules: string;
+	},
+): Layout {
+	const c = t.speedrun.cards;
 	const rules = category.rules.trim()
-		? escapeMarkdown(truncate(category.rules.trim(), MAX_RULES))
-		: "-# This category has no rules written on speedrun.com.";
+		? userText(truncate(category.rules.trim(), MAX_RULES))
+		: c.noRules;
 	return layout([
 		container({}, [
-			textBlock(
-				raw(`## 📜 ${escapeMarkdown(category.name)} rules\n${rules}`),
-			),
-			row(button({ label: "Rules on speedrun.com", url: category.url })),
+			textBlock(c.rules(category.name, rules)),
+			row(button({ label: c.rulesLink, url: category.url })),
 		]),
 	]);
 }

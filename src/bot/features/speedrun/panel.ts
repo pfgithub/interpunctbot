@@ -12,20 +12,21 @@ import {
 	command,
 	container,
 	element,
-	escapeMarkdown,
 	fail,
 	labelled,
 	layout,
-	markup,
 	modal,
-	raw,
 	row,
 	section,
 	select,
 	slashMention,
 	textBlock,
 	textInput,
+	userMarkdown,
+	userPlain,
+	type Catalog,
 	type Command,
+	type Plain,
 	type GuildCtx,
 	type InServer,
 	type Response,
@@ -79,21 +80,22 @@ function abbreviationOf(typed: string): string | undefined {
 function render(state: State, ctx: Ctx) {
 	const { game, categories } = state;
 	const wr = slashMention("wr");
+	const t = ctx.t.speedrun.panel;
 	return layout<Msg>([
-		...areaHeader<Msg>(
-			ctx.t,
-			speedrunArea,
-			{ t: "settings" },
-			`Members look up the world record with ${wr.markdown}, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.`,
-		),
+		...areaHeader<Msg>(ctx.t, speedrunArea, { t: "settings" }, t.intro(wr)),
 		game
 			? container<Msg>({ accent: ACCENT.on }, [
 					section<Msg>(
-						raw(
-							`**Game:** [${escapeMarkdown(game.name)}](${game.url})\n-# ${wr.markdown} shows its records.`,
+						t.game(
+							ctx.t.speedrun.cards.link(
+								game.name,
+								// speedrun.com's address, as it is
+								userMarkdown(game.url),
+							),
+							wr,
 						),
 						button({
-							label: "Change game",
+							label: t.changeGame,
 							on: { t: "choose" },
 						}),
 					),
@@ -101,13 +103,15 @@ function render(state: State, ctx: Ctx) {
 						? [
 								row<Msg>(
 									select({
-										placeholder: "Default category",
+										placeholder: t.defaultCategory,
 										options: categories
 											.slice(0, MAX_SELECT_OPTIONS)
 											.map((c) => ({
-												label: c.name.slice(
-													0,
-													MAX_SELECT_OPTION_TEXT,
+												label: userPlain(
+													c.name.slice(
+														0,
+														MAX_SELECT_OPTION_TEXT,
+													),
 												),
 												value: c.id,
 												default:
@@ -117,33 +121,21 @@ function render(state: State, ctx: Ctx) {
 									}),
 								),
 							]
-						: [
-								textBlock(
-									raw(
-										"-# This game has no full-game categories, so there are no records to show.",
-									),
-								),
-							]),
+						: [textBlock(t.noCategories)]),
 				])
-			: container<Msg>({ accent: ACCENT.off }, [
-					textBlock(
-						raw(
-							"-# No game yet, so the speedrun commands are off. Choose one to turn them on.",
-						),
-					),
-				]),
+			: container<Msg>({ accent: ACCENT.off }, [textBlock(t.noGame)]),
 		row<Msg>(
 			...(game
 				? [
 						button<Msg>({
-							label: "Turn off",
+							label: t.turnOff,
 							style: "danger",
 							on: { t: "off" },
 						}),
 					]
 				: [
 						button<Msg>({
-							label: "Choose a game",
+							label: t.chooseGame,
 							emoji: "🏁",
 							style: "primary",
 							on: { t: "choose" },
@@ -153,22 +145,23 @@ function render(state: State, ctx: Ctx) {
 	]);
 }
 
-const form = modal<Msg>({
-	title: "Choose a speedrun.com game",
-	keepDraft: false,
-	items: [
-		labelled({
-			label: "The game's speedrun.com page",
-			description: "Its address, or the short name at its end",
-			key: "game",
-			input: textInput({
-				maxLength: 200,
-				placeholder: "https://www.speedrun.com/celeste",
+const form = (t: Catalog) =>
+	modal<Msg>({
+		title: t.speedrun.panel.formTitle,
+		keepDraft: false,
+		items: [
+			labelled({
+				label: t.speedrun.panel.formLabel,
+				description: t.speedrun.panel.formDescription,
+				key: "game",
+				input: textInput({
+					maxLength: 200,
+					placeholder: t.speedrun.panel.formPlaceholder,
+				}),
 			}),
-		}),
-	],
-	on: { t: "choose" },
-});
+		],
+		on: { t: "choose" },
+	});
 
 export const speedrunPanel = element<State, Msg, InServer>({
 	kind: "SPEEDRUN",
@@ -201,21 +194,20 @@ export const speedrunPanel = element<State, Msg, InServer>({
 				return { state: { ...state, defaultId: id } };
 			}
 			case "choose": {
-				if (!ctx.input?.fields.has("game")) return { modal: form };
+				if (!ctx.input?.fields.has("game"))
+					return { modal: form(ctx.t) };
 				const typed = ctx.input.text("game");
 				const abbreviation = abbreviationOf(typed);
 				if (!abbreviation)
 					return {
-						response: fail(
-							"Give the game's speedrun.com page, like https://www.speedrun.com/celeste, or its short name, like celeste.",
-						),
+						response: fail(ctx.t.speedrun.panel.notAGame),
 					};
 				const games = await api.gamesByAbbreviation(abbreviation);
 				const game = games[0];
 				if (!game)
 					return {
 						response: fail(
-							markup`speedrun.com has no game called ${code(abbreviation)}. Check the address: the short name is the part after speedrun.com/.`,
+							ctx.t.speedrun.panel.noSuchGame(code(abbreviation)),
 						),
 					};
 				const categories = api.fullGame(game.categories.data);
@@ -239,9 +231,7 @@ export const speedrunPanel = element<State, Msg, InServer>({
 							}
 						: { categories: [] },
 					...(!first && {
-						response: fail(
-							"That game has no full-game categories, so there are no records to show. Choose another game.",
-						),
+						response: fail(ctx.t.speedrun.panel.noFullGame),
 					}),
 				};
 			}
@@ -253,10 +243,8 @@ export const speedrunCommand: Command = command({
 	name: "speedrun",
 	docs: {
 		path: "/help/speedrun/setup",
-		description:
-			"Choose the speedrun.com game for /wr and its default category, or turn the speedrun commands off.",
-		extendedDescription:
-			"It's also in {Command|settings}. You need Manage Server.",
+		description: (t) => t.speedrun.panel.description,
+		extendedDescription: (t) => t.speedrun.panel.extendedDescription,
 		examples: [],
 		noExamples: "The page is interactive.",
 	},
@@ -274,8 +262,10 @@ async function speedrunPage(ctx: GuildCtx): Promise<Response> {
 	return speedrunPanel.swapIn(ctx, await loadState(ctx.guild.id));
 }
 
-async function speedrunSummary(ctx: GuildCtx): Promise<string> {
-	return (await loadDefault(ctx.guild.id)) ? "On" : "Off";
+async function speedrunSummary(ctx: GuildCtx): Promise<Plain> {
+	return (await loadDefault(ctx.guild.id))
+		? ctx.t.speedrun.panel.on
+		: ctx.t.speedrun.panel.off;
 }
 
 /** Its part of /settings. */
@@ -283,8 +273,8 @@ export const speedrunArea: SettingsArea = {
 	id: "speedrun",
 	tag: "s",
 	icon: "🏁",
-	name: "Speedrun",
-	about: "Show records from one speedrun.com game with /wr.",
+	name: (t) => t.speedrun.panel.name,
+	about: (t) => t.speedrun.panel.about,
 	order: 85,
 	open: speedrunPage,
 	summary: speedrunSummary,

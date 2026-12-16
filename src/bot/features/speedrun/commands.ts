@@ -4,7 +4,6 @@
 // privately. The old speedrun set, speedrun disable and speedrun rules say where they went.
 
 import { ownGet } from "../../../lib/safekeys";
-import { ordinal } from "../../../lib/text";
 import {
 	arg,
 	button,
@@ -14,13 +13,13 @@ import {
 	escapeNoPings,
 	fail,
 	inOnePlace,
-	markup,
 	moved,
-	raw,
 	reply,
 	route,
 	UserError,
+	userMarkdown,
 	type Button,
+	type Catalog,
 	type Choice,
 	type Command,
 	type Ctx,
@@ -51,9 +50,19 @@ async function suggestCategories(typed: string, ctx: Ctx): Promise<Choice[]> {
 		}));
 }
 
-const categoryArg = (
-	description = "A full-game category, like Any% (leave empty for the default category)",
-) => arg.optional(arg.words({ description, autocomplete: suggestCategories }));
+const categoryArg = () =>
+	arg.optional(
+		arg.words({
+			description: (t) => t.speedrun.commands.categoryArg,
+			autocomplete: suggestCategories,
+		}),
+	);
+
+/** A name from speedrun.com in an error, escaped so it pings nobody. */
+const noPings = (name: string) => userMarkdown(escapeNoPings(name));
+
+/** The game's trophy pictures, by place (speedrun.com's asset names); a game may have none. */
+const TROPHIES = ["trophy-1st", "trophy-2nd", "trophy-3rd", "trophy-4th"];
 
 /** The server's game and the category asked for (its default category if none). */
 async function gameAndCategory(
@@ -63,7 +72,7 @@ async function gameAndCategory(
 	const saved = await loadDefault(ctx.guild.id); // requires.guild
 	if (!saved)
 		throw new UserError(
-			markup`This server has no speedrun.com game yet. Someone with Manage Server can choose one in ${await callOf(ctx, speedrunCommand)}.`,
+			ctx.t.speedrun.commands.noGame(await callOf(ctx, speedrunCommand)),
 		);
 	if (!categoryName)
 		return {
@@ -72,7 +81,8 @@ async function gameAndCategory(
 		};
 	const categories = await api.gameCategories(saved.gameId);
 	const category = categories.find((c) => sameCategory(c.name, categoryName));
-	if (!category) throw new UserError(notACategory(categoryName, categories));
+	if (!category)
+		throw new UserError(notACategory(ctx.t, categoryName, categories));
 	return { gameId: saved.gameId, category };
 }
 
@@ -96,16 +106,20 @@ function runnerOf(
 }
 
 /** A run card's buttons: the category's leaderboard and rules. */
-function cardButtons(gameId: string, categoryId: string): Button<never>[] {
+function cardButtons(
+	t: Catalog,
+	gameId: string,
+	categoryId: string,
+): Button<never>[] {
 	return [
 		button({
-			label: "Leaderboard",
+			label: t.speedrun.cards.leaderboard,
 			emoji: "🏆",
 			style: "secondary",
 			customId: speedrunButtons.id("b", gameId, categoryId),
 		}),
 		button({
-			label: "Rules",
+			label: t.speedrun.cards.rulesButton,
 			emoji: "📜",
 			style: "secondary",
 			customId: speedrunButtons.id("r", gameId, categoryId),
@@ -132,27 +146,26 @@ async function showRun(
 	if (!found)
 		return "runner" in which
 			? fail(
-					raw(
-						escapeNoPings(
-							`${which.runner} has no run in ${category.name}. Give their speedrun.com username.`,
-						),
+					ctx.t.speedrun.commands.noRun(
+						noPings(which.runner),
+						noPings(category.name),
 					),
 				)
 			: fail(
-					raw(
-						escapeNoPings(
-							`Nobody is in ${ordinal(which.place)} place in ${category.name}.`,
-						),
+					ctx.t.speedrun.commands.nobodyInPlace(
+						ctx.t.framework.format.ordinal(which.place),
+						noPings(category.name),
 					),
 				);
 	const boardCategory = board.category.data;
-	// the game's trophy pictures: trophy-1st to trophy-4th; a game may have none
-	const trophy = ownGet(
-		board.game.data.assets ?? {},
-		`trophy-${ordinal(found.place)}`,
-	);
+	const trophyName = TROPHIES[found.place - 1];
+	const trophy =
+		trophyName === undefined
+			? undefined
+			: ownGet(board.game.data.assets ?? {}, trophyName);
 	return reply(
 		runCard(
+			ctx.t,
 			{
 				place: found.place,
 				seconds: found.run.times.primary_t,
@@ -165,18 +178,20 @@ async function showRun(
 				comment: found.run.comment,
 				trophy: trophy?.uri,
 			},
-			cardButtons(gameId, boardCategory.id),
+			cardButtons(ctx.t, gameId, boardCategory.id),
 		),
 	);
 }
 
 /** The category's top runs. */
 async function topRuns(
+	t: Catalog,
 	gameId: string,
 	category: api.Category,
 ): Promise<ReturnType<typeof boardList>> {
 	const board = await api.leaderboard(gameId, category.id);
 	return boardList(
+		t,
 		{ name: category.name, url: category.weblink },
 		board.runs.slice(0, TOP).map((r) => ({
 			place: r.place,
@@ -196,13 +211,13 @@ export const speedrunButtons = route({
 		(what === "b" || what === "r") && game && category
 			? { what, game, category }
 			: undefined,
-	handle: (_ctx, { what, game, category }) =>
+	handle: (ctx, { what, game, category }) =>
 		defer("private", async () => {
 			const c = await api.category(category);
 			return reply(
 				what === "b"
-					? await topRuns(game, c)
-					: rulesCard({
+					? await topRuns(ctx.t, game, c)
+					: rulesCard(ctx.t, {
 							name: c.name,
 							url: c.weblink,
 							rules: c.rules,
@@ -216,11 +231,9 @@ const wr = command({
 	name: "wr",
 	docs: {
 		path: "/help/speedrun/wr",
-		description:
-			"Show the world record in the server's speedrun.com game, with its leaderboard and rules.",
-		extendedDescription:
-			"Shows the run in first place: time, runner, category and the runner's comment, linked to speedrun.com. Without a category, it uses the server's default category; the slash form suggests the categories as you type. Press Leaderboard for the top runs, or Rules for the category's rules: they are shown only to you.",
-		examples: ["wr", "wr chapter 1"],
+		description: (t) => t.speedrun.commands.wr.description,
+		extendedDescription: (t) => t.speedrun.commands.wr.extendedDescription,
+		examples: (t) => t.speedrun.commands.wr.examples,
 	},
 	args: { category: categoryArg() },
 	requires: { guild: true },
@@ -234,17 +247,15 @@ const leaderboard: Command = command({
 	docs: {
 		args: { place: { optional: true } },
 		path: "/help/speedrun/leaderboard",
-		description:
-			"Show the top runs on the server's speedrun leaderboard, or the run in one place.",
-		extendedDescription:
-			'Without a place, it lists the top 10 runs. With a place, it shows that run: time, runner, category and comment. Without a category, it uses the server\'s default category. {Command|wr} has the leaderboard too: press Leaderboard on its answer.\n\n{Heading|Common problems}\n- "I need a number here" → Write the place as digits, without # or "nd": {Code|leaderboard 2}, not {Code|leaderboard #2}.',
-		examples: ["leaderboard", "leaderboard 2"],
+		description: (t) => t.speedrun.commands.leaderboard.description,
+		extendedDescription: (t) =>
+			t.speedrun.commands.leaderboard.extendedDescription,
+		examples: (t) => t.speedrun.commands.leaderboard.examples,
 	},
 	args: {
 		place: arg.optional(
 			arg.number({
-				description:
-					"The place on the leaderboard, like 2 for second place (leave empty for the top 10)",
+				description: (t) => t.speedrun.commands.leaderboard.place,
 			}),
 		),
 		category: categoryArg(),
@@ -257,16 +268,14 @@ const leaderboard: Command = command({
 					ctx,
 					category,
 				);
-				return reply(await topRuns(gameId, c));
+				return reply(await topRuns(ctx.t, gameId, c));
 			}
 			// the text form reads any number: a place is a whole number above 0
 			if (!Number.isInteger(place) || place < 1) {
 				const example = await callOf(ctx, leaderboard, {
 					place: "2",
 				});
-				return fail(
-					markup`A place is a whole number from 1, like ${example}.`,
-				);
+				return fail(ctx.t.speedrun.commands.notAPlace(example));
 			}
 			return await showRun(ctx, { place }, category);
 		}),
@@ -277,15 +286,13 @@ const pb = command({
 	slash: false,
 	docs: {
 		path: "/help/speedrun/pb",
-		description:
-			"Show a runner's best time in the server's speedrun game, by their speedrun.com username.",
-		extendedDescription:
-			"Give the runner's speedrun.com username (not their Discord name); case doesn't matter. Without a category, it uses the server's default category.",
-		examples: ["pb fast", "pb nobody"],
+		description: (t) => t.speedrun.commands.pb.description,
+		extendedDescription: (t) => t.speedrun.commands.pb.extendedDescription,
+		examples: (t) => t.speedrun.commands.pb.examples,
 	},
 	args: {
 		username: arg.word({
-			description: "The runner's speedrun.com username",
+			description: (t) => t.speedrun.commands.pb.username,
 		}),
 		category: categoryArg(),
 	},
@@ -295,19 +302,17 @@ const pb = command({
 });
 
 const IN_THE_PANEL = inOnePlace(
-	"The speedrun.com game is chosen",
+	(t) => t.speedrun.commands.inThePanel,
 	speedrunCommand,
-	", with **Choose a game**, the Default category menu and **Turn off**.",
+	(t) => t.speedrun.commands.inThePanelAfter,
 );
 
 /** The old commands that the panel and /wr's buttons replaced. */
 const movedCommands: Command[] = [
 	moved("speedrun set", IN_THE_PANEL),
 	moved("speedrun disable", IN_THE_PANEL),
-	moved(
-		"speedrun rules",
-		async (ctx) =>
-			markup`A category's rules are under ${await callOf(ctx, wr)}: press **Rules** on its answer.`,
+	moved("speedrun rules", async (ctx) =>
+		ctx.t.speedrun.commands.rulesMoved(await callOf(ctx, wr)),
 	),
 ];
 
