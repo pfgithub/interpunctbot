@@ -35,28 +35,18 @@ export const en = defineCatalog({
 		diagnose: "Diagnose",
 		pinbottom: "Kept at the bottom",
 	},
-	/** the website's help page: the categories and their topics (docs markup) */
+	/** the website's help page: the categories and their topics (docs text) */
 	home: {
 		title: "Help",
 		summary: "Every inter·punct command, by topic",
-		short: (
-			categories: readonly {
-				name: string;
-				anchor: string;
-				about: string;
-				paths: readonly string[];
-			}[],
-		): Plain =>
-			plain`${[
-				"{Title|inter·punct help}",
-				"{Interpunct} helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Just added {Interpunct}? Start with {LinkDocs|/help/start}.",
-				...categories.flatMap((c) => [
-					"",
-					`{Heading|${c.name}|${c.anchor}}`,
-					c.about,
-					...c.paths.map((path) => `{LinkSummary|${path}}`),
-				]),
-			].join("\n")}`,
+		/** the page: its heading and introduction, then the categories (`category`) */
+		short: (categories: Plain): Plain =>
+			plain`## inter·punct help\n{Interpunct} helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Just added {Interpunct}? Start with {LinkDocs|/help/start}.${categories}`,
+		/** a category: its name as a heading, what it's for, and its topics (`topic`, a line each) */
+		category: (name: Plain, about: Plain, topics: Plain): Plain =>
+			plain`\n\n### ${name}\n${about}\n${topics}`,
+		/** a topic in its category: its page's title and summary */
+		topic: (path: string): Plain => plain`{LinkSummary|${path}}`,
 	},
 	/** the help panel (panel.ts) */
 	panel: {
@@ -79,6 +69,8 @@ export const en = defineCatalog({
 			state: Text | undefined,
 		) =>
 			md`**${title}**${command ? md` · ${command}` : ""}\n-# ${summary}${state ? md`\n-# On this server: ${state}` : ""}`,
+		/** a topic page's title as its heading, when the page starts with none */
+		pageTitle: (title: Text) => md`## ${title}`,
 		/** a topic page's heading, and where its settings stand on this server */
 		heading: (head: Text, state: Text | undefined) =>
 			state ? md`${head}\n-# On this server: ${state}` : head,
@@ -99,9 +91,9 @@ export const en = defineCatalog({
 	command: {
 		label: "command or topic",
 		description:
-			"Show help for a command or topic, or the list of topics. Give a command name, like {Code|purge} or {Code|slowmode}, or a topic, like {Code|autodelete}. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.",
+			"Show help for a command or topic, or the list of topics. Give a command name, like `purge` or `slowmode`, or a topic, like `autodelete`. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.",
 		extendedDescription:
-			'{Heading|Common problems}\n- "That help page could not be found" → Type the command without the prefix or slash: {Code|help purge}, not {Code|help /purge}.',
+			'### Common problems\n- "That help page could not be found" → Type the command without the prefix or slash: `help purge`, not `help /purge`.',
 		examples: ["help purge"],
 		arg: "A command or topic, like purge or slowmode (leave empty for the list)",
 		/** a suggestion while typing: the page's title and summary */
@@ -141,16 +133,16 @@ I help run your server: tickets, welcome messages, role buttons, ranks, autodele
 		invite: md`Add inter·punct to a server where you have Manage Server. It posts where to start in the server's system channel.`,
 		add: "Add inter·punct",
 	},
-	/** the guides and other pages that aren't a command's (pages.ts; docs markup) */
+	/** the guides and other pages that aren't a command's (pages.ts; docs text) */
 	pages: {
 		helpStart: {
 			title: "Getting started",
 			summary:
 				"Add inter·punct to your server and run your first command",
-			body: `{Title|Getting started}
+			body: `## Getting started
 
-{Heading|Add inter·punct}
-Add {Interpunct} with the invite link: {Link|https://interpunct.info/invite}. You need Manage Server on the server you add it to.
+### Add inter·punct
+Add {Interpunct} with the invite link: <https://interpunct.info/invite>. You need Manage Server on the server you add it to.
 
 {Interpunct} then posts where to start in the server's system channel (the channel where Discord says who joined), with an Open settings button. It posts nothing when the server has no system channel, when {Interpunct} can't post there, or when {Interpunct} was on the server before.
 
@@ -162,19 +154,19 @@ The invite only asks to see channels and send messages. Some features need more.
 - Autoban: Ban Members, and {Interpunct}'s highest role must be above the roles of the members it bans.
 - {Command|emoji}: Manage Expressions.
 
-{Heading|Run a command}
-Type {Code|/} in a channel and pick a command from the list, for example {Command|help}.
+### Run a command
+Type \`/\` in a channel and pick a command from the list, for example {Command|help}.
 
-Many commands also work as text commands: type {Code|ip!} and the command, like {Code|ip!help}. Some commands only exist as text commands; their help pages say so. To change the {Code|ip!} prefix, open {Command|settings}, then General. If you forget your prefix, mention {Interpunct} instead of typing it: {Code|@inter·punct settings}
+Many commands also work as text commands: type \`ip!\` and the command, like \`ip!help\`. Some commands only exist as text commands; their help pages say so. To change the \`ip!\` prefix, open {Command|settings}, then General. If you forget your prefix, mention {Interpunct} instead of typing it: \`@inter·punct settings\`
 
-{Heading|Who can change settings}
+### Who can change settings
 Commands that change {Interpunct}'s settings need Manage Server. Each command's help page says what it needs.
 
-{Heading|Get help}
+### Get help
 {CmdSummary|diagnose}
-Ask on the support server: {Link|https://interpunct.info/support}
+Ask on the support server: <https://interpunct.info/support>
 
-{Heading|Turn things off}
+### Turn things off
 - Fun commands and games are on by default. Turn them off in {Command|settings} → General.
 - To hide text command error messages from members, choose who sees them in {Command|settings} → General.`,
 		},
@@ -182,74 +174,91 @@ Ask on the support server: {Link|https://interpunct.info/support}
 			title: "inter·punct",
 			summary:
 				"A Discord bot for tickets, autodelete, role buttons and games",
-			body: `{Title|inter·punct}
+			body: `## inter·punct
 {Interpunct} is a Discord bot that helps you run your server: tickets, autodelete rules, role buttons, welcome messages, and games your members can play together. It's made by pfg.
 
-Add it to your server: {Link|https://interpunct.info/invite}
+Add it to your server: <https://interpunct.info/invite>
 
 {LinkSummary|/help/start}
 {LinkSummary|/help}
 
-{Heading|Links}
-- Support server: {Link|https://interpunct.info/support}
-- Source code: {Link|https://github.com/pfgithub/interpunctbot}`,
+### Links
+- Support server: <https://interpunct.info/support>
+- Source code: <https://github.com/pfgithub/interpunctbot>`,
 		},
 		privacy: {
 			title: "Privacy",
 			summary: "Privacy Policy",
-			body: `{Title|Privacy Policy}
+			body: `## Privacy Policy
 
-Last updated ${POLICY_UPDATED}. {Interpunct} is run by pfg. Contact: ${CONTACT} or the support server ({Link|https://interpunct.info/support}).
+Last updated ${POLICY_UPDATED}. {Interpunct} is run by pfg. Contact: ${CONTACT} or the support server (<https://interpunct.info/support>).
 
-{Heading|What we store}
-{List|Server, channel, role and user IDs that features need (for example which roles a rank gives, who opened a ticket, who is playing a game).|Settings and text that server admins configure: prefix, channels, roles, autodelete rules, welcome and goodbye messages, pinned messages, custom commands and quote list links, ticket settings and messages, panels.|Panels you save to your own account (your user ID and the panel).|The questions you turned off with Don't ask again, per server (your user ID and which question), until the bot leaves the server.|Game boards for button games (player IDs and moves), so the buttons keep working; deleted after 90 days without use.|Reminders: the text you asked to be reminded about, your user ID and the time, until the reminder is delivered. Scheduled deletions: message and channel IDs and the time.|Error reports: what went wrong and the IDs involved, never message content. Kept 30 days.|Usage statistics: how often each command is used and by how many servers per day. No IDs.|Server logs: which command was used, with server, channel and user IDs, never message content. Kept up to 30 days.}
+### What we store
+- Server, channel, role and user IDs that features need (for example which roles a rank gives, who opened a ticket, who is playing a game).
+- Settings and text that server admins configure: prefix, channels, roles, autodelete rules, welcome and goodbye messages, pinned messages, custom commands and quote list links, ticket settings and messages, panels.
+- Panels you save to your own account (your user ID and the panel).
+- The questions you turned off with Don't ask again, per server (your user ID and which question), until the bot leaves the server.
+- Game boards for button games (player IDs and moves), so the buttons keep working; deleted after 90 days without use.
+- Reminders: the text you asked to be reminded about, your user ID and the time, until the reminder is delivered. Scheduled deletions: message and channel IDs and the time.
+- Error reports: what went wrong and the IDs involved, never message content. Kept 30 days.
+- Usage statistics: how often each command is used and by how many servers per day. No IDs.
+- Server logs: which command was used, with server, channel and user IDs, never message content. Kept up to 30 days.
 
-{Heading|Message content}
+### Message content
 {Interpunct} reads messages to run features a server's admins turned on: commands, autodelete rules, ticket transcripts and word games. It does not store message content, except text you explicitly give it to keep (reminders and the settings above). Ticket transcripts are posted to a channel in your own server and are not stored by us. Message content is not used to train AI models and is not sold or shared.
 
-{Heading|Where data is stored}
+### Where data is stored
 On our server at ${HOSTING}, with encrypted off-site backups kept for 60 days.
 
-{Heading|Who data is shared with}
-{List|Discord, to run the bot.|Bot listing sites (top.gg, discord.bots.gg): the number of servers only.|When you use a command that needs an outside service, that service receives what the command needs: speedrun.com (the game you look up), Open Trivia Database (a trivia question request, no user data), pastebin.com (the list you link), inspirobot.me (an image request, no user data).}
+### Who data is shared with
+- Discord, to run the bot.
+- Bot listing sites (top.gg, discord.bots.gg): the number of servers only.
+- When you use a command that needs an outside service, that service receives what the command needs: speedrun.com (the game you look up), Open Trivia Database (a trivia question request, no user data), pastebin.com (the list you link), inspirobot.me (an image request, no user data).
 
-{Heading|Deleting data}
-{List|When {Interpunct} is removed from a server, that server's settings, server panels, scheduled events, error reports and the questions its members turned off are deleted about 10 minutes later, once Discord confirms the bot is no longer in the server (so a Discord outage or a quick re-invite deletes nothing). Copies in backups expire within 60 days.|To have your data deleted or to get a copy, email ${CONTACT} or ask on the support server.}
+### Deleting data
+- When {Interpunct} is removed from a server, that server's settings, server panels, scheduled events, error reports and the questions its members turned off are deleted about 10 minutes later, once Discord confirms the bot is no longer in the server (so a Discord outage or a quick re-invite deletes nothing). Copies in backups expire within 60 days.
+- To have your data deleted or to get a copy, email ${CONTACT} or ask on the support server.
 
-{Heading|Other}
-{List|{Interpunct} does not use cookies.|You must meet Discord's minimum age to use {Interpunct}.|Changes to this policy are announced on the support server.}
+### Other
+- {Interpunct} does not use cookies.
+- You must meet Discord's minimum age to use {Interpunct}.
+- Changes to this policy are announced on the support server.
 `,
 		},
 		tos: {
 			title: "Terms of Service",
 			summary: "Terms of Service",
-			body: `{Title|Terms of Service}
+			body: `## Terms of Service
 
 Last updated ${POLICY_UPDATED}. These terms apply to everyone who uses {Interpunct}. By using the bot, you agree to them. Discord's Terms of Service and Community Guidelines also apply.
 
-{Heading|Acceptable use}
-{List|Use the bot to help run your server and to have fun.|Don't use the bot to break the law or Discord's Terms of Service.|Don't use the bot to spam or raid, and don't try to attack, overload or exploit it. Report security problems to ${SECURITY_CONTACT}.}
+### Acceptable use
+- Use the bot to help run your server and to have fun.
+- Don't use the bot to break the law or Discord's Terms of Service.
+- Don't use the bot to spam or raid, and don't try to attack, overload or exploit it. Report security problems to ${SECURITY_CONTACT}.
 
-{Heading|Your content}
+### Your content
 Server admins are responsible for the content they configure, such as welcome messages, custom commands and pinned messages.
 
-{Heading|Availability}
-{List|The bot is provided as is. It may be unavailable at times, and features may change or be removed.|We may block any user or server from using the bot.|We may update these terms; changes are announced on the support server: {Link|https://interpunct.info/support}}
+### Availability
+- The bot is provided as is. It may be unavailable at times, and features may change or be removed.
+- We may block any user or server from using the bot.
+- We may update these terms; changes are announced on the support server: <https://interpunct.info/support>
 
-{Heading|Privacy}
+### Privacy
 See {LinkDocs|/privacy}.
 
-{Heading|No warranty}
+### No warranty
 THE SERVICE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT ${""}LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. ${""}IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, ${""}WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE ${""}SERVICE OR THE USE OR OTHER DEALINGS IN THE SERVICE.
 
-{Heading|Contact}
+### Contact
 ${CONTACT}
 `,
 		},
 		updates: {
 			title: "Updates",
 			summary: "What changed in inter·punct, newest first",
-			body: `{Title|Updates}
+			body: `## Updates
 
 {LinkSummary|/updates/2021-05-30}
 {LinkSummary|/updates/2020-07-30}
@@ -260,7 +269,7 @@ ${CONTACT}
 			title: "2021-05-30: buttons",
 			summary:
 				"Role buttons, button panels, and every game moved to buttons",
-			body: `{Title|2021-05-30: buttons}
+			body: `## 2021-05-30: buttons
 
 {Screenshot|https://i.imgur.com/2uXFcqX.png}
 
@@ -279,7 +288,7 @@ A new game:
 		updates20200312: {
 			title: "2020-03-12: circlegame",
 			summary: "A new two-player game and the award command",
-			body: `{Title|2020-03-12: circlegame}
+			body: `## 2020-03-12: circlegame
 
 A new two-player game:
 {CmdSummary|circlegame}
@@ -290,7 +299,7 @@ A new fun command:
 		updates20200730: {
 			title: "2020-07-30: tickets",
 			summary: "Tickets and the randomword game",
-			body: `{Title|2020-07-30: tickets}
+			body: `## 2020-07-30: tickets
 
 Tickets: members can open a private channel to talk to your staff.
 {LinkSummary|/help/ticket}
@@ -301,11 +310,11 @@ A new game:
 		updatesIpv3: {
 			title: "2020-03-07: version 3",
 			summary: "Quickrank, autodelete, new games and a new website",
-			body: `{Title|2020-03-07: inter·punct version 3}
+			body: `## 2020-03-07: inter·punct version 3
 
-Many new commands, and better versions of old ones. If something is confusing, ask on the support server: {Link|https://interpunct.info/support}
+Many new commands, and better versions of old ones. If something is confusing, ask on the support server: <https://interpunct.info/support>
 
-{Heading|New commands}
+### New commands
 {LinkSummary|/help/quickrank}
 {LinkSummary|/help/autodelete}
 {CmdSummary|connect4}
@@ -317,7 +326,7 @@ Many new commands, and better versions of old ones. If something is confusing, a
 {CmdSummary|wr}
 {CmdSummary|stats}
 
-{Heading|Other changes}
+### Other changes
 - {Command|purge} is much faster.
 - A new website.
 - Many smaller changes.`,
@@ -325,12 +334,12 @@ Many new commands, and better versions of old ones. If something is confusing, a
 		page404: {
 			title: "Page not found",
 			summary: "Page not found",
-			body: "{Title|Page not found}\n\nThis page doesn't exist. See {LinkDocs|/help} for every command.",
+			body: "## Page not found\n\nThis page doesn't exist. See {LinkDocs|/help} for every command.",
 		},
 		errorsPerm: {
 			title: "Permissions",
 			summary: "Fixing missing permissions and role order",
-			body: `{Title|Permissions}
+			body: `## Permissions
 Some commands need you, {Interpunct}, or both to have a permission. Server admins give permissions in Server Settings → Roles, or for one channel in the channel's settings → Permissions.
 
 To give or remove a role, the role must also be below the highest role of whoever gives it: below your highest role for you, and below {Interpunct}'s highest role for {Interpunct}. Drag roles in Server Settings → Roles to change their order.
@@ -361,7 +370,7 @@ To give or remove a role, the role must also be below the highest role of whoeve
 		helpAdministration: {
 			title: "Administration",
 			summary: "Purge messages and ban members by name",
-			body: `{Title|Administration}
+			body: `## Administration
 
 {CmdSummary|purge}
 {LinkSummary|/help/autoban}
@@ -383,24 +392,24 @@ See also {LinkDocs|/help/autodelete}, to delete messages automatically.`,
 				"Who runs inter·punct, how to add it to your server, and where to get help.",
 			body: `{Interpunct} is a Discord bot that helps you run a server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. To see everything it can do, use {Command|help}.
 
-{Heading|Add it to your server}
-{Link|https://interpunct.info/invite}
+### Add it to your server
+<https://interpunct.info/invite>
 The invite asks only for the permissions most servers need. Some features need more: {LinkDocs|/help/start} lists them.
 
-{Heading|Get help}
-Ask on the support server: {Link|https://interpunct.info/support}
+### Get help
+Ask on the support server: <https://interpunct.info/support>
 
-{Heading|Source code}
-{Link|https://github.com/pfgithub/interpunctbot}`,
+### Source code
+<https://github.com/pfgithub/interpunctbot>`,
 		},
 	},
-	/** the /arg pages and argument error pages (arg-pages.ts; docs markup) */
+	/** the /arg pages and argument error pages (arg-pages.ts; docs text) */
 	argPages: {
 		arg: {
 			title: "Using commands",
 			summary:
 				"How to give channels, roles, users, times and other values to commands.",
-			body: `{Title|Using commands}
+			body: `## Using commands
 Commands take values after their name, separated by spaces, in the order the command's usage shows. When you use a slash command, Discord asks for each value separately; the pages below matter most for text commands.
 
 {LinkSummary|/arg/channel}
@@ -418,14 +427,14 @@ When a value is missing or wrong, {Interpunct} replies with the command's usage,
 		argChannel: {
 			title: "Channels",
 			summary: "Give a channel by mentioning it or by its ID.",
-			body: `{Title|Channels}
+			body: `## Channels
 Type # and pick the channel, or paste its ID (right-click the channel → Copy Channel ID; needs Developer Mode in Discord's Advanced settings). Typing the channel's name without # doesn't work. The channel must be on this server, and threads aren't allowed.
 
-{Heading|Examples}
-{ExampleUserMessage|slowmode 10s {Channel|general}}
-{ExampleUserMessage|slowmode 10s 674791207544684577}
+### Examples
+{Example|slowmode 10s {Mention|#general}}
+{Example|slowmode 10s 674791207544684577}
 
-{Heading|Errors}
+### Errors
 {LinkSummary|/arg/channel/not-found}
 {LinkSummary|/arg/channel/thread-not-allowed}`,
 		},
@@ -442,17 +451,17 @@ Type # and pick the channel, or paste its ID (right-click the channel → Copy C
 		argRole: {
 			title: "Roles",
 			summary: "Give a role by mentioning it, by its name, or by its ID.",
-			body: `{Title|Roles}
+			body: `## Roles
 Mention the role, type its name, or paste its ID. A name doesn't depend on case and may start with @. If no role has exactly that name, {Interpunct} looks for a role with a similar name.
 
 The role is always the last value in a command: everything after the other values is read as the role.
 
-{Heading|Examples}
-{ExampleUserMessage|members {Atmention|Moderators}}
-{ExampleUserMessage|members moderators}
-{ExampleUserMessage|members mod}
+### Examples
+{Example|members {Mention|@Moderators}}
+{Example|members moderators}
+{Example|members mod}
 
-{Heading|Errors}
+### Errors
 {LinkSummary|/arg/role/not-found}
 {LinkSummary|/arg/role/multiple-found}`,
 		},
@@ -469,13 +478,13 @@ The role is always the last value in a command: everything after the other value
 		argUser: {
 			title: "Users",
 			summary: "Give a user by mentioning them or by their ID.",
-			body: `{Title|Users}
+			body: `## Users
 Type @ and pick the user, or paste their user ID. Typing a username without @ doesn't work.
 
-{Heading|Examples}
-{ExampleUserMessage|rank {Atmention|member} sub-10}
+### Examples
+{Example|rank {Mention|@member} sub-10}
 
-{Heading|Errors}
+### Errors
 {LinkSummary|/arg/user/not-found}`,
 		},
 		argUserNotFound: {
@@ -486,15 +495,15 @@ Type @ and pick the user, or paste their user ID. Typing a username without @ do
 		argEmoji: {
 			title: "Emojis",
 			summary: "Give one of this server's custom emojis.",
-			body: `{Title|Emojis}
+			body: `## Emojis
 Pick the emoji from the emoji menu, or paste its ID. It has to be a custom emoji from this server; Discord's built-in emojis and emojis from other servers don't work.
 
-To get an emoji's ID, send it with a backslash in front, like {Code|\\\\:pog:}. Discord shows text like {Code|<:pog:443555771972845568>}; the number is the ID.
+To get an emoji's ID, send it with a backslash in front, like \`\\:pog:\`. Discord shows text like \`<:pog:443555771972845568>\`; the number is the ID.
 
-{Heading|Examples}
-{ExampleUserMessage|emoji {Emoji|sub10}}
+### Examples
+{Example|emoji {Emoji|sub10}}
 
-{Heading|Errors}
+### Errors
 {LinkSummary|/arg/emoji/not-found}`,
 		},
 		argEmojiNotFound: {
@@ -505,10 +514,10 @@ To get an emoji's ID, send it with a backslash in front, like {Code|\\\\:pog:}. 
 		argMessage: {
 			title: "Message links",
 			summary: "Give a message by its link.",
-			body: `{Title|Message links}
+			body: `## Message links
 Right-click (or tap and hold) the message and pick Copy Message Link, then paste the link. The message must be on this server, in a channel {Interpunct} can see and read the history of.
 
-{Heading|Errors}
+### Errors
 {LinkSummary|/arg/message/not-found}
 {LinkSummary|/arg/message/different-server}`,
 		},
@@ -525,18 +534,18 @@ Right-click (or tap and hold) the message and pick Copy Message Link, then paste
 		argDuration: {
 			title: "Times",
 			summary: "Give a length of time, like 10s, 5m or 1h 30m.",
-			body: `{Title|Times}
-Write a number followed by a unit, like {Code|10s}, {Code|5 minutes} or {Code|1.5h}. Combine several, with or without commas: {Code|1h 30m}, {Code|2 days, 3 hours}.
+			body: `## Times
+Write a number followed by a unit, like \`10s\`, \`5 minutes\` or \`1.5h\`. Combine several, with or without commas: \`1h 30m\`, \`2 days, 3 hours\`.
 
-{Heading|Examples}
-{ExampleUserMessage|remindme 10 minutes take the cake out}
-{ExampleUserMessage|remindme 1d 12h renew the server boost}
-{ExampleUserMessage|slowmode 30s {Channel|general}}
+### Examples
+{Example|remindme 10 minutes take the cake out}
+{Example|remindme 1d 12h renew the server boost}
+{Example|slowmode 30s {Mention|#general}}
 
-{Heading|Units}
+### Units
 {LinkSummary|/arg/duration/units}
 
-{Heading|Errors}
+### Errors
 {LinkSummary|/arg/duration/not-found}
 {LinkSummary|/arg/duration/bad-unit}
 {LinkSummary|/arg/duration/in-the-past}`,
@@ -544,7 +553,7 @@ Write a number followed by a unit, like {Code|10s}, {Code|5 minutes} or {Code|1.
 		argDurationUnits: {
 			title: "Time units",
 			summary: "The units you can use in a length of time.",
-			body: `{Title|Time units}
+			body: `## Time units
 Units don't depend on case. Each line lists every spelling that works.
 
 - Milliseconds: ms, millisecond, milliseconds
@@ -573,13 +582,13 @@ Units don't depend on case. Each line lists every spelling that works.
 		argNumber: {
 			title: "Numbers",
 			summary: "Give a number, like 25.",
-			body: `{Title|Numbers}
-Write the number with digits, like {Code|25}. Each command says which numbers it accepts.
+			body: `## Numbers
+Write the number with digits, like \`25\`. Each command says which numbers it accepts.
 
-{Heading|Examples}
-{ExampleUserMessage|purge 25}
+### Examples
+{Example|purge 25}
 
-{Heading|Errors}
+### Errors
 {LinkSummary|/arg/number/not-found}`,
 		},
 		argNumberNotFound: {
@@ -589,10 +598,10 @@ Write the number with digits, like {Code|25}. Each command says which numbers it
 		argEnum: {
 			title: "Choices",
 			summary: "Pick one of a command's listed options.",
-			body: `{Title|Choices}
-Some values are one of a few words, like {Code|enable} or {Code|disable}. The command's usage lists them. Case doesn't matter.
+			body: `## Choices
+Some values are one of a few words, like \`enable\` or \`disable\`. The command's usage lists them. Case doesn't matter.
 
-{Heading|Errors}
+### Errors
 {LinkSummary|/arg/enum/not-found}`,
 		},
 		argEnumNotFound: {
@@ -602,10 +611,10 @@ Some values are one of a few words, like {Code|enable} or {Code|disable}. The co
 		argWord: {
 			title: "Words",
 			summary: "Give a single word with no spaces.",
-			body: `{Title|Words}
+			body: `## Words
 Some values are one word: everything up to the next space.
 
-{Heading|Errors}
+### Errors
 {LinkSummary|/arg/word/not-found}`,
 		},
 		argWordNotFound: {

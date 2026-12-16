@@ -17,7 +17,7 @@ import {
 	type Ctx,
 	type TextFallback,
 } from "../../framework";
-import { markdownOf } from "../../framework";
+import { treeText } from "../../framework";
 
 /**
  * The prefix these replies show: the server's, or in DMs (where no prefix is needed) the
@@ -33,18 +33,17 @@ const docsPage: TextFallback = {
 	async run(ctx, cmd) {
 		const words = "/" + cmd.trim().split(" ").join("/");
 		const found = [`/help${words}`, words]
-			.map((path) => ({ path, dg: ctx.docs.body(path) }))
-			.find((p) => p.dg !== undefined);
-		if (found?.dg === undefined) return undefined;
-		const { path, dg } = found;
-		// a text fallback: the page in text command syntax
-		// the rendered page (markdown) and its address, as they are
+			.map((path) => ({ path, docs: ctx.docs.body(path) }))
+			.find((p) => p.docs !== undefined);
+		if (found?.docs === undefined) return undefined;
+		const { path, docs } = found;
+		// a text fallback: the page in text command syntax, and its address as it is
 		const page = ctx.t.help.unknown.page(
-			userMarkdown(await renderDocs(ctx, dg)),
+			await renderDocs(ctx, docs),
 			userMarkdown(docsUrl(path)),
 		);
 		// at most one blank line at a time
-		return reply(userMarkdown(markdownOf(page).replace(/\n\n+/g, "\n\n")));
+		return reply(treeText({ k: "lines", from: 0, node: page.node }));
 	},
 };
 

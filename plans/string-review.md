@@ -65,11 +65,8 @@ the trees say exactly which string each part of a text is, a value's too.
 built without a catalog, which the review can't show. Those known now:
 
 - durations' units (`src/lib/duration-format.ts`), which are not in a catalog;
-- texts kept in a panel's state as strings (`said` of an answered question, a settings
-  area's summary), shown again later as text with no tree;
-- the help pages and command docs (`src/bot/framework/docs/`), which render docs markup to
-  strings: only slash descriptions keep their source (a `rendered` node). To do: keep the
-  docs' trees through their rendering.
+- texts kept in a panel's state as strings (`said` of an answered question), shown again
+  later as text with no tree. The help panel keeps trees in its state.
 
 The review page (`demo/review.ts`, `demo/ui/review/`) lists every string on the left, by
 area, in the catalogs' order: the waiting ones, all of them, or the ones no test made the

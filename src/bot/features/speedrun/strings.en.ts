@@ -64,7 +64,7 @@ export const en = defineCatalog({
 			description:
 				"Show the top runs on the server's speedrun leaderboard, or the run in one place.",
 			extendedDescription:
-				'Without a place, it lists the top 10 runs. With a place, it shows that run: time, runner, category and comment. Without a category, it uses the server\'s default category. {Command|wr} has the leaderboard too: press Leaderboard on its answer.\n\n{Heading|Common problems}\n- "I need a number here" → Write the place as digits, without # or "nd": {Code|leaderboard 2}, not {Code|leaderboard #2}.',
+				'Without a place, it lists the top 10 runs. With a place, it shows that run: time, runner, category and comment. Without a category, it uses the server\'s default category. {Command|wr} has the leaderboard too: press Leaderboard on its answer.\n\n### Common problems\n- "I need a number here" → Write the place as digits, without # or "nd": `leaderboard 2`, not `leaderboard #2`.',
 			examples: ["leaderboard", "leaderboard 2"],
 			place: "The place on the leaderboard, like 2 for second place (leave empty for the top 10)",
 		},
@@ -121,21 +121,21 @@ export const en = defineCatalog({
 		extendedDescription:
 			"It's also in {Command|settings}. You need Manage Server.",
 	},
-	/** the Speedrun topic page (docs markup) */
+	/** the Speedrun topic page (docs text) */
 	page: {
 		title: "Speedrun",
 		summary:
 			"Show world records, runs and rules for one speedrun.com game.",
-		short: `{Title|Speedrun}
-{Interpunct} shows records and rules for one game on {Link|https://www.speedrun.com|speedrun.com}. An admin picks the game and a default category; then anyone can look up the world record, the leaderboard, a runner's best time, or the rules.
+		short: `## Speedrun
+{Interpunct} shows records and rules for one game on [speedrun.com](https://www.speedrun.com). An admin picks the game and a default category; then anyone can look up the world record, the leaderboard, a runner's best time, or the rules.
 
-{Heading|Set it up}
+### Set it up
 1. Find your game on speedrun.com and copy the address of its page, like https://www.speedrun.com/celeste.
 2. Open {Command|speedrun} (also in {Command|settings}), press Choose a game, and paste the address.
 3. Pick the category members see first in the Default category menu.
 4. Try it with {Command|wr}.
 
-{Heading|Look up records}
+### Look up records
 - {Command|wr} shows the world record. Press Leaderboard on it for the top 10 runs, or Rules for the category's rules; only you see those.
 - The slash form suggests the game's categories as you type. Category names don't depend on case, and the % at the end is optional. Only full-game categories work; level categories don't.
 
@@ -144,8 +144,8 @@ export const en = defineCatalog({
 {CmdSummary|leaderboard}
 {CmdSummary|pb}
 
-{Heading|Common problems}
-- "speedrun.com has no game called …" → Give the game's page address, or only the short name from the address, like {Code|celeste}.
+### Common problems
+- "speedrun.com has no game called …" → Give the game's page address, or only the short name from the address, like \`celeste\`.
 - "The game has no category called …" → Use one of the categories that the reply lists.`,
 	},
 });

@@ -73,13 +73,13 @@ exports[`help panel > opens on the categories, and each category lists its topic
   **Buttons** · /panel
   -# Buttons that give members a role, and panels of buttons
   **Quickrank** · /quickrank
-  -# Let moderators give ranks from a member\\'s message, by name or by a reaction.
+  -# Let moderators give ranks from a member's message, by name or by a reaction.
   -# On this server: No ranks yet.
   **Custom commands** · /command
   -# Add your own commands that reply with a text or a random quote.
   -# On this server: None yet.
   **Kept at the bottom** · /msgs pinbottom
-  -# Keep a message at the bottom of a channel\\: I post it again after each new message there. Opens the list of them, to add, edit or stop one.
+  -# Keep a message at the bottom of a channel: I post it again after each new message there. Opens the list of them, to add, edit or stop one.
   -# On this server: None yet.
   [On the website](<https://interpunct.info/help#messages-and-roles>)
   [Details]
@@ -97,7 +97,7 @@ exports[`help panel > opens on the categories, and each category lists its topic
   ## 🛡️ Moderation
   -# Delete messages, slow a channel down, and keep unwanted members out.
   **Autodelete** · /autodelete
-  -# Delete messages automatically\\: by channel, by who sent them, or by what they say
+  -# Delete messages automatically: by channel, by who sent them, or by what they say
   -# On this server: No rules yet.
   **Autoban** · /autoban
   -# Ban members whose names contain certain words, when they join
@@ -105,7 +105,7 @@ exports[`help panel > opens on the categories, and each category lists its topic
   **Channels** · /purge
   -# Purge messages, set any slowmode, send to several channels, keep a message at the bottom
   **Emoji**
-  -# Limit one of your server\\'s emojis to members with certain roles.
+  -# Limit one of your server's emojis to members with certain roles.
   [On the website](<https://interpunct.info/help#moderation>)
   [Details]
   [Details]
@@ -128,7 +128,7 @@ exports[`help panel > opens on the categories, and each category lists its topic
   **Using commands**
   -# How to give channels, roles, users, times and other values to commands.
   **Diagnose** · /diagnose
-  -# Show this server\\'s ID and where to get help with inter·punct\\'s setup.
+  -# Show this server's ID and where to get help with inter·punct's setup.
   **About inter·punct**
   -# Who runs inter·punct, how to add it to your server, and where to get help.
   [On the website](<https://interpunct.info/help#set-up>)

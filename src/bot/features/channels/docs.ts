@@ -1,4 +1,4 @@
-// The channels topic page (in docs markup, DG).
+// The channels topic page (in docs text).
 
 import { docsPage, type DocsPage } from "../../framework";
 

@@ -1,5 +1,5 @@
 // A docs command reference ({Command|purge {Required|message count}}, an example's
-// `purge 5`) in its slash form, for help in Discord (src/bot/framework/docs/markup/discord.ts: /help shows
+// `purge 5`) in its slash form, for help in Discord (src/bot/framework/docs/helpers.ts: /help shows
 // slash syntax) and the website (src/bot/site/). The reference's arguments are read with
 // the command's own argument list and given to its slash options by name.
 
@@ -121,7 +121,10 @@ export function slashFormText(
 }
 
 /** The docs page of the command whose slash words are `words`, if there is one. */
-function slashDocsPath(docs: DocsRegistry, words: string): string | undefined {
+export function slashDocsPath(
+	docs: DocsRegistry,
+	words: string,
+): string | undefined {
 	const cmd = docs.commandWithSlashPath(words);
 	return cmd && docs.commandPath(cmd.name);
 }

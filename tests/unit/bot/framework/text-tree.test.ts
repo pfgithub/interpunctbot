@@ -187,6 +187,24 @@ describe("helper calls", () => {
 		]);
 	});
 
+	it("a code span is literal: a helper's name in one is text", () => {
+		expect(
+			parseCalls([
+				"Put `{Mention}` or ``{Interpunct",
+				"}`` here, {Interpunct}",
+			]),
+		).toEqual([
+			{ text: "Put `{Mention}` or ``{Interpunct" },
+			{ value: 0 },
+			{ text: "}`` here, " },
+			{ fn: "Interpunct", args: [], source: "{Interpunct}" },
+		]);
+		expect(parseCalls(["a ` {Interpunct}"])).toEqual([
+			{ text: "a ` " },
+			{ fn: "Interpunct", args: [], source: "{Interpunct}" },
+		]);
+	});
+
 	it("a bound text shows each call's result, its values in place", () => {
 		const bound = bindCalls(
 			text(["", " uses {Command|", "}."], [str("Bob"), str("purge")]),

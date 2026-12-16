@@ -14,15 +14,15 @@ function andList(items: readonly Text[]): Text {
 }
 
 export const en = defineCatalog({
-	/** the buttons guide page, /help/buttons (docs markup) */
+	/** the buttons guide page, /help/buttons (docs text) */
 	page: {
 		title: "Buttons",
 		summary: "Buttons that give members a role, and panels of buttons",
-		short: `{Title|Buttons}
+		short: `## Buttons
 
 {Interpunct} posts messages with buttons that members press to get a role, or that open a link.
 
-{Heading|Post one}
+### Post one
 1. Check that {Interpunct} has Manage Roles and that its highest role is above the roles (Server Settings → Roles).
 2. Run {Command|panel}. A builder opens that only you see, showing the message as it will look.
 3. Choose roles in **Add role buttons**: each becomes a button named after it, with the server emoji of the same name if there is one.
@@ -33,12 +33,12 @@ To change it later, right-click the message (or long-press it), then Apps → in
 
 {CmdSummary|panel}
 
-{Heading|What members see}
+### What members see
 Pressing a role button gives or removes the role, and only the member who pressed it sees the answer: "You have @role now. Press the button again to take it off."
 
 A role button keeps checking the member who posted it: it works only while they are in the server and can still give the role.
 
-{Heading|Common problems}
+### Common problems
 - "I can't give that role: it isn't below my highest role." → move {Interpunct}'s role above that role in Server Settings → Roles.
 - A member presses the button and gets "This button can't give @role any more" → the member who posted it left or can no longer give the role. Open it with Edit buttons and press Save: the buttons then check you.
 - A member presses the button and gets "I can't give @role: I need Manage Roles, and my highest role must be above it." → Give {Interpunct} Manage Roles, and move its role above that role in Server Settings → Roles.

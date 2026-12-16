@@ -10,6 +10,7 @@ import type { Sent } from "../../sim/fake-discord/record.ts";
 import type { Entry } from "./catalog.mts";
 import {
 	childrenOf,
+	parseCalls,
 	type TextNode,
 } from "../../src/bot/framework/text-tree.ts";
 import { StringIds } from "./trees.mts";
@@ -196,9 +197,18 @@ export function untraced(c: Context): string[] {
 					if (n.id === undefined) words(n.strings.join(""));
 					n.values.forEach((x) => own(x, inCall));
 				} else if (n.k === "bound") {
-					own(n.node, inCall);
-					n.values.forEach((x) => own(x, inCall));
-					own(n.out, true);
+					// its own text outside the calls; a value only in a call's arguments is the helper's
+					const parts = parseCalls(n.node.strings);
+					if (n.node.id === undefined && !inCall)
+						words(
+							parts
+								.map((p) => ("text" in p ? p.text : ""))
+								.join(""),
+						);
+					const shown = new Set(
+						parts.flatMap((p) => ("value" in p ? [p.value] : [])),
+					);
+					n.values.forEach((x, i) => own(x, inCall || !shown.has(i)));
 				} else if (n.k === "call") own(n.node, true);
 				else childrenOf(n).forEach((x) => own(x, inCall));
 			};

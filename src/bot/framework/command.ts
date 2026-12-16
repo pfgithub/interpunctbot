@@ -38,7 +38,7 @@ type CommandTextDef = {
 	description: LocalizedPlain;
 	extendedDescription?: LocalizedPlain;
 	/**
-	 * what a member types to use it, without the prefix, in docs markup ("purge 4"); what
+	 * what a member types to use it, without the prefix, in docs text ("purge 4"); what
 	 * the bot answers is shown by the example flows (demo/flows/examples/), recorded on the bot
 	 */
 	examples: Localized<readonly PlainLike[]> | readonly PlainLike[];

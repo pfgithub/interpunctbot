@@ -96,8 +96,8 @@ function argOptions(
 
 /**
  * The top-level slash commands, by name, with the texts of `t`'s locale. `describe` turns
- * a docs description (DG markup) into the plain text Discord shows
- * (src/bot/framework/docs/markup/plain.ts slashPlainText). Another locale's catalog would
+ * a docs description (docs text) into the plain text Discord shows
+ * (src/bot/framework/docs/helpers.ts slashPlainText). Another locale's catalog would
  * add the `*_localizations` fields.
  */
 export function slashPayloads(

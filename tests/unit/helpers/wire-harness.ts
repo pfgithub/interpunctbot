@@ -12,6 +12,7 @@ import { guildPayload, role } from "./guild-payload";
 import { asChannelId, asGuildId, asMessageId, asUserId } from "./ids";
 import { memoryElements } from "./memory-db";
 import { fakeDocs, fakeGuildState, testCtx } from "./test-ctx";
+import { render, str } from "../../../src/bot/framework/text-tree";
 
 const GUILD = "10";
 export const OWNER = "30";
@@ -63,12 +64,12 @@ export async function wireHarness(
 		features,
 		docs: fakeDocs({
 			page: (path) => ({
-				title: path,
-				usage: "usage of " + path,
-				description: "D",
+				title: str(path),
+				usage: str("usage of " + path),
+				description: str("D"),
 			}),
-			toDiscord: (dg, { slash, prefix }) =>
-				`${dg} (${slash ? "slash" : "text"}, ${prefix})`,
+			toDiscord: (text, { slash, prefix }) =>
+				str(`${render(text)} (${slash ? "slash" : "text"}, ${prefix})`),
 		}),
 	});
 	const fw = new Framework(features, runtime);

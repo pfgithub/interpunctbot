@@ -16,32 +16,32 @@ const messages = (n: number) =>
 	plural(n, { one: plain`${n} message`, other: plain`${n} messages` });
 
 export const en = defineCatalog({
-	/** the channels topic page (docs markup) */
+	/** the channels topic page (docs text) */
 	page: {
 		title: "Channels",
 		summary:
 			"Purge messages, set any slowmode, send to several channels, keep a message at the bottom",
-		short: `{Title|Channels}
+		short: `## Channels
 Tools for keeping channels tidy: delete a batch of messages, set a slowmode Discord's menu doesn't offer, post one message in several channels, and keep a message at the bottom of a channel.
 
-{Heading|Commands}
+### Commands
 {CmdSummary|purge}
 {CmdSummary|slowmode}
 {CmdSummary|send}
 {CmdSummary|pinbottom}
 {CmdSummary|spoiler}
 
-{Heading|On a message}
+### On a message
 Right-click (or tap and hold) a message, then Apps → interpunct:
-- {Bold|Delete from here down} deletes it and every message after it, up to 100, so you don't have to count them.
-- {Bold|Edit} changes a message {Interpunct} sent: its text, or its design.
-- {Bold|View source} shows a message's text with its formatting, to copy.
+- **Delete from here down** deletes it and every message after it, up to 100, so you don't have to count them.
+- **Edit** changes a message {Interpunct} sent: its text, or its design.
+- **View source** shows a message's text with its formatting, to copy.
 
-{Heading|Related}
+### Related
 {LinkSummary|/help/autodelete}
 {LinkSummary|/help/messages}
 
-{Heading|Common problems}
+### Common problems
 - {Command|purge} does nothing or fails: {Interpunct} needs Manage Messages in the channel.
 - {Command|slowmode} fails: {Interpunct} needs Manage Channels, and the slowmode can be at most 6 hours.
 - {Command|send} or {Command|pinbottom} skips a channel: {Interpunct} needs to see the channel and send messages in it.`,
@@ -79,9 +79,9 @@ Right-click (or tap and hold) a message, then Apps → interpunct:
 		description:
 			"Write a message and have inter·punct post it in this channel or several others.",
 		extendedDescription:
-			'The form has a menu of channels, with this one chosen, and the message: text, or a design code from the website. The message never pings anyone. You need Manage Messages, and in each channel Send Messages and Manage Messages.\n\nThe text form takes the channels as mentions anywhere in it, and posts the rest without mentions; without channels, it answers with a Write button that opens the form.\n\n{Heading|Common problems}\n- "You need Manage Messages in #channel to have me post there" → Get Manage Messages in that channel, or choose another.\n- "I couldn\'t post in #channel" → Give {Interpunct} View Channel and Send Messages there.',
+			'The form has a menu of channels, with this one chosen, and the message: text, or a design code from the website. The message never pings anyone. You need Manage Messages, and in each channel Send Messages and Manage Messages.\n\nThe text form takes the channels as mentions anywhere in it, and posts the rest without mentions; without channels, it answers with a Write button that opens the form.\n\n### Common problems\n- "You need Manage Messages in #channel to have me post there" → Get Manage Messages in that channel, or choose another.\n- "I couldn\'t post in #channel" → Give {Interpunct} View Channel and Send Messages there.',
 		examples: [
-			"send {Channel|rules} {Channel|general} Welcome to the server!",
+			"send {Mention|#rules} {Mention|#general} Welcome to the server!",
 		],
 		args: {
 			message:
@@ -101,8 +101,8 @@ Right-click (or tap and hold) a message, then Apps → interpunct:
 		description:
 			"Set the slowmode of this channel or another to any time up to 6 hours, like 5s or 45m.",
 		extendedDescription:
-			'Discord\'s menu only offers a few values; this takes any time, rounded up to whole seconds. Set it to 0s to turn slowmode off. **Undo** under the answer puts back the slowmode it had. It works on text channels only. You need Manage Channels in the channel.\n\n{Heading|Common problems}\n- "Slowmode can only be set on text channels." → Pick a text channel (not announcement, voice or forum).',
-		examples: ["slowmode 45 minutes", "slowmode 5s {Channel|other}"],
+			'Discord\'s menu only offers a few values; this takes any time, rounded up to whole seconds. Set it to 0s to turn slowmode off. **Undo** under the answer puts back the slowmode it had. It works on text channels only. You need Manage Channels in the channel.\n\n### Common problems\n- "Slowmode can only be set on text channels." → Pick a text channel (not announcement, voice or forum).',
+		examples: ["slowmode 45 minutes", "slowmode 5s {Mention|#other}"],
 		args: {
 			duration:
 				"How long members wait between messages, like 5s or 45m, up to 6h (0s turns it off)",
@@ -151,7 +151,7 @@ Right-click (or tap and hold) a message, then Apps → interpunct:
 		description:
 			"Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.",
 		extendedDescription:
-			'In the text form, your command message is one of them. {Interpunct} asks first, since deleted messages can\'t come back: only you can answer, and {Bold|Don\'t ask again} deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. {Interpunct} needs Manage Messages in the channel.\n\nTo delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → interpunct → Delete from here down.\n\n{Heading|Common problems}\n- "I need the Manage Messages permission in this channel to use purge." → Give {Interpunct} Manage Messages in the channel.\n- "That message is more than 100 messages up" → Delete from a message further down, then again.',
+			'In the text form, your command message is one of them. {Interpunct} asks first, since deleted messages can\'t come back: only you can answer, and **Don\'t ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. {Interpunct} needs Manage Messages in the channel.\n\nTo delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → interpunct → Delete from here down.\n\n### Common problems\n- "I need the Manage Messages permission in this channel to use purge." → Give {Interpunct} Manage Messages in the channel.\n- "That message is more than 100 messages up" → Delete from a message further down, then again.',
 		examples: ["purge 4", "purge 101"],
 		/** the usage line's placeholder */
 		label: "message count",

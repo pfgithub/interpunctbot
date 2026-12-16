@@ -9,7 +9,9 @@ import type {
 	DocsRegistry,
 } from "../framework/docs/registry";
 import { escapeHtml, tableCell } from "./html";
-import type { SiteMarkup } from "./markup";
+import type { SiteDocs } from "./markup";
+import { toPlain } from "../framework/docs/helpers";
+import { docsSeq, type DocsText } from "../framework/docs/text";
 import type { Catalog } from "../framework/i18n";
 import { plainOf } from "../framework";
 
@@ -18,7 +20,7 @@ const GENERATED =
 
 /** Where the page's settings are in Discord: help's Open button there. */
 export function inDiscord(
-	site: SiteMarkup,
+	site: SiteDocs,
 	docs: DocsRegistry,
 	panel: string | undefined,
 ): string {
@@ -34,8 +36,8 @@ export function inDiscord(
 
 /** A topic page's website-only rest, where help's "More on the website" link leads (#more). */
 export function moreSection(
-	site: SiteMarkup,
-	more: string | undefined,
+	site: SiteDocs,
+	more: DocsText | undefined,
 ): string {
 	if (more === undefined) return "";
 	return '\n\n<div id="more"></div>\n\n' + site.toSite(more);
@@ -91,7 +93,7 @@ export function frontmatter(p: {
 }
 
 export function commandSitePage(
-	site: SiteMarkup,
+	site: SiteDocs,
 	cmd: DocsCommand,
 	page: CommandPage,
 	examples: HelpSite["examples"],
@@ -100,20 +102,22 @@ export function commandSitePage(
 	const words = site.docs.t.framework.site;
 	const parts: string[] = [];
 	parts.push(
-		`<p class="ip-usage">${site.command(site.toSiteInline(page.usage))}${slashCmd ? "" : ` <span class="ip-badge">${plainOf(words.textCommandOnly)}</span>`}</p>`,
+		`<p class="ip-usage">${site.command(site.commandText(page.usage))}${slashCmd ? "" : ` <span class="ip-badge">${plainOf(words.textCommandOnly)}</span>`}</p>`,
 	);
 	const perms = [
-		...page.perms.needs,
-		...(page.perms.fun ? [words.fun] : []),
-		...(page.perms.textOnly ? [words.textOnly] : []),
+		...page.perms.needs.map((n) => toPlain(site.docs, n)),
+		...(page.perms.fun ? [plainOf(words.fun)] : []),
+		...(page.perms.textOnly ? [plainOf(words.textOnly)] : []),
 	];
-	if (perms.length)
-		parts.push(
-			plainOf(words.permissions(perms.map((p) => plainOf(p)).join(" "))),
-		);
-	parts.push(site.toSite(page.docs.description).trim());
-	if (page.docs.extendedDescription)
-		parts.push(site.toSite(page.docs.extendedDescription).trim());
+	if (perms.length) parts.push(plainOf(words.permissions(perms.join(" "))));
+	const extended = page.docs.extendedDescription;
+	parts.push(
+		site.toSite(
+			extended === undefined
+				? page.docs.description
+				: docsSeq(page.docs.description, "\n\n", extended),
+		),
+	);
 	const options = slashCmd ? slashCmd.args.filter((a) => !a.textOnly) : [];
 	if (options.length) {
 		parts.push(
@@ -122,7 +126,7 @@ export function commandSitePage(
 					options
 						.map(
 							(o) =>
-								`| \`${o.key}\` | ${plainOf(o.required ? words.required : words.optional)} | ${tableCell(o.description)} |`,
+								`| \`${o.key}\` | ${plainOf(o.required ? words.required : words.optional)} | ${tableCell(toPlain(site.docs, o.description))} |`,
 						)
 						.join("\n"),
 				),
@@ -133,7 +137,7 @@ export function commandSitePage(
 	const examplesPart = examples.length
 		? examples.map(exampleHtml).join("\n\n")
 		: page.docs.examples
-				.map((ex) => "- " + site.command(site.toSiteInline(ex)))
+				.map((ex) => "- " + site.command(site.commandText(ex)))
 				.join("\n");
 	if (examplesPart) parts.push(plainOf(words.examples(examplesPart)));
 	return parts.join("\n\n");
@@ -161,7 +165,7 @@ export function fileFor(docsPath: string, all: string[]): string {
 	return docsPath.slice(1) + (isParent ? "/index.md" : ".md");
 }
 
-/** In docs markup a single newline is a line break; in Markdown it isn't, so mark it as a hard break. */
+/** In Discord a single newline is a line break; in Markdown it isn't, so mark it as a hard break. */
 export function hardBreaks(md: string): string {
 	const isPlain = (l: string) =>
 		l.trim() !== "" && !/^\s*([-#|<>]|\d+\.|```)/.test(l);

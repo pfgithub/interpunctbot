@@ -83,12 +83,12 @@ export const en = defineCatalog({
 		// prettier-ignore
 		noBotManagerRole: md`There's no bot manager role: changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles.`,
 	},
-	/** the Configuration help page (docs markup) */
+	/** the Configuration help page (docs text) */
 	page: {
 		title: "Configuration",
 		summary:
 			"One panel for everything inter·punct is set up with on your server.",
-		short: `{Title|Configuration}
+		short: `## Configuration
 {Command|settings} opens a private panel with everything {Interpunct} is set up with on your server. Each part shows where it stands, and its → button opens it:
 - Welcome and goodbye messages
 - Tickets
@@ -104,14 +104,14 @@ Changing them needs Manage Server.
 
 Each part's own command opens its page directly too: {Command|messages}, {Command|ticket}, {Command|quickrank}, {Command|autodelete}, {Command|pinbottom}, {Command|autoban}, {Command|command}, {Command|panel}.
 
-{Heading|General}
+### General
 The General page has the settings for the whole bot:
-- The prefix for text commands. The default is {Code|ip!}, and mentioning {Interpunct} always works too.
+- The prefix for text commands. The default is \`ip!\`, and mentioning {Interpunct} always works too.
 - Who sees error messages from text commands, and who is told about commands that don't exist.
 - Fun commands and games, on or off.
 
-{Heading|Common problems}
-- You forgot the prefix: mention {Interpunct} and type settings, like {Code|@inter·punct settings}.
+### Common problems
+- You forgot the prefix: mention {Interpunct} and type settings, like \`@inter·punct settings\`.
 - A text command does nothing: error messages may be hidden. Turn them back on in General.
 - Slash commands always show their errors to the person who used them, whatever these settings say.`,
 	},

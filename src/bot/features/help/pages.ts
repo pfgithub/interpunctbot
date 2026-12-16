@@ -1,6 +1,6 @@
 // Docs pages that aren't a command's: the guides, the site's front page,
 // the privacy policy and terms, the update notes, and the permission and help error pages.
-// In docs markup (DG).
+// In docs text.
 
 import {
 	docsPage,

@@ -72,6 +72,7 @@ export class StringIds {
 				case "escape":
 				case "cut":
 				case "part":
+				case "lines":
 				case "rendered":
 				case "call":
 					return { ...n, node: walk(n.node, key) };

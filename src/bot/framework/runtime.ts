@@ -17,8 +17,7 @@ import {
 	topicDocsPage,
 	type RegisteredPage,
 } from "./docs/registry";
-import { markupToDiscord } from "./docs/markup/discord";
-import { markupToPlain } from "./docs/markup/plain";
+import { toDiscord, toPlain } from "./docs/helpers";
 import { HelpIndex } from "./docs/help-index";
 import {
 	FeatureRegistry,
@@ -120,13 +119,13 @@ export function createFramework({
 					: undefined;
 			},
 			search: (typed) => helpIndex.search(typed),
-			toDiscord: (dg, { slash, prefix }) =>
-				markupToDiscord(docs, dg, {
+			toDiscord: (text, { slash, prefix }) =>
+				toDiscord(docs, text, {
 					slash,
 					prefix,
 					botMention: `<@${guildState.botUserId ?? ""}>`,
 				}),
-			toPlain: (dg, command) => markupToPlain(docs, dg, command),
+			toPlain: (text, command) => toPlain(docs, text, command),
 		},
 		reportError,
 		ownerIds: globalConfig.owners,

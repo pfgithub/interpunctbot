@@ -1,4 +1,4 @@
-// The speedrun topic page (in docs markup, DG).
+// The speedrun topic page (in docs text).
 
 import { docsPage, type DocsPage } from "../../framework";
 

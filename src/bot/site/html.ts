@@ -3,16 +3,14 @@
 
 import type { DocsRegistry } from "../framework/docs/registry";
 import { slashParts, type SlashForm } from "../framework/docs/slash-forms";
-import type { DocsEmoji } from "../framework/docs/markup/functions";
+import type { DocsEmoji } from "../framework/docs/text";
 import { nullProto } from "../../lib/safekeys";
 import type { Catalog } from "../framework/i18n";
 import { plainOf } from "../framework";
 
-// Markers that survive until the end, where they become HTML or plain text:
-// literal < and > (escaped in HTML), and the {Required|…} / {Optional|…} argument placeholders.
-export const LT = "\uE000",
-	GT = "\uE001",
-	RQ = "\uE002",
+// Markers that survive until the end, where they become HTML or plain text: the
+// {Required|…} / {Optional|…} argument placeholders, and mention chips.
+export const RQ = "\uE002",
 	RQ_END = "\uE003",
 	OPT = "\uE004",
 	OPT_END = "\uE005";
@@ -37,8 +35,6 @@ const any = (...markers: string[]) => new RegExp(`[${markers.join("")}]`, "g");
 /** Markers → HTML: arguments become placeholder pills. */
 export const finishText = (t: Catalog, s: string) =>
 	s
-		.replace(any(LT), "&lt;")
-		.replace(any(GT), "&gt;")
 		.replace(
 			any(RQ),
 			`<span class="ip-arg" title="${escapeHtml(plainOf(t.framework.site.fillThisIn))}">`,
@@ -52,8 +48,8 @@ export const finishText = (t: Catalog, s: string) =>
 /** Markers → plain text: <required> [optional]. */
 export const plainBrackets = (s: string) =>
 	s
-		.replace(any(LT, RQ), "<")
-		.replace(any(GT, RQ_END), ">")
+		.replace(any(RQ), "<")
+		.replace(any(RQ_END), ">")
 		.replace(any(OPT), "[")
 		.replace(any(OPT_END), "]")
 		.replace(any(MENTION, MENTION_END), "");

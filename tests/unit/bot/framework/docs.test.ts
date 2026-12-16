@@ -15,22 +15,38 @@ import { reply } from "../../../../src/bot/framework/response";
 import { fakeDocs, testCtx } from "../../helpers/test-ctx";
 import { en } from "../../../../src/bot/catalogs";
 import { markdownOf } from "../../../../src/bot/framework";
+import {
+	bindCalls,
+	piece,
+	str,
+	type TextNode,
+} from "../../../../src/bot/framework/text-tree";
+
+/** Docs text as a catalog has it. */
+const docsText = (s: string) => piece([s]);
 
 const docs = fakeDocs({
 	page: (path: string) =>
 		path === "/errors/thing-broke"
-			? { title: "", usage: "", description: "Try {Command|thing}." }
+			? {
+					title: docsText(""),
+					usage: docsText(""),
+					description: docsText("Try {Command|thing}."),
+				}
 			: path === "/help/thing"
 				? {
-						title: "thing",
-						usage: "{Command|thing} <what>",
-						description: "",
+						title: docsText("thing"),
+						usage: docsText("{Command|thing} <what>"),
+						description: docsText(""),
 					}
 				: undefined,
-	toDiscord: (dg: string, opts: { slash: boolean; prefix: string }) =>
-		dg.replace(
-			/\{Command\|(.*?)\}/g,
-			(_m, c: string) => (opts.slash ? "/" : opts.prefix) + c,
+	toDiscord: (node: TextNode, opts: { slash: boolean; prefix: string }) =>
+		bindCalls(node, (fn, args) =>
+			str(
+				fn === "Command"
+					? (opts.slash ? "/" : opts.prefix) + args[0]
+					: "",
+			),
 		),
 });
 
@@ -96,9 +112,9 @@ describe("hidden pages", () => {
 		page: (path: string) =>
 			path === "/help/removed/vote"
 				? {
-						title: "vote",
-						usage: "{Command|vote}",
-						description: "",
+						title: docsText("vote"),
+						usage: docsText("{Command|vote}"),
+						description: docsText(""),
 						hidden: true,
 					}
 				: docs.page(path),
@@ -118,14 +134,16 @@ describe("hidden pages", () => {
 	});
 
 	it("a usage error doesn't link a hidden page (it isn't on the website)", () => {
-		const text = usageErrorText(removed, undefined, hiddenDocs, en, {
-			slash: false,
-			prefix: "ip!",
-		});
-		expect(text).toBe(
+		const answer = markdownOf(
+			usageErrorText(removed, undefined, hiddenDocs, en, {
+				slash: false,
+				prefix: "ip!",
+			}),
+		);
+		expect(answer).toBe(
 			"There's more after the last option than I can use.\nUsage: ip!vote",
 		);
-		expect(text).not.toContain("interpunct.info");
+		expect(answer).not.toContain("interpunct.info");
 	});
 });
 
@@ -146,16 +164,16 @@ describe("usage errors", () => {
 		page: (path: string) =>
 			path === "/help/vote"
 				? {
-						title: "vote",
-						usage: "vote",
-						description: "",
+						title: docsText("vote"),
+						usage: docsText("vote"),
+						description: docsText(""),
 						hidden: true,
 					}
 				: docs.page(path),
 	};
 
 	it("an argument error with a reason in words shows that reason", () => {
-		const text = usageErrorText(
+		const answer = usageErrorText(
 			vote,
 			ArgError.because(
 				"I could not find the message you linked in <#1>.",
@@ -165,7 +183,7 @@ describe("usage errors", () => {
 			en,
 			{ slash: false, prefix: "ip!" },
 		);
-		expect(text).toBe(
+		expect(markdownOf(answer)).toBe(
 			"I could not find the message you linked in <#1>.\nUsage: vote",
 		);
 	});

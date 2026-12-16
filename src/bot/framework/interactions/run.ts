@@ -8,7 +8,7 @@ import type { Ctx, Runtime } from "../context";
 import { usageErrorText } from "../docs/command-docs";
 import { inactive, pressElement } from "../elements/press";
 import { runMessageAction, showMessageMenu } from "../menu";
-import { raw, slashMention } from "../markup";
+import { slashMention } from "../markup";
 import { message } from "../message";
 import { loadCommandPrefix } from "../naming";
 import { checkRequires } from "../requires";
@@ -218,8 +218,7 @@ async function runSlashCommand(
 					prefix: await loadCommandPrefix(ctx),
 				},
 			);
-			// eslint-disable-next-line local/no-unlocalized-text -- the usage error is docs text in the catalog's words
-			await send(fail(raw(text)));
+			await send(fail(text));
 			return "usage";
 		}
 		case "response":

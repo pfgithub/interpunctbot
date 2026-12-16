@@ -16,7 +16,7 @@ import { channelMention, slashMention, Text } from "./markup";
 import type { Catalog, PlainLike } from "./i18n";
 import { roleText } from "./role-display";
 import { callOf, code, typedCommand } from "./naming";
-import { plainOf, textOf, Plain } from "./i18n";
+import { textOf, Plain } from "./i18n";
 
 export type RunnerPerm =
 	| "manage_server" // Manage Server (or Administrator)
@@ -104,26 +104,24 @@ export function permissionBit(
 }
 
 /** What a command's help page says it needs: the runner's permissions, then the bot's. */
-export function requirementsInWords(req: Requires, t: Catalog): string[] {
+export function requirementsInWords(req: Requires, t: Catalog): Plain[] {
 	const words = t.framework.requires.words;
-	const out: string[] = [];
+	const out: Plain[] = [];
 	for (const perm of req.runner ?? []) {
 		if (perm === "bot_owner") {
-			out.push(plainOf(words.botOwner));
+			out.push(words.botOwner);
 			continue;
 		}
 		const name = permissionName(t, perm);
 		out.push(
-			plainOf(
-				PERMISSIONS[perm].inChannel
-					? words.youNeedInChannel(name)
-					: words.youNeed(name),
-			),
+			PERMISSIONS[perm].inChannel
+				? words.youNeedInChannel(name)
+				: words.youNeed(name),
 		);
 	}
 	const bot = req.bot ?? [];
 	for (const perm of "perms" in bot ? bot.perms : bot)
-		out.push(plainOf(words.botNeeds(permissionName(t, perm))));
+		out.push(words.botNeeds(permissionName(t, perm)));
 	return out;
 }
 

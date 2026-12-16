@@ -1,4 +1,4 @@
-// The buttons guide page, /help/buttons (in docs markup, DG).
+// The buttons guide page, /help/buttons (in docs text).
 
 import { docsPage, type DocsPage } from "../../framework";
 

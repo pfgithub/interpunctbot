@@ -72,7 +72,7 @@ describe("boot", () => {
 		expect(posted).toMatchSnapshot();
 	});
 
-	it("registers slash descriptions as plain text (no docs markup)", async () => {
+	it("registers slash descriptions as plain text (no docs helper calls)", async () => {
 		await t.bot.waitForEvent({ event: "slashCommandsSynced" });
 		const descriptions: string[] = [];
 		const walk = (

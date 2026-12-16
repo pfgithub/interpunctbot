@@ -46,14 +46,14 @@ describe("help", () => {
 		expect(await text(setup(), "ip!help purge")).toMatchInlineSnapshot(`
 			"<@<user:member>>,
 			### purge
-			Usage\\: \`ip!purge <message count>\`
-			Permissions\\: You need Manage Messages in the channel. inter·punct needs Manage Messages.
+			Usage: \`ip!purge <message count>\`
+			Permissions: You need Manage Messages in the channel. inter·punct needs Manage Messages.
 			Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
-			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can\\'t come back\\: only you can answer, and **Don\\'t ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. <@<user:bot>> needs Manage Messages in the channel.
-			To delete a message and every one after it without counting them, right-click \\(or tap and hold\\) the first one and choose Apps → interpunct → Delete from here down.
+			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. <@<user:bot>> needs Manage Messages in the channel.
+			To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → interpunct → Delete from here down.
 			### Common problems
-			- \\"I need the Manage Messages permission in this channel to use purge.\\" → Give <@<user:bot>> Manage Messages in the channel.
-			- \\"That message is more than 100 messages up\\" → Delete from a message further down, then again.
+			- "I need the Manage Messages permission in this channel to use purge." → Give <@<user:bot>> Manage Messages in the channel.
+			- "That message is more than 100 messages up" → Delete from a message further down, then again.
 			**you**: ip!purge 4
 			**you**: ip!purge 101
 			[On the website](<https://interpunct.info/help/channels/purge?syntax=text>)
@@ -76,14 +76,14 @@ describe("help", () => {
 		expect(await text(s, "?help purge")).toMatchInlineSnapshot(`
 			"<@<user:member>>,
 			### purge
-			Usage\\: \`?purge <message count>\`
-			Permissions\\: You need Manage Messages in the channel. inter·punct needs Manage Messages.
+			Usage: \`?purge <message count>\`
+			Permissions: You need Manage Messages in the channel. inter·punct needs Manage Messages.
 			Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
-			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can\\'t come back\\: only you can answer, and **Don\\'t ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. <@<user:bot>> needs Manage Messages in the channel.
-			To delete a message and every one after it without counting them, right-click \\(or tap and hold\\) the first one and choose Apps → interpunct → Delete from here down.
+			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. <@<user:bot>> needs Manage Messages in the channel.
+			To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → interpunct → Delete from here down.
 			### Common problems
-			- \\"I need the Manage Messages permission in this channel to use purge.\\" → Give <@<user:bot>> Manage Messages in the channel.
-			- \\"That message is more than 100 messages up\\" → Delete from a message further down, then again.
+			- "I need the Manage Messages permission in this channel to use purge." → Give <@<user:bot>> Manage Messages in the channel.
+			- "That message is more than 100 messages up" → Delete from a message further down, then again.
 			**you**: ?purge 4
 			**you**: ?purge 101
 			[On the website](<https://interpunct.info/help/channels/purge?syntax=text>)
@@ -95,14 +95,14 @@ describe("help", () => {
 	it("/help command:purge", async () => {
 		expect(await slash(setup(), "purge")).toMatchInlineSnapshot(`
 			"### purge
-			Usage\\: \`/purge count:<message count>\`
-			Permissions\\: You need Manage Messages in the channel. inter·punct needs Manage Messages.
+			Usage: \`/purge count:<message count>\`
+			Permissions: You need Manage Messages in the channel. inter·punct needs Manage Messages.
 			Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
-			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can\\'t come back\\: only you can answer, and **Don\\'t ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. <@<user:bot>> needs Manage Messages in the channel.
-			To delete a message and every one after it without counting them, right-click \\(or tap and hold\\) the first one and choose Apps → interpunct → Delete from here down.
+			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. <@<user:bot>> needs Manage Messages in the channel.
+			To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → interpunct → Delete from here down.
 			### Common problems
-			- \\"I need the Manage Messages permission in this channel to use purge.\\" → Give <@<user:bot>> Manage Messages in the channel.
-			- \\"That message is more than 100 messages up\\" → Delete from a message further down, then again.
+			- "I need the Manage Messages permission in this channel to use purge." → Give <@<user:bot>> Manage Messages in the channel.
+			- "That message is more than 100 messages up" → Delete from a message further down, then again.
 			**you**: \`/purge count:4\`
 			**you**: \`/purge count:101\`
 			[On the website](<https://interpunct.info/help/channels/purge>)
@@ -142,7 +142,7 @@ describe("help", () => {
 	it("ip!help for an unknown page", async () => {
 		expect(await text(setup(), "ip!help nonsense")).toMatchInlineSnapshot(`
 			"<@<user:member>>, <:error:0> That help page could not be found. To see every topic, use \`ip!help\`.
-			More info\\: - help: \`ip!help help help\` — Show help for a command or topic, or the list of topics. Give a command name, like \`purge\` or \`slowmode\`, or a topic, like \`autodelete\`. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.
+			More info: - help: \`ip!help help help\` — Show help for a command or topic, or the list of topics. Give a command name, like \`purge\` or \`slowmode\`, or a topic, like \`autodelete\`. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.
 			> More Info: <https://interpunct.info/errors/help-path-not-found>"
 		`);
 	});
@@ -152,19 +152,19 @@ describe("help", () => {
 		expect(await text(s, "ip!help /arg/word")).toMatchInlineSnapshot(`
 			"<@<user:member>>,
 			## Words
-			Some values are one word\\: everything up to the next space.
+			Some values are one word: everything up to the next space.
 			### Errors
 			- not-found: \`ip!help /arg/word/not-found\` — I need a word here.
-			More info\\: - Words: \`ip!help /arg/word\` — Give a single word with no spaces.
+			More info: - Words: \`ip!help /arg/word\` — Give a single word with no spaces.
 			[On the website](<https://interpunct.info/arg/word?syntax=text>)
 			⟨select: Jump to a topic⟩
 			[‹ Back] [📣 Share]"
 		`);
 		expect(await text(s, "ip!help log")).toMatchInlineSnapshot(`
 			"<@<user:member>>,
-			## Logging \\(removed\\)
-			<@<user:bot>> no longer keeps a log of your server\\'s messages. Logging was removed because of changes to Discord\\'s policies. If you need a message log, use another bot.
-			Questions? Ask on the support server\\: <https://interpunct.info/support>
+			## Logging (removed)
+			<@<user:bot>> no longer keeps a log of your server's messages. Logging was removed because of changes to Discord's policies. If you need a message log, use another bot.
+			Questions? Ask on the support server: <https://interpunct.info/support>
 			[On the website](<https://interpunct.info/help/log?syntax=text>)
 			⟨select: Jump to a topic⟩
 			[‹ Back] [📣 Share]"
@@ -172,7 +172,7 @@ describe("help", () => {
 		expect(await text(s, "ip!help INVITE")).toMatchInlineSnapshot(`
 			"<@<user:member>>,
 			### invite
-			Usage\\: \`ip!invite\`
+			Usage: \`ip!invite\`
 			Get the link to add inter·punct to a server.
 			**you**: ip!invite
 			[On the website](<https://interpunct.info/help/invite?syntax=text>)
@@ -235,7 +235,7 @@ describe("help", () => {
 		expect(t.discord.redact(layoutText(msg.body))).toMatchInlineSnapshot(`
 			"<@<user:member>>,
 			### invite
-			Usage\\: \`invite\`
+			Usage: \`invite\`
 			Get the link to add inter·punct to a server.
 			**you**: invite
 			[On the website](<https://interpunct.info/help/invite?syntax=text>)
@@ -247,7 +247,7 @@ describe("help", () => {
 	it("/help command:nonsense", async () => {
 		expect(await slash(setup(), "nonsense")).toMatchInlineSnapshot(`
 			"<:error:0> That help page could not be found. To see every topic, use \`/help\`.
-			More info\\: - help: \`/help command:help help\` — Show help for a command or topic, or the list of topics. Give a command name, like \`purge\` or \`slowmode\`, or a topic, like \`autodelete\`. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.
+			More info: - help: \`/help command:help help\` — Show help for a command or topic, or the list of topics. Give a command name, like \`purge\` or \`slowmode\`, or a topic, like \`autodelete\`. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.
 			> More Info: <https://interpunct.info/errors/help-path-not-found>"
 		`);
 	});
@@ -255,10 +255,10 @@ describe("help", () => {
 	it("/help shows a subcommand's slash form", async () => {
 		expect(await slash(setup(), "msgs pinbottom")).toMatchInlineSnapshot(`
 			"### pinbottom
-			Usage\\: \`/msgs pinbottom\`
-			Permissions\\: You need Manage Server.
-			Keep a message at the bottom of a channel\\: I post it again after each new message there. Opens the list of them, to add, edit or stop one.
-			After someone sends a message in the channel, <@<user:bot>> posts the message again and deletes its previous copy, at most once every 5 seconds. Each channel can have one. The message can be text or a design from the website. It\\'s also in \`/settings\`.
+			Usage: \`/msgs pinbottom\`
+			Permissions: You need Manage Server.
+			Keep a message at the bottom of a channel: I post it again after each new message there. Opens the list of them, to add, edit or stop one.
+			After someone sends a message in the channel, <@<user:bot>> posts the message again and deletes its previous copy, at most once every 5 seconds. Each channel can have one. The message can be text or a design from the website. It's also in \`/settings\`.
 			[On the website](<https://interpunct.info/help/channels/pinbottom>)
 			⟨select: Jump to a topic⟩
 			[‹ Back] [📣 Share]"

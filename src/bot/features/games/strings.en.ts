@@ -19,17 +19,17 @@ const plural = pluralsOf("en");
 const seconds = (ms: number) => new Text((ms / 1000).toFixed(1));
 
 export const en = defineCatalog({
-	/** the games' guide page, /help/games (docs markup) */
+	/** the games' guide page, /help/games (docs text) */
 	guide: {
 		title: "Games",
 		summary:
 			"Games members play in a channel with buttons, alone or against each other",
-		short: `{Title|Games}
+		short: `## Games
 
 {Interpunct} has games your members play right in a channel. Most are for two players: one member starts a game, and someone else joins it.
 
-{Heading|How to play}
-1. Use {SlashMention|play}. Pick a game, and who to play against if you want someone in particular, then press Start.
+### How to play
+1. Use {Slash|play}. Pick a game, and who to play against if you want someone in particular, then press Start.
 2. {Interpunct} posts the game in the channel with Join and Cancel buttons (and Rules for most games). If you picked someone, only they can join, and they get a ping.
 3. Take turns pressing the buttons on the board. The game says whose turn it is, and in small print what a press does. Only the player whose turn it is can move, but either player can give up at any time.
 4. When the game is over, it says who won and why. Either player can press Rematch to challenge the other again.
@@ -38,23 +38,23 @@ Before anyone joins, the member who started the game (or the member they picked)
 
 A game keeps working for 90 days after its last button press. After that, its buttons say they stopped working.
 
-{Heading|The games and their text commands}
+### The games and their text commands
 Two players: {Command|tictactoe}, {Command|connect4}, {Command|checkers}, {Command|ultimatetictactoe}, {Command|infinitetictactoe}, {Command|papersoccer}, {Command|circlegame}, {Command|battleship}, {Command|rock_paper_scissors}
 The whole channel: {Command|trivia}, {Command|randomword}
 Alone: {Command|goi}, {Command|calculator}
 
-{Heading|Turning games off}
+### Turning games off
 Games are on by default. Fun commands and games in {Command|settings} → General turns them off for the whole server.
 
-{Heading|Common problems}
+### Common problems
 - A button only redraws the game: the game had moved on since its buttons were drawn. Check the game, then press again.
 - "These buttons stopped working because nobody used them for 90 days." or "This message is out of date" → Start a new game.
 - "It's @member's turn." → Wait for the other player to move.
-- "Only @member and @member can play this game." → The game is theirs. Start your own with {SlashMention|play}.
-- "… challenged …, so only they can join." → The game is for someone else. Start your own with {SlashMention|play}.
+- "Only @member and @member can play this game." → The game is theirs. Start your own with {Slash|play}.
+- "… challenged …, so only they can join." → The game is for someone else. Start your own with {Slash|play}.
 - "Fun commands and games are turned off on this server." → Ask an admin to turn games on in {Command|settings} → General.
 - Goi needs Use External Emojis in the channel.`,
-		more: `{Heading|Two-player games}
+		more: `### Two-player games
 {CmdSummary|tictactoe}
 {CmdSummary|connect4}
 {CmdSummary|checkers}
@@ -65,11 +65,11 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 {CmdSummary|battleship}
 {CmdSummary|rock_paper_scissors}
 
-{Heading|Games for the whole channel}
+### Games for the whole channel
 {CmdSummary|trivia}
 {CmdSummary|randomword}
 
-{Heading|Single-player}
+### Single-player
 {CmdSummary|goi}
 {CmdSummary|calculator}`,
 	},
@@ -257,7 +257,7 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		rules: md`- On your turn, select which board to play on (if you have a choice) and then play your x/o.\n- When you get 3 in a row on a small board, you win that board.\n- To win the game, win 3 small boards in a row (up/down, left/right, or diagonal)\n- The square you play on determines which board your opponent must play on next.`,
 		docs: {
 			description:
-				"Start a game of ultimate tic tac toe: nine small boards inside one big one. On your turn, pick a board (if you have a choice), then a square on it. Three in a row on a small board wins that board, and three won boards in a row win the game. The square you play on decides which board your opponent plays on next. The text command also answers to uttt and ultimate tic tac toe. {Link|https://mathwithbaddrawings.com/2013/06/16/ultimate-tic-tac-toe/|Full rules with pictures}",
+				"Start a game of ultimate tic tac toe: nine small boards inside one big one. On your turn, pick a board (if you have a choice), then a square on it. Three in a row on a small board wins that board, and three won boards in a row win the game. The square you play on decides which board your opponent plays on next. The text command also answers to uttt and ultimate tic tac toe. [Full rules with pictures](https://mathwithbaddrawings.com/2013/06/16/ultimate-tic-tac-toe/)",
 		},
 	},
 	infiniteTicTacToe: {
@@ -387,7 +387,7 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 			description:
 				"Start a game of battleship against another member: sink their ships before they sink yours. The text command also answers to bs.",
 			extendedDescription:
-				"{Heading|How to play}\n1. After someone joins, press Your board on the game. Only you see your board.\n2. Place each ship: pick a letter and a number, then press Place Ship.\n3. Press Ready.\n4. Take turns firing at the other player's board: pick a letter and a number, then press Fire!\n\nThe game message shows whose turn it is and what each shot hit, never where the ships are.\n\n{Heading|Common problems}\n- Your board doesn't show the other player's last shot → press ↻ Refresh: only you see your board, so {Interpunct} can't update it until you press a button on it.",
+				"### How to play\n1. After someone joins, press Your board on the game. Only you see your board.\n2. Place each ship: pick a letter and a number, then press Place Ship.\n3. Press Ready.\n4. Take turns firing at the other player's board: pick a letter and a number, then press Fire!\n\nThe game message shows whose turn it is and what each shot hit, never where the ships are.\n\n### Common problems\n- Your board doesn't show the other player's last shot → press ↻ Refresh: only you see your board, so {Interpunct} can't update it until you press a button on it.",
 			examples: ["battleship"],
 		},
 	},
@@ -464,7 +464,7 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 			description:
 				"Ask a multiple-choice trivia question; press your answer within 20 seconds. Questions come from opentdb.com. Anyone in the channel can answer with the answer buttons. Only you see what you picked, and pressing another answer changes it. When the time is up, {Interpunct} shows the correct answer, how many picked each answer, and everyone who got it right, fastest first.",
 			extendedDescription:
-				'{Heading|Common problems}\n- "This question has closed." → The time was up, or {Interpunct} restarted. Start another question.\n- "Couldn\'t get a trivia question right now. Try again in a few seconds." → wait a few seconds: opentdb.com limits how often it answers.',
+				'### Common problems\n- "This question has closed." → The time was up, or {Interpunct} restarted. Start another question.\n- "Couldn\'t get a trivia question right now. Try again in a few seconds." → wait a few seconds: opentdb.com limits how often it answers.',
 			examples: ["trivia"],
 		},
 	},
@@ -502,7 +502,7 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 			md`-# My trophies since I restarted: ${trophies}`,
 		docs: {
 			description:
-				"Post a random word as an image; the first member to type it wins a trophy. You have 10 seconds, and capitalization doesn't matter. The message says when the time is up. {Interpunct} answers under the picture with who typed it first, or, if nobody typed it in time, with the word, and wins the trophy itself. Trophies are counted until {Interpunct} restarts. A member with 5 trophies can spend them to choose the word: {SlashMention|play} with the game Random Word and a word (slash only, so nobody sees the word first). The text command also answers to rw, randword and random word.",
+				"Post a random word as an image; the first member to type it wins a trophy. You have 10 seconds, and capitalization doesn't matter. The message says when the time is up. {Interpunct} answers under the picture with who typed it first, or, if nobody typed it in time, with the word, and wins the trophy itself. Trophies are counted until {Interpunct} restarts. A member with 5 trophies can spend them to choose the word: {Slash|play} with the game Random Word and a word (slash only, so nobody sees the word first). The text command also answers to rw, randword and random word.",
 			examples: ["randomword"],
 		},
 	},
@@ -523,7 +523,7 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 			description:
 				"Play a text version of Getting Over It with Bennett Foddy on your own. Press the arrows to climb. Each move has a random outcome, and the last five things that happened show on the message. Only the member who started the game can press its buttons; the game names them. {Interpunct} needs Use External Emojis in the channel.",
 			extendedDescription:
-				'{Heading|Common problems}\n- "I need permission to `use external emojis` here to play goi" → give {Interpunct} Use External Emojis in that channel.',
+				'### Common problems\n- "I need permission to `use external emojis` here to play goi" → give {Interpunct} Use External Emojis in that channel.',
 			examples: ["goi"],
 		},
 	},
@@ -539,7 +539,7 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		nothingToCalculate: "There is nothing to calculate.",
 		docs: {
 			description:
-				"Open a calculator you use with buttons. It does + - × ÷ and powers (xʸ); ± changes the sign, ⌫ deletes a digit and AC clears. From {SlashMention|play}, only you see it; the text command posts it in the channel, and only you can press its buttons.",
+				"Open a calculator you use with buttons. It does + - × ÷ and powers (xʸ); ± changes the sign, ⌫ deletes a digit and AC clears. From {Slash|play}, only you see it; the text command posts it in the channel, and only you can press its buttons.",
 			examples: ["calculator"],
 		},
 	},

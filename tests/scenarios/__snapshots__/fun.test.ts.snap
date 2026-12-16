@@ -36,7 +36,7 @@ For example: \`ip!cube\`
 [Help: cube](<https://interpunct.info/help/fun/cube>)",
   ],
   "members nosuchrole": [
-    "<@<user:member>>, <:error:0> I can\\'t find that role. Mention it, type its exact name, or use its ID.
+    "<@<user:member>>, <:error:0> I can't find that role. Mention it, type its exact name, or use its ID.
 Usage: \`ip!members [role]\`
 For example: \`ip!members\`
 [Help: members](<https://interpunct.info/help/fun/members>)",
@@ -314,11 +314,11 @@ Making cubes in blender is easy and fun!
 
 screenshot: <https://i.imgur.com/HXoUOPN.png>
 
-Start by downloading and installing blender \\(any version above 2.8\\). Open blender and create a new project. Next, switch to the cycles renderer.
+Start by downloading and installing blender (any version above 2.8). Open blender and create a new project. Next, switch to the cycles renderer.
 
 screenshot: <https://i.imgur.com/ukrXL1F.png>
 
-Now it\\'s time to modify your cube. Select your cube and navigate to the materials tab.
+Now it's time to modify your cube. Select your cube and navigate to the materials tab.
 
 screenshot: <https://i.imgur.com/0qMb8cO.png>
 
@@ -328,7 +328,7 @@ screenshot: <https://i.imgur.com/VLMgLkF.png>
 
 Now you can see the cube and material changes, but everything will be noisy. If you get tired of the noise, you can switch back to solid mode.
 
-It\\'s time to make a floor. Click the add button and select mesh \\> cube to add another cube or plane.
+It's time to make a floor. Click the add button and select mesh > cube to add another cube or plane.
 
 screenshot: <https://i.imgur.com/bmkiRGL.png>
 
@@ -345,36 +345,36 @@ Looking a bit noisy? Enable denoise in the Layer Properties tab. Taking too long
   "eval": [
     "<@<user:member>>, 
 ### eval
-Usage\\: \`ip!eval <code>\`
+Usage: \`ip!eval <code>\`
 
 Pretend to run JavaScript; it only knows a few inputs.
 
-It doesn\\'t run code. It answers 1 + 1, client.guilds.cache.size and a few others, and gives a syntax error for anything else.
+It doesn't run code. It answers 1 + 1, client.guilds.cache.size and a few others, and gives a syntax error for anything else.
 
 **you**: ip!eval 1 + 1",
   ],
   "fun": [
     "<@<user:member>>, 
 ## Fun
-<@<user:bot>> has small commands for your members\\: some useful, like reminders, and some just for fun. For games, see \`ip!help games\`.
+<@<user:bot>> has small commands for your members: some useful, like reminders, and some just for fun. For games, see \`ip!help games\`.
 
 ### Turning fun off
-Fun commands and games are on by default. To turn them off for the whole server\\:
+Fun commands and games are on by default. To turn them off for the whole server:
 1. Open \`ip!settings\`, then General, and press Turn off beside Fun commands and games. You need Manage Server.
-2. Members who use a fun command or a game now get \\"Fun commands and games are turned off on this server. …\\"
+2. Members who use a fun command or a game now get "Fun commands and games are turned off on this server. …"
 3. Press Turn on there to turn them back on.
 
 ### Useful
 - \`ip!remindme <time> [message]\` — Get a DM from inter·punct with your message after the time you choose.
 - \`ip!members [role]\` — Count the members of this server, or the members who have a role.
 - \`ip!userinfo <user>\` — Show when someone joined Discord and when they joined this server.
-- \`ip!time\` — Show the current date and time, in each reader\\'s own time zone.
-- \`ip!calculator\` — Open a calculator you use with buttons. It does + - × ÷ and powers \\(xʸ\\); ± changes the sign, ⌫ deletes a digit and AC clears. From </play:<id>>, only you see it; the text command posts it in the channel, and only you can press its buttons.
+- \`ip!time\` — Show the current date and time, in each reader's own time zone.
+- \`ip!calculator\` — Open a calculator you use with buttons. It does + - × ÷ and powers (xʸ); ± changes the sign, ⌫ deletes a digit and AC clears. From </play:<id>>, only you see it; the text command posts it in the channel, and only you can press its buttons.
 - \`ip!stats\` — Show how many servers inter·punct is in, how long it has been running and how fast it answered.
 
 ### Messages
 - \`ip!send [channels] [message]\` — Write a message and have inter·punct post it in this channel or several others.
-Right-click \\(or tap and hold\\) a message, then Apps → interpunct, to edit one of <@<user:bot>>\\'s messages, view a message\\'s source, or delete it and every message after it.
+Right-click (or tap and hold) a message, then Apps → interpunct, to edit one of <@<user:bot>>'s messages, view a message's source, or delete it and every message after it.
 
 ### Just for fun
 - \`ip!ping\` — Check that inter·punct is answering; it replies with Pong.
@@ -388,13 +388,13 @@ Right-click \\(or tap and hold\\) a message, then Apps → interpunct, to edit o
 - \`ip!small <text>\` — Rewrite your text in small capital letters.
 
 ### Common problems
-- \\"Fun commands and games are turned off on this server.\\" → Ask an admin to turn fun on in \`ip!settings\` → General.
-- A reminder never arrived\\: <@<user:bot>> sends reminders by DM, so you need DMs from server members allowed in a server you share with <@<user:bot>>.",
+- "Fun commands and games are turned off on this server." → Ask an admin to turn fun on in \`ip!settings\` → General.
+- A reminder never arrived: <@<user:bot>> sends reminders by DM, so you need DMs from server members allowed in a server you share with <@<user:bot>>.",
   ],
   "members": [
     "<@<user:member>>, 
 ### members
-Usage\\: \`ip!members [role]\`
+Usage: \`ip!members [role]\`
 
 Count the members of this server, or the members who have a role.
 
@@ -406,29 +406,29 @@ With a role, it also shows what share of the server has it. If several roles hav
   "minesweeper": [
     "<@<user:member>>, 
 ### minesweeper
-Usage\\: \`ip!minesweeper [options]\`
+Usage: \`ip!minesweeper [options]\`
 
 Post a minesweeper board made of spoilers, to open one square at a time.
 
-Tap a square to open it; the top-left corner is open for you. By default the board is 13×15, medium, with emoji. Add any of, in any order\\:
-- a difficulty\\: easy, medium, hard, veryhard, epic or ultra
+Tap a square to open it; the top-left corner is open for you. By default the board is 13×15, medium, with emoji. Add any of, in any order:
+- a difficulty: easy, medium, hard, veryhard, epic or ultra
 - a mine percentage, like 20%
-- a size, like 10x10 \\(at most 25x25\\)
-- a theme\\: emojis, numbers or customemojis
-- flag\\: a spoiler after each square, to mark mines
-- group\\: empty squares next to each other open together
+- a size, like 10x10 (at most 25x25)
+- a theme: emojis, numbers or customemojis
+- flag: a spoiler after each square, to mark mines
+- group: empty squares next to each other open together
 
 In the slash form, the options are suggested as you type them.
 
 ### Common problems
-- \\"That board doesn\\'t fit in one message\\" → Pick the size it suggests, or a smaller one.
+- "That board doesn't fit in one message" → Pick the size it suggests, or a smaller one.
 
 **you**: ip!minesweeper 3x3 0%",
   ],
   "ping": [
     "<@<user:member>>, 
 ### ping
-Usage\\: \`ip!ping\`
+Usage: \`ip!ping\`
 
 Check that inter·punct is answering; it replies with Pong.
 
@@ -437,18 +437,18 @@ Check that inter·punct is answering; it replies with Pong.
   "remindme": [
     "<@<user:member>>, 
 ### remindme
-Usage\\: \`ip!remindme <time> [message]\`
+Usage: \`ip!remindme <time> [message]\`
 
 Get a DM from inter·punct with your message after the time you choose.
 
-It works only in a server. Press Cancel reminder on the confirmation to cancel it. The slash form works even when fun is turned off; the text form doesn\\'t.
-- Slash form\\: the confirmation is shown only to you.
-- Text form\\: the reminder links back to your message, and the message is optional.
+It works only in a server. Press Cancel reminder on the confirmation to cancel it. The slash form works even when fun is turned off; the text form doesn't.
+- Slash form: the confirmation is shown only to you.
+- Text form: the reminder links back to your message, and the message is optional.
 
 The reminder is a DM with your message, when and where you set it, and a link back. Reminders a minute or more ahead survive restarts. A reminder that comes due while <@<user:bot>> is offline is sent late, with a note saying so.
 
 ### Common problems
-- \\"Usage\\: …remindme \\<time\\> \\[message\\]\\" \\(text form\\) or \\"error in argument \\[missing number\\]\\" \\(slash\\) → Give the time as a number and a unit, like 1h 10m.
+- "Usage: …remindme <time> [message]" (text form) or "error in argument [missing number]" (slash) → Give the time as a number and a unit, like 1h 10m.
 - No DM arrived → Allow DMs from server members in a server you share with <@<user:bot>>.
 
 **you**: ip!remindme 1d stretch",

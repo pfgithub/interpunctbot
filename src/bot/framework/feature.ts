@@ -19,10 +19,10 @@ import type { Response } from "./response";
 import type { ErrorPageText } from "./docs/registry";
 import { settingsAreasOf, type SettingsArea } from "./settings-area";
 import { localize, type Catalog, type LocalizedPlain } from "./i18n";
-import { plainOf } from "./i18n";
+import { docsTextOf } from "./docs/text";
 
 /**
- * A docs page that isn't a command's (in docs markup, DG): a guide or topic page, or
+ * A docs page that isn't a command's (in docs text): a guide or topic page, or
  * an error page whose overview is what the bot replies with (src/bot/framework/docs/registry.ts topicPage,
  * errorDocsPage). Shown by help, on the website and in argument errors.
  *
@@ -66,13 +66,13 @@ export function localizeTopicPage(
 ) {
 	return {
 		...page,
-		title: plainOf(localize(page.title, t)),
-		summary: plainOf(localize(page.summary, t)),
-		short: plainOf(localize(page.short, t)),
+		title: docsTextOf(localize(page.title, t)),
+		summary: docsTextOf(localize(page.summary, t)),
+		short: docsTextOf(localize(page.short, t)),
 		more:
 			page.more === undefined
 				? undefined
-				: plainOf(localize(page.more, t)),
+				: docsTextOf(localize(page.more, t)),
 	};
 }
 
@@ -82,8 +82,8 @@ export function localizeErrorPage(
 	t: Catalog,
 ): ErrorPageText {
 	return {
-		overview: plainOf(localize(error.overview, t)),
-		detail: plainOf(localize(error.detail, t)),
+		overview: docsTextOf(localize(error.overview, t)),
+		detail: docsTextOf(localize(error.detail, t)),
 		mainPath: error.mainPath,
 	};
 }

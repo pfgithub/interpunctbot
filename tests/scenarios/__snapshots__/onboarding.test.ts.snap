@@ -11,23 +11,23 @@ exports[`onboarding > a new server gets a welcome in its system channel; Getting
 inter·punct (only owner, owner used a component):
   ## Getting started
   ### Add inter·punct
-  Add @inter·punct with the invite link\\: <https://interpunct.info/invite>. You need Manage Server on the server you add it to.
-  @inter·punct then posts where to start in the server\\'s system channel \\(the channel where Discord says who joined\\), with an Open settings button. It posts nothing when the server has no system channel, when @inter·punct can\\'t post there, or when @inter·punct was on the server before.
-  The invite only asks to see channels and send messages. Some features need more. When you set up a feature, give @inter·punct its permissions in Server Settings → Roles, or in a channel\\'s permissions\\:
-  - Autodelete and \`/purge\`\\: Manage Messages in the channel.
-  - Tickets\\: Manage Channels, plus Add Reactions and Manage Messages in the channel with the invitation message.
-  - Quickrank and role buttons\\: Manage Roles, and @inter·punct\\'s highest role must be above the roles it gives.
-  - \`/slowmode\`\\: Manage Channels.
-  - Autoban\\: Ban Members, and @inter·punct\\'s highest role must be above the roles of the members it bans.
-  - \`/emoji\`\\: Manage Expressions.
+  Add @inter·punct with the invite link: <https://interpunct.info/invite>. You need Manage Server on the server you add it to.
+  @inter·punct then posts where to start in the server's system channel (the channel where Discord says who joined), with an Open settings button. It posts nothing when the server has no system channel, when @inter·punct can't post there, or when @inter·punct was on the server before.
+  The invite only asks to see channels and send messages. Some features need more. When you set up a feature, give @inter·punct its permissions in Server Settings → Roles, or in a channel's permissions:
+  - Autodelete and \`/purge\`: Manage Messages in the channel.
+  - Tickets: Manage Channels, plus Add Reactions and Manage Messages in the channel with the invitation message.
+  - Quickrank and role buttons: Manage Roles, and @inter·punct's highest role must be above the roles it gives.
+  - \`/slowmode\`: Manage Channels.
+  - Autoban: Ban Members, and @inter·punct's highest role must be above the roles of the members it bans.
+  - \`/emoji\`: Manage Expressions.
   ### Run a command
   Type \`/\` in a channel and pick a command from the list, for example \`/help\`.
-  Many commands also work as text commands\\: type \`ip!\` and the command, like \`ip!help\`. Some commands only exist as text commands; their help pages say so. To change the \`ip!\` prefix, open \`/settings\`, then General. If you forget your prefix, mention @inter·punct instead of typing it\\: \`@inter·punct settings\`
+  Many commands also work as text commands: type \`ip!\` and the command, like \`ip!help\`. Some commands only exist as text commands; their help pages say so. To change the \`ip!\` prefix, open \`/settings\`, then General. If you forget your prefix, mention @inter·punct instead of typing it: \`@inter·punct settings\`
   ### Who can change settings
-  Commands that change @inter·punct\\'s settings need Manage Server. Each command\\'s help page says what it needs.
+  Commands that change @inter·punct's settings need Manage Server. Each command's help page says what it needs.
   ### Get help
-  - \`/diagnose\` — Show this server\\'s ID and where to get help with inter·punct\\'s setup.
-  Ask on the support server\\: <https://interpunct.info/support>
+  - \`/diagnose\` — Show this server's ID and where to get help with inter·punct's setup.
+  Ask on the support server: <https://interpunct.info/support>
   ### Turn things off
   - Fun commands and games are on by default. Turn them off in \`/settings\` → General.
   - To hide text command error messages from members, choose who sees them in \`/settings\` → General.

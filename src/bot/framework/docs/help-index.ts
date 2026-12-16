@@ -3,7 +3,7 @@
 // website (src/bot/site/sitegen.ts writes it as /help-index.json).
 
 import Fuse from "fuse.js";
-import { plainText } from "./markup/plain";
+import { toPlain } from "./helpers";
 import { NOT_FOUND_PAGE, type DocsRegistry } from "./registry";
 
 export type HelpIndexEntry = {
@@ -39,8 +39,8 @@ export class HelpIndex {
 			.map((p) => {
 				return {
 					path: p.path,
-					title: plainText(docs, p.summaries.title),
-					summary: plainText(docs, p.summaries.description),
+					title: toPlain(docs, p.summaries.title),
+					summary: toPlain(docs, p.summaries.description),
 					names: names.get(p.path) ?? [],
 				};
 			})

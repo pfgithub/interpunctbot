@@ -42,9 +42,11 @@ import {
 	type Element,
 	type InnerBlock,
 	type Layout,
-	type Plain,
+	Plain,
 	type Response,
 	type Text,
+	type TextNode,
+	treeText,
 	manageServer,
 	MAX_SELECT_OPTION_TEXT,
 } from "../../framework";
@@ -57,7 +59,6 @@ import {
 	type HelpTopic,
 } from "./catalog";
 import { markdownOf } from "../../framework";
-import { plainOf } from "../../framework";
 
 /**
  * Where the panel is. Stored in the panel's state and carried by its buttons as one string
@@ -87,12 +88,12 @@ function atOf(place: Place): string {
 /** A topic as a category lists it. */
 type Line = {
 	path: string;
-	title: string;
-	summary: string;
+	title: Stored;
+	summary: Stored;
 	/** its command, clickable */
-	command?: string;
+	command?: Stored;
 	/** where it stands on this server (for staff) */
-	state?: string;
+	state?: Stored;
 };
 
 /**
@@ -105,7 +106,7 @@ type Page =
 			categories: string[];
 			hidden: number;
 			/** the help command as the reader uses it; pages stored before it show /help */
-			help?: string;
+			help?: Stored;
 	  }
 	| {
 			k: "category";
@@ -119,9 +120,9 @@ type Page =
 			k: "page";
 			path: string;
 			/** its first line, a heading */
-			head: string;
-			body: string;
-			state?: string;
+			head: Stored;
+			body: Stored;
+			state?: Stored;
 			/** the id of the settings area it's about */
 			area?: string;
 			/** on the website: its address, and whether there's more there than here */
@@ -135,17 +136,29 @@ type State = {
 	at: string;
 	page: Page;
 	/** the menu's topics: what the member can use */
-	jump: { path: string; title: string }[];
+	jump: { path: string; title: Stored }[];
 };
 
 type Msg =
 	{ t: "go"; at: string } | { t: "jump"; values: string[] } | { t: "share" };
 
 /**
- * Markdown the panel worked out when the page was opened (rendered docs, a command as the
- * reader uses it, a settings area's summary), as stored in its state.
+ * Text the panel worked out when the page was opened (rendered docs, a command as the
+ * reader uses it, a settings area's summary), as stored in its state: its tree, or its
+ * markdown in a panel opened before they were stored as trees.
  */
-const stored = (markdown: string) => userMarkdown(markdown);
+type Stored = TextNode | string;
+
+const stored = (s: Stored): Text =>
+	typeof s === "string" ? userMarkdown(s) : treeText(s);
+
+/** `node` trimmed, each run of blank lines made one; `from` and `to`: only those lines of it. */
+const linesOf = (node: TextNode, from = 0, to?: number): TextNode => ({
+	k: "lines",
+	from,
+	...(to !== undefined && { to }),
+	node,
+});
 
 /** Whether the member can use a topic here: everything in DMs, staff topics with their permission. */
 async function canUse(ctx: Ctx, t: HelpTopic): Promise<boolean> {
@@ -178,8 +191,11 @@ function areaOf(ctx: Ctx, path: string): string | undefined {
 async function stateOf(ctx: Ctx, area: string | undefined, manage: boolean) {
 	if (!area || !manage || !inServer(ctx)) return undefined;
 	const summary = await ctx.features.settingsArea(area)?.summary?.(ctx);
-	// stored in the panel's state, which holds strings
-	return summary && plainOf(summary);
+	if (summary === undefined) return undefined;
+	// an Unlocalized summary (a test feature's) is markdown as written
+	return typeof summary === "string"
+		? userMarkdown(summary).node
+		: summary.node;
 }
 
 function topicOf(path: string): HelpTopic | undefined {
@@ -188,11 +204,13 @@ function topicOf(path: string): HelpTopic | undefined {
 	return undefined;
 }
 
-async function titleOf(ctx: Ctx, path: string): Promise<string> {
+async function titleOf(ctx: Ctx, path: string): Promise<TextNode> {
 	const title = topicOf(path)?.title;
-	if (title !== undefined) return plainOf(localize(title, ctx.t));
+	if (title !== undefined) return localize(title, ctx.t).node;
 	const page = ctx.docs.page(path);
-	return page ? (await renderDocs(ctx, page.title)).trim() : path;
+	return page
+		? linesOf((await renderDocs(ctx, page.title)).node)
+		: userPlain(path).node;
 }
 
 /** Works out what the page at `at` shows for this member. */
@@ -215,7 +233,7 @@ async function homePage(ctx: Ctx): Promise<Page> {
 		hidden += v.hidden;
 		if (v.shown.length) categories.push(c.id);
 	}
-	const help = markdownOf(await callOf(ctx, helpCommand));
+	const help = (await callOf(ctx, helpCommand)).node;
 	return { k: "home", categories, hidden, help };
 }
 
@@ -234,9 +252,9 @@ async function categoryPage(ctx: Ctx, c: HelpCategory): Promise<Page> {
 		lines.push({
 			path: t.path,
 			title: await titleOf(ctx, t.path),
-			summary: (await renderDocs(ctx, page.description)).trim(),
+			summary: linesOf((await renderDocs(ctx, page.description)).node),
 			...(t.command !== undefined && {
-				command: markdownOf(slashMention(t.command)),
+				command: slashMention(t.command).node,
 			}),
 			...(state !== undefined && { state }),
 		});
@@ -247,13 +265,15 @@ async function categoryPage(ctx: Ctx, c: HelpCategory): Promise<Page> {
 /** A docs page: its heading, its short part, its settings state and its website link. */
 async function topicPage(ctx: Ctx, at: string): Promise<Page | undefined> {
 	const page = ctx.docs.page(at);
-	const dg = ctx.docs.body(at);
-	if (!page || dg === undefined) return undefined;
-	const text = (await renderDocs(ctx, dg)).replace(/\n\n+/g, "\n\n").trim();
-	const [first = "", ...rest] = text.split("\n");
-	const titled = /^#{1,3} /.test(first);
-	const head = titled ? first : "## " + (await titleOf(ctx, at));
-	const body = (titled ? rest.join("\n") : text).trim();
+	const docs = ctx.docs.body(at);
+	if (!page || docs === undefined) return undefined;
+	const text = (await renderDocs(ctx, docs)).node;
+	const first = linesOf(text, 0, 1);
+	const titled = /^#{1,3} /.test(markdownOf(treeText(first)));
+	const head = titled
+		? first
+		: ctx.t.help.panel.pageTitle(treeText(await titleOf(ctx, at))).node;
+	const body = titled ? linesOf(linesOf(text, 1)) : linesOf(text);
 	const manage = await canManage(ctx);
 	const area = areaOf(ctx, at);
 	const state = await stateOf(ctx, area, manage);
@@ -338,7 +358,7 @@ type PageOf<K extends Page["k"]> = Extract<Page, { k: K }>;
 const goTo: Go<Msg> = (label, at) => button({ label, on: { t: "go", at } });
 
 /** Where a topic stands on this server, for staff: left out of shares (`shared`). */
-const stateText = (state: string | undefined, shared: boolean) =>
+const stateText = (state: Stored | undefined, shared: boolean) =>
 	state && !shared ? stored(state) : undefined;
 
 function homeBlocks<M>(
@@ -452,9 +472,20 @@ function render(s: State, ctx: Ctx): Layout<Msg> {
 					// as many topics as fit after Help home
 					...s.jump.slice(0, MAX_SELECT_OPTIONS - 1).map((j) => ({
 						// a title worked out when the page was opened
-						label: userPlain(
-							j.title.slice(0, MAX_SELECT_OPTION_TEXT),
-						),
+						label:
+							typeof j.title === "string"
+								? userPlain(
+										j.title.slice(
+											0,
+											MAX_SELECT_OPTION_TEXT,
+										),
+									)
+								: new Plain({
+										k: "cut",
+										max: MAX_SELECT_OPTION_TEXT,
+										mark: "",
+										node: j.title,
+									}),
 						value: j.path,
 						default: j.path === s.at,
 					})),
@@ -588,10 +619,11 @@ export const helpCommand: Command = command({
 							.find((e) => e.title.toLowerCase() === words.at(-1))
 					: undefined;
 			if (found) return await openHelp(ctx, found.path);
-			const summary = ctx.docs.page(NOT_FOUND)?.description ?? "";
+			const page = ctx.docs.page(NOT_FOUND);
+			if (!page) throw new Error("no docs page " + NOT_FOUND);
 			return fail(
 				ctx.t.help.panel.notFound(
-					stored(await renderDocs(ctx, summary)),
+					await renderDocs(ctx, page.description),
 					userMarkdown(docsUrl(NOT_FOUND)),
 				),
 			);

@@ -15,13 +15,13 @@ import type {
 	SlashCommandList,
 } from "../slash-commands";
 import { helpDrift } from "./drift";
-import { markupToMarkdown } from "../framework/docs/markup/discord";
+import { toMarkdown } from "../framework/docs/helpers";
 import { logger } from "../../observability/log";
 import { appPath } from "../../paths";
 import { ownGet } from "../../lib/safekeys";
 import { HelpIndex } from "../framework/docs/help-index";
 import { finishText, siteUrl } from "./html";
-import { SiteMarkup } from "./markup";
+import { SiteDocs } from "./markup";
 import type { Catalog } from "../framework/i18n";
 import {
 	slashReferencePage,
@@ -54,7 +54,7 @@ export async function generateSite(
 	if (drift.length)
 		throw new Error("sitegen: help is out of step:\n" + drift.join("\n"));
 
-	const site = new SiteMarkup(docs);
+	const site = new SiteDocs(docs);
 	const contentDir = path.join(outDir, "src/generated/pages");
 	const generatedDir = path.join(outDir, "src/generated");
 	const recordedSite = await readRecordedSite(generatedDir);
@@ -103,7 +103,7 @@ async function readRecordedSite(generatedDir: string): Promise<HelpSite> {
 
 /** Every generated page: each of `docsPages`, then the slash command reference. */
 function sitePages(
-	site: SiteMarkup,
+	site: SiteDocs,
 	docs: DocsRegistry,
 	docsPages: RegisteredPage[],
 	recordedSite: HelpSite,
@@ -178,7 +178,7 @@ type Item = { label: string; link: string; children?: Item[] };
  * The sidebar, shaped like a Discord server: a few channels, then the HELP category; each
  * help channel lists its pages under it, like threads.
  */
-function sidebarOf(site: SiteMarkup, docs: DocsRegistry, paths: string[]) {
+function sidebarOf(site: SiteDocs, docs: DocsRegistry, paths: string[]) {
 	const label = (docsPath: string) =>
 		// every page the index lists exists (a missing one fails the build)
 		site.plainTitle(docs.page(docsPath)!.summaries.title).toLowerCase();
@@ -303,7 +303,7 @@ async function writeTopgg(
 	generatedDir: string,
 	docs: DocsRegistry,
 ): Promise<void> {
-	const topgg = markupToMarkdown(docs, docs.page("/help")!.body);
+	const topgg = toMarkdown(docs, docs.page("/help")!.body);
 	if (topgg.length < 300)
 		throw new Error(
 			"Top.gg text must be at least 300 characters in length",
@@ -326,7 +326,7 @@ function checkSlashDescriptions(slashCommands: SlashCommandList): void {
 	for (const [name, cmd] of slashCommands) checkSlash("/" + name, cmd);
 	if (markup.length)
 		throw new Error(
-			"sitegen: slash descriptions with docs markup:\n" +
+			"sitegen: slash descriptions with helper calls:\n" +
 				markup.join("\n"),
 		);
 }

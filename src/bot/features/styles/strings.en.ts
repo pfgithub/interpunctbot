@@ -29,7 +29,7 @@ function longText(room: number): Text {
 export const en = defineCatalog({
 	/** `ip!styles` (index.ts) */
 	command: {
-		/** docs markup */
+		/** docs text */
 		description:
 			"Post one sample of each kind of message, button and layout, to compare how Discord shows them.",
 		extendedDescription:

@@ -200,20 +200,15 @@ export async function runTextCommand(
 			case "usage":
 			case "leftover":
 				await out.error(
-					// eslint-disable-next-line local/no-unlocalized-text -- the usage error is docs text in the catalog's words
-					raw(
-						usageErrorText(
-							cmd,
-							outcome.kind === "usage"
-								? outcome.error
-								: undefined,
-							runtime.docs,
-							ctx.t,
-							{
-								slash: false,
-								prefix,
-							},
-						),
+					usageErrorText(
+						cmd,
+						outcome.kind === "usage" ? outcome.error : undefined,
+						runtime.docs,
+						ctx.t,
+						{
+							slash: false,
+							prefix,
+						},
 					),
 				);
 				return "usage";

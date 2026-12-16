@@ -20,8 +20,9 @@ import { slashPayloads } from "../../../../src/bot/framework/slash";
 import { usageName } from "../../../../src/bot/framework/usage";
 import { en } from "../../../../src/bot/catalogs";
 import { plainOf } from "../../../../src/bot/framework";
+import { render } from "../../../../src/bot/framework/text-tree";
 
-const docs = { usage: "x", description: "Does {Bold|x}.", examples: [] };
+const docs = { usage: "x", description: "Does **x**.", examples: [] };
 const run = () => reply("ok");
 
 const addChannel = command({
@@ -178,7 +179,7 @@ describe("slash registrations", () => {
 
 	it("nest commands into groups, with plain descriptions", () => {
 		const payloads = slashPayloads(registry, en, (dg) =>
-			plainOf(dg).replace(/\{Bold\|(.*?)\}/g, "$1"),
+			plainOf(dg).replace(/\*\*(.*?)\*\*/g, "$1"),
 		);
 		expect([...payloads.keys()]).toEqual(["autodelete"]);
 		expect(payloads.get("autodelete")).toEqual({
@@ -249,15 +250,14 @@ describe("usage counter names", () => {
 describe("docs", () => {
 	it("the help page, permissions included", () => {
 		expect(docsPath(addChannel)).toBe("/help/autodelete/add/channel");
-		expect(commandPage(addChannel, en)?.perms).toEqual({
-			fun: undefined,
-			textOnly: undefined,
-			needs: [
-				"You need Manage Server.",
-				"You need Manage Messages in the channel.",
-				"inter·punct needs Manage Messages.",
-			],
-		});
+		const perms = commandPage(addChannel, en)?.perms;
+		expect(perms?.fun).toBeUndefined();
+		expect(perms?.textOnly).toBeUndefined();
+		expect(perms?.needs.map((n) => render(n))).toEqual([
+			"You need Manage Server.",
+			"You need Manage Messages in the channel.",
+			"inter·punct needs Manage Messages.",
+		]);
 	});
 
 	it("a slash-only command may have no help page of its own", () => {

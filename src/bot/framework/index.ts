@@ -54,6 +54,8 @@ export {
 } from "./context";
 export { embed, type Embed } from "./embed";
 export { docsError, docsUrl, docsUsage, renderDocs } from "./docs/command-docs";
+export { commandsNamed } from "./docs/text";
+export type { TextNode } from "./text-tree";
 export {
 	code,
 	inlineCode,
@@ -160,9 +162,11 @@ export {
 	slashMention,
 	Text,
 	timestamp,
+	treeText,
 } from "./markup";
 export {
 	fixedText,
+	joinPlain,
 	localize,
 	plainOf,
 	plainText,

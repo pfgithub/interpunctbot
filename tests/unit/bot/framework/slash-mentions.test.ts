@@ -1,5 +1,5 @@
 // src/bot/framework/slash-mentions.ts: slash command mentions from the registered commands' ids, code
-// style without an id; and the docs markup's {SlashMention|…} (src/bot/framework/docs/markup/).
+// style without an id; and the docs helper {Slash|…} (src/bot/framework/docs/helpers.ts).
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -10,18 +10,21 @@ import {
 	slashPathWords,
 } from "../../../../src/bot/framework/slash-mentions";
 import { slashMention } from "../../../../src/bot/framework/markup";
+import { callProblems } from "../../../../src/bot/framework/docs/text";
 import {
-	markupToDiscord,
-	markupToMarkdown,
-} from "../../../../src/bot/framework/docs/markup/discord";
-import { confirmMarkup } from "../../../../src/bot/framework/docs/markup/functions";
-import { markupToPlain } from "../../../../src/bot/framework/docs/markup/plain";
+	toDiscord,
+	toMarkdown,
+	toPlain,
+} from "../../../../src/bot/framework/docs/helpers";
 import { DocsRegistry } from "../../../../src/bot/framework/docs/registry";
+import { piece, render } from "../../../../src/bot/framework/text-tree";
 import { en } from "../../../../src/bot/catalogs";
 import { markdownOf } from "../../../../src/bot/framework";
 
 const opts = { slash: true, prefix: "ip!", botMention: "@inter·punct" };
 const docs = new DocsRegistry(en, [], []);
+const text = (s: string) => piece([s]);
+const discord = (s: string, o = opts) => render(toDiscord(docs, text(s), o));
 
 describe("slash command mentions", () => {
 	afterEach(() => setCommandIds([]));
@@ -76,40 +79,33 @@ describe("slash command mentions", () => {
 	});
 });
 
-describe("{SlashMention|…} in docs markup", () => {
+describe("{Slash|…} in docs text", () => {
 	afterEach(() => setCommandIds([]));
 
 	it("is a mention in Discord, code style without an id", () => {
-		expect(markupToDiscord(docs, "Use {SlashMention|purge}.", opts)).toBe(
-			"Use `/purge`.",
-		);
+		expect(discord("Use {Slash|purge}.")).toBe("Use `/purge`.");
 		setCommandIds([{ name: "purge", id: "111" }]);
-		expect(markupToDiscord(docs, "Use {SlashMention|purge}.", opts)).toBe(
+		expect(discord("Use {Slash|purge}.")).toBe("Use </purge:111>.");
+		// the same in text-command help: a mention is clickable on any surface
+		expect(discord("Use {Slash|purge}.", { ...opts, slash: false })).toBe(
 			"Use </purge:111>.",
 		);
-		// the same in text-command help: a mention is clickable on any surface
-		expect(
-			markupToDiscord(docs, "Use {SlashMention|purge}.", {
-				...opts,
-				slash: false,
-			}),
-		).toBe("Use </purge:111>.");
 	});
 
 	it("is code style on the website and in plain text", () => {
 		setCommandIds([{ name: "purge", id: "111" }]);
+		expect(toMarkdown(docs, text("Use {Slash|nosuchcommand}."))).toBe(
+			"Use `/nosuchcommand`.",
+		);
 		expect(
-			markupToMarkdown(docs, "Use {SlashMention|nosuchcommand}."),
-		).toBe("Use `/nosuchcommand`.");
-		expect(
-			markupToPlain(docs, "Use {SlashMention|ticket welcome}.", (c) => c),
+			toPlain(docs, text("Use {Slash|ticket welcome}."), (c) => c),
 		).toBe("Use /ticket welcome.");
 	});
 
 	it("is checked when docs are registered", () => {
-		expect(() => confirmMarkup("{SlashMention|purge}")).not.toThrow();
-		expect(() => confirmMarkup("{SlashMention|purge count:5}")).toThrow(
-			/not a slash command/,
-		);
+		expect(callProblems(docs, text("{Slash|purge}"))).toEqual([]);
+		expect(callProblems(docs, text("{Slash|purge count:5}"))).toEqual([
+			"{Slash|purge count:5}: not a slash command: purge count:5",
+		]);
 	});
 });

@@ -9,7 +9,7 @@ Server admins setting a feature up, and members using it. Not developers: no "gu
 ## Voice
 
 - Second person, present tense, active voice: "inter·punct deletes the message", not "the message will be deleted".
-- In docs, the bot is "inter·punct" (`{Interpunct}` in markup). In the bot's own replies and in error pages (which are replies too), it says "I": "I need the Manage Roles permission to do that."
+- In docs, the bot is "inter·punct" (`{Interpunct}` in docs text). In the bot's own replies and in error pages (which are replies too), it says "I": "I need the Manage Roles permission to do that."
 - Plain words, short sentences. Say what happens, not how clever it is. No "simply", "just", "easily", "stuff", jokes or in-jokes.
 - In regular use, nobody sees a joke. Jokes live only in the hidden text-only joke commands (`fun/jokes.ts`, `eval`): not slash commands, and not on the front page of the help menu. Every game, setting, error and help string is plain.
 - Discord's names, spelled as Discord's settings spell them: Manage Messages, Manage Server, Server Settings → Roles, Copy Message Link, slowmode, DMs.
@@ -82,7 +82,7 @@ The overview is what the bot replies with, so it reads as a reply: one or two se
 
 ## Markup
 
-Docs are DG markup (`src/bot/framework/docs/`: rendered for Discord by `markup/discord.ts`, for the website by `src/bot/site/markup.ts`): `{Command|…}`, `{CmdSummary|…}`, `{LinkDocs|…}`, `{LinkSummary|…}`, `{Interpunct}`, `{Required|…}`/`{Optional|…}`, `{Channel|…}`/`{Role|…}`/`{Atmention|…}`, `{Heading|…}`, `{Bold|…}`, `{Code|…}`, `{Link|url|text}`, `{ExampleUserMessage|…}` (what a member types). Lists are plain `- ` lines. A command's `examples` are what a member types; what the bot answers is shown by an example flow (`demo/flows/examples/`, recorded on the bot), never written by hand. Don't use `{Screenshot|…}` for something an example can show.
+Docs are Discord markdown (`## ` and `### ` headings, `**bold**`, backticks, `- ` lists, `> ` quotes, `[text](url)` links) with helper calls for what differs between Discord and the website (`src/bot/framework/docs/helpers.ts`; the website's in `src/bot/site/markup.ts`): `{Command|…}`, `{Slash|…}`, `{CmdSummary|…}`, `{LinkDocs|…}`, `{LinkSummary|…}`, `{Interpunct}`, `{Required|…}`/`{Optional|…}`, `{Mention|#channel}`/`{Mention|@role}`, `{Duration}`, `{Emoji|…}`, `{Example|…}` (what a member types). A `{` that doesn't start a helper's name is text. A command's `examples` are what a member types; what the bot answers is shown by an example flow (`demo/flows/examples/`, recorded on the bot), never written by hand. Don't use `{Screenshot|…}` for something an example can show.
 
 ## Before and after
 

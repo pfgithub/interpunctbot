@@ -29,17 +29,18 @@ import { asChannelId, asMessageId, asRoleId } from "./ids";
 import type { MessageId } from "../../../src/lib/snowflake";
 import { catalogFor } from "../../../src/bot/catalogs";
 import { plainOf } from "../../../src/bot/framework";
+import { render } from "../../../src/bot/framework/text-tree";
 
-/** Docs with no pages: markup is shown as written. `overrides` replaces any part. */
+/** Docs with no pages: docs text is shown as written. `overrides` replaces any part. */
 export function fakeDocs(overrides: Partial<DocsLookup> = {}): DocsLookup {
 	return {
 		page: () => undefined,
 		body: () => undefined,
 		commandPath: () => undefined,
 		search: () => [],
-		toPlain: (dg) => dg,
+		toPlain: (text) => render(text),
 		notice: () => undefined,
-		toDiscord: (dg) => dg,
+		toDiscord: (text) => text,
 		...overrides,
 	};
 }

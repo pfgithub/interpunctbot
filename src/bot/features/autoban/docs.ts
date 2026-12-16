@@ -1,4 +1,4 @@
-// The autoban guide, /help/autoban (in docs markup).
+// The autoban guide, /help/autoban (in docs text).
 
 import { docsPage, type DocsPage } from "../../framework";
 

@@ -15,6 +15,8 @@ export type MdContext = {
 	href?: (url: string) => string;
 	/** a heading of `level` (1 to 3) with `html` in it; default <h1>…<h3> */
 	heading?: (level: number, html: string, text: string) => string;
+	/** whether a link opens in a new tab (Discord's do); default yes */
+	newTab?: (url: string) => boolean;
 };
 
 /** Discord's text channel icon, before a channel mention's name. */
@@ -87,7 +89,7 @@ type Rule = {
 };
 
 const link = (url: string, text: string, ctx: MdContext) =>
-	`<a href="${escapeHtml(ctx.href?.(url) ?? url)}" target="_blank" rel="noreferrer">${text}</a>`;
+	`<a href="${escapeHtml(ctx.href?.(url) ?? url)}"${ctx.newTab?.(url) === false ? "" : ' target="_blank" rel="noreferrer"'}>${text}</a>`;
 
 /** Inline rules, in priority order when two match at the same place. */
 const RULES: Rule[] = [
@@ -275,6 +277,18 @@ export function renderMarkdown(text: string, ctx: MdContext): string {
 	const after = text.slice(last).replace(/^\n/, "");
 	if (after) out.push(blocks(after.split("\n"), ctx));
 	return out.join("");
+}
+
+/**
+ * A heading's id, made from its text: "Games and fun!" → "games-and-fun". The website gives
+ * each heading in a help page this id (src/bot/site/markup.ts), and help links to it.
+ */
+export function headingId(text: string): string {
+	return text
+		.toLowerCase()
+		.replace(/[^a-z0-9 -]/g, "")
+		.trim()
+		.replace(/ +/g, "-");
 }
 
 /** HTML's entities the renderer writes, back to their characters. */

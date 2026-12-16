@@ -1,20 +1,18 @@
-// Docs markup → the website: SiteMarkup.toSite gives the page's Markdown, with markers that
-// become HTML at the end (html.ts).
+// Docs text → the website. A docs text is Discord markdown with helper calls: the calls are
+// bound for the website (commands with both forms, placeholder pills, mention chips), and
+// the markdown is drawn as Discord draws it, by the renderer the demo draws messages with
+// (src/lib/discord-markdown.ts). What a helper shows as HTML waits in the markdown as a
+// token until the markdown is drawn.
 
 import type { DocsRegistry } from "../framework/docs/registry";
 import { slashPathWords } from "../framework/slash-mentions";
-import { slashCommandLink } from "../framework/docs/slash-forms";
-import { plainText } from "../framework/docs/markup/plain";
-import { renderMarkup, type MarkupArg } from "../framework/docs/markup/parse";
-import {
-	callRenderer,
-	isDocsEmoji,
-	type Renderers,
-} from "../framework/docs/markup/functions";
+import { slashDocsPath } from "../framework/docs/slash-forms";
+import { toPlain, type Helpers } from "../framework/docs/helpers";
+import { docsSeq, isDocsEmoji, type DocsText } from "../framework/docs/text";
+import { bindCalls, render, str, type TextNode } from "../framework/text-tree";
+import { headingId, renderMarkdown } from "../../lib/discord-markdown";
 import {
 	EMOJI,
-	GT,
-	LT,
 	MENTION,
 	MENTION_END,
 	OPT,
@@ -28,41 +26,59 @@ import {
 } from "./html";
 import { plainOf } from "../framework";
 
-/** Argument `i` as written, and escaped as Markdown. */
-const rawArg = (args: MarkupArg[], i: number) => args[i]?.raw ?? "";
-const safeArg = (args: MarkupArg[], i: number) => args[i]?.safe ?? "";
+/** Where an HTML piece goes in the markdown: TOKEN, its number, TOKEN_END. */
+const TOKEN = "",
+	TOKEN_END = "";
+const TOKENS = new RegExp(`${TOKEN}(\\d+)${TOKEN_END}`, "g");
+const BLOCK = "h2|ul|ol|blockquote|pre|div";
+const BREAKS_AROUND_BLOCKS = new RegExp(
+	`(?:<br>)+(?=<(?:${BLOCK})\\b)|(?<=</(?:${BLOCK})>)(?:<br>)+`,
+	"g",
+);
 
-/** Docs markup → the website's Markdown, for one website build. */
-export class SiteMarkup {
-	private readonly renderers: Renderers;
-
-	constructor(readonly docs: DocsRegistry) {
-		this.renderers = this.siteRenderers();
-	}
+/** Docs text → the website, for one website build. */
+export class SiteDocs {
+	constructor(readonly docs: DocsRegistry) {}
 
 	/** A docs page's title as plain text, with <required> [optional] placeholders. */
-	plainTitle(markup: string): string {
-		return plainBrackets(plainText(this.docs, markup));
+	plainTitle(text: DocsText): string {
+		return plainBrackets(toPlain(this.docs, text));
 	}
 
-	/** Docs markup → the page's Markdown, with the website's markers (html.ts). */
-	toSite(markup: string): string {
-		return renderMarkup(markup, {
-			// a literal < or > stays text: a marker that becomes &lt; / &gt;
-			text: (text) => text.replace(/</g, LT).replace(/>/g, GT),
-			call: (fn, args) =>
-				callRenderer(this.renderers, fn, args, () => {
-					throw new Error(
-						"sitegen: unknown docs function {" + fn + "}",
-					);
-				}),
-		}).safe;
+	/**
+	 * Docs text as HTML, in one block a Markdown page keeps as it is: with the website's
+	 * markers (html.ts finishText makes them HTML with the rest of the page).
+	 */
+	toSite(text: DocsText): string {
+		const pieces: string[] = [];
+		const html = (h: string): TextNode => {
+			pieces.push(h);
+			return str(TOKEN + (pieces.length - 1) + TOKEN_END);
+		};
+		const markdown = render(bindCalls(text, this.helpers(html)));
+		const drawn = renderMarkdown(markdown, {
+			// every heading the same size under the page's title, with an id to link to
+			heading: (_level, inner, written) =>
+				`<h2 id="${escapeHtml(headingId(written.replace(TOKENS, "")))}">${inner}</h2>`,
+			// the website's own pages open in place
+			newTab: (url) => !url.startsWith("/"),
+		})
+			.replace(TOKENS, (_, n: string) => pieces[Number(n)] ?? "")
+			// a blank line next to a heading, list or quote: the page's spacing is enough
+			.replace(BREAKS_AROUND_BLOCKS, "");
+		// one line: a blank line would end the HTML block in the Markdown page
+		return `<div class="ip-docs">${drawn.replace(/\n/g, "&#10;")}</div>`;
 	}
 
-	/** toSite on one line, for a list item. */
-	toSiteInline(markup: string): string {
-		return this.toSite(markup)
-			.replace(/\s*\n\s*/g, " ")
+	/** Docs text as a command's text (a usage line, an example), for command(). */
+	commandText(text: DocsText): string {
+		return render(
+			bindCalls(
+				text,
+				this.helpers((h) => str(h)),
+			),
+		)
+			.replace(/\s+/g, " ")
 			.trim();
 	}
 
@@ -71,87 +87,85 @@ export class SiteMarkup {
 		return commandHtml(this.docs, textCommand, href);
 	}
 
-	private summaryLine(docsPath: string): string {
+	/** A link to a page, its title the text (a link Discord's markdown doesn't draw: it isn't to a whole URL). */
+	private pageLink(docsPath: string): string {
+		const page = this.docs.page(docsPath);
+		const title = page ? this.plainTitle(page.summaries.title) : docsPath;
+		return `<a href="${escapeHtml(siteUrl(docsPath))}">${escapeHtml(title)}</a>`;
+	}
+
+	/** A page's line in a list: its title linked (a command's usage), and its summary. */
+	private summaryLine(
+		docsPath: string,
+		html: (h: string) => TextNode,
+	): TextNode {
 		const page = this.docs.page(docsPath);
 		// a missing page fails the build first (DocsRegistry.check)
-		if (!page) return "\n- " + docsPath + "\n";
-		const cmd = this.docs.commandAt(docsPath);
-		const usage = cmd?.page?.usage;
-		const head = cmd
-			? this.command(
-					usage?.length ? this.toSiteInline(usage) : cmd.name,
-					docsPath,
-				)
-			: `[${this.plainTitle(page.summaries.title)}](${siteUrl(docsPath)})`;
-		return (
-			"\n- " +
-			head +
-			" — " +
-			this.toSiteInline(page.summaries.description) +
-			"\n"
+		if (!page) return str("- " + docsPath);
+		const usage = this.docs.commandAt(docsPath)?.page?.usage;
+		const head =
+			usage !== undefined
+				? html(this.command(this.commandText(usage), docsPath))
+				: html(this.pageLink(docsPath));
+		return docsSeq(
+			"- ",
+			head,
+			" — ",
+			bindCalls(page.summaries.description, this.helpers(html)),
 		);
 	}
 
-	private siteRenderers(): Renderers {
+	/** The website's helpers; `html` puts an HTML piece in the markdown. */
+	private helpers(html: (h: string) => TextNode): Helpers {
 		const docs = this.docs;
 		const said = docs.t.framework.render;
-		return {
-			Title: (args) => "\n## " + safeArg(args, 0) + "\n",
-			// with an id: the anchor other pages link to, not one made from the text
-			Heading: (args) =>
-				args[1]
-					? `\n<h2 id="${escapeHtml(args[1].raw)}">${safeArg(args, 0)}</h2>\n`
-					: "\n## " + safeArg(args, 0) + "\n",
-			List: (args) =>
-				"\n" + args.map((a) => "- " + a.safe).join("\n") + "\n",
-			Command: (args) => this.command(rawArg(args, 0), args[1]?.raw),
-			SlashMention: (args) => {
-				// a slash command in code style, linked to its page if it has one
-				const words =
-					slashPathWords(rawArg(args, 0))?.join(" ") ??
-					rawArg(args, 0);
-				return slashCommandLink(docs, words, words, siteUrl);
-			},
-			Interpunct: () => MENTION + "@inter·punct" + MENTION_END,
-			Optional: (args) => OPT + safeArg(args, 0) + OPT_END,
-			Required: (args) => RQ + safeArg(args, 0) + RQ_END,
-			// what a member types: a command line of its own
-			ExampleUserMessage: (args) =>
-				"\n" + this.command(rawArg(args, 0)) + "\n",
-			Role: (args) => MENTION + "@" + safeArg(args, 0) + MENTION_END,
-			Atmention: (args) => MENTION + "@" + safeArg(args, 0) + MENTION_END,
-			Channel: (args) => MENTION + "#" + safeArg(args, 0) + MENTION_END,
-			// a placeholder even outside {Required|…}
-			Duration: () => RQ + plainOf(said.durationSite) + RQ_END,
-			Bold: (args) => "**" + safeArg(args, 0) + "**",
-			Code: (args) => "`" + safeArg(args, 0) + "`",
-			Emoji: (args) => {
-				const name = rawArg(args, 0);
-				return isDocsEmoji(name) ? EMOJI[name] : "";
-			},
-			Screenshot: (args) =>
-				plainOf(said.screenshotImage(encodeURI(rawArg(args, 0)))),
-			Blockquote: (args) =>
-				"\n" +
-				safeArg(args, 0)
-					.split("\n")
-					.map((l) => "> " + l)
-					.join("\n") +
-				"\n",
-			Link: (args) =>
-				`[${args[1] ? safeArg(args, 1) : safeArg(args, 0)}](${rawArg(args, 0)})`,
-			LinkDocs: (args) => {
-				const page = docs.page(rawArg(args, 0));
-				return `[${page ? this.plainTitle(page.summaries.title) : rawArg(args, 0)}](${siteUrl(rawArg(args, 0))})`;
-			},
-			CmdSummary: (args) => {
-				const name = rawArg(args, 0).toLowerCase();
-				const docsPath = docs.commandPath(name);
-				if (docsPath === undefined) return "";
-				return this.summaryLine(docsPath);
-			},
-			LinkSummary: (args) => this.summaryLine(rawArg(args, 0)),
-			Nothing: () => "",
+		return (fn, args) => {
+			const a = args[0] ?? "";
+			switch (fn) {
+				case "Command":
+					return html(this.command(a, args[1]));
+				case "Slash": {
+					// a slash command in code style, linked to its page if it has one
+					const words = slashPathWords(a)?.join(" ") ?? a;
+					const code = `<code>/${escapeHtml(words)}</code>`;
+					const page = slashDocsPath(docs, words);
+					return html(
+						page === undefined
+							? code
+							: `<a href="${escapeHtml(siteUrl(page))}">${code}</a>`,
+					);
+				}
+				case "Interpunct":
+					return str(MENTION + "@inter·punct" + MENTION_END);
+				case "Optional":
+					return str(OPT + a + OPT_END);
+				case "Required":
+					return str(RQ + a + RQ_END);
+				// what a member types
+				case "Example":
+					return html(this.command(a));
+				case "Mention":
+					return str(MENTION + a + MENTION_END);
+				// a placeholder even outside {Required|…}
+				case "Duration":
+					return str(RQ + plainOf(said.durationSite) + RQ_END);
+				case "Emoji":
+					return str((isDocsEmoji(a) && EMOJI[a]) || "");
+				case "Screenshot":
+					return html(
+						`<img src="${escapeHtml(encodeURI(a))}" alt="${escapeHtml(plainOf(docs.t.framework.site.screenshot))}">`,
+					);
+				case "LinkDocs":
+					return html(this.pageLink(a));
+				case "CmdSummary": {
+					const docsPath = docs.commandPath(a.toLowerCase());
+					return docsPath === undefined
+						? str("")
+						: this.summaryLine(docsPath, html);
+				}
+				case "LinkSummary":
+					return this.summaryLine(a, html);
+			}
 		};
 	}
 }

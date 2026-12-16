@@ -28,7 +28,7 @@ export const en = defineCatalog({
 	award: {
 		description:
 			"Give someone a certificate-style award with your own text.",
-		examples: ["award {Atmention|owner} best owner"],
+		examples: ["award {Mention|@owner} best owner"],
 		user: "Who gets the award",
 		award: "What the award is for",
 		/** the certificate: each line padded with spaces so the name and the award line up */
@@ -69,7 +69,7 @@ ${awardPad}**${award}**
 			"Count the members of this server, or the members who have a role.",
 		extendedDescription:
 			"With a role, it also shows what share of the server has it. If several roles have that name, you get one line for each.",
-		examples: ["members", "members {Role|cool}"],
+		examples: ["members", "members {Mention|@cool}"],
 		role: "Count only members with this role",
 		count: (n: number) =>
 			plural(n, {
@@ -94,7 +94,7 @@ ${awardPad}**${award}**
 			"Show when someone joined Discord and when they joined this server.",
 		extendedDescription:
 			"The slash form answers only you; the text form answers in the channel. Mentions in the answer don't ping.",
-		examples: ["userinfo {Atmention|owner}"],
+		examples: ["userinfo {Mention|@owner}"],
 		user: "Who to look up",
 		heading: (user: Text) => md`## Info about ${user}`,
 		/** when, in seconds: Discord shows it relative and absolute, in each reader's time */
@@ -344,7 +344,7 @@ Type "apropos word" to search for commands related to "word".
 
 In the slash form, the options are suggested as you type them.
 
-{Heading|Common problems}
+### Common problems
 - "That board doesn't fit in one message" → Pick the size it suggests, or a smaller one.`,
 		examples: ["minesweeper 3x3 0%"],
 		options:
@@ -392,7 +392,7 @@ In the slash form, the options are suggested as you type them.
 
 The reminder is a DM with your message, when and where you set it, and a link back. Reminders a minute or more ahead survive restarts. A reminder that comes due while {Interpunct} is offline is sent late, with a note saying so.
 
-{Heading|Common problems}
+### Common problems
 - "Usage: …remindme <time> [message]" (text form) or "error in argument [missing number]" (slash) → Give the time as a number and a unit, like 1h 10m.
 - No DM arrived → Allow DMs from server members in a server you share with {Interpunct}.`,
 		examples: ["remindme 1d stretch"],
@@ -430,22 +430,22 @@ The reminder is a DM with your message, when and where you set it, and a link ba
 		goToMessage: "Go to the message",
 		goToChannel: "Go to the channel",
 	},
-	/** the Fun and tutorial pages (docs markup) */
+	/** the Fun and tutorial pages (docs text) */
 	pages: {
 		fun: {
 			title: "Fun",
 			summary: "Reminders, minesweeper and other small commands",
-			short: `{Title|Fun}
+			short: `## Fun
 
 {Interpunct} has small commands for your members: some useful, like reminders, and some just for fun. For games, see {LinkDocs|/help/games}.
 
-{Heading|Turning fun off}
+### Turning fun off
 Fun commands and games are on by default. To turn them off for the whole server:
 1. Open {Command|settings}, then General, and press Turn off beside Fun commands and games. You need Manage Server.
 2. Members who use a fun command or a game now get "Fun commands and games are turned off on this server. …"
 3. Press Turn on there to turn them back on.
 
-{Heading|Useful}
+### Useful
 {CmdSummary|remindme}
 {CmdSummary|members}
 {CmdSummary|userinfo}
@@ -453,11 +453,11 @@ Fun commands and games are on by default. To turn them off for the whole server:
 {CmdSummary|calculator}
 {CmdSummary|stats}
 
-{Heading|Messages}
+### Messages
 {CmdSummary|send}
 Right-click (or tap and hold) a message, then Apps → interpunct, to edit one of {Interpunct}'s messages, view a message's source, or delete it and every message after it.
 
-{Heading|Just for fun}
+### Just for fun
 {CmdSummary|ping}
 {CmdSummary|needle}
 {CmdSummary|bubblewrap}
@@ -468,20 +468,20 @@ Right-click (or tap and hold) a message, then Apps → interpunct, to edit one o
 {CmdSummary|tiny}
 {CmdSummary|small}
 
-{Heading|Common problems}
+### Common problems
 - "Fun commands and games are turned off on this server." → Ask an admin to turn fun on in {Command|settings} → General.
 - A reminder never arrived: {Interpunct} sends reminders by DM, so you need DMs from server members allowed in a server you share with {Interpunct}.`,
 		},
 		tutorials: {
 			title: "Tutorials",
 			summary: "Tutorials",
-			short: `{Title|Tutorials}
+			short: `## Tutorials
 {LinkSummary|/help/tutorial/cube}`,
 		},
 		cube: {
 			title: "cube",
 			summary: "making a cube in blender",
-			short: `{Title|Making a cube in blender}
+			short: `## Making a cube in blender
 Making cubes in blender is easy and fun!
 
 {Screenshot|https://i.imgur.com/HXoUOPN.png}

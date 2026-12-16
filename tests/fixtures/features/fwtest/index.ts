@@ -42,7 +42,7 @@ const channelCommand = command({
 	name: "fwtest channel",
 	docs: {
 		...docs("Checks permissions in a channel."),
-		args: { channel: "{Channel|channel}", time: "{Duration}" },
+		args: { channel: "{Mention|#channel}", time: "{Duration}" },
 	},
 	args: {
 		channel: arg.channel({ description: "a channel" }),
@@ -176,7 +176,7 @@ const postCommand = command({
 	name: "fwtest post",
 	docs: {
 		...docs("A button that posts in a channel."),
-		args: { channel: "{Channel|channel}" },
+		args: { channel: "{Mention|#channel}" },
 	},
 	args: { channel: arg.channel({ description: "where to post" }) },
 	requires: { guild: true },
@@ -236,7 +236,7 @@ const slow = command({
 
 const ping = command({
 	name: "fwtest ping",
-	docs: { ...docs("Pings a user."), args: { user: "{Atmention|user}" } },
+	docs: { ...docs("Pings a user."), args: { user: "{Mention|@user}" } },
 	args: { user: arg.user({ description: "who" }) },
 	requires: { guild: true },
 	run: (ctx, { user }) =>

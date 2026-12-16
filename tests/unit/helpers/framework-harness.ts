@@ -22,6 +22,7 @@ import { memoryElements } from "./memory-db";
 import { catalogFor } from "../../../src/bot/catalogs";
 import { Collectors } from "../../../src/bot/framework/events";
 import { asChannelId, asGuildId, asMessageId, asUserId } from "./ids";
+import { str } from "../../../src/bot/framework/text-tree";
 
 type Sent =
 	| { respond: d.APIInteractionResponse; files?: WireFile[] }
@@ -58,7 +59,11 @@ export function fakeRuntime(
 		docs:
 			opts.docs ??
 			fakeDocs({
-				page: () => ({ title: "t", usage: "t", description: "T" }),
+				page: () => ({
+					title: str("t"),
+					usage: str("t"),
+					description: str("T"),
+				}),
 			}),
 		reportError: opts.reportError ?? (() => {}),
 		ownerIds: [],

@@ -14,39 +14,37 @@ const plural = pluralsOf("en");
 
 export const en = defineCatalog({
 	/**
-	 * The docs' own words: help pages, usage errors. Their values are docs markup or
-	 * Discord markdown, put in as they are.
+	 * The docs' own words: help pages, usage errors. Discord markdown with the docs' helper
+	 * calls (framework/docs/helpers.ts); their values are docs text, put in as they are.
 	 */
 	docs: {
 		/** a usage line, in an answer or on a help page */
-		usage: (usage: string): Plain => plain`Usage: ${usage}`,
+		usage: (usage: Plain): Plain => plain`Usage: ${usage}`,
 		/** a help page's list of what a command needs */
-		permissions: (needs: string): Plain => plain`Permissions: ${needs}`,
+		permissions: (needs: Plain): Plain => plain`Permissions: ${needs}`,
 		/** a usage error's example: the command typed, in a code span */
 		forExample: (typed: string): Plain => plain`For example: \`${typed}\``,
 		/** the link to a command's help page under a usage error */
 		helpLink: (name: string, url: string): Plain =>
 			plain`[Help: ${name}](<${url}>)`,
 		/** a command's usage as its error answer, with a link to its page */
-		usageWithLink: (usage: string, link: string): Plain =>
+		usageWithLink: (usage: Plain, link: string): Plain =>
 			plain`Usage: ${usage} (${link})`,
 		/** a usage error whose arguments parsed but left words over */
 		extraArguments: "There's more after the last option than I can use.",
-		/** an error page's heading (docs markup) */
-		errorTitle: "{Title|Error}",
-		/** under an error page: its main page (docs markup) */
+		/** an error page's heading */
+		errorTitle: "## Error",
+		/** under an error page: its main page */
 		moreInfo: (path: string): Plain =>
 			plain`More info: {LinkSummary|${path}}`,
 		/** under an error answer quoted from a docs page */
 		moreInfoQuote: (link: string): Plain => plain`> More Info: ${link}`,
 	},
 	/**
-	 * What the docs renderers write themselves (docs/markup/): their values are docs text,
-	 * already escaped for where it goes.
+	 * What the docs' helpers write themselves (docs/helpers.ts): their values are docs
+	 * text, already as it goes where it is shown.
 	 */
 	render: {
-		/** a call to a docs function that doesn't exist, with the error emoji */
-		unknownFunction: (emoji: string): Plain => plain`Uh oh! ${emoji}`,
 		/** {Duration} in a help page */
 		duration: "duration eg. 10h 5min",
 		/** {Duration} in plain text (a slash description) */
@@ -55,7 +53,7 @@ export const en = defineCatalog({
 		durationSite: "duration",
 		/** a link to a page or command that has no page */
 		noHelpPage: "(no help page)",
-		/** {ExampleUserMessage}: what the member types */
+		/** {Example}: what the member types */
 		you: (typed: string): Plain => plain`**you**: ${typed}`,
 		/** {Screenshot} in Discord: a link */
 		screenshotLink: (url: string): Plain => plain`screenshot: <${url}>`,
@@ -86,6 +84,8 @@ export const en = defineCatalog({
 			plain`Every slash command inter·punct registers, as Discord shows them.\n\n| command | description |\n|---|---|\n${rows}`,
 		slashCommandsTitle: "All slash commands",
 		slashCommandsDescription: "Every slash command inter·punct registers",
+		/** a screenshot's alt text */
+		screenshot: "screenshot",
 		/** a placeholder's tooltip: required, optional */
 		fillThisIn: "fill this in",
 		optionalTip: "optional",
@@ -129,7 +129,7 @@ export const en = defineCatalog({
 			add_reactions: "Add Reactions",
 			use_external_emojis: "Use External Emojis",
 		},
-		/** a help page's list of what a command needs (docs markup) */
+		/** a help page's list of what a command needs (docs text) */
 		words: {
 			botOwner: "Bot owner only.",
 			youNeed: (permission: Plain): Plain =>

@@ -51,8 +51,8 @@ export function plainOf(p: Plain | string): string {
 }
 
 /**
- * `p` made into other text by `fn` (the docs markup's renderers): the result keeps `p`'s
- * tree as its source, for the string review.
+ * `p` made into other text by `fn`: the result keeps `p`'s tree as its source, for the
+ * string review.
  */
 export function renderedPlain(p: Plain, fn: (s: string) => string): Plain {
 	return new Plain({ k: "rendered", node: p.node, s: fn(plainOf(p)) });

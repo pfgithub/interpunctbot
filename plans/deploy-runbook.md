@@ -288,7 +288,7 @@ npm run build && npm run docs:gen   # after changing a command or docs page
 ```
 
 CI (`test.yml`, job `docs`) runs the same build and fails if an example errors, a slash
-description contains docs markup (`{`), or any link on the site, any redirect, or any
+description contains a docs helper call (`{`), or any link on the site, any redirect, or any
 interpunct.info URL / docs path in the bot's source points nowhere.
 `node website/scripts/check-links.mjs website/dist --external` also requests every external
 link (not in CI: slow and flaky).

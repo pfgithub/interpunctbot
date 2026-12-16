@@ -28,6 +28,7 @@ import type { Collector, CollectorEnd, Collectors } from "./events";
 import type { Input } from "./input";
 import type { Response } from "./response";
 import type { Text } from "./markup";
+import type { TextNode } from "./text-tree";
 import type { Catalog, PlainLike } from "./i18n";
 import type { Feature } from "./feature";
 import { settingsAreasOf, type SettingsArea } from "./settings-area";
@@ -443,7 +444,10 @@ export function inServer(ctx: Ctx): ctx is GuildCtx {
 /** The ctx a handler gets for its requirements: a GuildCtx if they include `guild`. */
 export type CtxFor<R> = R extends { guild: true } ? GuildCtx : Ctx;
 
-/** Docs pages (in docs markup, DG), for argument errors, help and docsError. */
+/**
+ * Docs pages, for argument errors, help and docsError. Their text is docs text: Discord
+ * markdown with helper calls (src/bot/framework/docs/helpers.ts), shown with toDiscord.
+ */
 export interface DocsLookup {
 	/**
 	 * a page's summaries (`title`: what lists of pages show); `hidden`: not on the website; `more`: it has a website-only rest;
@@ -451,19 +455,19 @@ export interface DocsLookup {
 	 */
 	page(path: string):
 		| {
-				title: string;
+				title: TextNode;
 				/** a command page's usage line; other pages have none */
-				usage?: string;
-				description: string;
+				usage?: TextNode;
+				description: TextNode;
 				hidden?: boolean;
 				more?: boolean;
 				panel?: string;
 				/** an error page's overview, without its "More info" link */
-				overview?: string;
+				overview?: TextNode;
 		  }
 		| undefined;
 	/** what help shows of a page: a topic page's short part, or a command's whole page */
-	body(path: string): string | undefined;
+	body(path: string): TextNode | undefined;
 	/** the pages that best match what's typed (src/bot/framework/docs/help-index.ts), for /help's suggestions */
 	search(typed: string): { path: string; title: string; summary: string }[];
 	/** the help page of a command by its name or any of its text names */
@@ -472,9 +476,13 @@ export interface DocsLookup {
 	notice(
 		name: string,
 	): ((ctx: Ctx) => Response | Promise<Response>) | undefined;
-	toDiscord(dg: string, opts: { slash: boolean; prefix: string }): string;
-	/** docs markup as plain text; `command` formats a command reference */
-	toPlain(dg: string, command: (textCommand: string) => string): string;
+	/** docs text as help in Discord shows it, in the syntax of the form it was asked in */
+	toDiscord(
+		text: TextNode,
+		opts: { slash: boolean; prefix: string },
+	): TextNode;
+	/** docs text as plain text on one line; `command` formats a command reference */
+	toPlain(text: TextNode, command: (textCommand: string) => string): string;
 }
 
 /** The features' hooks, asked by another feature (feature.ts Feature: diagnose, messageEditor). */

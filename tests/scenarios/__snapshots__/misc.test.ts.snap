@@ -4,12 +4,12 @@ exports[`misc commands > about / invite 1`] = `
 [
   "<@<user:member>>,
 ## About inter·punct
-<@<user:bot>> is a Discord bot that helps you run a server\\: tickets, autodelete rules, role buttons, welcome messages, and games for your members. To see everything it can do, use \`ip!help\`.
+<@<user:bot>> is a Discord bot that helps you run a server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. To see everything it can do, use \`ip!help\`.
 ### Add it to your server
 <https://interpunct.info/invite>
-The invite asks only for the permissions most servers need. Some features need more\\: \`ip!help start\` lists them.
+The invite asks only for the permissions most servers need. Some features need more: \`ip!help start\` lists them.
 ### Get help
-Ask on the support server\\: <https://interpunct.info/support>
+Ask on the support server: <https://interpunct.info/support>
 ### Source code
 <https://github.com/pfgithub/interpunctbot>
 [On the website](<https://interpunct.info/about?syntax=text>)
@@ -43,14 +43,14 @@ exports[`misc commands > help for a command 1`] = `
 [
   "<@<user:member>>,
 ### purge
-Usage\\: \`ip!purge <message count>\`
-Permissions\\: You need Manage Messages in the channel. inter·punct needs Manage Messages.
+Usage: \`ip!purge <message count>\`
+Permissions: You need Manage Messages in the channel. inter·punct needs Manage Messages.
 Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
-In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can\\'t come back\\: only you can answer, and **Don\\'t ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. <@<user:bot>> needs Manage Messages in the channel.
-To delete a message and every one after it without counting them, right-click \\(or tap and hold\\) the first one and choose Apps → interpunct → Delete from here down.
+In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. <@<user:bot>> needs Manage Messages in the channel.
+To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → interpunct → Delete from here down.
 ### Common problems
-- \\"I need the Manage Messages permission in this channel to use purge.\\" → Give <@<user:bot>> Manage Messages in the channel.
-- \\"That message is more than 100 messages up\\" → Delete from a message further down, then again.
+- "I need the Manage Messages permission in this channel to use purge." → Give <@<user:bot>> Manage Messages in the channel.
+- "That message is more than 100 messages up" → Delete from a message further down, then again.
 **you**: ip!purge 4
 **you**: ip!purge 101
 [On the website](<https://interpunct.info/help/channels/purge?syntax=text>)

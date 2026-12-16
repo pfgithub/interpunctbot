@@ -1,4 +1,4 @@
-// The emoji topic page (in docs markup, DG).
+// The emoji topic page (in docs text).
 
 import { docsPage, type DocsPage } from "../../framework";
 

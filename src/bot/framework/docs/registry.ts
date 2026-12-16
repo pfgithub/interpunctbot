@@ -1,25 +1,24 @@
-// The docs: every command's help page, the topic pages and the error pages (docs markup),
+// The docs: every command's help page, the topic pages and the error pages (docs texts:
+// Discord markdown with helper calls, docs/helpers.ts),
 // and the commands they describe. The framework builds it once from its commands and the
 // features' pages (src/bot/framework/runtime.ts createDocs) and passes it to what reads
 // it: help, argument errors, the slash descriptions and the website (src/bot/site/sitegen.ts).
 
 import { logger } from "../../../observability/log";
-import { confirmMarkup } from "./markup/functions";
-import { renderMarkup } from "./markup/parse";
-import type { Catalog } from "../i18n";
-import { plainOf } from "../i18n";
+import { Plain, type Catalog } from "../i18n";
+import { callProblems, docsCall, docsSeq, type DocsText } from "./text";
 
 const log = logger("docs");
 
 /** What a command's docs say, as written in the command (src/bot/framework/command.ts CommandDocs). */
 type CommandText = {
-	description: string;
-	extendedDescription?: string;
+	description: DocsText;
+	extendedDescription?: DocsText;
 	/**
-	 * what a member types to use it, without the prefix, in docs markup ("purge 4"); what
-	 * the bot answers is shown by the example flows (demo/flows/examples/), recorded on the bot
+	 * what a member types to use it, without the prefix ("purge 4"); what the bot answers
+	 * is shown by the example flows (demo/flows/examples/), recorded on the bot
 	 */
-	examples: readonly string[];
+	examples: readonly DocsText[];
 	/**
 	 * Not on the website, in its search or in its lists: owner or debug commands.
 	 * `help` still shows the page in Discord, without a link.
@@ -33,14 +32,14 @@ type CommandText = {
 export type CommandPage = {
 	path: string;
 	docs: CommandText;
-	/** the usage line in docs markup (src/bot/framework/docs/command-docs.ts usageOf) */
-	usage: string;
+	/** the usage line: the command's name and its arguments (command-docs.ts usageOf) */
+	usage: DocsText;
 	perms: {
 		fun?: boolean;
 		/** text command only */
 		textOnly?: boolean;
 		/** the permissions it needs, in words (src/bot/framework/requires.ts requirementsInWords) */
-		needs: readonly string[];
+		needs: readonly DocsText[];
 	};
 };
 /**
@@ -62,29 +61,29 @@ export function longestLeadingWords<T>(
 
 /** An error page's text (framework/feature.ts DocsPage's `error`). */
 export type ErrorPageText = {
-	overview: string;
-	detail: string;
+	overview: DocsText;
+	detail: DocsText;
 	mainPath: string;
 };
 
 export type RegisteredPage = {
 	path: string;
 	summaries: {
-		title: string;
+		title: DocsText;
 		/** a command page's usage line; other pages have none */
-		usage?: string;
-		description: string;
+		usage?: DocsText;
+		description: DocsText;
 	};
 	/** what help shows in Discord: a topic page's short part, or a command's whole page */
-	body: string;
+	body: DocsText;
 	/** a topic page's rest: on the website only, after `body` (src/bot/framework/feature.ts DocsPage) */
-	more?: string;
+	more?: DocsText;
 	/** the settings area a topic page is about (src/bot/framework/feature.ts DocsPage) */
 	panel?: string;
 	/** an error page (errorDocsPage): what argument errors link to, not a topic to look for */
 	error?: true;
 	/** an error page's overview: its description without the "More info" link */
-	overview?: string;
+	overview?: DocsText;
 	/**
 	 * Not generated on the website, so nothing links to it: help in Discord still shows
 	 * it (owner and debug commands).
@@ -97,7 +96,7 @@ export type DocsArg = {
 	/** the slash option's name */
 	key: string;
 	/** the slash option's description */
-	description: string;
+	description: DocsText;
 	/** required in the slash command */
 	required: boolean;
 	/** only the text command takes it: the slash command has no such option */
@@ -139,7 +138,7 @@ export class DocsRegistry {
 	private readonly bySlashPath = new Map<string, DocsCommand>();
 
 	constructor(
-		/** the docs' locale: the words the renderers write themselves (docs/markup/) */
+		/** the docs' locale: the words the helpers write themselves (docs/helpers.ts) */
 		readonly t: Catalog,
 		pages: readonly RegisteredPage[],
 		readonly commands: readonly DocsCommand[],
@@ -185,61 +184,32 @@ export class DocsRegistry {
 	}
 
 	/**
-	 * Throws if a page's markup calls an unknown function or calls one wrongly, or refers
-	 * to a page or command that doesn't exist. The bot checks outside production
-	 * (framework/runtime.ts createDocs), and the website build always does (sitegen.ts).
+	 * Throws if a page's text calls a helper wrongly, or refers to a page or command that
+	 * doesn't exist. The bot checks outside production (framework/runtime.ts createDocs),
+	 * and the website build always does (sitegen.ts).
 	 */
 	check(): void {
 		const problems: string[] = [];
 		for (const page of this.pageMap.values())
-			for (const markup of [
+			for (const text of [
 				page.body,
-				page.more ?? "",
+				page.more,
 				page.summaries.title,
-				page.summaries.usage ?? "",
+				page.summaries.usage,
 				page.summaries.description,
-			]) {
-				confirmMarkup(markup);
-				for (const problem of this.missingReferences(markup))
-					problems.push(`${page.path}: ${problem}`);
-			}
+			])
+				if (text)
+					for (const problem of callProblems(this, text))
+						problems.push(`${page.path}: ${problem}`);
 		if (problems.length)
 			throw new Error(
-				"docs refer to what doesn't exist:\n" + problems.join("\n"),
+				"docs call a helper wrongly or refer to what doesn't exist:\n" +
+					problems.join("\n"),
 			);
 	}
 
-	/** The pages and commands `markup` refers to that don't exist, one line each. */
-	private missingReferences(markup: string): string[] {
-		const missing: string[] = [];
-		renderMarkup(markup, {
-			text: () => "",
-			call: (fn, args) => {
-				const first = args[0]?.raw ?? "";
-				if (
-					(fn === "LinkDocs" || fn === "LinkSummary") &&
-					!this.page(first)
-				)
-					missing.push(`links to a missing page ${first}`);
-				if (
-					fn === "CmdSummary" &&
-					this.commandPath(first) === undefined
-				)
-					missing.push(
-						`summarises a command with no page "${first}"`,
-					);
-				if (fn === "Command" && !this.namesCommand(first))
-					missing.push(
-						`refers to a command that doesn't exist "${first}"`,
-					);
-				return "";
-			},
-		});
-		return missing;
-	}
-
 	/** Whether `text`'s leading words (`purge 5`) are a command's name. */
-	private namesCommand(text: string): boolean {
+	namesCommand(text: string): boolean {
 		return longestLeadingWords(text, (w) => this.command(w)) !== undefined;
 	}
 
@@ -292,28 +262,38 @@ export function helpPage(
 	const { path: docsPath, docs } = page;
 	if (!docsPath.startsWith("/help/"))
 		throw new Error("Docs path must start with /help/: " + docsPath);
-	const permlist = page.perms.needs;
-	const usage = "{Command|" + page.usage + "|" + docsPath + "}";
+	const words = t.framework.docs;
+	const needs = page.perms.needs;
+	const usage = docsCall("Command", page.usage, docsPath);
+	const parts: (string | DocsText)[] = [
+		"### " + title + "\n",
+		words.usage(new Plain(usage)).node,
+		"\n",
+	];
+	if (needs.length)
+		parts.push(
+			words.permissions(
+				new Plain(
+					docsSeq(...needs.flatMap((n, i) => (i ? [" ", n] : [n]))),
+				),
+			).node,
+			"\n",
+		);
+	parts.push("\n", docs.description);
+	if (docs.extendedDescription) parts.push("\n\n", docs.extendedDescription);
+	if (docs.examples.length)
+		parts.push(
+			"\n\n",
+			...docs.examples.flatMap((ex, i) => [
+				...(i ? ["\n"] : []),
+				docsCall("Example", ex),
+			]),
+		);
 	return {
 		path: docsPath,
-		body:
-			"{Heading|" +
-			title +
-			"}\n" +
-			plainOf(t.framework.docs.usage(usage)) +
-			"\n" +
-			(permlist.length
-				? plainOf(t.framework.docs.permissions(permlist.join(" "))) +
-					"\n"
-				: "") +
-			"\n" +
-			docs.description +
-			"\n\n" +
-			(docs.extendedDescription || "") +
-			"\n\n" +
-			docs.examples.map((ex) => `{ExampleUserMessage|${ex}}`).join("\n"),
+		body: docsSeq(...parts),
 		summaries: {
-			title,
+			title: docsSeq(title),
 			usage,
 			description: docs.description,
 		},
@@ -327,31 +307,37 @@ export function errorDocsPage(
 	error: ErrorPageText,
 	t: Catalog,
 ): RegisteredPage {
-	const moreInfo =
-		"\n\n" + plainOf(t.framework.docs.moreInfo(error.mainPath));
-	const overview = error.overview.trim();
+	const moreInfo = docsSeq(
+		"\n\n",
+		t.framework.docs.moreInfo(error.mainPath).node,
+	);
 	return {
 		path: docsPath,
-		body:
-			`${plainOf(t.framework.docs.errorTitle)}\n${error.overview}\n\n${error.detail}` +
+		body: docsSeq(
+			t.framework.docs.errorTitle.node,
+			"\n",
+			error.overview,
+			"\n\n",
+			error.detail,
 			moreInfo,
+		),
 		summaries: {
-			title: docsPath.slice(docsPath.lastIndexOf("/") + 1),
-			description: overview + moreInfo,
+			title: docsSeq(docsPath.slice(docsPath.lastIndexOf("/") + 1)),
+			description: docsSeq(error.overview, moreInfo),
 		},
 		error: true,
-		overview,
+		overview: error.overview,
 	};
 }
 
 /** A topic or guide page. */
 export function topicDocsPage(page: {
 	path: string;
-	title: string;
-	summary: string;
-	short: string;
+	title: DocsText;
+	summary: DocsText;
+	short: DocsText;
 	hidden?: boolean;
-	more?: string;
+	more?: DocsText;
 	panel?: string;
 }): RegisteredPage {
 	return {

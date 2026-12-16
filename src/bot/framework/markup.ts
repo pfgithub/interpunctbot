@@ -65,6 +65,14 @@ export function renderNode(node: TextNode): string {
 	return render(node, renderOptions);
 }
 
+/**
+ * A text's tree as Text again, pinging no one: one kept in a panel's state, or a part of a
+ * text the code split (a page's heading and the rest).
+ */
+export function treeText(node: TextNode): Text {
+	return new Text(node);
+}
+
 /** A Text's markdown: what Discord is sent, or what is stored. */
 export function markdownOf(text: Text): string;
 export function markdownOf(text: Text | undefined): string | undefined;
@@ -109,7 +117,7 @@ export function concatText(a: Text, b: Text): Text {
 	);
 }
 
-/** The bot's original markdown escaping, for docs text (src/bot/framework/docs/markup/). */
+/** The bot's original markdown escaping, for what docs text puts in code (src/bot/framework/docs/helpers.ts). */
 export function escapeDocsText(text: string): string {
 	return text.replace(/(\*|_|`|~|\\|<|>|\[|\]|"|'|\(|\)|:)/g, "\\$1");
 }

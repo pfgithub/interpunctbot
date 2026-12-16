@@ -1,5 +1,5 @@
 // The /arg pages: how to give each kind of value to a command, and the error pages that
-// argument errors link to, in docs markup (DG).
+// argument errors link to, in docs text.
 
 import { errorPage, type DocsPage } from "../../framework";
 import { guidePage } from "./pages";

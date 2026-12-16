@@ -21,7 +21,7 @@ import {
 	funOn,
 } from "../../framework";
 import { sleep } from "../../../lib/sleep";
-import { plainOf } from "../../framework";
+import { commandsNamed, plainOf } from "../../framework";
 
 /** The bot's own emoji, as markdown. */
 const appEmoji = (name: string) => userMarkdown(emoji(name));
@@ -115,11 +115,8 @@ export const nowPlaying = command({
 	async run(ctx, { song }) {
 		// `ip!play` alone, or with the name of a game the games page lists, wants a game: that's /play
 		const word = song.split(" ")[0]?.toLowerCase() ?? "";
-		const games = ctx.docs.body("/help/games") ?? "";
-		const game =
-			/^\w+$/.test(word) &&
-			(games.includes(`{Command|${word}}`) ||
-				games.includes(`{CmdSummary|${word}}`));
+		const games = ctx.docs.body("/help/games");
+		const game = games !== undefined && commandsNamed(games).has(word);
 		if (!song || game)
 			return reply(
 				ctx.t.fun.jokes.play.howTo(

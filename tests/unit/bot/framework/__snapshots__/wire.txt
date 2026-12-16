@@ -79,7 +79,7 @@
 -
   respond: type=4
     data:
-      content="<:error:0> D (slash, ip!)\nUsage: usage of /help/fwtest/echo (slash, ip!)\n[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>)"
+      content="<:error:0> D\nUsage: usage of /help/fwtest/echo\n[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>) (slash, ip!)"
       allowed_mentions={"parse":[],"users":[],"roles":[]}
       components=[]
       flags=64
@@ -95,7 +95,7 @@
 -
   respond: type=4
     data:
-      content="<:error:0> D (slash, ip!)\nUsage: usage of /help/fwtest/channel (slash, ip!)\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>)"
+      content="<:error:0> D\nUsage: usage of /help/fwtest/channel\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>) (slash, ip!)"
       allowed_mentions={"parse":[],"users":[],"roles":[]}
       components=[]
       flags=64
@@ -143,7 +143,7 @@
 -
   respond: type=4
     data:
-      content="<:error:0> D (slash, ip!)\nUsage: usage of /help/fwtest/post (slash, ip!)\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>)"
+      content="<:error:0> D\nUsage: usage of /help/fwtest/post\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>) (slash, ip!)"
       allowed_mentions={"parse":[],"users":[],"roles":[]}
       components=[]
       flags=64
@@ -201,7 +201,7 @@
 -
   respond: type=4
     data:
-      content="<:error:0> D (slash, ip!)\nUsage: usage of /help/fwtest/ping (slash, ip!)\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>)"
+      content="<:error:0> D\nUsage: usage of /help/fwtest/ping\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>) (slash, ip!)"
       allowed_mentions={"parse":[],"users":[],"roles":[]}
       components=[]
       flags=64
@@ -377,7 +377,7 @@
 - "ip!fwtest echo (no args)"
 - send="20"
   body:
-    content="<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/echo (text, ip!)\n[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>)"
+    content="<@30>, <:error:0> D\nUsage: usage of /help/fwtest/echo\n[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>) (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
 - "ip!fwtest echo (as a member)"
@@ -392,7 +392,7 @@
 - "ip!fwtest say (no args)"
 - send="20"
   body:
-    content="<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/echo (text, ip!)\n[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>)"
+    content="<@30>, <:error:0> D\nUsage: usage of /help/fwtest/echo\n[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>) (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
 - "ip!fwtest say (as a member)"
@@ -401,20 +401,20 @@
 - "ip!fwtest channel <#21> 1h 30min"
 - send="20"
   body:
-    content="<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/channel (text, ip!)\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>)"
+    content="<@30>, <:error:0> D\nUsage: usage of /help/fwtest/channel\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>) (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
 - "ip!fwtest channel (alerting)"
 - react=["20","50","❌"]
 - send="20"
   body:
-    content="<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/channel (text, ip!)\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>)"
+    content="<@30>, <:error:0> D\nUsage: usage of /help/fwtest/channel\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>) (text, ip!)"
     allowed_mentions={"parse":[],"users":["30"],"roles":[]}
     components=[]
 - "ip!fwtest channel (no args)"
 - send="20"
   body:
-    content="<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/channel (text, ip!)\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>)"
+    content="<@30>, <:error:0> D\nUsage: usage of /help/fwtest/channel\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>) (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
 - "ip!fwtest channel (as a member)"
@@ -462,26 +462,26 @@
 - "ip!fwtest post <#21>"
 - send="20"
   body:
-    content="<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/post (text, ip!)\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>)"
+    content="<@30>, <:error:0> D\nUsage: usage of /help/fwtest/post\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>) (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
 - "ip!fwtest post (alerting)"
 - react=["20","50","❌"]
 - send="20"
   body:
-    content="<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/post (text, ip!)\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>)"
+    content="<@30>, <:error:0> D\nUsage: usage of /help/fwtest/post\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>) (text, ip!)"
     allowed_mentions={"parse":[],"users":["30"],"roles":[]}
     components=[]
 - "ip!fwtest post (no args)"
 - send="20"
   body:
-    content="<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/post (text, ip!)\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>)"
+    content="<@30>, <:error:0> D\nUsage: usage of /help/fwtest/post\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>) (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
 - "ip!fwtest post (as a member)"
 - send="20"
   body:
-    content="<@31>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/post (text, ip!)\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>)"
+    content="<@31>, <:error:0> D\nUsage: usage of /help/fwtest/post\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>) (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
 - "ip!fwtest fail "
@@ -554,26 +554,26 @@
 - "ip!fwtest ping <@31>"
 - send="20"
   body:
-    content="<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/ping (text, ip!)\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>)"
+    content="<@30>, <:error:0> D\nUsage: usage of /help/fwtest/ping\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>) (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
 - "ip!fwtest ping (alerting)"
 - react=["20","50","❌"]
 - send="20"
   body:
-    content="<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/ping (text, ip!)\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>)"
+    content="<@30>, <:error:0> D\nUsage: usage of /help/fwtest/ping\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>) (text, ip!)"
     allowed_mentions={"parse":[],"users":["30"],"roles":[]}
     components=[]
 - "ip!fwtest ping (no args)"
 - send="20"
   body:
-    content="<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/ping (text, ip!)\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>)"
+    content="<@30>, <:error:0> D\nUsage: usage of /help/fwtest/ping\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>) (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
 - "ip!fwtest ping (as a member)"
 - send="20"
   body:
-    content="<@31>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/ping (text, ip!)\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>)"
+    content="<@31>, <:error:0> D\nUsage: usage of /help/fwtest/ping\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>) (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
 - "ip!fwtest picture "

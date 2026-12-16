@@ -1,4 +1,4 @@
-// Pins what the docs markup renders to, byte for byte: every docs page as Discord help
+// Pins what the docs text renders to, byte for byte: every docs page as Discord help
 // (text and slash), Markdown, plain text and slash descriptions, and every file of the
 // generated website (`--gen-docs`). The snapshot holds a hash of each, so any change to
 // the renderers' output shows here; the test prints the outputs that changed.

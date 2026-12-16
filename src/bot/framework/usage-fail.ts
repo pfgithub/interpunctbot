@@ -5,7 +5,6 @@ import type { Command } from "./command";
 import type { Ctx } from "./context";
 import { ArgError } from "./args/core";
 import { usageErrorText } from "./docs/command-docs";
-import { raw } from "./markup";
 import type { LocalizedPlain } from "./i18n";
 import { fail, type Response } from "./response";
 import { loadCommandPrefix } from "./naming";
@@ -22,12 +21,9 @@ export async function usageFail(
 ): Promise<Response> {
 	const prefix = await loadCommandPrefix(ctx);
 	return fail(
-		// eslint-disable-next-line local/no-unlocalized-text -- the usage error is docs text in the catalog's words
-		raw(
-			usageErrorText(cmd, new ArgError(reason), ctx.docs, ctx.t, {
-				slash: ctx.surface !== "text",
-				prefix,
-			}),
-		),
+		usageErrorText(cmd, new ArgError(reason), ctx.docs, ctx.t, {
+			slash: ctx.surface !== "text",
+			prefix,
+		}),
 	);
 }

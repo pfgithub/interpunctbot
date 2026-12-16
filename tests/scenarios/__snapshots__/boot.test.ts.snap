@@ -32,7 +32,7 @@ exports[`boot > registers its global slash commands 1`] = `
 ]
 `;
 
-exports[`boot > registers slash descriptions as plain text (no docs markup) 1`] = `
+exports[`boot > registers slash descriptions as plain text (no docs helper calls) 1`] = `
 [
   "/autoban: Ban members who join with certain words in their name: the list of words, to add or remove some.",
   "/autodelete: Set up rules that delete messages a set time after they're sent.",

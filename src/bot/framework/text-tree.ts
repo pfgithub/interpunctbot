@@ -35,8 +35,8 @@ export type TextNode =
 			readonly mark?: string;
 	  }
 	/**
-	 * text made from `node` by a function the tree doesn't know (the docs markup's
-	 * renderers): `s`, the strings in `node` its source
+	 * text made from `node` by a function the tree doesn't know (a slash description cut
+	 * to a sentence): `s`, the strings in `node` its source
 	 */
 	| { readonly k: "rendered"; readonly node: TextNode; readonly s: string }
 	/**
@@ -60,11 +60,27 @@ export type TextNode =
 			readonly max: number;
 			readonly n: number;
 			readonly node: TextNode;
+	  }
+	/**
+	 * lines `from` to `to` (to its end when not given) of `node`'s text, once that is
+	 * trimmed and each run of blank lines made one (pageLines)
+	 */
+	| {
+			readonly k: "lines";
+			readonly from: number;
+			readonly to?: number;
+			readonly node: TextNode;
 	  };
 
 type Piece = Extract<TextNode, { k: "piece" }>;
 
 export const str = (s: string): TextNode => ({ k: "str", s });
+
+/** A template's text and its values (a catalog's text, read for helper calls). */
+export const piece = (
+	strings: readonly string[],
+	values: readonly TextNode[] = [],
+): TextNode => ({ k: "piece", strings, values });
 
 /** A part of a rendered text, with the entries and pieces it is in (outermost first). */
 export type Segment = { text: string; owners: readonly TextNode[] };
@@ -195,7 +211,65 @@ function walk(
 				out.push(...sliceSegments(parts, range.start, range.end));
 			return;
 		}
+		case "lines": {
+			const parts: Segment[] = [];
+			walk(node.node, owners, o, parts);
+			const text = parts.map((p) => p.text).join("");
+			out.push(
+				...keepSegments(parts, pageLines(text, node.from, node.to)),
+			);
+			return;
+		}
 	}
+}
+
+/**
+ * Which characters of `text` are lines `from` to `to` of it, once it is trimmed and each run
+ * of blank lines made one: as a page shows it, its heading line apart.
+ */
+function pageLines(text: string, from: number, to?: number): boolean[] {
+	const keep: boolean[] = new Array<boolean>(text.length).fill(false);
+	// the indexes of the characters kept, as one string
+	const kept: number[] = [];
+	const start = text.search(/\S/);
+	if (start < 0) return keep;
+	const end = text.trimEnd().length;
+	for (let i = start; i < end; i++)
+		if (!(text[i] === "\n" && text[i - 1] === "\n" && text[i - 2] === "\n"))
+			kept.push(i);
+	const lines = kept
+		.map((i) => text[i])
+		.join("")
+		.split("\n");
+	let at = 0;
+	lines.forEach((line, n) => {
+		if (n >= from && (to === undefined || n < to)) {
+			const last = to === undefined ? lines.length - 1 : to - 1;
+			// the newline after a line that isn't the last one shown
+			const length = line.length + (n < last ? 1 : 0);
+			for (let i = at; i < at + length; i++) keep[kept[i]!] = true;
+		}
+		at += line.length + 1;
+	});
+	return keep;
+}
+
+/** The characters of `parts` that `keep` says, with their owners. */
+function keepSegments(
+	parts: readonly Segment[],
+	keep: readonly boolean[],
+): Segment[] {
+	const out: Segment[] = [];
+	let at = 0;
+	for (const p of parts) {
+		const text = p.text
+			.split("")
+			.filter((_, i) => keep[at + i])
+			.join("");
+		if (text) out.push({ text, owners: p.owners });
+		at += p.text.length;
+	}
+	return out;
 }
 
 /** The nodes right under `node`: a bound text's source, its values and what it shows. */
@@ -298,7 +372,7 @@ function walkEdited(
  * text (Discord, the website, plain text) gives each its own meaning
  * (src/bot/framework/docs/helpers.ts). A `{` that starts no call of one is text.
  */
-export const HELPERS = [
+const HELPERS = [
 	/** {Command|purge {Required|count}}: a command as typed after the prefix; |a docs path to link it to */
 	"Command",
 	/** {Slash|ticket welcome}: a slash command, mentioned */
@@ -362,6 +436,19 @@ export function parseCalls(strings: readonly string[]): CallPart[] {
 				flush();
 				out.push({ value: value++ });
 				at++;
+			} else if (c === "`") {
+				// a code span is literal: a { in it starts no call
+				const ticks = /^`+/.exec(text.slice(at))![0];
+				const end = text.indexOf(ticks, at + ticks.length);
+				const span =
+					end < 0 ? ticks : text.slice(at, end + ticks.length);
+				for (const x of span) {
+					if (x === VALUE) {
+						flush();
+						out.push({ value: value++ });
+					} else run += x;
+				}
+				at += span.length;
 			} else if (c === "{") {
 				const call = callAt();
 				if (call) {
@@ -407,7 +494,7 @@ export function parseCalls(strings: readonly string[]): CallPart[] {
 }
 
 /** Which call `p` is in a bound text: its name and arguments, values as `valueText` gives them. */
-export function callKey(
+function callKey(
 	p: Extract<CallPart, { fn: string }>,
 	valueText: (n: number) => string,
 ): string {
@@ -444,8 +531,7 @@ export function bindCalls(
 			case "piece": {
 				const values = n.values.map(bind);
 				const parts = parseCalls(n.strings);
-				if (!parts.some((p) => "fn" in p))
-					return { ...n, values };
+				if (!parts.some((p) => "fn" in p)) return { ...n, values };
 				const valueText = (i: number) => render(values[i] ?? str(""));
 				const argText = (ps: CallArg) =>
 					render(resolveSlots(toNode(ps), values));
@@ -516,16 +602,16 @@ export function splitParts(
 	}
 	const parts: { start: number; end: number }[] = [];
 	let part: { start: number; end: number } | undefined;
-	for (const piece of pieces) {
-		if (part && piece.end - part.start > max) {
+	for (const p of pieces) {
+		if (part && p.end - part.start > max) {
 			parts.push(part);
 			part = undefined;
 		}
 		// an empty part takes the piece in its place: a blank line starts no part
 		part =
 			part && part.end > part.start
-				? { start: part.start, end: piece.end }
-				: piece;
+				? { start: part.start, end: p.end }
+				: p;
 	}
 	if (part) parts.push(part);
 	return parts.filter((p) => p.end > p.start);

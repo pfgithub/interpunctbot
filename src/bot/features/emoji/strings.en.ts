@@ -39,7 +39,7 @@ export const en = defineCatalog({
 		description:
 			"See who can use one of this server's emojis, and choose the roles that can.",
 		extendedDescription:
-			"Anyone can see who can use an emoji. With Manage Expressions, a role menu chooses the roles that can use it, all at once; with none chosen, everyone can. {Interpunct} needs Manage Expressions too.\n\n{Heading|Common problems}\n- \"I need a custom emoji from this server here\" → Pick one of this server's own emojis. Emojis from other servers and Discord's built-in emojis can't be limited.\n- No role menu → You need Manage Expressions to change who can use an emoji.",
+			"Anyone can see who can use an emoji. With Manage Expressions, a role menu chooses the roles that can use it, all at once; with none chosen, everyone can. {Interpunct} needs Manage Expressions too.\n\n### Common problems\n- \"I need a custom emoji from this server here\" → Pick one of this server's own emojis. Emojis from other servers and Discord's built-in emojis can't be limited.\n- No role menu → You need Manage Expressions to change who can use an emoji.",
 		examples: ["emoji :pog:"],
 		args: { emoji: "One of this server's custom emojis" },
 	},
@@ -50,23 +50,23 @@ export const en = defineCatalog({
 		// prettier-ignore
 		after: md` with the emoji shows its roles, and a role menu there changes them.`,
 	},
-	/** the emoji topic page (docs markup) */
+	/** the emoji topic page (docs text) */
 	page: {
 		title: "Emoji",
 		summary:
 			"Limit one of your server's emojis to members with certain roles.",
-		short: `{Title|Emoji}
+		short: `## Emoji
 {Interpunct} can limit a custom emoji from your server so only members with certain roles can use it. Members without one of those roles can't use the emoji.
 
-{Heading|Set it up}
+### Set it up
 1. Give {Interpunct} the Manage Expressions permission (Server Settings → Roles).
 2. Use {Command|emoji} with the emoji. It shows who can use it.
 3. In the role menu, choose every role that can use it. Members with any of them can.
-4. To let everyone use it again, press {Bold|Let everyone use it}.
+4. To let everyone use it again, press **Let everyone use it**.
 
 {CmdSummary|emoji}
 
-{Heading|Common problems}
+### Common problems
 - "I need a custom emoji from this server here" → Pick a custom emoji from this server. Emojis from other servers and Discord's built-in emojis can't be limited.
 - No role menu → You need Manage Expressions to change who can use an emoji.`,
 	},

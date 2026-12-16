@@ -12,8 +12,9 @@
 
 import fs from "fs";
 import path from "path";
-import { markupToDiscord } from "../framework/docs/markup/discord";
-import { renderMarkup } from "../framework/docs/markup/parse";
+import { toDiscord, toPlain } from "../framework/docs/helpers";
+import { callsIn } from "../framework/docs/text";
+import { render } from "../framework/text-tree";
 import { isRecord } from "../../lib/is-record";
 import { exampleProblems } from "./example-check";
 import type { DocsRegistry } from "../framework/docs/registry";
@@ -52,19 +53,6 @@ function exampleFlows(): { file: string; command?: string }[] {
 		});
 }
 
-/** Whether docs markup shows an example ({ExampleUserMessage}). */
-function showsExample(markup: string): boolean {
-	let found = false;
-	renderMarkup(markup, {
-		text: () => "",
-		call: (fn) => {
-			if (fn === "ExampleUserMessage") found = true;
-			return "";
-		},
-	});
-	return found;
-}
-
 /** What's out of step, one line per problem; empty when help matches the code. */
 export function helpDrift(
 	docs: DocsRegistry,
@@ -86,10 +74,10 @@ export function helpDrift(
 			problems.push(`/${name}: no help entry`);
 	}
 
-	const render = { slash: true, prefix: "ip!", botMention: "@inter·punct" };
+	const shown = { slash: true, prefix: "ip!", botMention: "@inter·punct" };
 	for (const page of docs.pages()) {
 		const docsPath = page.path;
-		const length = markupToDiscord(docs, page.body, render).length;
+		const length = render(toDiscord(docs, page.body, shown)).length;
 		if (length > SHORT_LIMIT)
 			problems.push(
 				`${docsPath}: its short part takes ${length} characters in Discord, more than ${SHORT_LIMIT} (move the rest to "more", the website's part)`,
@@ -154,8 +142,11 @@ export function helpDrift(
 			pages: [...docs.pages()]
 				.filter((page) => !docs.commandAt(page.path))
 				.map((page) => ({
-					title: page.summaries.title,
-					hasExample: showsExample(page.body),
+					title: toPlain(docs, page.summaries.title),
+					// it shows an example: {Example|…}
+					hasExample: callsIn(page.body).some(
+						(c) => c.fn === "Example",
+					),
 					hidden: page.hidden,
 				})),
 			recorded: flows.flatMap((f) =>

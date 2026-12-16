@@ -216,7 +216,7 @@ describe("command framework", () => {
 				`ip!fwtest channel <#${s.other.id}> 5 parsecs`,
 			),
 		).toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:error:0> I don\\'t know that unit. Use s, m, h, d, w, mo or y, like 10m.
+			"<@<user:owner>>, <:error:0> I don't know that unit. Use s, m, h, d, w, mo or y, like 10m.
 			Usage: \`ip!fwtest channel <#channel> <duration eg. 10h 5min>\`
 			[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>)"
 		`);

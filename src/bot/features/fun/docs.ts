@@ -1,5 +1,5 @@
 // The fun feature's docs pages that aren't a command's: the fun overview and the cube
-// tutorial behind the cube command, in docs markup (DG).
+// tutorial behind the cube command, in docs text.
 
 import type { DocsPage } from "../../framework";
 

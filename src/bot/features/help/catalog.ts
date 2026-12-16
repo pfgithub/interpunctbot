@@ -6,6 +6,7 @@
 
 import {
 	docsPage,
+	joinPlain,
 	localize,
 	plainOf,
 	type Catalog,
@@ -13,6 +14,7 @@ import {
 	type Plain,
 	type RunnerPerm,
 } from "../../framework";
+import { headingId } from "../../../lib/discord-markdown";
 
 export type HelpTopic = {
 	/** its docs page */
@@ -150,12 +152,8 @@ export function categoryOf(path: string): HelpCategory | undefined {
 
 /** A category's anchor on the website's help page, in `t`'s locale: its heading's id. */
 export function categoryAnchor(c: HelpCategory, t: Catalog): string {
-	// the website's help page gives each category's heading this id (helpHomePage)
-	return plainOf(localize(c.name, t))
-		.toLowerCase()
-		.replace(/[^a-z0-9 -]/g, "")
-		.trim()
-		.replace(/ +/g, "-");
+	// the website gives each heading this id (helpHomePage writes the category's name as one)
+	return headingId(plainOf(localize(c.name, t)));
 }
 
 /** The website's help page: the same categories and topics as /help in Discord. */
@@ -165,11 +163,20 @@ export const helpHomePage = docsPage({
 	summary: (t) => t.help.home.summary,
 	short: (t) =>
 		t.help.home.short(
-			HELP_CATEGORIES.map((c) => ({
-				name: plainOf(localize(c.name, t)),
-				anchor: categoryAnchor(c, t),
-				about: plainOf(localize(c.about, t)),
-				paths: c.topics.map((topic) => topic.path),
-			})),
+			joinPlain(
+				HELP_CATEGORIES.map((c) =>
+					t.help.home.category(
+						localize(c.name, t),
+						localize(c.about, t),
+						joinPlain(
+							c.topics.map((topic) =>
+								t.help.home.topic(topic.path),
+							),
+							"\n",
+						),
+					),
+				),
+				"",
+			),
 		),
 });
