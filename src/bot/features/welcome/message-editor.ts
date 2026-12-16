@@ -12,15 +12,16 @@ import {
 	manageServer,
 	type Modal,
 	openModal,
-	raw,
 	reply,
 	type Response,
 	route,
 	textBlock,
 	textWithMentions,
 	type View,
+	channelMention,
 	designTexts,
 	fillMember,
+	joinText,
 } from "../../framework";
 import { globalConfig } from "../../../config";
 import { type Which } from "./storage";
@@ -29,7 +30,6 @@ import { pingUsers } from "../../../lib/allowed-mentions";
 
 import {
 	WHICH,
-	WORDS,
 	form,
 	isOn,
 	loadSide,
@@ -134,7 +134,7 @@ export async function memberMessageEditor(
 	if (!posted) return undefined;
 	// a route's form: its custom_id is set, so no `on` is left to resolve
 	return openModal(
-		form(posted.w, posted.side, {
+		form(ctx.t, posted.w, posted.side, {
 			customId: memberMessageEditRoute.id(posted.w, m.channelId, m.id),
 		}) as Modal,
 	);
@@ -159,7 +159,7 @@ export const memberMessageEditRoute = route({
 		const guildId = ctx.guild.id;
 		const read = readForm(ctx);
 		if ("problem" in read)
-			return reply(raw(read.problem), {
+			return reply(read.problem, {
 				visibility: "private",
 				tone: "warning",
 			});
@@ -168,7 +168,7 @@ export const memberMessageEditRoute = route({
 		const posted = m && (await postedMemberMessage(ctx, guildId, m));
 		await save(guildId, w, read.side);
 		const s = read.side;
-		const words = WORDS[w];
+		const words = ctx.t.welcome.which[w];
 		const on = isOn(s);
 		let redone = false;
 		// the new text can be filled in for this message's member only with what the old
@@ -198,10 +198,14 @@ export const memberMessageEditRoute = route({
 			await ctx.discord.edit(m.channelId, m.id, view);
 			redone = true;
 		}
-		const said = on
-			? `Saved: the ${w} message is posted in <#${s.channel}> when someone ${words.when}.${redone ? " I changed this one too." : posted ? " I left this one as it was: it doesn't show who it was for." : ""}`
-			: `Saved: the ${w} message is off (it has no ${s.channel ? "text" : "channel"}).`;
-		return reply(raw(read.note ? `${said}\n${read.note}` : said), {
+		const said =
+			on && s.channel
+				? words.savedOn(
+						channelMention(s.channel),
+						redone ? "changed" : posted ? "kept" : "none",
+					)
+				: words.savedOff(!!s.channel);
+		return reply(read.note ? joinText([said, read.note], "\n") : said, {
 			visibility: "private",
 			tone: on ? "success" : "warning",
 		});

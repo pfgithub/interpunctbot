@@ -3,6 +3,7 @@
 
 import { ChannelType } from "discord-api-types/v10";
 import {
+	type Catalog,
 	type Ctx,
 	type Design,
 	designCode,
@@ -11,7 +12,6 @@ import {
 	MAX_MODAL_TEXT,
 	modal,
 	modalText,
-	raw,
 	readBox,
 	selectInput,
 	setterMentions,
@@ -19,6 +19,8 @@ import {
 	textInput,
 	presserCantPostIn,
 	tooLongToPost,
+	type Text,
+	userMarkdown,
 	withoutUnsendable,
 } from "../../framework";
 import { loadMemberMessage, saveMemberMessage, type Which } from "./storage";
@@ -46,24 +48,8 @@ export const isOn = (s: Side): boolean => !!(s.channel && s.message);
 
 export const WHICH: Which[] = ["welcome", "goodbye"];
 
-export const WORDS = {
-	welcome: {
-		title: "Welcome",
-		icon: "👋",
-		when: "joins",
-		joined: "joined",
-		member: "the new member",
-		start: "Welcome {Mention}!",
-	},
-	goodbye: {
-		title: "Goodbye",
-		icon: "🚪",
-		when: "leaves",
-		joined: "left",
-		member: "the member who left",
-		start: "{Name} left the server.",
-	},
-} as const;
+/** Each message's icon; its words are in the catalog (t.welcome.which). */
+export const ICON = { welcome: "👋", goodbye: "🚪" } as const;
 
 export async function save(guildId: GuildId, w: Which, s: Side): Promise<void> {
 	await saveMemberMessage(
@@ -82,20 +68,21 @@ export async function save(guildId: GuildId, w: Which, s: Side): Promise<void> {
 
 /** The welcome or goodbye form; its submit goes to the panel or to Edit message's route. */
 export function form(
+	t: Catalog,
 	w: Which,
 	s: Side,
 	target: { on: WelcomeMsg } | { customId: string },
 ) {
-	const words = WORDS[w];
+	const words = t.welcome.which[w];
 	const code = s.design ? designCode(s.design) : undefined;
 	return modal<WelcomeMsg>({
-		title: `${words.title} message`,
+		title: words.formTitle,
 		// whatever is submitted is saved: nothing to keep editing
 		keepDraft: false,
 		items: [
 			labelled({
-				label: "Channel",
-				description: "None: the message is off.",
+				label: t.welcome.form.channel,
+				description: t.welcome.form.channelDescription,
 				key: "channel",
 				input: selectInput({
 					type: "channelSelect",
@@ -105,9 +92,8 @@ export function form(
 				}),
 			}),
 			labelled({
-				label: "Message",
-				description:
-					"Text, or a design code from the website. Empty: off.",
+				label: t.welcome.form.message,
+				description: t.welcome.form.messageDescription,
 				key: "message",
 				input: textInput({
 					style: "paragraph",
@@ -116,12 +102,11 @@ export function form(
 					maxLength: MAX_MODAL_TEXT,
 				}),
 			}),
+			modalText(words.hint),
+			// the framework's hint, which is markdown
 			modalText(
-				raw(
-					`-# \`{Mention}\` mentions ${words.member}${w === "welcome" ? " (it pings only them)" : ""} and \`{Name}\` is their name. Markdown and several lines work. For a mention or a custom emoji: send it in any channel, **Copy Text** from its menu, and paste it here.`,
-				),
+				userMarkdown(designHint(s.message || words.start, s.design)),
 			),
-			modalText(raw(designHint(s.message || words.start, s.design))),
 		],
 		...target,
 	});
@@ -130,26 +115,27 @@ export function form(
 /** What the form says: the message to save, or why it can't be. */
 export function readForm(
 	ctx: Ctx,
-): { side: Side; note?: string } | { problem: string } {
+): { side: Side; note?: Text } | { problem: Text } {
 	// the channel menu's value; none chosen: the message is off
 	const channel = ctx.input?.channels("channel")[0];
 	const notYours = channel && presserCantPostIn(ctx, channel);
-	if (notYours) return { problem: notYours + "." };
-	let note: string | undefined;
+	// presserCantPostIn's, readBox's and tooLongToPost's sentences are the framework's
+	// markdown
+	if (notYours)
+		return { problem: ctx.t.welcome.form.cantPost(userMarkdown(notYours)) };
+	let note: Text | undefined;
 	const strip = (t: string) => {
 		const vetted = withoutUnsendable(ctx, t, "all");
-		if (vetted.removed)
-			note =
-				"Other mentions were removed: only someone with **Mention Everyone** can put @everyone, @here, members or roles in it.";
+		if (vetted.removed) note = ctx.t.welcome.form.mentionsRemoved;
 		return vetted.text;
 	};
 	// a design of pictures only still counts as written
 	const box = readBox(ctx.input?.text("message") ?? "", strip);
-	if ("problem" in box) return { problem: box.problem };
+	if ("problem" in box) return { problem: userMarkdown(box.problem) };
 	const { text: message, design } = box;
 	// a plain message is a message's content (a design's texts have more room)
 	const tooLong = design ? undefined : tooLongToPost(message);
-	if (tooLong) return { problem: tooLong };
+	if (tooLong) return { problem: userMarkdown(tooLong) };
 	// saved as it is: what's missing shows in the panel
 	const side: Side = {
 		channel,

@@ -20,6 +20,7 @@ const LOCALIZED = [
 	"src/bot/features/pinbottom/**",
 	"src/bot/features/quickrank/**",
 	"src/bot/features/tickets/**",
+	"src/bot/features/welcome/**",
 ];
 
 export default tseslint.config(

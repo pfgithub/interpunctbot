@@ -6,9 +6,9 @@ import { inOnePlace, moved, type Command } from "../../framework";
 import { messagesCommand } from "./panel";
 
 const IN_THE_PANEL = inOnePlace(
-	"The welcome and goodbye messages are set up",
+	(t) => t.welcome.removed.what,
 	messagesCommand,
-	", then **Edit** on the message.",
+	(t) => t.welcome.removed.after,
 );
 
 export const removedCommands: Command[] = [
