@@ -27,7 +27,6 @@ import {
 	command,
 	type Command,
 	container,
-	durationFromText,
 	element,
 	type GuildCtx,
 	type InServer,
@@ -47,6 +46,13 @@ import {
 	textInput,
 	type Update,
 	warning,
+	CUSTOM_TIME,
+	customTime,
+	customTimeOption,
+	deletedAlready,
+	pickedTime,
+	timesWith,
+	withDraft,
 } from "../../framework";
 import {
 	rankRoleIds,
@@ -134,7 +140,6 @@ type Msg =
 	| { t: "many" };
 
 const TIMES = [5, 10, 15, 20, 30, 60].map((m) => m * MINUTE);
-const CUSTOM = "custom";
 
 /** A custom emoji by its id, with its name where the panel has it. */
 const emojiText = (id: string, emojis: readonly Emoji[] = []) =>
@@ -337,10 +342,7 @@ function emojiPart(d: Draft, emojis: readonly Emoji[]) {
 
 /** The rank's time: a menu, or Custom… to type one. */
 function timePart(d: Draft) {
-	const times =
-		d.time === undefined || TIMES.includes(d.time)
-			? TIMES
-			: [...TIMES, d.time].sort((a, b) => a - b);
+	const times = timesWith(TIMES, d.time);
 	return [
 		textBlock(
 			raw(
@@ -361,11 +363,7 @@ function timePart(d: Draft) {
 						value: String(t),
 						default: t === d.time,
 					})),
-					{
-						label: "Custom…",
-						description: "Type a time, like 7m 30s",
-						value: CUSTOM,
-					},
+					customTimeOption("7m 30s"),
 				],
 				on: { t: "set", part: "time", values: [] },
 			}),
@@ -597,11 +595,6 @@ const TAG = {
 const PARTS: Part[] = ["role", "emoji", "time", "gives"];
 const PLAIN = ["settings", "new", "cancel", "save", "names", "custom"] as const;
 
-/** The panel with the draft changed. */
-const withDraft = (state: State, d: Draft, next: Partial<Draft>) => ({
-	state: { ...state, draft: { ...d, ...next } },
-});
-
 /** One of the draft's menus: its role, the roles it also gives, its emoji or its time. */
 function setPart(
 	ctx: GuildCtx,
@@ -653,13 +646,11 @@ function setPart(
 			return withDraft(state, d, { emoji: id });
 		}
 		case "time": {
-			if (v[0] === CUSTOM) return { modal: customForm(d) };
+			if (v[0] === CUSTOM_TIME) return { modal: customForm(d) };
 			if (!v[0] || v[0] === NONE)
 				return withDraft(state, d, { time: undefined });
-			const ms = Number(v[0]);
-			return Number.isFinite(ms) && ms > 0
-				? withDraft(state, d, { time: ms })
-				: {};
+			const ms = pickedTime(v[0]);
+			return ms ? withDraft(state, d, { time: ms }) : {};
 		}
 	}
 }
@@ -715,14 +706,14 @@ function setCustomTime(
 	d: Draft,
 ): Update<State, Msg> {
 	const text = ctx.input?.text("time") ?? "";
-	const r = durationFromText(text);
-	if ("error" in r || r.rest || r.ms < 1000)
+	const ms = customTime(text);
+	if (ms === undefined)
 		return {
 			response: warning(
 				`I can't read ${inlineCode(text)} as a time: try something like \`7m 30s\` or \`1h\`.`,
 			),
 		};
-	return withDraft(state, d, { time: r.ms });
+	return withDraft(state, d, { time: ms });
 }
 
 /** Edit: the rank page for a rank, read again (it may be gone). */
@@ -735,7 +726,7 @@ async function editRank(
 	if (!r)
 		return {
 			state: fresh,
-			response: warning("That rank was deleted already."),
+			response: deletedAlready("rank"),
 		};
 	const page = { ...fresh, draft: { ...r, editing: r.role } };
 	return { state: page };

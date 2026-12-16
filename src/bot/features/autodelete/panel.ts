@@ -49,7 +49,6 @@ import {
 	type Command,
 	container,
 	type Ctx,
-	durationFromText,
 	element,
 	type GuildCtx,
 	type InServer,
@@ -68,6 +67,13 @@ import {
 	textInput,
 	type Update,
 	warning,
+	CUSTOM_TIME,
+	customTime,
+	customTimeOption,
+	deletedAlready,
+	pickedTime,
+	timesWith,
+	withDraft,
 } from "../../framework";
 import { plural } from "../../../lib/text";
 import type { ChannelId } from "../../../lib/snowflake";
@@ -159,7 +165,6 @@ const TIMES = [
 	DAY,
 	WEEK,
 ];
-const CUSTOM = "custom";
 
 const WHERE_TYPES = [
 	ChannelType.GuildText,
@@ -461,9 +466,7 @@ function whichMessagesPart(d: Draft) {
 
 /** After how long the rule deletes, and whose messages it keeps. */
 function afterAndKeepParts(d: Draft) {
-	const times = TIMES.includes(d.afterMs)
-		? TIMES
-		: [...TIMES, d.afterMs].sort((a, b) => a - b);
+	const times = timesWith(TIMES, d.afterMs);
 	return [
 		...part(
 			"Delete after",
@@ -476,11 +479,7 @@ function afterAndKeepParts(d: Draft) {
 						value: String(t),
 						default: t === d.afterMs,
 					})),
-					{
-						label: "Custom…",
-						description: "Type a time, like 90s or 2h 30m",
-						value: CUSTOM,
-					},
+					customTimeOption("90s or 2h 30m"),
 				],
 				on: { t: "set", part: "after", values: [] },
 			}),
@@ -676,14 +675,9 @@ async function ruleGone(
 ): Promise<Update<State, Msg>> {
 	return {
 		state: await backToList(guildId, state),
-		response: warning("That rule was deleted already."),
+		response: deletedAlready("rule"),
 	};
 }
-
-/** The panel with the draft changed. */
-const withDraft = (state: State, d: Draft, next: Partial<Draft>) => ({
-	state: { ...state, draft: { ...d, ...next } },
-});
 
 /** Edit: the rule page, or the page that can only delete it. */
 async function editRule(
@@ -754,11 +748,9 @@ function setPart(
 				messages: { type: v[0] === "chat" ? "chat" : "all" },
 			});
 		case "after": {
-			if (v[0] === CUSTOM) return { modal: customForm(d) };
-			const ms = Number(v[0]);
-			return Number.isFinite(ms) && ms > 0
-				? withDraft(state, d, { afterMs: ms })
-				: {};
+			if (v[0] === CUSTOM_TIME) return { modal: customForm(d) };
+			const ms = pickedTime(v[0]);
+			return ms ? withDraft(state, d, { afterMs: ms }) : {};
 		}
 	}
 	return {};
@@ -814,20 +806,20 @@ function setCustomTime(
 	d: Draft,
 ): Update<State, Msg> {
 	const text = ctx.input?.text("after") ?? "";
-	const r = durationFromText(text);
-	if ("error" in r || r.rest || r.ms < SECOND)
+	const ms = customTime(text);
+	if (ms === undefined)
 		return {
 			response: warning(
 				`I can't read ${inlineCode(text)} as a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.`,
 			),
 		};
-	if (r.ms > MAX_AFTER_MS)
+	if (ms > MAX_AFTER_MS)
 		return {
 			response: warning(
 				"A rule can wait at most a year: try a shorter time.",
 			),
 		};
-	return withDraft(state, d, { afterMs: r.ms });
+	return withDraft(state, d, { afterMs: ms });
 }
 
 /** Adds the draft as a new rule (shown on the last page) or replaces the rule it changes. */
