@@ -4,9 +4,8 @@
 // directory, and the edit goes over REST), so the first to delete the marker reports.
 
 import { promises as fs } from "fs";
-import { durationFormat } from "../../../lib/duration-format";
 import { statePath } from "../../../paths";
-import { emoji } from "../../framework";
+import { emoji, userMarkdown, type Catalog, type Text } from "../../framework";
 
 /** Where the restarting process leaves the marker. */
 export const restartMarkerPath = (): string => statePath(".restarting");
@@ -44,8 +43,9 @@ export async function writeRestartMarker(
  */
 export async function reportRestart(
 	file: string,
-	edit: (channel: string, message: string, content: string) => Promise<void>,
+	edit: (channel: string, message: string, content: Text) => Promise<void>,
 	now: number,
+	t: Pick<Catalog, "debug" | "framework">,
 ): Promise<void> {
 	let text: string;
 	try {
@@ -59,9 +59,10 @@ export async function reportRestart(
 	await edit(
 		marker.channelId,
 		marker.messageId,
-		emoji("success") +
-			" Bot restarted in " +
-			durationFormat(now - marker.atMs) +
-			".",
+		t.debug.restart.restarted(
+			// the bot's own emoji, as markdown
+			userMarkdown(emoji("success")),
+			t.framework.format.duration(now - marker.atMs),
+		),
 	);
 }

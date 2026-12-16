@@ -8,9 +8,9 @@ import {
 	emoji,
 	fail,
 	noAnswer,
-	raw,
 	reply,
 	hiddenDocs,
+	userMarkdown,
 } from "../../framework";
 import { sleep } from "../../../lib/sleep";
 import { restartMarkerPath, writeRestartMarker } from "./restart";
@@ -22,20 +22,18 @@ const test = command({
 	name: "test",
 	docs: {
 		path: "/help/test/test",
-		description:
-			"Check that inter·punct is online, and which permissions it lacks in this channel.",
-		extendedDescription:
-			"In a server, it lists the permissions {Interpunct} doesn't have in the channel that some commands need. It works in DMs too.",
-		examples: ["test"],
+		description: (t) => t.debug.test.description,
+		extendedDescription: (t) => t.debug.test.extendedDescription,
+		examples: (t) => t.debug.test.examples,
 	},
 	args: {},
 	run(ctx) {
 		const missing = channelCheck(ctx);
 		return missing
-			? reply(raw(`I'm online and can reply here.\n${missing}`), {
+			? reply(ctx.t.debug.test.onlineHere(missing), {
 					tone: "warning",
 				})
-			: reply(raw("I'm online and can reply."), { tone: "success" });
+			: reply(ctx.t.debug.test.online, { tone: "success" });
 	},
 });
 
@@ -44,48 +42,57 @@ const success = command({
 	slash: false,
 	docs: hiddenDocs(
 		"/help/test/success",
-		"{Emoji|success} succeed. Note that success may return failure if it is passed any arguments.",
+		(t) => t.debug.samples.successDescription,
 	),
 	args: {},
 	requires: funOn,
-	run: () => reply(raw("success"), { tone: "success" }),
+	run: (ctx) => reply(ctx.t.debug.samples.success, { tone: "success" }),
 });
 
 const error = command({
 	name: "error",
 	slash: false,
-	docs: hiddenDocs("/help/test/error", "{Emoji|failure} Error :("),
+	docs: hiddenDocs(
+		"/help/test/error",
+		(t) => t.debug.samples.errorDescription,
+	),
 	args: {},
 	requires: funOn,
-	run: () => fail("failure"),
+	run: (ctx) => fail(ctx.t.debug.samples.failure),
 });
 
 const warn = command({
 	name: "warn",
 	slash: false,
-	docs: hiddenDocs("/help/test/warn", "{Emoji|warning} warn :("),
+	docs: hiddenDocs("/help/test/warn", (t) => t.debug.samples.warnDescription),
 	args: {},
 	requires: funOn,
-	run: () => reply(raw("warning"), { tone: "warning" }),
+	run: (ctx) => reply(ctx.t.debug.samples.warning, { tone: "warning" }),
 });
 
 const warnEventually = command({
 	name: "warn eventually",
 	slash: false,
-	docs: hiddenDocs("/help/test/warn/eventually", "{Emoji|warning} warn :("),
+	docs: hiddenDocs(
+		"/help/test/warn/eventually",
+		(t) => t.debug.samples.warnDescription,
+	),
 	args: {},
 	requires: funOn,
-	run: () =>
+	run: (ctx) =>
 		defer("public", async () => {
 			await sleep(5000);
-			return reply(raw("warning"), { tone: "warning" });
+			return reply(ctx.t.debug.samples.warning, { tone: "warning" });
 		}),
 });
 
 const crash = command({
 	name: "crash",
 	slash: false,
-	docs: hiddenDocs("/help/test/crash", "Crash the bot"),
+	docs: hiddenDocs(
+		"/help/test/crash",
+		(t) => t.debug.samples.crashDescription,
+	),
 	args: {},
 	requires: funOn,
 	run: () => {
@@ -96,15 +103,15 @@ const crash = command({
 const restart = command({
 	name: "restart",
 	slash: false,
-	docs: hiddenDocs(
-		"/help/owner/restart",
-		"Restart this bot process; the launcher starts it again.",
-	),
+	docs: hiddenDocs("/help/owner/restart", (t) => t.debug.restart.description),
 	args: {},
 	requires: { runner: ["bot_owner"] },
 	async run(ctx) {
 		const msg = await ctx.discord.send(ctx.channelId, {
-			text: raw(emoji("loading") + " Restarting..."),
+			// the bot's own emoji, as markdown
+			text: ctx.t.debug.restart.restarting(
+				userMarkdown(emoji("loading")),
+			),
 		});
 		await writeRestartMarker(restartMarkerPath(), {
 			channelId: ctx.channelId,

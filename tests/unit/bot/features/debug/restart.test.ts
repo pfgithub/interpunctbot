@@ -8,6 +8,8 @@ import {
 	reportRestart,
 	writeRestartMarker,
 } from "../../../../../src/bot/features/debug/restart";
+import { en } from "../../../../../src/bot/catalogs";
+import type { Text } from "../../../../../src/bot/framework";
 
 const dirs: string[] = [];
 const markerFile = () => {
@@ -29,12 +31,12 @@ describe("the restart report", () => {
 			atMs: 1_000,
 		});
 		const edits: string[][] = [];
-		const edit = async (c: string, m: string, content: string) => {
-			edits.push([c, m, content]);
+		const edit = async (c: string, m: string, content: Text) => {
+			edits.push([c, m, content.markdown]);
 		};
 		await Promise.all([
-			reportRestart(file, edit, 6_500),
-			reportRestart(file, edit, 6_500),
+			reportRestart(file, edit, 6_500, en),
+			reportRestart(file, edit, 6_500, en),
 		]);
 		expect(edits).toEqual([
 			["123", "456", "<:success:0> Bot restarted in 5 seconds, 500ms."],
@@ -48,6 +50,7 @@ describe("the restart report", () => {
 			markerFile(),
 			async (...a) => void edits.push(a),
 			0,
+			en,
 		);
 		expect(edits).toEqual([]);
 	});
@@ -57,7 +60,7 @@ describe("the restart report", () => {
 		writeFileSync(file, JSON.stringify({ atMs: 0 }));
 		const edits: unknown[][] = [];
 		await expect(
-			reportRestart(file, async (...a) => void edits.push(a), 0),
+			reportRestart(file, async (...a) => void edits.push(a), 0, en),
 		).rejects.toThrow("isn't one");
 		expect(edits).toEqual([]);
 	});

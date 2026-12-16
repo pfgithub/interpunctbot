@@ -19,6 +19,7 @@ const LOCALIZED = [
 	"src/bot/features/autodelete/**",
 	"src/bot/features/channels/**",
 	"src/bot/features/custom-commands/**",
+	"src/bot/features/debug/**",
 	"src/bot/features/emoji/**",
 	"src/bot/features/games/**",
 	"src/bot/features/logging/**",
