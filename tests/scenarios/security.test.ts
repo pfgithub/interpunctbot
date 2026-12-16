@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { useBot, dbJson } from "../harness/bot";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 import { sleep } from "../../src/lib/sleep";
 import {
 	Perm,
@@ -8,7 +8,7 @@ import {
 	type FakeMessage,
 	type FakeRole,
 	type FakeUser,
-} from "../harness/fake-discord";
+} from "../../sim/fake-discord";
 import { idNamed, textOf } from "../harness/layout";
 
 // Pins the fixes for the security audit's findings (plans/security.md).
@@ -18,8 +18,7 @@ describe("security audit", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		t.discord.deliverGuild(guild);
 		return { guild, general, member, owner: guild.owner };
 	}

@@ -8,8 +8,8 @@ import {
 	Perm,
 	type FakeChannel,
 	type FakeUser,
-} from "../harness/fake-discord";
-import { ROUTES } from "../harness/route-names";
+} from "../../sim/fake-discord";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 const API = "www.speedrun.com/api/v1";
 
@@ -139,8 +139,7 @@ describe("speedrun", () => {
 	function setup(opts: { botPermissions?: bigint } = {}) {
 		const guild = t.discord.createGuild(opts);
 		const general = guild.addChannel("general");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		t.discord.deliverGuild(guild);
 		stubApi();
 		return { guild, general, member, owner: guild.owner };

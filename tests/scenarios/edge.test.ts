@@ -7,7 +7,7 @@ import http from "node:http";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { freePort, useBot } from "../harness/bot";
-import type { ReceivedEvent } from "../harness/start-bot";
+import type { ReceivedEvent } from "../../sim/start-bot";
 import { edgeSocketPath } from "../../src/edge-protocol/socket-path";
 import { REFUSED_HEADER } from "../../src/edge-protocol/protocol";
 
@@ -100,8 +100,7 @@ describe("edge", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const channel = guild.addChannel("general");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		t.discord.deliverGuild(guild);
 		return { guild, channel, member };
 	}

@@ -2,14 +2,7 @@
 	"name": "Example: command remove",
 	"command": "command remove",
 	"description": "After adding the quote list maths.",
-	"world": {
-		"users": [
-			{
-				"name": "you",
-				"owner": true
-			}
-		]
-	},
+	"world": "you",
 	"steps": [
 		{
 			"as": "you",

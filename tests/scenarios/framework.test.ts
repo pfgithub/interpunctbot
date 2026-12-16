@@ -14,7 +14,7 @@ import {
 	type FakeChannel,
 	type FakeMessage,
 	type FakeUser,
-} from "../harness/fake-discord";
+} from "../../sim/fake-discord";
 
 type Component = {
 	type: number;
@@ -37,8 +37,7 @@ describe("command framework", () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const other = guild.addChannel("other");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		t.discord.deliverGuild(guild);
 		return { guild, general, other, member, owner: guild.owner };
 	}
@@ -504,8 +503,7 @@ describe("command framework", () => {
 		t.bot.allowErrorLogs();
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		t.discord.deliverGuild(guild);
 		await text(general, member, "ip!fwtest throwobject");
 		await vi.waitFor(async () => {
@@ -524,8 +522,7 @@ describe("command framework", () => {
 	it("text errors follow the guild's commandErrors setting", async () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		await t.bot.query(
 			"insert into guilds (id, prefix, command_errors) values (?, 'ip!', 'never')",
 			[guild.id],

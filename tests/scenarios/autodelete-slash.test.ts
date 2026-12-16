@@ -12,13 +12,13 @@ import {
 	type RuleParts,
 	storedRules as storedAutodeleteRules,
 	expectNotDeleted as expectNotDeletedOf,
-} from "../harness/autodelete";
+} from "../harness/features/autodelete";
 import {
 	ALL_PERMISSIONS,
 	Perm,
 	type FakeMessage,
-} from "../harness/fake-discord";
-import { lastMessage, panelSession, play } from "../harness/panels";
+} from "../../sim/fake-discord";
+import { lastMessage, panelSession, play } from "../harness/features/panels";
 
 /** a guild whose autodelete limit is 1 (seeded) */
 const LIMITED = "300000000000000001";
@@ -68,14 +68,10 @@ describe("/autodelete", () => {
 		const admins = guild.addRole("admins", Perm.ManageGuild);
 		const mods = guild.addRole("mods", Perm.ManageMessages);
 		const muted = guild.addRole("muted");
-		const member = t.discord.createUser("member");
-		guild.addMember(member, [muted]);
-		const admin = t.discord.createUser("admin");
-		guild.addMember(admin, [admins]);
-		const adminMod = t.discord.createUser("admin-mod");
-		guild.addMember(adminMod, [admins, mods]);
-		const mod = t.discord.createUser("mod");
-		guild.addMember(mod, [mods]);
+		const member = guild.addUser("member", [muted]);
+		guild.addUser("admin", [admins]);
+		guild.addUser("admin-mod", [admins, mods]);
+		const mod = guild.addUser("mod", [mods]);
 		return {
 			guild,
 			general,

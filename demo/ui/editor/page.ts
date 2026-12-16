@@ -7,6 +7,7 @@
 // and by the URL's hash (the demo's "Open in editor"). The last document is kept in
 // localStorage.
 
+import { $ } from "../dom.ts";
 import { compactText } from "./compact.ts";
 import { issues } from "./checks.ts";
 import {
@@ -17,7 +18,7 @@ import {
 	type Component,
 	type Names,
 	type ViewMessage,
-} from "../../flow/view.ts";
+} from "../../../sim/flow/view.ts";
 import {
 	mountCanvas,
 	type MountedCanvas,
@@ -51,10 +52,14 @@ import { designCode, readDesignCode, readEditorLink } from "../share.ts";
 import { control, parseEmoji, type Field } from "./controls.ts";
 import { createHistory } from "./history.ts";
 import {
+	ancestors,
 	arrayAt,
-	child,
 	isRecord,
-	keys,
+	join,
+	nodePath,
+	parentOf,
+	placeOf,
+	put,
 	recordAt,
 	valueAt,
 	type Json,
@@ -109,8 +114,6 @@ function createEditorState(): EditorState {
 	};
 }
 
-const $ = <T extends HTMLElement = HTMLElement>(sel: string) =>
-	document.querySelector<T>(sel)!;
 const preview = $("#ed-preview");
 const pop = $("#ed-pop");
 
@@ -231,72 +234,6 @@ function asComponent(v: unknown): Component | undefined {
 /** The component at `path` in the document, if a part is there. */
 function componentAt(ed: EditorState, path: string): Component | undefined {
 	return asComponent(get(ed, path));
-}
-
-/** Sets (or, for undefined, deletes) the value at `path` under `from`, making objects on
- * the way. */
-function put(from: unknown, path: string, value: unknown): void {
-	const ks = keys(path);
-	const last = ks.at(-1);
-	if (last === undefined) return;
-	let o: unknown = from;
-	for (const k of ks.slice(0, -1)) {
-		let next = child(o, k);
-		if (!isRecord(next) && !Array.isArray(next)) {
-			next = {};
-			setKey(o, k, next);
-		}
-		o = next;
-	}
-	setKey(o, last, value);
-}
-
-/** Sets (or, for undefined, deletes) one key of an object or index of a list. */
-function setKey(o: unknown, k: string | number, value: unknown): void {
-	// a list's emptied slot serialises as null either way
-	if (Array.isArray(o) && typeof k === "number") o[k] = value;
-	else if (isRecord(o)) {
-		if (value === undefined) delete o[k];
-		else o[k] = value;
-	}
-}
-
-/** The part a selection edits: the title and content are fields of the document itself. */
-function nodePath(path: string): string {
-	return path === "title" || path === "content" ? "" : path;
-}
-
-/** The list a part is in, and where. */
-function placeOf(path: string): { list: string; index: number } | undefined {
-	const ks = keys(path);
-	const last = ks.at(-1);
-	return typeof last === "number"
-		? { list: ks.slice(0, -1).join("/"), index: last }
-		: undefined;
-}
-
-function join(...parts: (string | number)[]): string {
-	return parts.filter((p) => p !== "").join("/");
-}
-
-/** The parts a path goes through, from the document: what the breadcrumbs show. */
-function ancestors(path: string): string[] {
-	const out = [""];
-	if (path === "title" || path === "content") return [...out, path];
-	let at = "";
-	for (const k of keys(path)) {
-		at = join(at, k);
-		if (typeof k === "number" || k === "accessory" || k === "component")
-			out.push(at);
-	}
-	return out;
-}
-
-function parentOf(path: string): string | null {
-	if (path === "") return null;
-	const a = ancestors(path);
-	// a label's input is edited with its label
-	return a.at(-2) ?? "";
 }
 
 // ---------------------------------------------------------------- names
@@ -422,7 +359,7 @@ const LAYOUT: Item[] = [
 ];
 // a button makes a row of its own (beside a text, a section); an image makes a gallery
 // (beside a text, a section's thumbnail)
-function INTERACTIVE(ed: EditorState): Item[] {
+function interactiveItems(ed: EditorState): Item[] {
 	return [
 		{ name: "Button", make: button.bind(null, ed) },
 		{ name: "Select menu", make: () => row(stringSelect(ed)) },
@@ -435,7 +372,7 @@ const MEDIA: Item[] = [
 		make: () => ({ type: C.FILE, file: { url: "attachment://file.txt" } }),
 	},
 ];
-function OPTIONS(ed: EditorState): Item[] {
+function optionItems(ed: EditorState): Item[] {
 	return [{ name: "Option", make: option.bind(null, ed) }];
 }
 // inter·punct's own parts, for a design code (src/bot/framework/design.ts SLOTS): a row with
@@ -472,7 +409,7 @@ const FIELD_TEMPLATES: FieldTemplate[] = [
 	["Checkbox", "Agree", C.CHECKBOX],
 	["File upload", "File", C.FILE_UPLOAD],
 ];
-function FIELDS(ed: EditorState): Item[] {
+function fieldItems(ed: EditorState): Item[] {
 	return FIELD_TEMPLATES.map(([name, label, type, style]) => ({
 		name,
 		make: labelled(ed, label, type, style),
@@ -492,13 +429,13 @@ function made(ed: EditorState, item: Item, key?: string): Keyed {
 function paletteGroups(ed: EditorState, doc: Doc): [string, Item[]][] {
 	if (isModal(doc))
 		return [
-			["Fields", FIELDS(ed)],
+			["Fields", fieldItems(ed)],
 			["Layout", [LAYOUT[0]!]],
 		];
-	if (!isV2(doc)) return [["Interactive", INTERACTIVE(ed)]];
+	if (!isV2(doc)) return [["Interactive", interactiveItems(ed)]];
 	return [
 		["Layout", LAYOUT],
-		["Interactive", INTERACTIVE(ed)],
+		["Interactive", interactiveItems(ed)],
 		["Media", MEDIA],
 		[BOT_NAME, BOT_BLOCKS],
 	];
@@ -509,7 +446,7 @@ function palette(ed: EditorState): [string, Item[]][] {
 	const groups = paletteGroups(ed, ed.doc);
 	const sel = ed.open ? find(ed.doc, ed.open)?.part : undefined;
 	if (sel && "type" in sel && sel.type === C.STRING_SELECT)
-		groups.push(["Select menu", OPTIONS(ed)]);
+		groups.push(["Select menu", optionItems(ed)]);
 	return groups;
 }
 
@@ -993,7 +930,7 @@ function fieldsFor(ed: EditorState, path: string): Field[] {
 			{ k: "default", label: "Selected by default", kind: "check" },
 		];
 	const c = componentAt(ed, path);
-	return c ? (COMPONENT_FIELDS(ed).get(c.type)?.(c) ?? []) : [];
+	return c ? (componentFields(ed).get(c.type)?.(c) ?? []) : [];
 }
 
 /** The message's own fields: its content (not in a layout) and its flags. */
@@ -1054,7 +991,7 @@ function imageFields(): Field[] {
 }
 
 /** Each component type's fields; a type without an entry has none. */
-function COMPONENT_FIELDS(ed: EditorState) {
+function componentFields(ed: EditorState) {
 	return new Map<number, (c: Component) => Field[]>([
 		[
 			C.TEXT_DISPLAY,
@@ -1288,7 +1225,7 @@ function colorValue(_f: Field, { value, color }: Read): unknown {
 }
 
 /** Each kind of field's value, from its control (a list's is per item: onListField). */
-function FIELD_VALUES(ed: EditorState): {
+function fieldValues(ed: EditorState): {
 	[K in Exclude<Field["kind"], "list">]: (
 		f: FieldOf<K>,
 		read: Read,
@@ -1306,17 +1243,14 @@ function FIELD_VALUES(ed: EditorState): {
 	};
 }
 
-/** A field's value from its control, by its kind's reader in FIELD_VALUES. */
+/** A field's value from its control, by its kind's reader in fieldValues. */
 function fieldValue(
 	ed: EditorState,
 	f: Exclude<Field, { kind: "list" }>,
 	read: Read,
 ): unknown {
-	// TypeScript can't tie FIELD_VALUES[f.kind] to f's own kind
-	const reader = FIELD_VALUES(ed)[f.kind] as (
-		f: Field,
-		read: Read,
-	) => unknown;
+	// TypeScript can't tie fieldValues[f.kind] to f's own kind
+	const reader = fieldValues(ed)[f.kind] as (f: Field, read: Read) => unknown;
 	return reader(f, read);
 }
 

@@ -1,6 +1,6 @@
 # Demo
 
-A local server that runs the real bot against the fake Discord the tests use (`tests/harness/fake-discord.ts`) and shows it in a Discord-like page in the browser. You can use the bot there as one of a few users with different permissions, play scripted **flows**, and run two builds of the bot (two git refs) side by side to compare them.
+A local server that runs the real bot against the fake Discord the tests use (`sim/fake-discord.ts`) and shows it in a Discord-like page in the browser. You can use the bot there as one of a few users with different permissions, play scripted **flows**, and run two builds of the bot (two git refs) side by side to compare them.
 
 It runs on **Linux and WSL** only (not on Windows itself). It is local: it listens on `127.0.0.1`, needs no Discord account or token, hosts nothing and never deploys. Custom emoji are images from Discord's CDN, so the page shows them only when the browser is online; without that it shows their `:names:`.
 
@@ -9,7 +9,7 @@ It runs on **Linux and WSL** only (not on Windows itself). It is local: it liste
 ```bash
 npm ci
 npm run demo                                   # this checkout, the playground (no steps)
-npm run demo -- --flow proposal-messages       # start with demo/flows/proposal-messages.json
+npm run demo -- --flow story-messages       # start with demo/flows/story-messages.json
 npm run demo -- --before origin/main           # origin/main next to this checkout
 npm run demo -- --before v1 --after my-branch  # two refs
 npm run demo -- --ux-samples                   # the UX style guide's samples next to the bot as it is
@@ -24,7 +24,7 @@ Then open <http://127.0.0.1:4321/> (on WSL, in a browser on Windows: WSL forward
 | `--before <ref>`            | compare: this git ref on the left …                                                                                                                            |
 | `--after <ref>`             | … and this one on the right (default `.`, the working tree as it is)                                                                                           |
 | `--rest-ms`, `--gateway-ms` | the latency (below)                                                                                                                                            |
-| `--timer-scale <n>`         | make the bot's timers of 1 s or more n times shorter (`tests/harness/fast-timers.cjs`), e.g. to see an autoclose without waiting                               |
+| `--timer-scale <n>`         | make the bot's timers of 1 s or more n times shorter (`sim/start-bot/fast-timers.cjs`), e.g. to see an autoclose without waiting                               |
 | `--test-features`           | also load the test-only commands (`tests/fixtures/features`): `fwnew flip` and `fwnew card` show components v2 layouts, selects and a modal of labelled inputs |
 | `--ux-samples`              | this checkout twice: as it is on the left, with the UX style guide's samples (`demo/features/ux-samples`, `plans/ux-style.md`) on the right                    |
 | `--port <port>`             | default 4321                                                                                                                                                   |
@@ -54,7 +54,7 @@ Each spot an item could land is laid out in full and the drag snaps to the neare
 
 ## Latency
 
-The fake delays every REST call by `restMs` before answering and every gateway event by `gatewayMs` before the bot gets it (`tests/harness/latency.ts`; events stay in order). The defaults, `DEMO_LATENCY`, are **150 ms per REST call** and **50 ms per gateway event**, about what a bot sees from real Discord: a command that makes three REST calls takes about half a second, as it would in production. They can be changed with `--rest-ms` and `--gateway-ms` or on the page while it runs. The tests run with none (`discord.latency.set(...)` to add some; `discord.latency.routes` sets a delay for one route).
+The fake delays every REST call by `restMs` before answering and every gateway event by `gatewayMs` before the bot gets it (`sim/fake-discord/latency.ts`; events stay in order). The defaults, `DEMO_LATENCY`, are **150 ms per REST call** and **50 ms per gateway event**, about what a bot sees from real Discord: a command that makes three REST calls takes about half a second, as it would in production. They can be changed with `--rest-ms` and `--gateway-ms` or on the page while it runs. The tests run with none (`discord.latency.set(...)` to add some; `discord.latency.routes` sets a delay for one route).
 
 ## Flows
 
@@ -158,7 +158,7 @@ In the page's step list a row shows each side's steps under it, its `note` above
 }
 ```
 
-**World.** Everything is optional; leaving out `roles`, `channels` or `users` gives the default world's (`DEFAULT_WORLD` in `demo/flow/runner.ts`: Admin, #general, owner/admin/member). Permissions are the names of `PermissionFlagsBits` (`ManageGuild`, `ViewChannel`, …); `botPermissions` defaults to everything but Administrator. An overwrite is `for` a role name, `@everyone`, `@bot` (the bot's role) or a user name. Channel `type` is `text` (default), `category` or `announcement`; `parent` puts a channel in a category. `messages` were there before the bot joined (no gateway event). Settings are what `setup` does: steps run before the flow, usually the owner configuring the bot with its own commands (there is no other way in at the protocol level). When the bot before the change sets something up differently (a command it has replaced), a setup row pairs the two like a story's row: `{ "before": …, "after": [ … ] }`.
+**World.** Everything is optional; leaving out `roles`, `channels` or `users` gives the default world's (`DEFAULT_WORLD` in `sim/flow/runner.ts`: Admin, #general, owner/admin/member). In place of the object, `world` may name a preset (`WORLD_PRESETS` in `sim/flow/format.ts`): `"you"` is the default world with one user, `you`, its owner; `"alice and bob"` has `alice` (the owner) and `bob`. Most examples use one. Permissions are the names of `PermissionFlagsBits` (`ManageGuild`, `ViewChannel`, …); `botPermissions` defaults to everything but Administrator. An overwrite is `for` a role name, `@everyone`, `@bot` (the bot's role) or a user name. Channel `type` is `text` (default), `category` or `announcement`; `parent` puts a channel in a category. `messages` were there before the bot joined (no gateway event). Settings are what `setup` does: steps run before the flow, usually the owner configuring the bot with its own commands (there is no other way in at the protocol level). When the bot before the change sets something up differently (a command it has replaced), a setup row pairs the two like a story's row: `{ "before": …, "after": [ … ] }`.
 
 **Steps.** Each step has one action. `as` (a user) and `in` (a channel) default to the previous step's; `note` is shown on the page; `"wait": false` doesn't wait for the bot; `"draft": true` on a `send` or `slash` types it without sending it, and on a `submit` fills the form without submitting it (above); `"optional": true` on a `click`, `select`, `react`, `menu` or `submit` skips the step, instead of failing it, when no message has what it needs, or no form is open (a button that only one of two builds shows).
 
@@ -247,20 +247,21 @@ The modals hold, between them, every input in `discord-api-types` 0.38.62 (the l
 
 ## Code
 
-| file                                    | what                                                                                           |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `main.ts`                               | `npm run demo`: options, building the refs, starting the server                                |
-| `worktree.ts`                           | a git ref as a built worktree                                                                  |
-| `server.ts`                             | the sides (a fake Discord and a bot each), the HTTP and WebSocket server, flows on every side  |
-| `protocol.ts`                           | what the server and the page send each other                                                   |
-| `flow/format.ts`                        | the flow format: a world, steps and a story's rows                                             |
-| `flow/runner.ts`                        | running a flow against a fake Discord (`FlowSession`, `runFlow`)                               |
-| `flow/wait.ts`, `flow/modal-answers.ts` | waiting for the bot to go quiet; what Discord sends for a submitted form                       |
-| `flow/slash.ts`, `flow/view.ts`         | slash command option trees; what a message shows and its text (shared with the page)           |
-| `static.ts`, `editor-server.ts`         | the page's files (types stripped); `--editor`: the editor without the demo                     |
-| `fonts.ts`                              | `--fonts`: Discord's fonts from a page you saved, for the page only                            |
-| `features/ux-samples/`                  | the UX style guide's samples, given to a side's bot with `--ux-samples`                        |
-| `ui/`                                   | the page: TypeScript without a build step (the server strips the types)                        |
-| `ui/editor/`, `ui/share.ts`             | the components editor (React and dragology, bundled by esbuild); handing it a message or modal |
+| file                            | what                                                                                           |
+| ------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `main.ts`                       | `npm run demo`: options, building the refs, starting the server                                |
+| `worktree.ts`                   | a git ref as a built worktree                                                                  |
+| `server.ts`                     | the sides (a fake Discord and a bot each), the HTTP and WebSocket server, flows on every side  |
+| `socket-messages.ts`            | what the server and the page send each other over the WebSocket                                |
+| `static.ts`, `editor-server.ts` | the page's files (types stripped); `--editor`: the editor without the demo                     |
+| `editor-build.mts`              | the editor's esbuild options and stylesheets, for `static.ts` and `scripts/build-editor.mjs`   |
+| `fonts.ts`                      | `--fonts`: Discord's fonts from a page you saved, for the page only                            |
+| `features/ux-samples/`          | the UX style guide's samples, given to a side's bot with `--ux-samples`                        |
+| `ui/`                           | the page: TypeScript without a build step (the server strips the types)                        |
+| `ui/editor/`, `ui/share.ts`     | the components editor (React and dragology, bundled by esbuild); handing it a message or modal |
 
-The page's drawing is plain functions returning HTML (`ui/markdown.ts`, `ui/render.ts`), tested in `tests/unit/demo/render.test.ts`; the runner's parts in `tests/unit/demo/flow.test.ts`; the latency in `tests/unit/fake-discord/latency.test.ts`.
+The flows themselves are run by `sim/flow/` (shared with the tests): `format.ts` (the flow format: a world, steps and a story's rows), `runner.ts` (running a flow against a fake Discord: `FlowSession`, `runFlow`), `modal-answers.ts` (what Discord sends for a submitted form), `slash.ts` (slash command option trees) and `view.ts` (what a message shows and its text, which the page also loads).
+
+The page and the editor draw messages two ways on purpose: the page (`ui/app.ts`) is TypeScript the browser runs without a build step, so it draws with HTML strings; the editor needs React for its drag-and-drop canvas (`ui/editor/canvas.tsx`) and is bundled, and it lays out parts in React while drawing each one with `ui/render.ts`'s HTML, so a part looks the same in both.
+
+The page's drawing is plain functions returning HTML (`ui/markdown.ts`, `ui/render.ts`), tested in `tests/unit/demo/ui/render.test.ts`; the runner's parts in `tests/unit/sim/flow.test.ts`; the latency in `tests/unit/sim/fake-discord/latency.test.ts`.

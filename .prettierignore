@@ -6,11 +6,16 @@ src/bot/features/games/words.txt
 coverage
 result
 result-*
+# the website's build output and generated parts (website/.gitignore, which prettier doesn't read)
 website/src/content/generated/
 website/src/generated/
+website/public/help-index.json
+website/public/discord.css
+website/public/emojis/
+website/public/editor/
 website/dist/
 website/.astro/
-tests/unit/framework/__snapshots__/
+tests/unit/bot/framework/__snapshots__/
 # agent sessions' git worktrees: each is a checkout of its own
 .claude/worktrees/
 # Discord's fonts, copied by npm run demo -- --fonts

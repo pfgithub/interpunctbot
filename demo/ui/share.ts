@@ -2,7 +2,7 @@
 // editor" puts its JSON, and the names of the ids it mentions, in the editor's URL hash.
 
 import { DESIGN_PREFIX } from "../../src/bot/framework/design-code.ts";
-import type { Names } from "../flow/view.ts";
+import type { Names } from "../../sim/flow/view.ts";
 
 export type Shared = { doc: unknown; names?: Names };
 

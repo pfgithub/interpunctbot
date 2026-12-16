@@ -4,21 +4,21 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { lastMessage, panelSession, play } from "../harness/panels";
+import { lastMessage, panelSession, play } from "../harness/features/panels";
 import {
 	ALL_PERMISSIONS,
 	Perm,
 	type FakeChannel,
 	type FakeUser,
-} from "../harness/fake-discord";
+} from "../../sim/fake-discord";
 import {
 	storedDeleteRule,
 	storedRules as storedAutodeleteRules,
 	waitForDelete,
-} from "../harness/autodelete";
+} from "../harness/features/autodelete";
 import { sleep } from "../../src/lib/sleep";
 import { channelOption, subcommand } from "../harness/slash-options";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 const EPHEMERAL = 1 << 6;
 /** a guild whose autodelete limit is 1 (seeded) */
@@ -65,14 +65,10 @@ describe("/autopublish", () => {
 		});
 		const admins = guild.addRole("admins", Perm.ManageGuild);
 		const mods = guild.addRole("mods", Perm.ManageMessages);
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
-		const admin = t.discord.createUser("admin");
-		guild.addMember(admin, [admins]);
-		const adminMod = t.discord.createUser("admin-mod");
-		guild.addMember(adminMod, [admins, mods]);
-		const mod = t.discord.createUser("mod");
-		guild.addMember(mod, [mods]);
+		const member = guild.addUser("member");
+		const admin = guild.addUser("admin", [admins]);
+		const adminMod = guild.addUser("admin-mod", [admins, mods]);
+		const mod = guild.addUser("mod", [mods]);
 		t.discord.deliverGuild(guild);
 		return {
 			guild,

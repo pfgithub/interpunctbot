@@ -62,7 +62,7 @@ in
       wantedBy = [ "multi-user.target" ];
       serviceConfig = {
         RuntimeDirectory = "fake-discord";
-        ExecStart = "${pkg.nodejs}/bin/node --experimental-transform-types --no-warnings ${fakeDiscord}/harness/fake-discord-serve.ts ${toString port} /run/fake-discord/token";
+        ExecStart = "${pkg.nodejs}/bin/node --experimental-transform-types --no-warnings ${fakeDiscord}/sim/bin/serve.ts ${toString port} /run/fake-discord/token";
       };
     };
 

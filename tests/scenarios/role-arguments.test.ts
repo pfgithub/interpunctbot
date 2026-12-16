@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { replyTo } from "../harness/conversation";
-import type { FakeChannel, FakeUser } from "../harness/fake-discord";
+import type { FakeChannel, FakeUser } from "../../sim/fake-discord";
 
 describe("role arguments by name", () => {
 	const t = useBot();
@@ -14,8 +14,7 @@ describe("role arguments by name", () => {
 			botPermissions: opts.botPermissions,
 		});
 		const channel = guild.addChannel("general");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		t.discord.deliverGuild(guild);
 		return { guild, channel, member, owner: guild.owner };
 	}

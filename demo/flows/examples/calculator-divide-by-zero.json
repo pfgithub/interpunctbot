@@ -2,14 +2,7 @@
 	"name": "Example: calculator",
 	"command": "calculator",
 	"description": "1 ÷ 0 =",
-	"world": {
-		"users": [
-			{
-				"name": "you",
-				"owner": true
-			}
-		]
-	},
+	"world": "you",
 	"steps": [
 		{
 			"as": "you",

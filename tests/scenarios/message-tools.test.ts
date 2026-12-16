@@ -9,15 +9,17 @@ import {
 	type FakeGuild,
 	type FakeMessage,
 	type FakeUser,
-} from "../harness/fake-discord";
+} from "../../sim/fake-discord";
 import { postsAnswering } from "../harness/conversation";
+import { buttonsOf } from "../harness/layout";
+import type { Component } from "../../sim/flow/view";
 import { stringOption, subcommand } from "../harness/slash-options";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 const EPHEMERAL = 1 << 6;
 
 /** A modal's text inputs: in labels (type 18), or in legacy action rows. */
-const inputsOf = (modal: { data: { components: any[] } }): any[] =>
+const inputsOf = (modal: { data: { components: Component[] } }): Component[] =>
 	modal.data.components.flatMap((c) =>
 		c.component ? [c.component] : (c.components ?? []),
 	);
@@ -28,8 +30,7 @@ describe("message tools", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		return { guild, general, member, owner: guild.owner };
 	}
 
@@ -57,7 +58,7 @@ describe("message tools", () => {
 			return {
 				out,
 				msg,
-				button: (msg.components as any[])?.[0]?.components?.[0],
+				button: buttonsOf(msg)[0]!,
 			};
 		}
 		async function submit(
@@ -98,7 +99,7 @@ describe("message tools", () => {
 				custom_id: "#0#SENDMSG",
 			});
 
-			const ix = t.discord.clickButton(msg, s.owner, button.custom_id);
+			const ix = t.discord.clickButton(msg, s.owner, button.custom_id!);
 			const modal = await t.discord.waitForInteractionResponse(ix);
 			expect(modal.type).toBe(9);
 			expect(modal.data.custom_id).toBe("SENDMSG");
@@ -161,7 +162,7 @@ describe("message tools", () => {
 					]
 				`);
 			const { msg, button } = await prompt(s);
-			const ix = t.discord.clickButton(msg, s.member, button.custom_id);
+			const ix = t.discord.clickButton(msg, s.member, button.custom_id!);
 			const r = await t.discord.waitForInteractionResponse(ix);
 			expect(r.type).toBe(4);
 			expect(t.discord.redact(r.data.content)).toBe(
@@ -182,7 +183,7 @@ describe("message tools", () => {
 			expect(out).toEqual([
 				"<@<user:owner>>, Message-creator codes are no longer supported. Press **Write** to write your message; I'll send it in this channel.",
 			]);
-			expect(button.custom_id).toBe("#0#SENDMSG");
+			expect(button.custom_id!).toBe("#0#SENDMSG");
 			expect(t.discord.externalCalls.slice(before)).toEqual([]);
 		});
 	});
@@ -210,10 +211,10 @@ describe("message tools", () => {
 				"<@<user:owner>>, Message-creator codes are no longer supported. Press **Edit** to edit " +
 					t.discord.redact(linkTo(s.guild, msg)),
 			]);
-			const button = (
-				t.discord.botMessagesIn(s.general).at(-1)!.components as any[]
-			)[0].components[0];
-			expect(button.custom_id).toBe(
+			const button = buttonsOf(
+				t.discord.botMessagesIn(s.general).at(-1),
+			)[0];
+			expect(button?.custom_id).toBe(
 				`#0#EDITMSG|${s.general.id}|${msg.id}`,
 			);
 			expect(t.discord.externalCalls.slice(before)).toEqual([]);
@@ -275,7 +276,7 @@ describe("message tools", () => {
 				`ip!${cmd} ${linkTo(s.guild, msg)}`,
 			);
 			const prompt = t.discord.botMessagesIn(s.general).at(-1)!;
-			const button = (prompt.components as any[])?.[0]?.components?.[0];
+			const button = buttonsOf(prompt)[0]!;
 			return { msg, out, prompt, button };
 		}
 		/** Press Edit; returns the interaction response (a modal, or an error). */
@@ -319,7 +320,7 @@ describe("message tools", () => {
 				custom_id: `#0#EDITMSG|${s.general.id}|${msg.id}`,
 			});
 
-			const modal = await pressEdit(prompt, s.owner, button.custom_id);
+			const modal = await pressEdit(prompt, s.owner, button.custom_id!);
 			expect(modal.type).toBe(9);
 			// the modal's custom_id is the button's without its position (#0#)
 			expect(modal.data.custom_id).toBe(
@@ -341,7 +342,7 @@ describe("message tools", () => {
 				s,
 				prompt,
 				s.owner,
-				button.custom_id,
+				button.custom_id!,
 				"edited @everyone",
 			);
 			expect(t.discord.redact(r.data.content)).toBe(
@@ -371,7 +372,7 @@ describe("message tools", () => {
 		it("updatemsg without a code does the same", async () => {
 			const s = setup();
 			const { button } = await editPrompt(s, "updatemsg");
-			expect(button.custom_id).toMatch(/^#0#EDITMSG\|/);
+			expect(button.custom_id!).toMatch(/^#0#EDITMSG\|/);
 		});
 
 		it("editmsg refuses messages from other users and users without Manage Messages", async () => {
@@ -412,7 +413,7 @@ describe("message tools", () => {
 			const s = setup();
 			const { msg, prompt, button } = await editPrompt(s);
 			const original = msg.content;
-			const r = await pressEdit(prompt, s.member, button.custom_id);
+			const r = await pressEdit(prompt, s.member, button.custom_id!);
 			expect(r.type).toBe(4);
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
 			expect(t.discord.redact(r.data.content)).toBe(
@@ -423,7 +424,7 @@ describe("message tools", () => {
 				s,
 				prompt,
 				s.member,
-				button.custom_id,
+				button.custom_id!,
 				"hijacked",
 			);
 			expect(t.discord.redact(r2.data.content)).toBe(
@@ -440,7 +441,7 @@ describe("message tools", () => {
 				s,
 				prompt,
 				s.owner,
-				button.custom_id,
+				button.custom_id!,
 				"x".repeat(2001),
 			);
 			expect(t.discord.redact(r.data.content)).toBe(
@@ -457,7 +458,7 @@ describe("message tools", () => {
 				"y".repeat(4001),
 			);
 			const { prompt, button } = await editPrompt(s, "editmsg", long);
-			const r = await pressEdit(prompt, s.owner, button.custom_id);
+			const r = await pressEdit(prompt, s.owner, button.custom_id!);
 			expect(r.type).toBe(4);
 			expect(t.discord.redact(r.data.content)).toBe(
 				"<:error:0> That message has 4001 characters, more than the editor holds (4000).",
@@ -468,7 +469,7 @@ describe("message tools", () => {
 			const s = setup();
 			const { msg, prompt, button } = await editPrompt(s);
 			t.discord.userDeletes(msg);
-			const r = await pressEdit(prompt, s.owner, button.custom_id);
+			const r = await pressEdit(prompt, s.owner, button.custom_id!);
 			expect(t.discord.redact(r.data.content)).toBe(
 				"<:error:0> I can't find that message any more.",
 			);
@@ -487,7 +488,7 @@ describe("message tools", () => {
 				"editmsg",
 				embedOnly,
 			);
-			const modal = await pressEdit(prompt, s.owner, button.custom_id);
+			const modal = await pressEdit(prompt, s.owner, button.custom_id!);
 			expect(modal.type).toBe(9);
 			// the label is the Label component's
 			expect(modal.data.components[0].label).toBe("Message");
@@ -681,7 +682,9 @@ describe("message tools", () => {
 			expect(r.data.custom_id).toBe("SENDMSG");
 			// the Message input, and the hint about designs from the website
 			expect(inputsOf(r)).toHaveLength(1);
-			expect(r.data.components.map((c: any) => c.type)).toEqual([18, 10]);
+			expect(r.data.components.map((c: Component) => c.type)).toEqual([
+				18, 10,
+			]);
 			// and the submit sends it
 			const start = t.discord.mark();
 			const ix = t.discord.submitModal(s.general, s.owner, "SENDMSG", [
@@ -719,7 +722,7 @@ describe("message tools", () => {
 			]);
 			expect(r.type).toBe(9);
 			expect(r.data.custom_id).toBe(`EDITMSG|${s.general.id}|${msg.id}`);
-			expect(inputsOf(r)[0].value).toBe(msg.content);
+			expect(inputsOf(r)[0]!.value).toBe(msg.content);
 		});
 
 		it("edit checks the link and the permission", async () => {
@@ -837,13 +840,11 @@ describe("message tools", () => {
 			const r = await t.discord.waitForInteractionResponse(ix);
 			expect(r.type).toBe(4);
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
-			const buttons = (r.data.components ?? []).flatMap(
-				(row: any) => row.components,
-			);
+			const buttons = buttonsOf(r.data);
 			return {
 				r,
 				buttons,
-				labels: buttons.map((b: any) => b.label),
+				labels: buttons.map((b) => b.label),
 				// the menu as the message its user sees
 				message: t.discord.replyMessage(ix),
 			};
@@ -852,12 +853,12 @@ describe("message tools", () => {
 		async function press(
 			opened: { message: FakeMessage },
 			user: FakeUser,
-			button: any,
+			button: Component | undefined,
 		) {
 			const ix = t.discord.clickButton(
 				opened.message,
 				user,
-				button.custom_id,
+				button!.custom_id!,
 			);
 			return await t.discord.waitForInteractionResponse(ix);
 		}
@@ -891,13 +892,13 @@ describe("message tools", () => {
 			const modal = await press(
 				opened,
 				s.owner,
-				buttons.find((b: any) => b.label === "Edit"),
+				buttons.find((b) => b.label === "Edit"),
 			);
 			expect(modal.type).toBe(9);
 			expect(modal.data.custom_id).toBe(
 				`EDITMSG|${s.general.id}|${msg.id}`,
 			);
-			expect(inputsOf(modal)[0].value).toBe(msg.content);
+			expect(inputsOf(modal)[0]!.value).toBe(msg.content);
 			const ix = t.discord.submitModal(
 				s.general,
 				s.owner,

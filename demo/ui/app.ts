@@ -3,6 +3,7 @@
 // server runs as the gateway events and interactions Discord would send. With two sides
 // (before/after) both are shown next to each other and actions go to both.
 
+import { $ } from "./dom.ts";
 import {
 	allComponents,
 	type Component,
@@ -13,7 +14,7 @@ import {
 	namePattern,
 	typed,
 	type ViewMessage,
-} from "../flow/view.ts";
+} from "../../sim/flow/view.ts";
 import {
 	roleOf,
 	stepKind,
@@ -21,14 +22,14 @@ import {
 	type Step,
 	type StepKind,
 	type StepOf,
-} from "../flow/format.ts";
+} from "../../sim/flow/format.ts";
 import {
 	COMMAND,
 	mentionSigil,
 	optionsAt,
 	OPTION,
 	type OptionDef,
-} from "../flow/slash.ts";
+} from "../../sim/flow/slash.ts";
 import type {
 	ClientMessage,
 	DemoState,
@@ -37,7 +38,7 @@ import type {
 	SideState,
 	StepOutcome,
 	StepView,
-} from "../protocol.ts";
+} from "../socket-messages.ts";
 import { escapeHtml } from "./markdown.ts";
 import {
 	captionHint,
@@ -59,8 +60,10 @@ import {
 	whileRunning,
 } from "./playback.ts";
 import {
+	APPS_ICON,
 	avatarColor,
 	buttonLabels,
+	QUICK_REACTIONS,
 	renderMessages,
 	renderModal,
 	type RenderContext,
@@ -153,9 +156,6 @@ function createPageState(): PageState {
 }
 
 const logKinds = new Set(["step", "error", "rest", "gateway", "bot"]);
-
-const $ = <T extends HTMLElement = HTMLElement>(sel: string) =>
-	document.querySelector<T>(sel)!;
 
 // ---------------------------------------------------------------- server
 
@@ -1138,9 +1138,7 @@ function openPopover(anchor: HTMLElement, html: string): HTMLElement {
 }
 
 const COMMON_EMOJI = [
-	"👍",
-	"❤️",
-	"😂",
+	...QUICK_REACTIONS,
 	"🎉",
 	"✅",
 	"❌",
@@ -1338,7 +1336,7 @@ function messageMenu(
 	return p.querySelector<HTMLElement>(".context-menu");
 }
 
-const APPS_GLYPH = '<span class="apps-glyph">⌘</span>';
+const APPS_GLYPH = `<span class="apps-glyph">${APPS_ICON}</span>`;
 
 // ---------------------------------------------------------------- the editor
 

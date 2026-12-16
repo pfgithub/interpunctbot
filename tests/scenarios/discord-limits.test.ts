@@ -5,9 +5,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 import { postsAnswering } from "../harness/conversation";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 import { buttonsOf, idNamed, textOf } from "../harness/layout";
-import type { FakeChannel, FakeUser } from "../harness/fake-discord";
+import type { FakeChannel, FakeUser } from "../../sim/fake-discord";
 
 const CALLBACK = ROUTES.callback;
 
@@ -124,7 +124,7 @@ describe("an answer Discord refuses (Invalid Form Body)", () => {
 			t.discord.clickButton(
 				s.msg,
 				s.alice,
-				buttonsOf(s.msg)[0].custom_id,
+				buttonsOf(s.msg)[0]!.custom_id!,
 			),
 		);
 		expect(moved.type).toBe(7);

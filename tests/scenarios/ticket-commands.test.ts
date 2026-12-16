@@ -1,6 +1,6 @@
 // /ticket: the slash registration, who may use it, the panel's checks of the transcripts
 // channel, the category and where it posts the button, Turn tickets off's confirmation, and
-// the ticket controls that tickets.test.ts doesn't cover (🗑️ outside tickets, a closing
+// the ticket controls that ticket-panel.test.ts doesn't cover (🗑️ outside tickets, a closing
 // ticket, Reopen, the invitation's reactions, transcripts of the bot's own messages).
 
 import { describe, expect, it, vi } from "vitest";
@@ -11,8 +11,8 @@ import {
 	Perm,
 	type FakeChannel,
 	type FakeUser,
-} from "../harness/fake-discord";
-import { Panel, untimed, waitForBotText } from "../harness/panels";
+} from "../../sim/fake-discord";
+import { Panel, untimed } from "../harness/features/panels";
 import {
 	postTicketButton,
 	reactForTicket,
@@ -21,9 +21,9 @@ import {
 	storedTicketSettings,
 	type TicketServer,
 	type TicketServerOptions,
-} from "../harness/tickets";
+} from "../harness/features/tickets";
 import { sleep } from "../../src/lib/sleep";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 describe("ticket commands", () => {
 	const t = useBot();
@@ -40,10 +40,10 @@ describe("ticket commands", () => {
 	/** The custom_id of a button on a ticket's first message. */
 	function headerButton(channel: FakeChannel, n: number): string {
 		const [first] = rowsOf(t.discord.botMessagesIn(channel)[0]);
-		return first!.components[n]!.custom_id;
+		return first!.components[n]!.custom_id!;
 	}
 
-	/** `user` reacts 📬 on the invitation: their ticket (tests/harness/tickets.ts). */
+	/** `user` reacts 📬 on the invitation: their ticket (tests/harness/features/tickets.ts). */
 	const openTicket = (s: Setup, user: FakeUser = s.member) =>
 		reactForTicket(t.discord, s.guild, s.invitation, user);
 
@@ -446,9 +446,9 @@ describe("ticket commands", () => {
 		const { channel, header } = await openTicket(s);
 		let start = t.discord.mark();
 		t.discord.userReacts(header, s.owner, "🗑️");
-		await waitForBotText(t.discord, channel, {
+		await t.discord.waitForBotMessage(channel, {
 			after: start,
-			match: /^🔒 Closed/,
+			matchText: /^🔒 Closed/,
 		});
 		const key = "TICKET_DELETE:" + channel.id;
 		await vi.waitFor(async () => {
@@ -512,9 +512,9 @@ describe("ticket commands", () => {
 		// staff
 		const start = t.discord.mark();
 		expect(await press(s.owner)).toMatchObject({ type: 6 });
-		const notice = await waitForBotText(t.discord, channel, {
+		const notice = await t.discord.waitForBotMessage(channel, {
 			after: start,
-			match: /^🔒 Closed/,
+			matchText: /^🔒 Closed/,
 		});
 		expect(t.discord.redact(untimed(textOf(notice.body)))).toBe(
 			"🔒 Closed by <@<user:owner>>. This channel is deleted <t:…:R>.",
@@ -530,9 +530,9 @@ describe("ticket commands", () => {
 		const { channel, header } = await openTicket(s);
 		let start = t.discord.mark();
 		t.discord.clickButton(header, s.owner, headerButton(channel, 0));
-		await waitForBotText(t.discord, channel, {
+		await t.discord.waitForBotMessage(channel, {
 			after: start,
-			match: /^🔒 Closed/,
+			matchText: /^🔒 Closed/,
 		});
 		expect(channel.name).toBe("closing-ticket-" + s.member.id);
 		const notice = new Panel(
@@ -567,9 +567,9 @@ describe("ticket commands", () => {
 		const closeId = headerButton(channel, 0);
 		let start = t.discord.mark();
 		t.discord.clickButton(header, s.owner, closeId);
-		await waitForBotText(t.discord, channel, {
+		await t.discord.waitForBotMessage(channel, {
 			after: start,
-			match: /^🔒 Closed/,
+			matchText: /^🔒 Closed/,
 		});
 		const notice = new Panel(
 			t.discord,
@@ -580,9 +580,9 @@ describe("ticket commands", () => {
 		await sleep(1500);
 		start = t.discord.mark();
 		t.discord.clickButton(header, s.owner, closeId);
-		const closed = await waitForBotText(t.discord, channel, {
+		const closed = await t.discord.waitForBotMessage(channel, {
 			after: start,
-			match: /^🔒 Closed/,
+			matchText: /^🔒 Closed/,
 		});
 		const deleted = await t.discord.waitForCall(
 			(c) =>

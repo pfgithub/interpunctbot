@@ -7,9 +7,9 @@
 
 import { buttonsOf } from "../harness/layout";
 import { describe, expect, it } from "vitest";
-import { storedDeleteRule } from "../harness/autodelete";
+import { storedDeleteRule } from "../harness/features/autodelete";
 import { useBot } from "../harness/bot";
-import { type FakeChannel, type FakeUser } from "../harness/fake-discord";
+import { type FakeChannel, type FakeUser } from "../../sim/fake-discord";
 import { ownGet } from "../../src/lib/safekeys";
 import { replyTo } from "../harness/conversation";
 import { sleep } from "../../src/lib/sleep";
@@ -47,8 +47,7 @@ describe("usage counters", () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const auto = guild.addChannel("auto");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		const set = settings({ auto, general });
 		const row = Object.entries({ prefix: "ip!", ...set });
 		if (Object.keys(set).length)
@@ -344,7 +343,7 @@ describe("usage counters", () => {
 			t.discord.clickButton(
 				t.discord.replyMessage(menu),
 				s.owner,
-				buttons[0]!.custom_id,
+				buttons[0]!.custom_id!,
 			),
 		);
 		await t.discord.waitForInteractionResponse(

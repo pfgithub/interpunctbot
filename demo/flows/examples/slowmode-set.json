@@ -2,7 +2,7 @@
 	"name": "Example: slowmode set",
 	"command": "slowmode set",
 	"description": "You have Manage Channels.",
-	"world": { "users": [{ "name": "you", "owner": true }] },
+	"world": "you",
 	"steps": [
 		{
 			"as": "you",

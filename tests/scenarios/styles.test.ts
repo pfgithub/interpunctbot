@@ -6,8 +6,8 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { idOf } from "../harness/layout";
-import { ROUTES } from "../harness/route-names";
-import type { FakeMessage } from "../harness/fake-discord";
+import { ROUTES } from "../../sim/fake-discord/route-names";
+import type { FakeMessage } from "../../sim/fake-discord";
 
 const V2 = 1 << 15;
 const EPHEMERAL = 1 << 6;
@@ -53,8 +53,7 @@ describe("styles: samples of every message feature", () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const role = guild.addRole("Moderators");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		if (opts.fun === false)
 			await t.bot.query(
 				"insert into guilds (id, prefix, fun_enabled) values (?, 'ip!', false)",

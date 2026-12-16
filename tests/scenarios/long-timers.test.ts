@@ -1,13 +1,13 @@
 // Features with minute-long timers, run with the bot's timers sped up 60×
-// (useBot({ timerScale }), see tests/harness/fast-timers.cjs): one bot-minute
+// (useBot({ timerScale }), see sim/start-bot/fast-timers.cjs): one bot-minute
 // is one real second.
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { quickrankSettings } from "../harness/quickrank";
-import { type FakeGuild, type FakeUser } from "../harness/fake-discord";
+import { quickrankSettings } from "../harness/features/quickrank";
+import { type FakeGuild, type FakeUser } from "../../sim/fake-discord";
 import { sleep } from "../../src/lib/sleep";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 const SCALE = 60;
 
@@ -17,8 +17,7 @@ describe("long timers (60× faster)", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const channel = guild.addChannel("general");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		t.discord.deliverGuild(guild);
 		return { guild, channel, member, owner: guild.owner };
 	}
@@ -56,8 +55,7 @@ describe("long timers (60× faster)", () => {
 				],
 			);
 			const channel = guild.addChannel("general");
-			const member = t.discord.createUser("member");
-			guild.addMember(member);
+			const member = guild.addUser("member");
 			guild.botRole.position = 100;
 			t.discord.deliverGuild(guild);
 			return { guild, channel, member, owner: guild.owner, e10, e15 };

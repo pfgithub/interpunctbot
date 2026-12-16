@@ -2,25 +2,14 @@
 // in. For pasting into a chat with someone (or a model) who wants the layout, not the raw JSON:
 // it's a fraction of the JSON's length, and only goes one way (it isn't read back).
 
-import { COMPONENT as C, FLAG, type Component } from "../../flow/view.ts";
+import {
+	BUTTON_STYLE,
+	COMPONENT as C,
+	SELECT_KIND,
+	FLAG,
+	type Component,
+} from "../../../sim/flow/view.ts";
 import { isModal, type Doc } from "./model.ts";
-
-const STYLES = [
-	"",
-	"primary",
-	"secondary",
-	"success",
-	"danger",
-	"link",
-	"premium",
-];
-const SELECTS: Record<number, string> = {
-	[C.STRING_SELECT]: "select",
-	[C.USER_SELECT]: "user-select",
-	[C.ROLE_SELECT]: "role-select",
-	[C.MENTIONABLE_SELECT]: "mentionable-select",
-	[C.CHANNEL_SELECT]: "channel-select",
-};
 
 const q = (s: string) => JSON.stringify(s);
 
@@ -67,7 +56,7 @@ const KINDS: Record<number, (c: Component, at: At) => void> = {
 	},
 	[C.BUTTON]: (c, at) => {
 		at.out.push(
-			`${at.pad}button ${STYLES[c.style ?? 2] ?? c.style}${emoji(c.emoji)}${c.label ? ` ${q(c.label)}` : ""}${attrs(c)}`,
+			`${at.pad}button ${BUTTON_STYLE[c.style ?? 2] ?? c.style}${emoji(c.emoji)}${c.label ? ` ${q(c.label)}` : ""}${attrs(c)}`,
 		);
 	},
 	[C.TEXT_DISPLAY]: (c, at) => {
@@ -128,8 +117,13 @@ function unknownLines(c: Component, at: At): void {
 
 function lines(c: Component, depth: number, out: string[], lead = ""): void {
 	const at: At = { depth, out, pad: "  ".repeat(depth) + lead };
-	const sel = SELECTS[c.type];
-	if (sel) return selectLines(c, sel, at);
+	const kind = SELECT_KIND[c.type];
+	if (kind)
+		return selectLines(
+			c,
+			kind === "string" ? "select" : `${kind}-select`,
+			at,
+		);
 	(KINDS[c.type] ?? unknownLines)(c, at);
 }
 

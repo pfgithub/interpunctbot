@@ -260,7 +260,7 @@ in
       default = "on";
       description = ''
         At startup, schedule the data deletion of servers the bot was removed from while it was
-        down (src/db/guild-deletion.ts): "on", "dry-run" (only log what it would schedule) or "off".
+        down (src/jobs/guild-deletion.ts): "on", "dry-run" (only log what it would schedule) or "off".
       '';
     };
 

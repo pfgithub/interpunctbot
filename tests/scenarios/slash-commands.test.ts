@@ -1,7 +1,7 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
-import { storedDeleteRule } from "../harness/autodelete";
+import { storedDeleteRule } from "../harness/features/autodelete";
 import { useBot, dbJson } from "../harness/bot";
 import {
 	channelOption,
@@ -10,7 +10,7 @@ import {
 	subcommand,
 } from "../harness/slash-options";
 import { sleep } from "../../src/lib/sleep";
-import { Perm, type FakeChannel, type FakeUser } from "../harness/fake-discord";
+import { Perm, type FakeChannel, type FakeUser } from "../../sim/fake-discord";
 import { idByLabelOrName, textOf } from "../harness/layout";
 
 const EPHEMERAL = 1 << 6;
@@ -29,8 +29,7 @@ describe("slash commands", () => {
 		});
 		const general = guild.addChannel("general");
 		const auto = guild.addChannel("auto");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		t.discord.deliverGuild(guild);
 		return { guild, general, auto, member, owner: guild.owner };
 	}
@@ -611,8 +610,7 @@ describe("slash commands", () => {
 		it("mentions autodelete when rules exist", async () => {
 			const guild = t.discord.createGuild();
 			const general = guild.addChannel("general");
-			const member = t.discord.createUser("member");
-			guild.addMember(member);
+			const member = guild.addUser("member");
 			// a prefix rule, as the autodelete panel stores it
 			await t.bot.query(
 				"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?)",

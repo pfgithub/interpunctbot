@@ -1,12 +1,12 @@
-// startBot (tests/harness/start-bot.ts) cleans up after itself: a bot that stops, or a start that
+// startBot (sim/start-bot.ts) cleans up after itself: a bot that stops, or a start that
 // fails partway, leaves no config dir (which holds the database) behind.
 
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { FakeDiscord } from "../harness/fake-discord";
-import { startBot } from "../harness/start-bot";
+import { FakeDiscord } from "../../sim/fake-discord";
+import { startBot } from "../../sim/start-bot";
 
 // startBot makes its config dir in os.tmpdir(), which reads TMPDIR on each call
 let tmp: string;

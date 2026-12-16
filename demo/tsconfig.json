@@ -8,5 +8,5 @@
 		// the editor's canvas (demo/ui/editor/canvas.tsx), bundled by esbuild for the browser
 		"jsx": "react-jsx"
 	},
-	"include": ["./**/*.ts", "./**/*.tsx"]
+	"include": ["./**/*.ts", "./**/*.mts", "./**/*.tsx"]
 }

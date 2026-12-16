@@ -3,11 +3,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { useBot } from "../harness/bot";
 import { layoutText } from "../harness/layout";
-import { FlowSession } from "../../demo/flow/runner";
-import { messageTranscript } from "../../demo/flow/view";
-import type { Step } from "../../demo/flow/format";
+import { FlowSession } from "../../sim/flow/runner";
+import { messageTranscript } from "../../sim/flow/view";
+import type { Step } from "../../sim/flow/format";
 import { postsAnswering } from "../harness/conversation";
 import { sleep } from "../../src/lib/sleep";
+import type { FakeUser } from "../../sim/fake-discord";
 
 describe("misc commands", () => {
 	const t = useBot();
@@ -15,15 +16,14 @@ describe("misc commands", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		t.discord.deliverGuild(guild);
 		return { guild, general, member, owner: guild.owner };
 	}
 
 	async function run(
 		channel: ReturnType<typeof setup>["general"],
-		user: any,
+		user: FakeUser,
 		cmd: string,
 	) {
 		return (await postsAnswering(t.discord, channel, user, cmd)).map(
@@ -380,7 +380,7 @@ describe("misc commands", () => {
 });
 
 // `ip!fun disable` moved to /settings → General (src/bot/features/settings/home.ts), which
-// a flow session clicks through as in demo/flows/proposal-settings.json. Its own bot: the
+// a flow session clicks through as in demo/flows/story-settings.json. Its own bot: the
 // session stores interaction replies as messages.
 describe("fun on and off", () => {
 	const t = useBot();

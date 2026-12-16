@@ -14,7 +14,7 @@ export default tseslint.config(
 			"website/.astro/**",
 			"website/node_modules/**",
 			".claude/worktrees/**",
-			// deliberately breaks local/no-proto-key-lookup (tests/unit/eslint-proto-key.test.ts)
+			// deliberately breaks local/no-proto-key-lookup (tests/unit/eslint-rules/no-proto-key-lookup.test.ts)
 			"tests/fixtures/proto-key-lookup.ts",
 		],
 	},
@@ -25,11 +25,12 @@ export default tseslint.config(
 		ignores: ["website/**"],
 		languageOptions: {
 			parserOptions: {
-				// the bot, the tests, the tools and the demo each have their own tsconfig
+				// the bot, the tests, the fake Discord, the scripts and the demo each have their own tsconfig
 				project: [
 					"./tsconfig.json",
 					"./tests/tsconfig.json",
-					"./tools/coverage-report/tsconfig.json",
+					"./sim/tsconfig.json",
+					"./scripts/tsconfig.json",
 					"./demo/tsconfig.json",
 				],
 				tsconfigRootDir: import.meta.dirname,
@@ -167,8 +168,9 @@ export default tseslint.config(
 	},
 	{
 		// the bodies the bot sends the fake Discord, which tests read back, are loosely
-		// typed JSON on purpose (`SentJson`, tests/harness/fake-discord/protocol.ts)
-		files: ["tests/**"],
+		// typed JSON on purpose (`SentJson`, sim/fake-discord/protocol.ts); the flows aren't
+		files: ["tests/**", "sim/**"],
+		ignores: ["sim/flow/**"],
 		rules: {
 			"@typescript-eslint/no-explicit-any": "off",
 			"@typescript-eslint/no-unsafe-assignment": "off",
@@ -183,7 +185,12 @@ export default tseslint.config(
 		// lower them as functions are split. Not tests (a describe block is a list of tests).
 		// The framework, the docs and the bot's own files have longer ones still; they join
 		// once those are split.
-		files: ["src/**/*.ts", "demo/**/*.ts", "demo/**/*.tsx"],
+		files: [
+			"src/**/*.ts",
+			"demo/**/*.ts",
+			"demo/**/*.tsx",
+			"sim/flow/**/*.ts",
+		],
 		ignores: ["src/bot/framework/**", "src/docs/**", "src/bot/*.ts"],
 		rules: {
 			"max-lines-per-function": [

@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { rowsOf } from "../harness/layout";
-import { type FakeMessage, type FakeUser } from "../harness/fake-discord";
+import { type FakeMessage, type FakeUser } from "../../sim/fake-discord";
 import { pressComponent } from "../harness/conversation";
 import { sleep } from "../../src/lib/sleep";
 
@@ -61,7 +61,7 @@ describe("games' usage counters", () => {
 		t.discord.userSends(general, alice, "ip!ttt");
 		await t.discord.waitForBotMessage(general, { after: mark });
 		const ttt = t.discord.botMessagesIn(general).at(-1)!;
-		const join = rowsOf(ttt)[0]!.components[0].custom_id;
+		const join = rowsOf(ttt)[0]!.components[0]!.custom_id!;
 		const lobby = t.discord.olderRender(ttt);
 		await click(ttt, bob, join);
 		await click(lobby, bob, join); // stale
@@ -81,7 +81,7 @@ describe("games' usage counters", () => {
 		await t.discord.waitForInteractionResponse(rps);
 		await t.discord.waitForBotMessage(general, { after: mark });
 		const rpsMsg = t.discord.botMessagesIn(general).at(-1)!;
-		await click(rpsMsg, bob, rowsOf(rpsMsg)[0]!.components[0].custom_id);
+		await click(rpsMsg, bob, rowsOf(rpsMsg)[0]!.components[0]!.custom_id!);
 
 		mark = t.discord.mark();
 		t.discord.userSends(general, alice, "ip!inertmenu");
@@ -90,7 +90,7 @@ describe("games' usage counters", () => {
 		await click(
 			inertmenu,
 			bob,
-			rowsOf(inertmenu)[0]!.components[0].custom_id,
+			rowsOf(inertmenu)[0]!.components[0]!.custom_id!,
 		);
 
 		await sleep(2500);

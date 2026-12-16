@@ -4,11 +4,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 import { textOf } from "../harness/layout";
-import { shardOf, snowflake } from "../harness/fake-discord";
-import { untimed, waitForBotText } from "../harness/panels";
-import { addTicketCategory, postTicketButton } from "../harness/tickets";
+import { shardOf, snowflake } from "../../sim/fake-discord";
+import { untimed } from "../harness/features/panels";
+import {
+	addTicketCategory,
+	postTicketButton,
+} from "../harness/features/tickets";
 import { sleep } from "../../src/lib/sleep";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 /** A new guild's id whose events go to process 1. */
 function guildIdOfProcess1(): string {
@@ -26,8 +29,7 @@ describe("tickets with two bot processes", () => {
 		const config = guild.addChannel("config");
 		const logs = guild.addChannel("ticket-logs");
 		const category = addTicketCategory(guild);
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		await t.bot.query(
 			"insert into guilds (id, prefix, ticket) values (?, ?, ?)",
 			[
@@ -95,8 +97,7 @@ describe("tickets with two bot processes", () => {
 		const guild = t.discord.createGuild({ id: guildIdOfProcess1() });
 		const config = guild.addChannel("config");
 		const category = addTicketCategory(guild);
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		const invitation = t.discord.existingMessage(
 			config,
 			guild.owner,
@@ -146,9 +147,9 @@ describe("tickets with two bot processes", () => {
 			Date.now() - 1000,
 			rows[0]!.id,
 		]);
-		await waitForBotText(t.discord, channel, {
+		await t.discord.waitForBotMessage(channel, {
 			after: start,
-			match: /^🔒 Closed/,
+			matchText: /^🔒 Closed/,
 		});
 		// staff press 🗑️ while it waits to be deleted (in process 1)
 		t.discord.userReacts(header, guild.owner, "🗑️");

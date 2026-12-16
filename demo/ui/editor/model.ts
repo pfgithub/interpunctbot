@@ -3,14 +3,14 @@
 // canvas can animate it. Removing a part keeps the document valid (a section without its
 // button is plain text again; a row or a gallery left empty goes), and `dropSpots` lists every
 // document a dragged part could be dropped into. Plain functions on plain data
-// (tests/unit/demo/editor-model.test.ts).
+// (tests/unit/demo/ui/editor/model.test.ts).
 
 import {
 	COMPONENT as C,
 	FLAG,
 	type Component,
 	type Embed,
-} from "../../flow/view.ts";
+} from "../../../sim/flow/view.ts";
 import {
 	MAX_GALLERY_ITEMS,
 	MAX_ROW_BUTTONS,

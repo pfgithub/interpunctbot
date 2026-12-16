@@ -6,9 +6,9 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import type { FakeMessage } from "../harness/fake-discord";
+import type { FakeMessage } from "../../sim/fake-discord";
 import { sleep } from "../../src/lib/sleep";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 const EPHEMERAL = 1 << 6;
 
@@ -18,8 +18,7 @@ describe("interaction responses", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const alice = t.discord.createUser("alice");
-		guild.addMember(alice);
+		const alice = guild.addUser("alice");
 		const botRole = guild.botRole;
 		const cool = guild.addRole("cool");
 		botRole.position = 10;

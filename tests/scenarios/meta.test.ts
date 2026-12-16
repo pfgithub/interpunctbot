@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import type { FakeChannel, FakeUser } from "../harness/fake-discord";
+import type { FakeChannel, FakeUser } from "../../sim/fake-discord";
 import { postsAnswering } from "../harness/conversation";
 import { textOf } from "../harness/layout";
 
@@ -13,8 +13,7 @@ function harness(t: ReturnType<typeof useBot>) {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		const hoster: FakeUser = {
 			...t.discord.createUser("hoster"),
 			id: HOSTER_ID,

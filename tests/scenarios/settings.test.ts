@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { replyTo } from "../harness/conversation";
-import type { FakeChannel, FakeUser } from "../harness/fake-discord";
-import type { Step, World } from "../../demo/flow/format";
+import type { FakeChannel, FakeUser } from "../../sim/fake-discord";
+import type { Step, World } from "../../sim/flow/format";
 import {
 	OPEN_GENERAL,
 	playSettings,
 	settingsColumn,
-} from "../harness/settings";
+} from "../harness/features/settings";
 
 describe("settings", () => {
 	const t = useBot();
@@ -15,8 +15,7 @@ describe("settings", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const channel = guild.addChannel("general");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		t.discord.deliverGuild(guild);
 		return { guild, channel, member, owner: guild.owner };
 	}
@@ -146,8 +145,7 @@ describe("settings", () => {
 			const guild = t.discord.createGuild();
 			const channel = guild.addChannel("general");
 			const managers = guild.addRole("bot managers");
-			const manager = t.discord.createUser("manager");
-			guild.addMember(manager, [managers]);
+			const manager = guild.addUser("manager", [managers]);
 			await t.bot.query(
 				"insert into guilds (id, prefix, manage_bot_role) values (?, ?, ?)",
 				[guild.id, "ip!", managers.id],

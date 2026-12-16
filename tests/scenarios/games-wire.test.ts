@@ -12,7 +12,7 @@ import {
 	type FakeChannel,
 	type FakeMessage,
 	type FakeUser,
-} from "../harness/fake-discord";
+} from "../../sim/fake-discord";
 import {
 	buttonsOf,
 	idNamed,
@@ -87,7 +87,7 @@ describe("games on the wire", () => {
 			await click(
 				t.discord.replyMessage(ownJoin),
 				s.alice,
-				rowsOf(own.data)[0]!.components[0]!.custom_id,
+				rowsOf(own.data)[0]!.components[0]!.custom_id!,
 			);
 		await click(msg, s.bob, idNamed(start, startName("join", "JOIN")));
 		const playing = rowsOf(msg);
@@ -212,8 +212,7 @@ describe("games on the wire", () => {
 		// the bot has what @everyone has too, as on Discord
 		guild.everyone.permissions &= ~P.UseExternalEmojis;
 		const general = guild.addChannel("general");
-		const alice = t.discord.createUser("alice");
-		guild.addMember(alice);
+		const alice = guild.addUser("alice");
 		t.discord.deliverGuild(guild);
 		const mark = t.discord.mark();
 		await text(general, alice, "ip!goi");
@@ -318,7 +317,7 @@ describe("games on the wire", () => {
 		await t.discord.waitForBotMessage(s.general, { after: mark });
 		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
 		await t.bot.restart();
-		const r = await click(msg, s.bob, buttonsOf(msg)[0].custom_id);
+		const r = await click(msg, s.bob, buttonsOf(msg)[0]!.custom_id!);
 		expect(r.type).toBe(7);
 		// rock paper scissors under libfancy kept its state in memory
 		const fancyId =
@@ -338,8 +337,7 @@ describe("the game commands' text forms", () => {
 	async function setup({ funOff = false } = {}) {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const alice = t.discord.createUser("alice");
-		guild.addMember(alice);
+		const alice = guild.addUser("alice");
 		// fun is turned off in /settings → General now (`ip!fun disable` only says so)
 		if (funOff)
 			await t.bot.query(

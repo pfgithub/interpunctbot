@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
 import { buttonsOf, textOf } from "../harness/layout";
-import { quickrankSettings, type Ranks } from "../harness/quickrank";
-import { Panel } from "../harness/panels";
+import { quickrankSettings, type Ranks } from "../harness/features/quickrank";
+import { Panel } from "../harness/features/panels";
 import {
 	ALL_PERMISSIONS,
 	Perm,
@@ -10,9 +10,9 @@ import {
 	type FakeMessage,
 	type FakeRole,
 	type FakeUser,
-} from "../harness/fake-discord";
+} from "../../sim/fake-discord";
 import { sleep } from "../../src/lib/sleep";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 describe("quickrank / rank", () => {
 	const t = useBot();
@@ -24,8 +24,7 @@ describe("quickrank / rank", () => {
 	function setup(opts: { botOnTop?: boolean } = {}) {
 		const guild = t.discord.createGuild();
 		const channel = guild.addChannel("general");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		const sub20 = guild.addRole("SUB-20");
 		const sub15 = guild.addRole("SUB-15");
 		const sub10 = guild.addRole("SUB-10");
@@ -622,7 +621,7 @@ describe("quickrank / rank", () => {
 		);
 		const panel = await t.discord.waitForInteractionResponse(press);
 		const selects = buttonsOf(panel.data).filter((c) => c.options);
-		expect(selects.map((c) => [c.placeholder, c.options.length])).toEqual([
+		expect(selects.map((c) => [c.placeholder, c.options!.length])).toEqual([
 			["Choose a rank (1 to 25)", 25],
 			["Choose a rank (26 to 30)", 5],
 		]);
@@ -631,7 +630,7 @@ describe("quickrank / rank", () => {
 			t.discord.replyMessage(press),
 			s.owner,
 		);
-		const last = selects[1].options[4].label;
+		const last = selects[1]!.options![4]!.label;
 		await give.choose("Choose a rank (26 to 30)", [last]);
 		expect(rolesOf(s.guild, s.member)).toEqual([last]);
 	});
@@ -778,8 +777,7 @@ describe("quickrank / rank", () => {
 		it("rank: a user of another server", async () => {
 			const s = setup();
 			const other = t.discord.createGuild();
-			const stranger = t.discord.createUser("stranger");
-			other.addMember(stranger);
+			const stranger = other.addUser("stranger");
 			t.discord.deliverGuild(other);
 			await deliver(s, { named: [["sub-10", s.sub10]] });
 			const start = t.discord.mark();

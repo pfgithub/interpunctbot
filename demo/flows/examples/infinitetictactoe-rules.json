@@ -2,17 +2,7 @@
 	"name": "Example: infinitetictactoe",
 	"command": "infinitetictactoe",
 	"description": "Alice reads the rules before anyone joins.",
-	"world": {
-		"users": [
-			{
-				"name": "alice",
-				"owner": true
-			},
-			{
-				"name": "bob"
-			}
-		]
-	},
+	"world": "alice and bob",
 	"steps": [
 		{
 			"as": "alice",

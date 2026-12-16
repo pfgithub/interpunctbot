@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { textOf } from "../harness/layout";
-import { Panel } from "../harness/panels";
+import { Panel } from "../harness/features/panels";
 import {
 	ALL_PERMISSIONS,
 	Perm,
@@ -11,9 +11,9 @@ import {
 	type FakeChannel,
 	type FakeMessage,
 	type FakeUser,
-} from "../harness/fake-discord";
+} from "../../sim/fake-discord";
 import { postsAnswering } from "../harness/conversation";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -47,8 +47,7 @@ describe("channel management", () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const other = guild.addChannel("other");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		t.discord.deliverGuild(guild);
 		return { guild, general, other, member, owner: guild.owner };
 	}
@@ -70,7 +69,7 @@ describe("channel management", () => {
 	/** Run a command and return everything the bot posted in that channel. */
 	async function run(
 		channel: ReturnType<typeof setup>["general"],
-		user: any,
+		user: FakeUser,
 		cmd: string,
 	) {
 		return (await postsAnswering(t.discord, channel, user, cmd)).map((c) =>
@@ -358,8 +357,7 @@ describe("channel management", () => {
 			const guild = t.discord.createGuild();
 			const general = guild.addChannel("general");
 			const mods = guild.addRole("channel mods", Perm.ManageChannels);
-			const mod = t.discord.createUser("mod");
-			guild.addMember(mod, [mods]);
+			const mod = guild.addUser("mod", [mods]);
 			const locked = guild.addChannel("locked", {
 				overwrites: [
 					{
@@ -499,8 +497,7 @@ describe("channel management", () => {
 			const guild = t.discord.createGuild();
 			const general = guild.addChannel("general");
 			const mods = guild.addRole("channel mods", Perm.ManageChannels);
-			const mod = t.discord.createUser("mod");
-			guild.addMember(mod, [mods]);
+			const mod = guild.addUser("mod", [mods]);
 			// staff only: the mod can't see it
 			const staff = guild.addChannel("staff", {
 				overwrites: [
@@ -637,8 +634,7 @@ describe("channel management", () => {
 					~Perm.ManageMessages,
 			});
 			const general = guild.addChannel("general");
-			const member = t.discord.createUser("member");
-			guild.addMember(member);
+			const member = guild.addUser("member");
 			t.discord.deliverGuild(guild);
 			expect(await run(general, member, "ip!spoiler secret"))
 				.toMatchInlineSnapshot(`

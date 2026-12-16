@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { snowflake, type FakeUser } from "../harness/fake-discord";
+import { snowflake, type FakeUser } from "../../sim/fake-discord";
 
 const OWNER_ID = "900000000000000002";
 

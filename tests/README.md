@@ -12,15 +12,18 @@ Needs Node 24 or newer.
 
 The scenario tests don't mock the bot's Discord libraries. They run the **real bot** (`built/src/bot/main.js`,
 compiled by `tests/harness/global-setup.ts`) as a child process against a **fake
-Discord** (`tests/harness/fake-discord.ts`). The fake speaks the actual REST API and
+Discord** (`sim/fake-discord.ts`). The fake speaks the actual REST API and
 the gateway protocol. Tests:
 
-1. build a world: `discord.createGuild()`, `guild.addChannel()`, `guild.addRole()`, `guild.addMember()`, then `discord.deliverGuild(guild)`
+1. build a world: `discord.createGuild()`, `guild.addChannel()`, `guild.addRole()`, `guild.addUser(name, roles)` (or `discord.createUser()` and `guild.addMember()`), then `discord.deliverGuild(guild)`
 2. make things happen: `discord.userSends(channel, user, "ip!test")`, `webhookSends`, `userPins`, `userDeletes`, …
 3. assert on what the bot did over REST: `discord.waitForBotMessage(channel, { after })`, `discord.waitForCall(pred)`, `discord.callsSince(mark)`
 
-The fake's parts are in `tests/harness/fake-discord/`; `FakeDiscord` in `fake-discord.ts`
-is what tests use, and hands each kind of work to one of them:
+`sim/` is what the tests, the demo (`npm run demo`) and the NixOS VM tests (`nix/`) share:
+the fake Discord, `sim/start-bot.ts` (which starts the edge and the bot against it), the flow
+runner (`sim/flow/`) and the commands nix runs (`sim/bin/`). The fake's parts are in
+`sim/fake-discord/`; `FakeDiscord` in `sim/fake-discord.ts` is what tests use, and hands
+each kind of work to one of them:
 
 | File                                  | Has                                                                                                    |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------ |
@@ -30,7 +33,9 @@ is what tests use, and hands each kind of work to one of them:
 | `gateway.ts`                          | the shards' WebSocket connections, identify and READY, dispatching events in order                     |
 | `rest.ts`                             | answering REST calls: the route table, recording, latency, refusals, held answers, third-party stubs   |
 | `routes.ts`, `routes/`                | the REST routes, one file per kind of resource                                                         |
-| `waiting.ts`                          | `waitForCall`, `waitForBotMessage` and `barrier`                                                       |
+| `waiting.ts`                          | `waitForCall`, `waitForBotMessage`, `barrier`, and `waitForBot` (the bot has gone quiet)               |
+| `route-names.ts`                      | names for the REST routes tests look for                                                               |
+| `latency.ts`                          | the delays `discord.latency` adds to REST calls and gateway events                                     |
 | `protocol.ts`, `checks.ts`, `text.ts` | recorded calls, Discord's errors and pings; what Discord refuses in a body; a message's text           |
 
 Because the tests only see the Discord protocol, they don't depend on which
@@ -41,10 +46,15 @@ Discord, temp config dir (`INTERPUNCT_CONFIG_DIR`), fresh migrated database (SQL
 Postgres with `TEST_PG_URL`) and bot process. Tests in a file share the bot, so **each test creates its own guild**.
 
 A test talks to the bot with `tests/harness/conversation.ts` (`replyTo`, `postsAnswering`,
-`pressComponent`), names the routes it looks for with `route-names.ts`, builds slash
-options with `slash-options.ts` and reads layouts with `layout.ts`; features with more to
-set up have their own file (`panels.ts`, `tickets.ts`, `autodelete.ts`, `quickrank.ts`,
-`games.ts`).
+`pressComponent`), names the routes it looks for with `sim/fake-discord/route-names.ts`,
+builds slash options with `tests/harness/slash-options.ts` and reads layouts with
+`tests/harness/layout.ts`; features with more to set up have their own file in
+`tests/harness/features/` (`panels.ts`, `tickets.ts`, `autodelete.ts`, `quickrank.ts`,
+`settings.ts`). `tests/harness/gen-docs/` runs the docs generator for `tests/gen-docs/`.
+
+Unit tests (`tests/unit/`) are laid out like the code they test (`tests/unit/bot/framework/`
+for `src/bot/framework/`, `tests/unit/sim/` for `sim/`, …); what several of them share is in
+`tests/unit/helpers/`.
 
 ### Things to know
 
@@ -59,7 +69,7 @@ set up have their own file (`panels.ts`, `tickets.ts`, `autodelete.ts`, `quickra
   etc.), the same as real Discord. A second `GUILD_CREATE` replaces the bot's state of that guild (it isn't a join).
 - **Snapshots:** pass bot output through `discord.redact()`, which replaces snowflakes with
   stable names like `<user:member>` and `<channel:auto>`.
-- **No network:** `tests/harness/no-network.cjs` is preloaded into the bot and refuses
+- **No network:** `sim/start-bot/no-network.cjs` is preloaded into the bot and refuses
   any non-localhost connection.
 - **Third-party HTTP:** the bot's `fetch()` requests to the hosts listed in `no-network.cjs`
   go to the fake instead. Register responses with
@@ -85,7 +95,7 @@ set up have their own file (`panels.ts`, `tickets.ts`, `autodelete.ts`, `quickra
   `allowPings`, `storeInteractionReplies`, `interactionDeadlineMs`, `latency`, `external` stubs)
   is reset after each test (`discord.resetBetweenTests()`, called by `useBot`), so there's no
   need for try/finally around them.
-- **Latency:** `discord.latency.set({ restMs, gatewayMs, routes })` (`tests/harness/latency.ts`)
+- **Latency:** `discord.latency.set({ restMs, gatewayMs, routes })` (`sim/fake-discord/latency.ts`)
   delays every REST call and gateway event; none by default. The demo uses `DEMO_LATENCY`.
   `discord.inflight` counts REST requests not answered yet.
 - **Interaction replies as messages:** with `discord.storeInteractionReplies = true` a reply,
@@ -99,7 +109,7 @@ set up have their own file (`panels.ts`, `tickets.ts`, `autodelete.ts`, `quickra
   command can set, insert its `guilds` row with `bot.query(...)` before `deliverGuild()`; the bot
   caches settings after the first read.
 - **Long timers:** `useBot({ timerScale: 60 })` makes every timer of 1 s or more that the bot's own
-  code sets 60× shorter (`tests/harness/fast-timers.cjs`),
+  code sets 60× shorter (`sim/start-bot/fast-timers.cjs`),
   so a 60 s timeout takes 1 s. Libraries' safety timeouts (database pool, REST requests, gateway)
   keep their length. `Date.now()` isn't scaled. It applies to the whole file, so keep such tests in their own file (`long-timers.test.ts`).
 - **Database:** `bot.query(sql, bindings)` reads the bot's database (SQLite, or Postgres with `TEST_PG_URL`). For example, the
@@ -107,7 +117,7 @@ set up have their own file (`panels.ts`, `tickets.ts`, `autodelete.ts`, `quickra
   guild + fingerprint, with a `count`). To seed rows before the bot starts, pass
   `useBot({ beforeStart: async query => { ... } })`. `openDb(bot)` gives a test its own
   connection pool, e.g. to hold a transaction open while the bot works. Some writes come after
-  the bot's reply (a button game's row: `savedGame()` in `tests/harness/games.ts`), so wait for
+  the bot's reply (a button game's row: `savedGame()` in `tests/scenarios/games-buttons.test.ts`), so wait for
   the row rather than reading it right after the reply.
 - **Pings:** the fake works out what each bot message (REST send/edit or interaction response)
   would ping, the way Discord does: no `allowed_mentions` means everything in its text (the
@@ -173,7 +183,7 @@ fails, and snapshots each example's channel. The website build runs it with `HEL
 (`npm run docs:record`) to record them, drawn by the demo's renderer, for the pages; that output
 is a build product and is never committed.
 
-`tests/scenarios/help-drift.test.ts` checks help is in step with the code (`src/docs/drift.ts`):
+`tests/gen-docs/help-drift.test.ts` checks help is in step with the code (`src/docs/drift.ts`):
 every command has a help entry, links between pages resolve, every page's short part fits one
 /help panel, the settings areas pages name exist, and every command has an example. It lists
 what to fix; the website build runs the same check.
@@ -182,7 +192,7 @@ what to fix; the website build runs the same check.
 
 Production uses Postgres; the suite defaults to SQLite. To run it against a
 Postgres server (each bot, and each unit test of the database, gets its own throwaway
-database, dropped afterwards: `tests/harness/test-db.ts`):
+database, dropped afterwards: `sim/test-db.ts`):
 
 ```
 TEST_PG_URL=postgres://postgres@127.0.0.1:5432/postgres npm test
@@ -201,9 +211,9 @@ npm run coverage
 ```
 
 runs the whole suite with coverage of both the code the tests import directly (vitest's v8
-provider) and the bot and edge processes they start: `tests/harness/start-bot.ts` gives those
+provider) and the bot and edge processes they start: `sim/start-bot.ts` gives those
 `NODE_V8_COVERAGE` when `BOT_COVERAGE_DIR` is set and keeps the part about `built/` when the
-bot stops. `tools/coverage-report/report.ts` maps that back to the TypeScript through tsc's inline
+bot stops. `scripts/coverage-report.mts` maps that back to the TypeScript through tsc's inline
 source maps, merges the two, and writes `coverage/index.html` and `coverage/summary.md` (lines
 covered per file under `src/`, worst first). Files nothing loaded count as uncovered. A bot
 killed with SIGKILL writes no coverage, and plain `npm test` doesn't collect any.

@@ -11,7 +11,7 @@ import {
 	type FakeUser,
 	shardOf,
 	snowflake,
-} from "../harness/fake-discord";
+} from "../../sim/fake-discord";
 
 type Button = { custom_id?: string; label?: string; disabled?: boolean };
 
@@ -148,7 +148,7 @@ describe("games after a restart", () => {
 			"It's your turn <@<user:alice>>, You are X",
 		);
 		// and its buttons act
-		const moved = await click(msg, s.alice, buttonsOf(msg)[0]!.custom_id);
+		const moved = await click(msg, s.alice, buttonsOf(msg)[0]!.custom_id!);
 		expect(moved.type).toBe(7);
 		expect(t.discord.redact(textOf(moved.data))).toBe(
 			"It's your turn <@<user:bob>>, You are O",

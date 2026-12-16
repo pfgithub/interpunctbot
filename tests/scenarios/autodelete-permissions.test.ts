@@ -10,16 +10,16 @@ import {
 	storedDeleteRule,
 	storedRules,
 	type RuleParts,
-} from "../harness/autodelete";
-import { ROUTES } from "../harness/route-names";
+} from "../harness/features/autodelete";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 import {
 	ALL_PERMISSIONS,
 	Perm,
 	type FakeChannel,
 	type FakeGuild,
 	type FakeUser,
-} from "../harness/fake-discord";
-import { lastMessage, panelSession, play } from "../harness/panels";
+} from "../../sim/fake-discord";
+import { lastMessage, panelSession, play } from "../harness/features/panels";
 import { sleep } from "../../src/lib/sleep";
 
 const WINDOW_MS = (5 * 60 * 1000) / 60;
@@ -31,8 +31,7 @@ describe("autodelete without permission", () => {
 		const guild = t.discord.createGuild();
 		const config = guild.addChannel("config");
 		const auto = guild.addChannel("auto");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		t.discord.deliverGuild(guild);
 		const session = panelSession(t.discord, guild);
 		const botRole = guild.botRole;

@@ -2,7 +2,7 @@
 // each raw send allows to ping, and the joke commands' fixed answers.
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import type { FakeChannel, FakeUser } from "../harness/fake-discord";
+import type { FakeChannel, FakeUser } from "../../sim/fake-discord";
 import { postsAnswering } from "../harness/conversation";
 import { stringOption } from "../harness/slash-options";
 import { textOf } from "../harness/layout";
@@ -23,8 +23,7 @@ describe("fun commands", () => {
 	) {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		if (opts.prefix !== undefined || opts.fun === false)
 			await t.bot.query(
 				"insert into guilds (id, prefix, fun_enabled) values (?, ?, ?)",
@@ -241,8 +240,7 @@ describe("fun commands", () => {
 		t.discord.deliverGuild(guild);
 		// someone Discord knows, from another server
 		const elsewhere = t.discord.createGuild();
-		const outsider = t.discord.createUser("outsider");
-		elsewhere.addMember(outsider);
+		const outsider = elsewhere.addUser("outsider");
 		t.discord.deliverGuild(elsewhere);
 		expect(
 			await run(general, guild.owner, `ip!award <@${member.id}> best`),
@@ -443,8 +441,7 @@ describe("fun commands", () => {
 	it("userinfo on someone who isn't in the server: no join date", async () => {
 		const s = await setup();
 		const elsewhere = t.discord.createGuild();
-		const outsider = t.discord.createUser("outsider");
-		elsewhere.addMember(outsider);
+		const outsider = elsewhere.addUser("outsider");
 		t.discord.deliverGuild(elsewhere);
 		const reply = (
 			await run(s.general, s.member, `ip!userinfo <@${outsider.id}>`)

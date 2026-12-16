@@ -9,13 +9,13 @@ import {
 	type RuleParts,
 	waitForDelete as waitForDeleteOf,
 	expectNotDeleted as expectNotDeletedOf,
-} from "../harness/autodelete";
+} from "../harness/features/autodelete";
 import {
 	ALL_PERMISSIONS,
 	Perm,
 	type FakeMessage,
-} from "../harness/fake-discord";
-import { lastMessage, panelSession, play } from "../harness/panels";
+} from "../../sim/fake-discord";
+import { lastMessage, panelSession, play } from "../harness/features/panels";
 import { sleep } from "../../src/lib/sleep";
 
 describe("autodelete", () => {
@@ -32,8 +32,7 @@ describe("autodelete", () => {
 		const guild = t.discord.createGuild();
 		const config = guild.addChannel("config");
 		const auto = guild.addChannel("auto");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		t.discord.deliverGuild(guild);
 		const session = panelSession(t.discord, guild);
 		return { guild, config, auto, member, owner: guild.owner, session };
@@ -274,8 +273,7 @@ describe("autodelete", () => {
 			type: 11,
 			parent_id: other.id,
 		});
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		await t.bot.query(
 			"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?)",
 			[

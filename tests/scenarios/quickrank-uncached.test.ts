@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { quickrankSettings } from "../harness/quickrank";
+import { quickrankSettings } from "../harness/features/quickrank";
 
 describe("rank: members the bot hasn't cached", () => {
 	const t = useBot();
@@ -11,8 +11,7 @@ describe("rank: members the bot hasn't cached", () => {
 	it("rank by id finds a member the bot hasn't cached", async () => {
 		const guild = t.discord.createGuild();
 		const channel = guild.addChannel("general");
-		const quiet = t.discord.createUser("quiet");
-		guild.addMember(quiet);
+		const quiet = guild.addUser("quiet");
 		const sub10 = guild.addRole("SUB-10");
 		guild.botRole.position = 100;
 		// a rank named sub-10, as the /quickrank panel stores it

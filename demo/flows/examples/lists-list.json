@@ -1,14 +1,7 @@
 {
 	"name": "Example: lists list",
 	"command": "lists list",
-	"world": {
-		"users": [
-			{
-				"name": "you",
-				"owner": true
-			}
-		]
-	},
+	"world": "you",
 	"steps": [
 		{
 			"as": "you",

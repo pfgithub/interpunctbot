@@ -64,7 +64,7 @@ framework.ts     the Framework object that src/bot/app.ts and src/bot/interactio
 runtime.ts       the real runtime (core, GuildState, the guild rows, knex, the docs registry, reportError); features never import it
 ```
 
-Unit tests build a fake `Ctx` with `testCtx()` (`tests/unit/test-ctx.ts`).
+Unit tests build a fake `Ctx` with `testCtx()` (`tests/unit/helpers/test-ctx.ts`).
 
 A feature is a folder `src/bot/features/<name>/` that exports a `Feature`:
 
@@ -301,7 +301,7 @@ Each feature owns `features/<name>/storage.ts` over the shared DB handle; settin
 
 - **Scenario tests stay unchanged** for every port (they talk Discord protocol). A port that has to change one says why in its commit message.
 - **Every persistent element gets a restart test:** create, `t.bot.restart()`, click, assert the update (as `timed-events.test.ts:148` does for timers).
-- **Unit tests** under `tests/unit/framework/` for the codec (custom_id round trip, 100-char limit), text arg parsing (ported from today's behaviour, table-driven), `requires` decisions (permission matrices from `GuildState`), the click path (stage race with two concurrent updates), and per feature for pure `render`/`update` with `testCtx()` (`tests/unit/test-ctx.ts`).
+- **Unit tests** under `tests/unit/bot/framework/` for the codec (custom_id round trip, 100-char limit), text arg parsing (ported from today's behaviour, table-driven), `requires` decisions (permission matrices from `GuildState`), the click path (stage race with two concurrent updates), and per feature for pure `render`/`update` with `testCtx()` (`tests/unit/helpers/test-ctx.ts`).
 - B1 adds a framework scenario test file (`tests/scenarios/framework.test.ts`) with a test-only feature (`tests/fixtures/features/fwtest`, given to the bot by the tests: a counter element with a modal, a route, text+slash commands, errors, a deferred answer) so the framework is covered before the first port.
 
 ### 2.15 What the framework will NOT do

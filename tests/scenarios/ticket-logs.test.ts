@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { textOf } from "../harness/layout";
-import { Perm } from "../harness/fake-discord";
+import { Perm } from "../../sim/fake-discord";
 import {
 	addTicketCategory,
 	pressTicketButton,
 	setUpTickets,
-} from "../harness/tickets";
-import { ROUTES } from "../harness/route-names";
+} from "../harness/features/tickets";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 // Ticket logs (an HTML log uploaded on close, opened through interpunct.info/viewticket) are
 // discontinued: Discord's attachment links expire, so the viewer couldn't load them. Servers
@@ -53,8 +53,7 @@ describe("tickets: servers with the old ticket logs", () => {
 		const config = guild.addChannel("config");
 		const category = addTicketCategory(guild);
 		const logs = guild.addChannel("ticket-logs", { id: LOGS });
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		t.discord.deliverGuild(guild);
 		const posted = await setUpTickets(
 			t.discord,
@@ -113,8 +112,7 @@ describe("tickets: servers with the old ticket logs", () => {
 				{ id: botRole.id, type: 0, allow: 0n, deny: Perm.ViewChannel },
 			],
 		});
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		t.discord.deliverGuild(guild);
 		const posted = await setUpTickets(
 			t.discord,

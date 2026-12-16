@@ -7,9 +7,9 @@ import type {
 	FakeMessage,
 	FakeUser,
 	RecordedCall,
-} from "./fake-discord";
+} from "../../sim/fake-discord";
 import { textOf } from "./layout";
-import { ROUTES } from "./route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 /** A message the bot posted, as text: its content and its layout's texts (layout.ts textOf). */
 const shownText = (c: RecordedCall): string => textOf(c.body);

@@ -1,4 +1,4 @@
-// What the bot and the edge finished doing, for the test harness (tests/harness/start-bot.ts):
+// What the bot and the edge finished doing, for the test harness (sim/start-bot.ts):
 // a test waits for an event instead of matching log text, so log lines are free to change.
 // Each event is a JSON line on the socket in INTERPUNCT_TEST_EVENTS, which only the harness
 // sets: without it testEvent does nothing.

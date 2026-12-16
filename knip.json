@@ -9,16 +9,17 @@
 		"demo/ui/editor/page.ts",
 		"demo/features/*/index.ts",
 		"tests/**/*.test.ts",
-		"tests/harness/fake-discord-serve.ts",
-		"tests/harness/smoke.ts",
+		"sim/bin/smoke.ts",
+		"sim/bin/serve.ts",
 		"src/bot/framework/index.ts"
 	],
 	"project": [
 		"demo/**/*.ts",
 		"demo/**/*.tsx",
+		"sim/**/*.ts",
 		"src/**/*.ts",
 		"tests/**/*.ts",
-		"tools/**/*.ts"
+		"scripts/**/*.mts"
 	],
 	"ignoreDependencies": ["pg", "better-sqlite3"],
 	"knex": false,

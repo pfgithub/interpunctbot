@@ -1,6 +1,6 @@
 # NixOS VM test: boots services.interpunct with Postgres, runs the migrations, starts the
 # edge (with the token, 2 shards) and 2 bot processes behind it against the fake Discord
-# (tests/harness/smoke.ts) and checks that the bot answers a command. Also checks the token
+# (sim/bin/smoke.ts) and checks that the bot answers a command. Also checks the token
 # isolation (only the edge has it; the bot can't get at it), the secrets handling (root-only
 # files in /var/lib/interpunct-secrets; optional ones switch their feature off), the
 # heartbeat ping and a backup + restore round trip (restic to a local repository instead of
@@ -72,12 +72,12 @@ in
     systemd.tmpfiles.rules = [ "d /var/lib/restic-test 0700 root root -" ];
 
     systemd.services.fake-discord = {
-      description = "fake Discord (tests/harness/smoke.ts)";
+      description = "fake Discord (sim/bin/smoke.ts)";
       wantedBy = [ "multi-user.target" ];
       serviceConfig = {
         Type = "exec";
         RuntimeDirectory = "fake-discord";
-        ExecStart = "${pkg.nodejs}/bin/node --experimental-transform-types --no-warnings ${fakeDiscord}/harness/smoke.ts ${toString port} /run/fake-discord/token 600";
+        ExecStart = "${pkg.nodejs}/bin/node --experimental-transform-types --no-warnings ${fakeDiscord}/sim/bin/smoke.ts ${toString port} /run/fake-discord/token 600";
         RemainAfterExit = true;
       };
     };

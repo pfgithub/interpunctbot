@@ -4,8 +4,8 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import type { FakeChannel, FakeUser } from "../harness/fake-discord";
-import { ROUTES } from "../harness/route-names";
+import type { FakeChannel, FakeUser } from "../../sim/fake-discord";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 const COMMANDS = [
 	"ip!success",
@@ -21,8 +21,7 @@ describe("debug test commands need fun", () => {
 	async function setup(funOff: boolean) {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		if (funOff)
 			await t.bot.query(
 				"insert into guilds (id, prefix, fun_enabled) values (?, 'ip!', false)",

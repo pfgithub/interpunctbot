@@ -1,14 +1,7 @@
 {
 	"name": "Example: diagnose",
 	"command": "diagnose",
-	"world": {
-		"users": [
-			{
-				"name": "you",
-				"owner": true
-			}
-		]
-	},
+	"world": "you",
 	"steps": [
 		{
 			"as": "you",

@@ -1,6 +1,6 @@
 // The flow player's words (demo/ui/app.ts): the line over each pane, the caption of the
 // step a side plays, and the Next step button. Plain strings and HTML, so they are checked
-// without a browser (tests/unit/demo/captions.test.ts).
+// without a browser (tests/unit/demo/ui/captions.test.ts).
 
 import { escapeHtml } from "./markdown.ts";
 

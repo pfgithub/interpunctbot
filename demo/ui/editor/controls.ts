@@ -1,6 +1,6 @@
 // The popover's controls (page.ts): each kind of field's HTML, from the part's values.
 
-import type { Component } from "../../flow/view.ts";
+import type { Component } from "../../../sim/flow/view.ts";
 import { escapeHtml } from "../markdown.ts";
 import { valueAt, type Json } from "./paths.ts";
 

@@ -1,14 +1,7 @@
 {
 	"name": "Example: snek",
 	"command": "snek",
-	"world": {
-		"users": [
-			{
-				"name": "you",
-				"owner": true
-			}
-		]
-	},
+	"world": "you",
 	"steps": [
 		{
 			"as": "you",

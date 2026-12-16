@@ -1,14 +1,7 @@
 {
 	"name": "Example: accept all",
 	"command": "accept all",
-	"world": {
-		"users": [
-			{
-				"name": "you",
-				"owner": true
-			}
-		]
-	},
+	"world": "you",
 	"steps": [
 		{
 			"as": "you",

@@ -2,17 +2,7 @@
 	"name": "Example: connect4",
 	"command": "connect4",
 	"description": "Alice reads the rules.",
-	"world": {
-		"users": [
-			{
-				"name": "alice",
-				"owner": true
-			},
-			{
-				"name": "bob"
-			}
-		]
-	},
+	"world": "alice and bob",
 	"steps": [
 		{
 			"as": "alice",

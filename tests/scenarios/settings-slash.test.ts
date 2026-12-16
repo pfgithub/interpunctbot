@@ -4,12 +4,12 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import type { Step } from "../../demo/flow/format";
+import type { Step } from "../../sim/flow/format";
 import {
 	OPEN_GENERAL,
 	playSettings,
 	settingsColumn,
-} from "../harness/settings";
+} from "../harness/features/settings";
 
 const EPHEMERAL = 1 << 6;
 
@@ -140,8 +140,7 @@ describe("/settings → General", () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const managers = guild.addRole("bot managers");
-		const manager = t.discord.createUser("manager");
-		guild.addMember(manager, [managers]);
+		const manager = guild.addUser("manager", [managers]);
 		await t.bot.query(
 			"insert into guilds (id, prefix, manage_bot_role) values (?, ?, ?)",
 			[guild.id, "ip!", managers.id],

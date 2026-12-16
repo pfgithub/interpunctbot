@@ -10,14 +10,14 @@ import {
 	addRuleSteps,
 	storedDeleteRule,
 	storedRules as storedAutodeleteRules,
-} from "../harness/autodelete";
+} from "../harness/features/autodelete";
 import {
 	ALL_PERMISSIONS,
 	Perm,
 	type FakeChannel,
 	type FakeUser,
-} from "../harness/fake-discord";
-import { lastMessage, panelSession, play } from "../harness/panels";
+} from "../../sim/fake-discord";
+import { lastMessage, panelSession, play } from "../harness/features/panels";
 
 describe("autodelete (text)", () => {
 	const t = useBot();
@@ -40,8 +40,7 @@ describe("autodelete (text)", () => {
 		const messageMods = guild.addRole("message mods", Perm.ManageMessages);
 		const admins = guild.addRole("admins", Perm.ManageGuild);
 		const user = (name: string, roles: (typeof admins)[]) => {
-			const u = t.discord.createUser(name);
-			guild.addMember(u, roles);
+			const u = guild.addUser(name, roles);
 			return u;
 		};
 		const member = user("member", []);

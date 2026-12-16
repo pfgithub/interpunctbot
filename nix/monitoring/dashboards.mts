@@ -549,7 +549,7 @@ const usage: Dashboard = {
 		timeseries({
 			title: "Joins, removals and data deletions",
 			description:
-				"Per hour. Data deletions run 10 minutes after a removal, once Discord confirms the bot is gone (src/db/guild-deletion.ts).",
+				"Per hour. Data deletions run 10 minutes after a removal, once Discord confirms the bot is gone (src/jobs/guild-deletion.ts).",
 			size: [12, 8],
 			interval: "1h",
 			draw: "bars",

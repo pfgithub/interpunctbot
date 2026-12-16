@@ -3,13 +3,13 @@
 // tests/scenarios/edge.test.ts.
 
 import { describe, expect, it } from "vitest";
-import { Policy, type MessageVerdict } from "../../../src/edge/policy.ts";
-import { normalizePath } from "../../../src/edge/request-url.ts";
+import { Policy, type MessageVerdict } from "../../../src/edge/policy";
+import { normalizePath } from "../../../src/edge/request-url";
 import {
 	mediaType,
 	readMultipart,
 	writeMultipart,
-} from "../../../src/edge/multipart.ts";
+} from "../../../src/edge/multipart";
 
 describe("normalizePath", () => {
 	it("strips the API prefix and version and unescapes @", () => {

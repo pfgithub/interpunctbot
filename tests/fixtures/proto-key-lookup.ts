@@ -1,4 +1,4 @@
-// Fixture for tests/unit/eslint-proto-key.test.ts. Lines ending in
+// Fixture for tests/unit/eslint-rules/no-proto-key-lookup.test.ts. Lines ending in
 // "// flagged" must be reported by local/no-proto-key-lookup; no others may be.
 import { nullProto, ownGet } from "../../src/lib/safekeys";
 import type { RoleId } from "../../src/lib/snowflake";

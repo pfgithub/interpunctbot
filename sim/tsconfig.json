@@ -1,0 +1,6 @@
+{
+	// the fake Discord, the bot started against it and the flows: run by the tests (vitest),
+	// the demo and sim/bin/ (plain node, which transforms the types away); type-checked only
+	"extends": "../tests/tsconfig.json",
+	"include": ["./**/*.ts"]
+}

@@ -9,10 +9,10 @@ import {
 	Perm,
 	type FakeChannel,
 	type FakeUser,
-} from "../harness/fake-discord";
-import { parseFlow, type Step, type World } from "../../demo/flow/format";
-import { runFlow } from "../../demo/flow/runner";
-import { Panel } from "../harness/panels";
+} from "../../sim/fake-discord";
+import { parseFlow, type Step, type World } from "../../sim/flow/format";
+import { runFlow } from "../../sim/flow/runner";
+import { Panel } from "../harness/features/panels";
 import { replyTo } from "../harness/conversation";
 import { sleep } from "../../src/lib/sleep";
 
@@ -22,8 +22,7 @@ describe("autoban", () => {
 	function setup() {
 		const guild = t.discord.createGuild();
 		const channel = guild.addChannel("general");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		t.discord.deliverGuild(guild);
 		return { guild, channel, member, owner: guild.owner };
 	}
@@ -77,8 +76,7 @@ describe("autoban", () => {
 	async function seeded(columns: Record<string, string>) {
 		const guild = t.discord.createGuild();
 		const channel = guild.addChannel("general");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		const names = ["prefix", ...Object.keys(columns)];
 		await t.bot.query(
 			`insert into guilds (id, ${names.join(", ")}) values (?, ${names.map(() => "?").join(", ")})`,

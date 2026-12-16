@@ -2,15 +2,15 @@
 // new messages. It's set in a panel (`/msgs pinbottom`, `ip!pinbottom`, or /settings): each
 // channel's message with Edit and Stop, and Keep a message at the bottom (a form: the channel
 // and the text). Who may put pings in it is also in security.test.ts. Story:
-// demo/flows/proposal-pinbottom.json.
+// demo/flows/story-pinbottom.json.
 
 import { describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
-import { Perm, type FakeChannel } from "../harness/fake-discord";
-import { FlowSession } from "../../demo/flow/runner";
-import type { Step, World } from "../../demo/flow/format";
+import { Perm, type FakeChannel } from "../../sim/fake-discord";
+import { FlowSession } from "../../sim/flow/runner";
+import type { Step, World } from "../../sim/flow/format";
 import { sleep } from "../../src/lib/sleep";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 const WORLD: World = {
 	roles: [{ name: "Mod", permissions: ["ManageGuild"] }],
@@ -263,8 +263,7 @@ describe("pinbottom", () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const role = guild.addRole("readers");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		await t.bot.query(
 			"insert into guilds (id, prefix, pinbottom) values (?, 'ip!', ?)",
 			[

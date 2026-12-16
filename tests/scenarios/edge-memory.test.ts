@@ -6,7 +6,7 @@
 
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
-import { FakeDiscord } from "../harness/fake-discord";
+import { FakeDiscord } from "../../sim/fake-discord";
 import { startBot } from "../harness/bot";
 
 const rssMb = (pid: number) =>

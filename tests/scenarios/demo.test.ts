@@ -3,26 +3,17 @@
 // over the WebSocket. Everything else the demo shows is covered by the flows
 // (flows.test.ts); this catches a demo that no longer starts.
 
-import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import WebSocket from "ws";
-import { Demo, PLAYGROUND } from "../../demo/server.ts";
+import { Demo, PLAYGROUND } from "../../demo/server";
+import { freePort } from "../harness/ports";
 
 const ROOT = path.resolve(
 	path.dirname(fileURLToPath(import.meta.url)),
 	"../..",
 );
-
-/** A port nothing listens on now. */
-async function freePort(): Promise<number> {
-	const server = net.createServer();
-	await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
-	const { port } = server.address() as net.AddressInfo;
-	await new Promise((r) => server.close(r));
-	return port;
-}
 
 describe("the demo", () => {
 	it("starts the bot, serves the page and the editor, and sends its state", async () => {

@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { shardOf, snowflake } from "../harness/fake-discord";
+import { shardOf, snowflake } from "../../sim/fake-discord";
 
 describe("collectors with two bot processes", () => {
 	const t = useBot({ shards: 2, botProcesses: 2 });
@@ -22,8 +22,7 @@ describe("collectors with two bot processes", () => {
 			while (shardOf(id, 2) !== shard);
 			const guild = t.discord.createGuild({ id });
 			const channel = guild.addChannel("general");
-			const member = t.discord.createUser("member");
-			guild.addMember(member);
+			const member = guild.addUser("member");
 			t.discord.deliverGuild(guild);
 
 			const before = t.discord.externalCalls.length;

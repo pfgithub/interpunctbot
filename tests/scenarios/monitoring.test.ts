@@ -11,7 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { dashboards } from "../../nix/monitoring/dashboards.mts";
-import { storedDeleteRule } from "../harness/autodelete";
+import { storedDeleteRule } from "../harness/features/autodelete";
 import { freePort, useBot } from "../harness/bot";
 import { idNamed } from "../harness/layout";
 
@@ -88,8 +88,7 @@ describe("monitoring", () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const auto = guild.addChannel("auto");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		// an autodelete rule and a welcome message, as their panels store them
 		await t.bot.query(
 			"insert into guilds (id, prefix, autodelete, member_messages) values (?, 'ip!', ?, ?)",

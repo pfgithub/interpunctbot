@@ -7,11 +7,11 @@
 // moving the stored event's time.
 
 import { describe, expect, it } from "vitest";
-import { storedDeleteRule } from "../harness/autodelete";
+import { storedDeleteRule } from "../harness/features/autodelete";
 import { useBot } from "../harness/bot";
-import type { FakeMessage } from "../harness/fake-discord";
+import type { FakeMessage } from "../../sim/fake-discord";
 import { sleep } from "../../src/lib/sleep";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -105,8 +105,7 @@ describe("timed events maintenance", () => {
 		const guild = t.discord.createGuild();
 		const config = guild.addChannel("config");
 		const auto = guild.addChannel("auto");
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		if (autodelete !== undefined)
 			await t.bot.query(
 				"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?)",

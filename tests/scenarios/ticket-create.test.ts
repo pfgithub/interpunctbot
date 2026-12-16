@@ -1,7 +1,7 @@
 // Opening a ticket with the CREATETICKET button (posted by the /ticket panel): the
 // channel, its header message, an existing ticket, a missing or full category, the
 // welcome message and its pings, the question asked before, autoclose and its warning, and
-// restarts. The invitation reaction opens tickets the same way (tickets.test.ts).
+// restarts. The invitation reaction opens tickets the same way (ticket-panel.test.ts).
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
@@ -13,11 +13,14 @@ import {
 	type FakeGuild,
 	type FakeMessage,
 	type FakeUser,
-} from "../harness/fake-discord";
-import { Panel, untimed, waitForBotText } from "../harness/panels";
-import { addTicketCategory, postTicketButton } from "../harness/tickets";
+} from "../../sim/fake-discord";
+import { Panel, untimed } from "../harness/features/panels";
+import {
+	addTicketCategory,
+	postTicketButton,
+} from "../harness/features/tickets";
 import { sleep } from "../../src/lib/sleep";
-import { ROUTES } from "../harness/route-names";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 describe("ticket creation: the CREATETICKET button", () => {
 	const t = useBot();
@@ -68,8 +71,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		]);
 		for (let i = 0; i < (opts.fill ?? 0); i++)
 			guild.addChannel("old-" + i, { parent_id: category.id });
-		const member = t.discord.createUser("member");
-		guild.addMember(member);
+		const member = guild.addUser("member");
 		const ticket = opts.ticket?.({
 			category: category.id,
 			config: config.id,
@@ -781,9 +783,9 @@ describe("ticket creation: the CREATETICKET button", () => {
 		});
 		const { start } = await press(s);
 		const channel = ticketOf(s);
-		const closed = await waitForBotText(t.discord, channel, {
+		const closed = await t.discord.waitForBotMessage(channel, {
 			after: start,
-			match: /^🔒 Closed/,
+			matchText: /^🔒 Closed/,
 		});
 		expect(untimed(textOf(closed.body))).toBe(
 			"🔒 Closed because nothing was written in it for 1 second. This channel is deleted <t:…:R>.",
@@ -963,9 +965,9 @@ describe("ticket creation: the CREATETICKET button", () => {
 				[Date.now() - 1000, row.id],
 			);
 		});
-		const closed = await waitForBotText(t.discord, channel, {
+		const closed = await t.discord.waitForBotMessage(channel, {
 			after: start,
-			match: /^🔒 Closed/,
+			matchText: /^🔒 Closed/,
 		});
 		expect(untimed(textOf(closed.body))).toBe(
 			"🔒 Closed because nothing was written in it for 10 minutes. This channel is deleted <t:…:R>.",

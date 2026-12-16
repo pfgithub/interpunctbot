@@ -6,13 +6,13 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { textOf } from "../harness/layout";
-import { Panel } from "../harness/panels";
+import { Panel } from "../harness/features/panels";
 import {
 	Perm,
 	type FakeChannel,
 	type FakeMessage,
 	type FakeUser,
-} from "../harness/fake-discord";
+} from "../../sim/fake-discord";
 import { sleep } from "../../src/lib/sleep";
 
 describe("welcome / goodbye messages", () => {
@@ -376,8 +376,7 @@ describe("welcome / goodbye messages", () => {
 		);
 		t.discord.deliverGuild(guild);
 		const start = t.discord.mark();
-		const newbie = t.discord.createUser("newbie");
-		guild.addMember(newbie);
+		guild.addUser("newbie");
 		const greet = await t.discord.waitForBotMessage(welcome, {
 			after: start,
 		});
@@ -407,8 +406,7 @@ describe("welcome / goodbye messages", () => {
 		);
 		t.discord.deliverGuild(guild);
 		let start = t.discord.mark();
-		const newbie = t.discord.createUser("newbie");
-		guild.addMember(newbie);
+		const newbie = guild.addUser("newbie");
 		const hi = await t.discord.waitForBotMessage(system, { after: start });
 		start = t.discord.mark();
 		t.discord.memberLeaves(guild, newbie);

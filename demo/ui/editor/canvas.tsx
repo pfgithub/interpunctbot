@@ -30,7 +30,7 @@ import {
 	COMPONENT as C,
 	FLAG,
 	type ViewMessage,
-} from "../../flow/view.ts";
+} from "../../../sim/flow/view.ts";
 import {
 	dropSpots,
 	find,

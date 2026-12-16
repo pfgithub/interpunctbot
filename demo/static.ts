@@ -8,30 +8,32 @@ import { stripTypeScriptTypes } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { EDITOR_STYLES, editorBuild } from "./editor-build.mts";
 
 const DEMO = path.dirname(fileURLToPath(import.meta.url));
 
 /** Files the browser may load: the UI, and the flow modules it shares with the server. */
 const STATIC = new Map([
 	["/", "ui/index.html"],
-	["/ui/discord.css", "ui/discord.css"],
-	["/ui/style.css", "ui/style.css"],
+	...EDITOR_STYLES.map(
+		([name, file]) => ["/ui/" + name, "ui/" + file] as const,
+	),
 	["/ui/app.ts", "ui/app.ts"],
 	["/ui/render.ts", "ui/render.ts"],
 	["/ui/markdown.ts", "ui/markdown.ts"],
 	["/ui/playback.ts", "ui/playback.ts"],
 	["/editor", "ui/editor/index.html"],
-	["/ui/editor.css", "ui/editor/style.css"],
 	["/ui/share.ts", "ui/share.ts"],
 	["/ui/captions.ts", "ui/captions.ts"],
+	["/ui/dom.ts", "ui/dom.ts"],
 	// share.ts' DESIGN_PREFIX: the file imports nothing, so the browser can load it as it is
 	[
 		"/src/bot/framework/design-code.ts",
 		"../src/bot/framework/design-code.ts",
 	],
-	["/flow/view.ts", "flow/view.ts"],
-	["/flow/format.ts", "flow/format.ts"],
-	["/flow/slash.ts", "flow/slash.ts"],
+	["/sim/flow/view.ts", "../sim/flow/view.ts"],
+	["/sim/flow/format.ts", "../sim/flow/format.ts"],
+	["/sim/flow/slash.ts", "../sim/flow/slash.ts"],
 ]);
 const TYPES = new Map([
 	[".html", "text/html; charset=utf-8"],
@@ -81,13 +83,9 @@ function serveEmoji(url: string, res: http.ServerResponse): boolean {
 async function editorBundle(res: http.ServerResponse): Promise<void> {
 	try {
 		const out = await build({
-			entryPoints: [path.join(DEMO, "ui", "editor", "page.ts")],
-			bundle: true,
-			format: "esm",
-			jsx: "automatic",
+			...editorBuild("development"),
 			write: false,
 			sourcemap: "inline",
-			define: { "process.env.NODE_ENV": '"development"' },
 			logLevel: "silent",
 		});
 		res.writeHead(200, {

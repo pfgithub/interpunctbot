@@ -1,14 +1,7 @@
 {
 	"name": "Example: notdev",
 	"command": "notdev",
-	"world": {
-		"users": [
-			{
-				"name": "you",
-				"owner": true
-			}
-		]
-	},
+	"world": "you",
 	"steps": [
 		{
 			"as": "you",

@@ -1,3 +1,12 @@
+node_modules
+# the build's output
 dist
 .astro
-node_modules
+# generated at build time (npm run docs:gen / docs:record in the repository root,
+# scripts/build-editor.mjs), never committed
+src/content/generated/
+src/generated/
+public/help-index.json
+public/discord.css
+public/emojis/
+public/editor/
