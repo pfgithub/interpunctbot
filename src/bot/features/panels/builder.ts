@@ -38,6 +38,7 @@ import {
 	type Update,
 	type View,
 	warning,
+	MAX_ROW_BUTTONS,
 } from "../../framework";
 import {
 	labelProblem,
@@ -52,7 +53,6 @@ import { loadPanel, recentPanels } from "./storage";
 import {
 	MAX_BUTTONS,
 	MAX_TEXT,
-	ROW_WIDTH,
 	type Emoji,
 	type State,
 	type BuilderMsg,
@@ -93,8 +93,8 @@ function cantUse(ctx: GuildCtx, id: RoleId): string | undefined {
 
 const saved = (s: State): SavedPanel => {
 	const rows: PanelButton[][] = [];
-	for (let i = 0; i < s.buttons.length; i += ROW_WIDTH)
-		rows.push(s.buttons.slice(i, i + ROW_WIDTH));
+	for (let i = 0; i < s.buttons.length; i += MAX_ROW_BUTTONS)
+		rows.push(s.buttons.slice(i, i + MAX_ROW_BUTTONS));
 	return { rows, ...(s.text && !s.design ? { content: s.text } : {}) };
 };
 

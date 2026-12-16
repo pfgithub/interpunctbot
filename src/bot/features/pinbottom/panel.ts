@@ -44,7 +44,7 @@ import {
 } from "../../framework";
 import { deleteCopy, forgetLastPost, repost } from "./repost";
 import { loadAllPinbottoms, updatePinbottom } from "./storage";
-import { plural } from "../../../lib/text";
+import { plural, truncate } from "../../../lib/text";
 import type { ChannelId } from "../../../lib/snowflake";
 
 const log = logger("pinbottom");
@@ -80,7 +80,7 @@ async function load(guildId: string): Promise<State> {
 /** The start of a message, as a quote. */
 function preview(text: string): string {
 	const lines = text.split("\n").slice(0, 3).join("\n");
-	const short = lines.length > 200 ? lines.slice(0, 199) + "…" : lines;
+	const short = truncate(lines, 200);
 	return (
 		short
 			.split("\n")

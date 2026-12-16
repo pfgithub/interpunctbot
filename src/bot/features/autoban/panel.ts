@@ -11,7 +11,7 @@ import {
 	areaHeader,
 	type SettingsArea,
 	button,
-	code,
+	inlineCode,
 	command,
 	container,
 	element,
@@ -28,6 +28,7 @@ import {
 	type InServer,
 	type Response,
 	MAX_SELECT_OPTIONS,
+	MAX_SELECT_OPTION_TEXT,
 } from "../../framework";
 import {
 	addAutobanWords,
@@ -35,7 +36,7 @@ import {
 	removeAutobanWords,
 } from "./storage";
 import { botCanBan } from "./join";
-import { plural } from "../../../lib/text";
+import { plural, truncate } from "../../../lib/text";
 
 /** `page`: which 25 words the Remove words menu lists (unset: the first). */
 type State = { words: string[]; page?: number };
@@ -62,11 +63,7 @@ const SHOWN_MAX = 100;
  * list could be longer than a message can hold.
  */
 function listText(words: string[], listed: string[]): string {
-	const shown = listed.map(
-		(w) =>
-			code(w.length > SHOWN_MAX ? w.slice(0, SHOWN_MAX - 1) + "…" : w)
-				.markdown,
-	);
+	const shown = listed.map((w) => inlineCode(truncate(w, SHOWN_MAX)));
 	const others = words.length - listed.length;
 	if (others > 0) shown.push(`and ${others} more`);
 	return `**${words.length} ${plural(words.length, "word")}:** ${shown.join(" · ")}`;
@@ -113,7 +110,7 @@ function render(state: State, ctx: GuildCtx) {
 								placeholder: "Remove words",
 								max: listed.length,
 								options: listed.map((w, i) => ({
-									label: w.slice(0, 100),
+									label: w.slice(0, MAX_SELECT_OPTION_TEXT),
 									value: String(first + i),
 								})),
 								on: { t: "remove", values: [] },

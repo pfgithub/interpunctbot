@@ -1,13 +1,11 @@
 // The /panel builder's state and messages, and the limits it keeps to.
 
-import { MAX_CONTENT, type Design } from "../../framework";
+import { MAX_CONTENT, MAX_ROW_BUTTONS, type Design } from "../../framework";
 import type { ChannelId, MessageId } from "../../../lib/snowflake";
 import type { ButtonColor, PanelButton } from "./stored-panel";
 
-/** Buttons in one row: Discord's limit. */
-export const ROW_WIDTH = 5;
-/** The builder holds its preview too: 4 rows of 5 keep it under Discord's 40 components. */
-export const MAX_BUTTONS = 20;
+/** The builder holds its preview too: 4 rows of buttons keep it under Discord's 40 components. */
+export const MAX_BUTTONS = 4 * MAX_ROW_BUTTONS;
 /** The plain text above the buttons: a message's content. */
 export const MAX_TEXT = MAX_CONTENT;
 /** A server emoji as the button page's menu lists it. */

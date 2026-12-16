@@ -41,9 +41,9 @@ import {
 	type Response,
 	type Text,
 	manageServer,
+	MAX_SELECT_OPTION_TEXT,
 } from "../../framework";
 import { areaButton } from "../settings";
-import { truncate } from "../../../lib/text";
 import {
 	HELP_CATEGORIES,
 	categoryAnchor,
@@ -414,7 +414,7 @@ function render(s: HelpState, ctx: Ctx): Layout<HelpMsg> {
 					{ label: "Help home", value: HOME, default: s.at === HOME },
 					// as many topics as fit after Help home
 					...s.jump.slice(0, MAX_SELECT_OPTIONS - 1).map((j) => ({
-						label: j.title.slice(0, 100),
+						label: j.title.slice(0, MAX_SELECT_OPTION_TEXT),
 						value: j.path,
 						default: j.path === s.at,
 					})),
@@ -533,8 +533,8 @@ export const helpCommand: Command = command({
 				// the help index: the value is the page's path, which help takes as it is
 				autocomplete: (typed, ctx) =>
 					ctx.docs.search(typed).map((e) => ({
-						// Discord's limit on a suggestion's name
-						name: truncate(`${e.title}: ${e.summary}`, 100),
+						// the framework cuts the name to Discord's limit
+						name: `${e.title}: ${e.summary}`,
 						value: e.path,
 					})),
 			}),

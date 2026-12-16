@@ -5,6 +5,7 @@ import type * as d from "discord-api-types/v10";
 import type { Framework } from "./framework/framework";
 import { slashPlainText } from "./framework/docs/markup/plain";
 import type { DocsRegistry } from "./framework/docs/registry";
+import { MAX_SLASH_COMMANDS } from "./framework/limits";
 
 export type UnsubmittedAPIApplicationCommand = Omit<
 	d.APIApplicationCommand,
@@ -30,6 +31,7 @@ export function slashCommandList(
 		...framework.slashCommands((dg) => slashPlainText(docs, dg)),
 		...framework.messageCommands(),
 	]);
-	if (list.size > 100) throw new Error("Max 100 slash commands");
+	if (list.size > MAX_SLASH_COMMANDS)
+		throw new Error(`Max ${MAX_SLASH_COMMANDS} slash commands`);
 	return list;
 }

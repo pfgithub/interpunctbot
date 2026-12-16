@@ -55,6 +55,7 @@ import {
 	presserCantPostIn,
 	tooLongToPost,
 	warning,
+	MAX_MODAL_TEXT,
 } from "../../framework";
 import { vetStoredText } from "./stored-text";
 import { quoted, staffPingText, WELCOME_ADDED } from "./messages";
@@ -429,7 +430,7 @@ function welcomeForm(config: TicketConfig) {
 				input: textInput({
 					style: "paragraph",
 					required: false,
-					maxLength: 4000,
+					maxLength: MAX_MODAL_TEXT,
 					placeholder:
 						"Thanks for reaching out! Staff will be with you soon.",
 					...(config.welcome
@@ -503,7 +504,7 @@ function postForm(config: TicketConfig) {
 				key: "text",
 				input: textInput({
 					style: "paragraph",
-					maxLength: 4000,
+					maxLength: MAX_MODAL_TEXT,
 					value: POST_TEXT,
 				}),
 			}),

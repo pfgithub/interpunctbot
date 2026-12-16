@@ -40,7 +40,7 @@ import {
 import { saveReply, whyNot } from "./save-reply";
 import { listsEdit } from "./commands";
 import { loadCustomCommands } from "./storage";
-import { plural } from "../../../lib/text";
+import { plural, truncate } from "../../../lib/text";
 
 type Reply = { name: string; type: "reply"; text: string; design?: Design };
 type Entry = Reply | { name: string; type: "quotes" | "panel" };
@@ -95,7 +95,7 @@ function namesText(prefix: string, entries: Entry[]): string {
 function preview(text: string): string {
 	const lines = text.split("\n").slice(0, 4);
 	const joined = lines.join("\n");
-	const short = joined.length > 300 ? joined.slice(0, 299) + "…" : joined;
+	const short = truncate(joined, 300);
 	const more = text.length > short.length ? "\n> …" : "";
 	return (
 		short

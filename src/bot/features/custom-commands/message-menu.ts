@@ -40,11 +40,12 @@ import {
 	textInput,
 	typedCommand,
 	warning,
+	MAX_SELECT_OPTION_TEXT,
 } from "../../framework";
 import { savedRepliesCommand } from "./panel";
 import { replyName, saveReply, whyNot } from "./save-reply";
 import { loadCustomCommands } from "./storage";
-import { firstLine } from "../../../lib/text";
+import { firstLine, truncate } from "../../../lib/text";
 import { hasPermissions } from "../../../lib/permissions";
 import type { ChannelId } from "../../../lib/snowflake";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
@@ -218,7 +219,10 @@ export const answerAction = messageAction({
 										0,
 										100,
 									),
-									value: r.name.slice(0, 100),
+									value: r.name.slice(
+										0,
+										MAX_SELECT_OPTION_TEXT,
+									),
 									description:
 										firstLine(r.text, 100) || undefined,
 								})),
@@ -256,7 +260,7 @@ function typedName(prefix: string, typed: string): string {
 /** `text`, cut to leave room for a line break and `after` in one message. */
 function fitBefore(text: string, after: string): string {
 	const room = MAX_CONTENT - after.length - 1;
-	return text.length > room ? text.slice(0, room - 1) + "…" : text;
+	return truncate(text, room);
 }
 
 export const answerRoute = route({

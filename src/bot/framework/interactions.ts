@@ -52,6 +52,7 @@ import { ownGet } from "../../lib/safekeys";
 import { truncate } from "../../lib/text";
 import { splitAtNewlines } from "./text";
 import { shownName } from "../../lib/shown-name";
+import { MAX_AUTOCOMPLETE_CHOICES, MAX_CHOICE_TEXT } from "./limits";
 
 const log = logger("interactions");
 
@@ -822,9 +823,6 @@ async function sendResponse(
 	}
 }
 
-const AUTOCOMPLETE_MAX = 25;
-const AUTOCOMPLETE_TEXT_MAX = 100;
-
 /**
  * Suggestions while an option is typed; none for someone the command would refuse (they
  * may show what the command reads, e.g. /autodelete remove lists the rules). The bot's own
@@ -855,13 +853,13 @@ async function autocomplete(
 					(c) =>
 						!!c.name.trim() &&
 						(typeof c.value !== "string" ||
-							c.value.length <= AUTOCOMPLETE_TEXT_MAX),
+							c.value.length <= MAX_CHOICE_TEXT),
 				)
 				.map((c) => ({
 					...c,
-					name: truncate(c.name, AUTOCOMPLETE_TEXT_MAX),
+					name: truncate(c.name, MAX_CHOICE_TEXT),
 				}))
-				.slice(0, AUTOCOMPLETE_MAX);
+				.slice(0, MAX_AUTOCOMPLETE_CHOICES);
 	await responder.sendRaw({
 		type: d.InteractionResponseType.ApplicationCommandAutocompleteResult,
 		data: { choices },

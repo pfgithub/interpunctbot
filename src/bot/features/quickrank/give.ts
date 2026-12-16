@@ -22,7 +22,7 @@ import {
 	callOf,
 	container,
 	type Ctx,
-	durationFromText,
+	typedTime,
 	element,
 	fail,
 	type FetchedMessage,
@@ -32,6 +32,7 @@ import {
 	labelled,
 	layout,
 	MAX_CHOICES,
+	MAX_ROW_BUTTONS,
 	MAX_SELECT_OPTIONS,
 	messageAction,
 	modal,
@@ -94,26 +95,10 @@ function quotedLine(m: FetchedMessage): string {
 	return short ? `> ${short}` : "> *(no text)*";
 }
 
-/** A time typed in the form: 9:41, 1:02:03, or 9m 41s. */
-function parseTypedTime(text: string): number | undefined {
-	const clock = /^(?:(\d+):)?(\d{1,2}):(\d{1,2}(?:\.\d+)?)$/.exec(
-		text.trim(),
-	);
-	if (clock)
-		return (
-			(Number(clock[1] ?? 0) * 3600 +
-				Number(clock[2]) * 60 +
-				Number(clock[3])) *
-			1000
-		);
-	const r = durationFromText(text);
-	return "error" in r || r.rest ? undefined : r.ms;
-}
-
 // ---------------------------------------------------------------- the panel
 
 /** Discord allows 40 components in a message: 4 rows of 5 rank buttons, then a select. */
-const MAX_BUTTONS = 20;
+const MAX_BUTTONS = 4 * MAX_ROW_BUTTONS;
 /** Past the buttons, a select per 25 ranks: 4 rows of them fit beside the time button. */
 const MAX_SELECTS = 4;
 const MAX_IN_SELECTS = MAX_SELECTS * MAX_SELECT_OPTIONS;
@@ -480,7 +465,7 @@ async function timedRank(
 	typed: string,
 ): Promise<{ role: RoleId } | { response: Response }> {
 	const r = await ranking(ctx);
-	const ms = parseTypedTime(typed);
+	const ms = typedTime(typed);
 	if (ms === undefined)
 		return {
 			response: warning(
