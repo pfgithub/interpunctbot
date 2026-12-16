@@ -13,23 +13,27 @@ import {
 	type SettingsArea,
 	button,
 	cantPostIn,
+	channelMention,
 	channelSelect,
-	inlineCode,
+	code,
 	command,
 	container,
 	element,
 	labelled,
 	layout,
 	modal,
-	raw,
 	row,
 	select,
 	textBlock,
 	textInput,
+	type Catalog,
 	type Command,
 	type GuildCtx,
 	type InServer,
+	type Plain,
 	type Response,
+	userMarkdown,
+	userPlain,
 	warning,
 	MAX_SELECT_OPTIONS,
 	MAX_SELECT_OPTION_TEXT,
@@ -43,7 +47,7 @@ import {
 } from "./storage";
 import type { ChannelId } from "../../../lib/snowflake";
 import { botCanBan } from "./join";
-import { plural, truncate } from "../../../lib/text";
+import { truncate } from "../../../lib/text";
 
 /**
  * `page`: which 25 words the Remove words menu lists (unset: the first); `channel`: where
@@ -74,11 +78,12 @@ const SHOWN_MAX = 100;
  * The words on this page, in code style, then how many the other pages hold: the whole
  * list could be longer than a message can hold.
  */
-function listText(words: string[], listed: string[]): string {
-	const shown = listed.map((w) => inlineCode(truncate(w, SHOWN_MAX)));
-	const others = words.length - listed.length;
-	if (others > 0) shown.push(`and ${others} more`);
-	return `**${words.length} ${plural(words.length, "word")}:** ${shown.join(" · ")}`;
+function listText(ctx: GuildCtx, words: string[], listed: string[]) {
+	return ctx.t.autoban.panel.list(
+		words.length,
+		listed.map((w) => code(truncate(w, SHOWN_MAX))),
+		words.length - listed.length,
+	);
 }
 
 function render(state: State, ctx: GuildCtx) {
@@ -97,33 +102,25 @@ function render(state: State, ctx: GuildCtx) {
 			ctx.t,
 			autobanArea,
 			{ t: "settings" },
-			"I ban anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. My role must be above theirs.",
+			ctx.t.autoban.panel.about,
 		),
-		...(cantBan
-			? [
-					textBlock(
-						raw(
-							"⚠️ I don't have **Ban Members**, so I can't ban anyone yet. A server admin can give it to my role in Server Settings → Roles.",
-						),
-					),
-				]
-			: []),
+		...(cantBan ? [textBlock(ctx.t.autoban.panel.cantBan)] : []),
 		container<Msg>({}, [
 			textBlock(
-				raw(
-					words.length
-						? listText(words, listed)
-						: "-# No words yet, so autoban is off. Words people put in spam accounts' names, like an invite link, go well here.",
-				),
+				words.length
+					? listText(ctx, words, listed)
+					: ctx.t.autoban.panel.empty,
 			),
 			...(words.length
 				? [
 						row<Msg>(
 							select({
-								placeholder: "Remove words",
+								placeholder: ctx.t.autoban.panel.remove,
 								max: listed.length,
 								options: listed.map((w, i) => ({
-									label: w.slice(0, MAX_SELECT_OPTION_TEXT),
+									label: userPlain(
+										w.slice(0, MAX_SELECT_OPTION_TEXT),
+									),
 									value: String(first + i),
 								})),
 								on: { t: "remove", values: [] },
@@ -133,29 +130,31 @@ function render(state: State, ctx: GuildCtx) {
 							page,
 							pages,
 							(n) => ({ t: "page", page: n - 1 }),
-							`Words ${first + 1}–${first + listed.length} of ${words.length}`,
+							ctx.t.autoban.panel.pageLabel(
+								first + 1,
+								first + listed.length,
+								words.length,
+							),
 						),
 					]
 				: []),
 		]),
 		row<Msg>(
 			button({
-				label: "Add words",
+				label: ctx.t.autoban.panel.add,
 				emoji: "➕",
 				style: "primary",
 				on: { t: "add" },
 			}),
 		),
 		textBlock(
-			raw(
-				state.channel
-					? `When I ban someone, I say so in <#${state.channel}>, with **Unban**.`
-					: "-# I don't say who I ban anywhere yet. Choose a channel, like a channel for moderators, and I'll say who I banned there, with **Unban**.",
-			),
+			state.channel
+				? ctx.t.autoban.panel.channel(channelMention(state.channel))
+				: ctx.t.autoban.panel.noChannel,
 		),
 		row<Msg>(
 			channelSelect({
-				placeholder: "Channel where I say who I banned",
+				placeholder: ctx.t.autoban.panel.channelPlaceholder,
 				channelTypes: [ChannelType.GuildText],
 				min: 0,
 				max: 1,
@@ -166,24 +165,24 @@ function render(state: State, ctx: GuildCtx) {
 	]);
 }
 
-const form = modal<Msg>({
-	title: "Add autoban words",
-	keepDraft: false,
-	items: [
-		labelled({
-			label: "Words, one per line",
-			description:
-				"A member with any of them in their name is banned when they join.",
-			key: "words",
-			input: textInput({
-				style: "paragraph",
-				maxLength: 2000,
-				placeholder: "discord.gg\nfree nitro",
+const form = (t: Catalog) =>
+	modal<Msg>({
+		title: t.autoban.form.title,
+		keepDraft: false,
+		items: [
+			labelled({
+				label: t.autoban.form.label,
+				description: t.autoban.form.description,
+				key: "words",
+				input: textInput({
+					style: "paragraph",
+					maxLength: 2000,
+					placeholder: t.autoban.form.placeholder,
+				}),
 			}),
-		}),
-	],
-	on: { t: "add" },
-});
+		],
+		on: { t: "add" },
+	});
 
 export const autobanPanel = element<State, Msg, InServer>({
 	kind: "AUTOBAN",
@@ -216,7 +215,13 @@ export const autobanPanel = element<State, Msg, InServer>({
 				// the channel menu's value; none chosen: nowhere
 				const channel = msg.values[0] as ChannelId | undefined;
 				const refused = channel && cantPostIn(ctx, channel);
-				if (refused) return { response: warning(refused + ".") };
+				// cantPostIn's sentence is the framework's markdown
+				if (refused)
+					return {
+						response: warning(
+							ctx.t.autoban.cantPost(userMarkdown(refused)),
+						),
+					};
 				await saveAutobanChannel(guildId, channel);
 				return { state: await loadState(guildId) };
 			}
@@ -236,7 +241,8 @@ export const autobanPanel = element<State, Msg, InServer>({
 				};
 			}
 			case "add": {
-				if (!ctx.input?.fields.has("words")) return { modal: form };
+				if (!ctx.input?.fields.has("words"))
+					return { modal: form(ctx.t) };
 				const typed = ctx.input
 					.text("words")
 					.split("\n")
@@ -258,10 +264,8 @@ export const autobanCommand: Command = command({
 	name: "autoban",
 	docs: {
 		path: "/help/administration/autoban",
-		description:
-			"Ban members who join with certain words in their name: the list of words, to add or remove some.",
-		extendedDescription:
-			"{Interpunct} needs Ban Members, and its highest role must be above the member's roles. It's also in {Command|settings}.",
+		description: (t) => t.autoban.command.description,
+		extendedDescription: (t) => t.autoban.command.extendedDescription,
 		examples: [],
 		noExamples: "The list is interactive.",
 	},
@@ -279,9 +283,9 @@ async function autobanPage(ctx: GuildCtx): Promise<Response> {
 	return autobanPanel.swapIn(ctx, await loadState(ctx.guild.id));
 }
 
-async function autobanSummary(ctx: GuildCtx): Promise<string> {
+async function autobanSummary(ctx: GuildCtx): Promise<Plain> {
 	const n = (await loadAutobanWords(ctx.guild.id)).length;
-	return n ? `${n} ${plural(n, "word")}` : "Off";
+	return n ? ctx.t.autoban.area.summary(n) : ctx.t.autoban.area.off;
 }
 
 /** Its part of /settings. */
@@ -289,8 +293,8 @@ export const autobanArea: SettingsArea = {
 	id: "autoban",
 	tag: "x",
 	icon: "🚫",
-	name: "Autoban",
-	about: "Ban anyone who joins with certain words in their name.",
+	name: (t) => t.autoban.area.name,
+	about: (t) => t.autoban.area.about,
 	order: 60,
 	open: autobanPage,
 	summary: autobanSummary,

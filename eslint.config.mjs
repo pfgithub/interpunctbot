@@ -14,6 +14,7 @@ const local = {
  */
 const LOCALIZED = [
 	"src/bot/catalogs.ts",
+	"src/bot/features/autoban/**",
 	"src/bot/features/games/**",
 	"src/bot/features/logging/**",
 	"src/bot/features/quickrank/**",

@@ -7,26 +7,25 @@ import {
 	ACCENT,
 	button,
 	container,
-	escapeMarkdown,
 	fail,
 	layout,
-	markup,
 	mention,
-	raw,
 	route,
 	row,
 	textBlock,
 	update,
 	type BackgroundCtx,
+	type Catalog,
 	type GuildLookup,
 	type InServer,
 	type MemberAddPayload,
+	type Text,
+	userMarkdown,
 } from "../../framework";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { logger } from "../../../observability/log";
 import { loadAutoban } from "./storage";
 import { shownName } from "../../../lib/shown-name";
-import { humanList } from "../../../lib/text";
 import type { GuildId, UserId } from "../../../lib/snowflake";
 
 const log = logger("autoban");
@@ -40,11 +39,22 @@ export function botCanBan(
 }
 
 /** "“free nitro” and “discord.gg”" */
-const quoted = (words: string[]) =>
-	humanList(
-		words.map((w) => `“${escapeMarkdown(w)}”`),
-		"and",
+const quoted = (t: Catalog, words: string[]): Text =>
+	listOfTexts(
+		t,
+		words.map((w) => t.autoban.join.quoted(w)),
 	);
+
+/** Texts as a list ("a, b, and c"), in the locale's words. */
+function listOfTexts(t: Catalog, texts: readonly Text[]): Text {
+	// the list's words are the catalog's; the items are markdown already
+	return userMarkdown(
+		t.framework.format.list(
+			texts.map((x) => x.markdown),
+			"and",
+		),
+	);
+}
 
 /**
  * The member-add hook: bans a member who joined with one of the server's words in their
@@ -68,21 +78,22 @@ export async function autobanOnJoin(
 		name.toLowerCase().includes(word.toLowerCase()),
 	);
 	if (found.length === 0) return;
-	const who = `**${escapeMarkdown(name)}** (<@${userId}>)`;
+	// posted for everyone: the server's locale
+	const t = ctx.guildT;
+	const who = t.autoban.join.who(
+		name,
+		mention({ user: userId, ping: false }),
+	);
 	const why =
 		ctx.guilds.botOutranks(guildId, userId, member.roles) !== true
-			? "my highest role isn't above theirs"
+			? t.autoban.join.notAbove
 			: botCanBan(ctx.guilds, guildId) !== true
-				? "I don't have **Ban Members**"
+				? t.autoban.join.noBanMembers
 				: undefined;
 	let banned = false;
 	if (why === undefined)
 		banned = await ctx.discord
-			.ban(
-				guildId,
-				userId,
-				`Name contains disallowed words: ${found.join(", ")}`,
-			)
+			.ban(guildId, userId, t.autoban.join.banReason(found))
 			.then(
 				() => true,
 				(e: unknown) => {
@@ -94,14 +105,10 @@ export async function autobanOnJoin(
 	const notice = banned
 		? layout([
 				container({ accent: ACCENT.danger }, [
-					textBlock(
-						raw(
-							`🚫 I banned ${who} when they joined: their name has ${quoted(found)}.`,
-						),
-					),
+					textBlock(t.autoban.join.banned(who, quoted(t, found))),
 					row(
 						button({
-							label: "Unban",
+							label: t.autoban.join.unban,
 							style: "secondary",
 							customId: unbanRoute.id(userId),
 						}),
@@ -111,8 +118,10 @@ export async function autobanOnJoin(
 		: layout([
 				container({ accent: ACCENT.warning }, [
 					textBlock(
-						raw(
-							`⚠️ ${who} joined with ${quoted(found)} in their name, but I couldn't ban them: ${why ?? "Discord refused"}. A moderator can ban them from their profile.`,
+						t.autoban.join.couldNotBan(
+							who,
+							quoted(t, found),
+							why ?? t.autoban.join.refused,
 						),
 					),
 				]),
@@ -142,13 +151,23 @@ export const unbanRoute = route<{ user: UserId }, InServer>({
 			await ctx.discord.unban(
 				ctx.guild.id,
 				user,
-				`Unbanned by ${ctx.user.displayName ?? ctx.user.name} (${ctx.user.id})`,
+				ctx.guildT.framework.format.auditReason(
+					ctx.guildT.autoban.join.unbanned,
+					{
+						id: ctx.user.id,
+						name: ctx.user.displayName ?? ctx.user.name,
+					},
+				),
 			);
 		} catch (e) {
 			log.warn("unban failed", { err: e });
-			return fail("I couldn't unban them: they may be unbanned already.");
+			return fail(ctx.t.autoban.join.unbanFailed);
 		}
-		const text = markup`${mention({ user: ctx.user.id, ping: false })} unbanned ${mention({ user, ping: false })}. They can join again with an invite.`;
+		// the notice is posted for everyone: the server's locale
+		const text = ctx.guildT.autoban.join.unbannedBy(
+			mention({ user: ctx.user.id, ping: false }),
+			mention({ user, ping: false }),
+		);
 		return update(
 			layout([container({ accent: ACCENT.off }, [textBlock(text)])]),
 		);

@@ -5,9 +5,9 @@ import { inOnePlace, moved, type Command } from "../../framework";
 import { autobanCommand } from "./panel";
 
 const IN_THE_PANEL = inOnePlace(
-	"Autoban words are",
+	(t) => t.autoban.removed.what,
 	autobanCommand,
-	" lists them, adds some and removes some.",
+	(t) => t.autoban.removed.after,
 );
 
 export const removedCommands: Command[] = [
