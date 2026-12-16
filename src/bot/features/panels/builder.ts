@@ -44,7 +44,7 @@ import {
 	urlProblem,
 	type PanelButton,
 	type SavedPanel,
-} from "./panel";
+} from "./stored-panel";
 import { loadPanel, recentPanels } from "./storage";
 import {
 	MAX_BUTTONS,

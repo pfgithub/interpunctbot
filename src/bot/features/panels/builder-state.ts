@@ -2,7 +2,7 @@
 
 import { MAX_CONTENT, type Design } from "../../framework";
 import type { ChannelId, MessageId } from "../../../lib/snowflake";
-import type { ButtonColor, PanelButton } from "./panel";
+import type { ButtonColor, PanelButton } from "./stored-panel";
 
 /** Buttons in one row: Discord's limit. */
 export const ROW_WIDTH = 5;

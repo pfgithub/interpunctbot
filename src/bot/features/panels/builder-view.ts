@@ -23,7 +23,7 @@ import {
 	textBlock,
 	textInput,
 } from "../../framework";
-import { buttonStyle, MAX_LABEL, MAX_URL, type PanelButton } from "./panel";
+import { buttonStyle, MAX_LABEL, MAX_URL, type PanelButton } from "./stored-panel";
 import {
 	MAX_BUTTONS,
 	NONE,
