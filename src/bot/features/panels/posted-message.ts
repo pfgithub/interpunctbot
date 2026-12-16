@@ -89,7 +89,7 @@ function postedButtons(ctx: GuildCtx, m: FetchedMessage) {
 
 export const editButtonsAction = messageAction({
 	id: "buttons",
-	label: "Edit buttons",
+	label: (t) => t.panels.posted.action,
 	async offer(ctx, m) {
 		return (
 			inServer(ctx) &&
@@ -99,16 +99,16 @@ export const editButtonsAction = messageAction({
 		);
 	},
 	async run(ctx, m): Promise<Response> {
-		const no = await denial(ctx, manageServer, "change this message");
+		const no = await denial(ctx, manageServer, ctx.t.panels.posted.change);
 		// the denial covers outside servers too (it requires one)
 		if (no || !inServer(ctx))
-			return reply(no ?? "This only works in a server.", {
+			return reply(no ?? ctx.t.panels.posted.inServer, {
 				visibility: "private",
 				tone: "warning",
 			});
 		const buttons = postedButtons(ctx, m);
 		if (m.authorId !== ctx.guilds.botUserId || !buttons)
-			return warning("That message isn't one of mine with buttons.");
+			return warning(ctx.t.panels.posted.notMine);
 		return panelBuilder.create(
 			ctx,
 			await stateOf(ctx, {

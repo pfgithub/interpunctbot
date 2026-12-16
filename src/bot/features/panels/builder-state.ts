@@ -1,6 +1,12 @@
 // The /panel builder's state and messages, and the limits it keeps to.
 
-import { MAX_CONTENT, MAX_ROW_BUTTONS, type Design } from "../../framework";
+import {
+	MAX_CONTENT,
+	MAX_ROW_BUTTONS,
+	raw,
+	type Design,
+	type Text,
+} from "../../framework";
 import type { ChannelId, MessageId } from "../../../lib/snowflake";
 import type { ButtonColor, PanelButton } from "./stored-panel";
 
@@ -23,7 +29,7 @@ export type State = {
 	posted?: { channel: ChannelId; message: MessageId; fancy?: true };
 	/** the button whose page is open */
 	pick?: number;
-	/** what the last press did, under the preview */
+	/** what the last press did, under the preview (markdown from the catalog) */
 	note?: string;
 	emojis: Emoji[];
 	/** saved panels of the old editor */
@@ -75,10 +81,18 @@ export type BuilderMsg =
 	| { t: "open"; values: string[] }
 	| { t: "settings" };
 
-/** The colors the menu offers, in its order. */
-export const COLORS: { value: ButtonColor; label: string }[] = [
-	{ value: "secondary", label: "Grey" },
-	{ value: "primary", label: "Blurple" },
-	{ value: "accept", label: "Green" },
-	{ value: "deny", label: "Red" },
+/** The colors the menu offers, in its order (their names: t.panels.view.colors). */
+export const COLORS: readonly ButtonColor[] = [
+	"secondary",
+	"primary",
+	"accept",
+	"deny",
 ];
+
+/**
+ * A note the builder's state keeps, made from the catalog as markdown: shown as it is.
+ */
+export function storedMarkdown(markdown: string): Text {
+	// eslint-disable-next-line local/no-unlocalized-text -- text already written, by the framework or the catalog
+	return raw(markdown);
+}

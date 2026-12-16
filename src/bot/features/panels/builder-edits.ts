@@ -3,9 +3,11 @@
 
 import {
 	canManageRole,
+	mention,
 	NONE,
 	warning,
 	type GuildCtx,
+	type Text,
 	type Update,
 } from "../../framework";
 import { everyoneRole, type RoleId } from "../../../lib/snowflake";
@@ -14,24 +16,20 @@ import { COLORS, type BuilderMsg, type State } from "./builder-state";
 import { labelForm, linkForm } from "./builder-view";
 
 /** Why the presser can't put a button giving `id` on a message. */
-export function cantUse(ctx: GuildCtx, id: RoleId): string | undefined {
+export function cantUse(ctx: GuildCtx, id: RoleId): Text | undefined {
+	const t = ctx.t.panels.cantUse;
 	const guildId = ctx.guild.id;
 	const role = ctx.guilds.role(guildId, id);
-	if (id === everyoneRole(guildId))
-		return "@everyone can't be given with a button.";
-	if (!role) return "That role was deleted.";
-	if (role.managed)
-		return `<@&${id}> belongs to an integration (like a bot's own role or the Server Booster role), so nobody can give it.`;
+	const named = mention({ role: id, ping: false });
+	if (id === everyoneRole(guildId)) return t.everyone;
+	if (!role) return t.deleted;
+	if (role.managed) return t.managed(named);
 	const runner = canManageRole(ctx, id, "runner");
-	if (runner === "permission")
-		return "You need the **Manage Roles** permission to make role buttons.";
-	if (runner === "position")
-		return `You can't give <@&${id}>: it isn't below your highest role.`;
+	if (runner === "permission") return t.noPermission;
+	if (runner === "position") return t.notBelowYours(named);
 	const bot = canManageRole(ctx, id, "bot");
-	if (bot === "permission")
-		return "I need the **Manage Roles** permission to give roles. Give it to my role in Server Settings → Roles.";
-	if (bot === "position")
-		return `I can't give <@&${id}>: it isn't below my highest role. Drag my role above it in Server Settings → Roles.`;
+	if (bot === "permission") return t.botNoPermission;
+	if (bot === "position") return t.notBelowMine(named);
 	return undefined;
 }
 
@@ -50,38 +48,38 @@ type Picked = {
 	at: (next: Partial<PanelButton>) => Update<State, BuilderMsg>;
 };
 
-const needsTextOrEmoji = () => ({
-	response: warning("A button needs text or an emoji."),
+const needsTextOrEmoji = (ctx: GuildCtx) => ({
+	response: warning(ctx.t.panels.builder.needsTextOrEmoji),
 });
 
 /** Its text: the form first, then the text from its answer. */
 function editLabel({ ctx, b, at }: Picked): Update<State, BuilderMsg> {
 	if (!b) return {};
-	if (!ctx.input?.fields?.has("label")) return { modal: labelForm(b) };
+	if (!ctx.input?.fields?.has("label")) return { modal: labelForm(ctx.t, b) };
 	const label = ctx.input.text("label").trim();
-	if (!label && !b.emoji) return needsTextOrEmoji();
+	if (!label && !b.emoji) return needsTextOrEmoji(ctx);
 	return at({ label });
 }
 
 /** A link button's URL: the form first, then the URL from its answer. */
 function editUrl({ ctx, b, at }: Picked): Update<State, BuilderMsg> {
 	if (b?.action.kind !== "link") return {};
-	if (!ctx.input?.fields?.has("url")) return { modal: linkForm(b) };
+	if (!ctx.input?.fields?.has("url")) return { modal: linkForm(ctx.t, b) };
 	const url = ctx.input.text("url").trim();
-	const bad = urlProblem(url);
+	const bad = urlProblem(ctx.t, url);
 	if (bad) return { response: warning(bad) };
 	return at({ action: { kind: "link", url } });
 }
 
 /** Its emoji, or none (when it has text). */
 function editEmoji(
-	{ s, b, at }: Picked,
+	{ ctx, s, b, at }: Picked,
 	msg: Extract<BuilderMsg, { t: "emoji" }>,
 ): Update<State, BuilderMsg> {
 	if (!b) return {};
 	const id = msg.values[0];
 	if (id && id !== NONE) return at({ emoji: id });
-	if (!b.label) return needsTextOrEmoji();
+	if (!b.label) return needsTextOrEmoji(ctx);
 	const { emoji: _, ...rest } = b;
 	return {
 		state: {
@@ -95,8 +93,8 @@ function editColor(
 	{ at }: Picked,
 	msg: Extract<BuilderMsg, { t: "color" }>,
 ): Update<State, BuilderMsg> {
-	const c = COLORS.find((x) => x.value === msg.values[0]);
-	return c ? at({ color: c.value }) : {};
+	const c = COLORS.find((x) => x === msg.values[0]);
+	return c ? at({ color: c }) : {};
 }
 
 /** A role button's role, if the presser may put it on a button. */

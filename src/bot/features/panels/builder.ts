@@ -10,7 +10,6 @@
 // The role buttons are GRANTROLE buttons (buttons.ts): a member presses once to get the
 // role and again to take it off. What the builder shows is builder-view.ts.
 
-import { humanList } from "../../../lib/text";
 import { keysOf } from "../../../lib/safekeys";
 import { logger } from "../../../observability/log";
 import { openSettings } from "../settings";
@@ -27,14 +26,17 @@ import {
 	type GuildCtx,
 	type InServer,
 	manageServer,
-	raw,
+	mention,
+	channelMention,
 	readBox,
 	type Response,
 	row,
 	takeLinkRows,
 	textBlock,
+	type Text,
 	type Update,
 	type View,
+	userMarkdown,
 	warning,
 	MAX_ROW_BUTTONS,
 } from "../../framework";
@@ -79,21 +81,23 @@ function message(
 	ctx: GuildCtx,
 	s: State,
 	{ replacesFancy = false }: { replacesFancy?: boolean } = {},
-): { message: View } | { error: string } {
+): { message: View } | { error: Text } {
 	if (!s.buttons.length && !s.text)
-		return { error: "Add a button or write some text first." };
+		return { error: ctx.t.panels.builder.nothingYet };
 	const shown = panelMessage(ctx, saved(s), "send");
 	if ("error" in shown || (!s.design && !replacesFancy)) return shown;
 	// the buttons where the design's Role buttons block is (else under it); a fancy message
 	// can't go back to plain: its text in a layout
 	const rows = (shown.message.rows ?? []).map((r) => row(...r));
 	const view: View = s.design
-		? designLayout(s.design, (t) => raw(t), { buttons: rows })
-		: { layout: [...(s.text ? [textBlock(raw(s.text))] : []), ...rows] };
-	if (!fitsLimits(view))
-		return {
-			error: "The design and the buttons are too many parts for one message. Make the design smaller, or take some buttons off.",
-		};
+		? designLayout(s.design, userMarkdown, { buttons: rows })
+		: {
+				layout: [
+					...(s.text ? [textBlock(userMarkdown(s.text))] : []),
+					...rows,
+				],
+			};
+	if (!fitsLimits(view)) return { error: ctx.t.panels.builder.tooManyParts };
 	return { message: view };
 }
 
@@ -162,10 +166,9 @@ function addRoles(ctx: GuildCtx, s: State, ids: RoleId[]) {
 			...s,
 			buttons: [...s.buttons, ...added].slice(0, MAX_BUTTONS),
 			note: skipped.length
-				? `${humanList(
-						skipped.map((id) => `<@&${id}>`),
-						"and",
-					)} ${skipped.length === 1 ? "has a button" : "have buttons"} already.`
+				? ctx.t.panels.builder.haveButtons(
+						skipped.map((id) => mention({ role: id, ping: false })),
+					).markdown
 				: undefined,
 		},
 	};
@@ -180,9 +183,7 @@ function setText(ctx: GuildCtx, s: State): Update<State, BuilderMsg> {
 	if (!box.design) {
 		if (box.text.length > MAX_TEXT)
 			return {
-				response: warning(
-					`The text can have at most ${MAX_TEXT} characters. For more, make it a design on the website.`,
-				),
+				response: warning(ctx.t.panels.builder.textTooLong(MAX_TEXT)),
 			};
 		return {
 			state: { ...plain, text: box.text, design: undefined },
@@ -205,17 +206,20 @@ function setText(ctx: GuildCtx, s: State): Update<State, BuilderMsg> {
 			text: designGist(design).trim() || "🖼️",
 			design,
 			buttons: buttons.slice(0, MAX_BUTTONS),
-			note: mergedLinksNote(buttons.length, links.length),
+			note: mergedLinksNote(ctx, buttons.length, links.length),
 		},
 	};
 }
 
 /** What the builder says after the design's link buttons joined the panel's buttons. */
-function mergedLinksNote(buttons: number, links: number): string | undefined {
+function mergedLinksNote(
+	ctx: GuildCtx,
+	buttons: number,
+	links: number,
+): string | undefined {
 	if (buttons > MAX_BUTTONS)
-		return `Only ${MAX_BUTTONS} buttons fit: the design's last links were left out.`;
-	if (links)
-		return "The design's link buttons are with the other buttons now.";
+		return ctx.t.panels.builder.onlyFit(MAX_BUTTONS).markdown;
+	if (links) return ctx.t.panels.builder.linksJoined.markdown;
 	return undefined;
 }
 
@@ -233,7 +237,7 @@ async function openSaved(
 		picked.owner === SERVER_PANEL ? ctx.guild.id : ctx.user.id,
 		picked.name,
 	);
-	if (!found) return { response: warning("That panel was deleted.") };
+	if (!found) return { response: warning(ctx.t.panels.builder.panelDeleted) };
 	return {
 		state: {
 			...plain,
@@ -268,7 +272,10 @@ async function post(
 						...(s.design ? { fancy: true as const } : {}),
 					}
 				: s.posted,
-			note: copy ? `Posted a copy in <#${s.channel}>.` : undefined,
+			note: copy
+				? ctx.t.panels.builder.postedCopy(channelMention(s.channel))
+						.markdown
+				: undefined,
 		},
 	};
 }
@@ -290,7 +297,7 @@ async function saveInPlace(
 				...s.posted,
 				...(s.design || s.posted.fancy ? { fancy: true as const } : {}),
 			},
-			note: "Saved.",
+			note: ctx.t.panels.builder.saved.markdown,
 		},
 	};
 }
@@ -298,10 +305,10 @@ async function saveInPlace(
 /** Add a link button: the form first, then the button from its answers. */
 function addLink(ctx: GuildCtx, s: State): Update<State, BuilderMsg> {
 	const fields = ctx.input?.fields;
-	if (!fields?.has("url")) return { modal: linkForm() };
+	if (!fields?.has("url")) return { modal: linkForm(ctx.t) };
 	const label = ctx.input!.text("label").trim();
 	const url = ctx.input!.text("url").trim();
-	const bad = labelProblem(label) ?? urlProblem(url);
+	const bad = labelProblem(ctx.t, label) ?? urlProblem(ctx.t, url);
 	if (bad) return { response: warning(bad) };
 	return {
 		state: {
@@ -423,8 +430,7 @@ export const panelCommand: Command = command({
 	name: "panel",
 	docs: {
 		path: "/help/buttons/panel",
-		description:
-			"Post a message with buttons that give members roles or open links, or change one you posted.",
+		description: (t) => t.panels.builder.description,
 		examples: [],
 		noExamples: "The builder is interactive: see the guide above.",
 	},
@@ -447,8 +453,8 @@ export const roleButtonsArea: SettingsArea = {
 	id: "rolebuttons",
 	tag: "b",
 	icon: "🔘",
-	name: "Role buttons",
-	about: "Post a message with buttons members press to get roles. To change one: Apps → interpunct → Edit buttons on it.",
+	name: (t) => t.panels.builder.areaName,
+	about: (t) => t.panels.builder.areaAbout,
 	order: 80,
 	open: roleButtonsPage,
 };
