@@ -23,7 +23,7 @@ import type { Audience } from "./guild-settings";
 import type { GuildState, Overwrite } from "../../transport/guilds";
 import type { EventMetric } from "../../observability/command-usage";
 import type { ErrorContext } from "../../observability/report-error";
-import type { ElementStore } from "./elements";
+import type { ElementStore } from "./elements/store";
 import type { Collector, CollectorEnd, Collectors } from "./events";
 import type { Input } from "./input";
 import type { Response } from "./response";

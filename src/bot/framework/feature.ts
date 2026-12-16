@@ -4,7 +4,8 @@
 // refuses duplicates when the bot starts.
 
 import type { Command, SlashGroup } from "./command";
-import { ELEMENT_PREFIX, type AnyElement } from "./elements";
+import type { AnyElement } from "./elements";
+import { ELEMENT_PREFIX } from "./elements/custom-id";
 import type { FeatureEvents } from "./events";
 import { MESSAGE_ACTION_PREFIX, type MessageAction } from "./menu";
 import type { AnyRoute } from "./routes";

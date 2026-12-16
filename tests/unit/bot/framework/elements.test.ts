@@ -4,12 +4,9 @@
 import { asChannelId } from "../../helpers/ids";
 import { describe, expect, it } from "vitest";
 import type { Ctx } from "../../../../src/bot/framework/context";
-import {
-	element,
-	parseCustomId,
-	pressElement,
-	type Update,
-} from "../../../../src/bot/framework/elements";
+import { element, type Update } from "../../../../src/bot/framework/elements";
+import { parseCustomId } from "../../../../src/bot/framework/elements/custom-id";
+import { pressElement } from "../../../../src/bot/framework/elements/press";
 import { Input } from "../../../../src/bot/framework/input";
 import { button, modal } from "../../../../src/bot/framework/message";
 import { labelled, textInput } from "../../../../src/bot/framework/modal";

@@ -6,7 +6,7 @@ import { ArgError } from "../args/core";
 import { runCommand } from "../command";
 import type { Ctx, Runtime } from "../context";
 import { usageErrorText } from "../docs/command-docs";
-import { inactive, pressElement } from "../elements";
+import { inactive, pressElement } from "../elements/press";
 import { runMessageAction, showMessageMenu } from "../menu";
 import { markup, raw, slashMention } from "../markup";
 import { message } from "../message";

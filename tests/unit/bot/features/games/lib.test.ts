@@ -4,10 +4,8 @@
 
 import { describe, expect, it } from "vitest";
 import { element } from "../../../../../src/bot/framework";
-import {
-	parseCustomId,
-	pressElement,
-} from "../../../../../src/bot/framework/elements";
+import { parseCustomId } from "../../../../../src/bot/framework/elements/custom-id";
+import { pressElement } from "../../../../../src/bot/framework/elements/press";
 import type { InnerBlock } from "../../../../../src/bot/framework/layout";
 import {
 	wireMessage,

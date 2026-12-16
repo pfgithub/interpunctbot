@@ -3,7 +3,7 @@
 import { createRequire } from "node:module";
 import path from "node:path";
 import knexFactory from "knex";
-import { ElementStore } from "../../../src/bot/framework/elements";
+import { ElementStore } from "../../../src/bot/framework/elements/store";
 
 const require_ = createRequire(import.meta.url);
 const migration = require_(

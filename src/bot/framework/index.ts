@@ -67,13 +67,8 @@ export {
 	type CallArgs,
 } from "./naming";
 export { usageFail } from "./usage-fail";
-export {
-	element,
-	inactive,
-	onlyFor,
-	type Element,
-	type Update,
-} from "./elements";
+export { element, onlyFor, type Element, type Update } from "./elements";
+export { inactive } from "./elements/press";
 // UserError, then the markers and the internal-error texts for the style samples (features/styles)
 export {
 	UserError,

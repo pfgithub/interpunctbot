@@ -20,7 +20,7 @@ import {
 	type Surface,
 	type TextCommandMessage,
 } from "../../../src/bot/framework/context";
-import type { ElementStore } from "../../../src/bot/framework/elements";
+import type { ElementStore } from "../../../src/bot/framework/elements/store";
 import { Collectors } from "../../../src/bot/framework/events";
 import type { Feature } from "../../../src/bot/framework/feature";
 import type { Text } from "../../../src/bot/framework/markup";

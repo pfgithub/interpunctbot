@@ -4,7 +4,8 @@
 import type { MessageId } from "../../../lib/snowflake";
 import * as d from "discord-api-types/v10";
 import type { Command } from "../command";
-import { parseCustomId, type AnyElement } from "../elements";
+import type { AnyElement } from "../elements";
+import { parseCustomId } from "../elements/custom-id";
 import type { FeatureRegistry } from "../feature";
 import {
 	MESSAGE_ACTION_PREFIX,

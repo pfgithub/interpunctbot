@@ -11,7 +11,7 @@ import {
 	emptyGrid,
 	placeShip,
 } from "../../../../../src/bot/features/games/battleship/rules";
-import type { ElementStore } from "../../../../../src/bot/framework/elements";
+import type { ElementStore } from "../../../../../src/bot/framework/elements/store";
 import { testCtx } from "../../../helpers/test-ctx";
 import { memoryElements } from "../../../helpers/memory-db";
 

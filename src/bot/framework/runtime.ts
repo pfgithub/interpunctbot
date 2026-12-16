@@ -23,7 +23,7 @@ import { HelpIndex } from "./docs/help-index";
 import { FeatureRegistry, type Feature } from "./feature";
 import type { Runtime } from "./context";
 import { docsCommand } from "./docs/command-docs";
-import { ElementStore } from "./elements";
+import { ElementStore } from "./elements/store";
 import { SensitivePictures } from "./sensitive";
 import { Framework } from "./framework";
 import { createDiscordFacade } from "./discord-facade";

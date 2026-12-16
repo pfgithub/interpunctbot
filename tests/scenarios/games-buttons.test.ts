@@ -4,7 +4,7 @@
 // the message with an UPDATE_MESSAGE (type 7) response.
 
 import { describe, expect, it, vi } from "vitest";
-import { parseCustomId } from "../../src/bot/framework/elements";
+import { parseCustomId } from "../../src/bot/framework/elements/custom-id";
 import { stripPosition } from "../../src/bot/framework/message";
 import { useBot, dbJson, type BotProcess } from "../harness/bot";
 import { pressComponent } from "../harness/conversation";
