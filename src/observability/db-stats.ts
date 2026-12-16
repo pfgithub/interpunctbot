@@ -25,6 +25,7 @@ import { env } from "../env";
 import { ROLLING_METRICS, USAGE_METRICS } from "./command-usage";
 import { DAY, MINUTE, SECOND } from "../lib/time-units";
 import { utcDate, utcDay } from "../lib/utc-day";
+import { every } from "../lib/every";
 
 const log = logger("stats");
 
@@ -362,12 +363,5 @@ export function startStats(opts: StatsOptions): { stop(): void } {
 	const tick = () => {
 		run().catch((e: unknown) => log.warn("update failed", { err: e }));
 	};
-	const first = setTimeout(tick, Math.min(intervalMs, 30 * SECOND)).unref();
-	const every = setInterval(tick, intervalMs).unref();
-	return {
-		stop() {
-			clearTimeout(first);
-			clearInterval(every);
-		},
-	};
+	return { stop: every(intervalMs, tick, Math.min(intervalMs, 30 * SECOND)) };
 }

@@ -33,6 +33,7 @@ import { logger } from "../observability/log";
 import * as metrics from "../observability/bot-metrics";
 import { testEvent } from "../observability/test-events";
 import { HOUR, MINUTE, SECOND, WEEK } from "../lib/time-units";
+import { every } from "../lib/every";
 
 const log = logger("timed events");
 
@@ -401,12 +402,7 @@ export class TimedEvents {
 				});
 		};
 		// a while after startup, then hourly
-		const first = setTimeout(run, 5 * MINUTE).unref();
-		const hourly = setInterval(run, HOUR).unref();
-		this.stopTimers.push(
-			() => clearTimeout(first),
-			() => clearInterval(hourly),
-		);
+		this.stopTimers.push(every(HOUR, run, 5 * MINUTE));
 		if (metrics.metricsEnabled()) {
 			const count = (): void => {
 				countPendingEvents()
@@ -415,9 +411,7 @@ export class TimedEvents {
 						log.warn("counting pending events failed", { err: e });
 					});
 			};
-			count();
-			const every = setInterval(count, MINUTE).unref();
-			this.stopTimers.push(() => clearInterval(every));
+			this.stopTimers.push(every(MINUTE, count, 0));
 		}
 	}
 }

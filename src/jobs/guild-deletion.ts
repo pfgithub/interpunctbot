@@ -35,6 +35,7 @@ import {
 import { sleep } from "../lib/sleep";
 import { testEvent } from "../observability/test-events";
 import { HOUR, MINUTE, SECOND } from "../lib/time-units";
+import { every } from "../lib/every";
 
 const log = logger("guilds");
 
@@ -99,7 +100,7 @@ export function createGuildDeletions(deps: GuildDeletionDeps): GuildDeletions {
 	 * connections.
 	 */
 	const queues = new Map<string, Promise<void>>();
-	let sweepTimer: NodeJS.Timeout | undefined;
+	let sweepStarted = false;
 
 	function setGuildTimer(guildId: string, ms: number, fn: () => void): void {
 		clearTimeout(timers.get(guildId));
@@ -227,21 +228,21 @@ export function createGuildDeletions(deps: GuildDeletionDeps): GuildDeletions {
 	}
 
 	function startSweep(): void {
-		if (sweepTimer) return;
+		if (sweepStarted) return;
+		sweepStarted = true;
 		// a sweep can take longer than the interval (one check a second): don't start a second
-		let sweeping = false;
+		let running = false;
 		const sweep = (armFuture: boolean) => {
-			if (sweeping) return;
-			sweeping = true;
+			if (running) return;
+			running = true;
 			sweepGuildDeletions(armFuture)
 				.catch((e: unknown) =>
 					log.error("sweeping pending deletions failed", { err: e }),
 				)
-				.finally(() => (sweeping = false));
+				.finally(() => (running = false));
 		};
 		sweep(true);
-		sweepTimer = setInterval(() => sweep(false), SWEEP_INTERVAL_MS);
-		sweepTimer.unref?.();
+		every(SWEEP_INTERVAL_MS, () => sweep(false));
 	}
 
 	const reconcileDeps: ReconcileDeps = {

@@ -32,6 +32,7 @@ import {
 } from "discord-api-types/v10";
 import { testEvent } from "../observability/test-events";
 import { MINUTE } from "../lib/time-units";
+import { every } from "../lib/every";
 
 /** The longest line a bot process may send. */
 const MAX_LINE = 1024 * 1024;
@@ -171,12 +172,12 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 	};
 	// member requests (op 8) per guild
 	const memberRequests = new RateWindows();
-	const timers = [
-		setInterval(refreshSessionBudget, SESSION_BUDGET_REFRESH_MS).unref(),
-		setInterval(() => {
+	const stopTimers = [
+		every(SESSION_BUDGET_REFRESH_MS, refreshSessionBudget),
+		every(MINUTE, () => {
 			interactions.sweep();
 			memberRequests.sweep(MINUTE, Date.now());
-		}, MINUTE).unref(),
+		}),
 	];
 	let shardCount: Promise<number> | undefined;
 	/** The shard count, asked once per edge process (or INTERPUNCT_TOTAL_SHARDS). */
@@ -224,7 +225,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 		new BotConnection(sock, relay);
 	});
 	server.on("close", () => {
-		for (const t of timers) clearInterval(t);
+		for (const stop of stopTimers) stop();
 		guilds.close();
 	});
 	return { server };

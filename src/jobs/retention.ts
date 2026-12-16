@@ -18,6 +18,7 @@ import { utcDate, utcDay } from "../lib/utc-day";
 import { logger } from "../observability/log";
 import { retentionDeleted } from "../observability/bot-metrics";
 import { testEvent } from "../observability/test-events";
+import { every } from "../lib/every";
 
 const ELEMENTS_UNUSED_DAYS = 90;
 const ERROR_REPORTS_UNSEEN_DAYS = 30;
@@ -34,22 +35,15 @@ type OnPurged = (rows: PurgedElement[]) => void;
  * element rows before they're deleted.
  */
 export function startRetention(onElementsPurged: OnPurged): { stop(): void } {
-	const timers = [
-		every(DAY, () => purgeUnusedElements(onElementsPurged)),
-		every(6 * HOUR, purgeOldErrorReports),
-		every(DAY, purgeOldUsage),
+	// each purge logs its own failures
+	const stops = [
+		every(DAY, () => void purgeUnusedElements(onElementsPurged), 0),
+		every(6 * HOUR, () => void purgeOldErrorReports(), 0),
+		every(DAY, () => void purgeOldUsage(), 0),
 	];
 	return {
-		stop: () => timers.forEach((t) => clearInterval(t)),
+		stop: () => stops.forEach((stop) => stop()),
 	};
-}
-
-/** Runs `purge` now and every `intervalMs`; its failures are logged by the purge. */
-function every(intervalMs: number, purge: () => Promise<void>): NodeJS.Timeout {
-	void purge();
-	const timer = setInterval(() => void purge(), intervalMs);
-	timer.unref();
-	return timer;
 }
 
 const elementsLog = logger("elements");
