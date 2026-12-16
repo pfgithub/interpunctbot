@@ -294,7 +294,7 @@ function listenForMembersAndEdits({
 
 /** Joins and removals: the data deletion scheduled or cancelled, and the startup check. */
 function followGuilds(
-	{ gateway, guildState }: Bot,
+	{ gateway, guildState, framework }: Bot,
 	guildDeletions: GuildDeletions,
 ): void {
 	// joins and removals from our own guild state (src/transport/guilds.ts), not every
@@ -319,6 +319,8 @@ function followGuilds(
 					}),
 				)
 				.finally(() => GuildRow.forget(guildId));
+			// the features' hooks: help's welcome to a new server
+			runInBackground(framework.guildJoined(guildId), "bot joined");
 		},
 		left(guildId) {
 			GuildRow.forget(guildId);

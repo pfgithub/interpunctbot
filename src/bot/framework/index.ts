@@ -234,6 +234,8 @@ export {
 	MAX_ROW_BUTTONS,
 	MAX_SELECT_OPTIONS,
 	MAX_SELECT_OPTION_TEXT,
+	MAX_LAYOUT_TEXT,
+	MAX_AUTOCOMPLETE_CHOICES,
 } from "./limits";
 export type { ReactionCtx } from "./events";
 export type {

@@ -10,6 +10,7 @@ import type { UsageResult } from "../../observability/command-usage";
 import type { Command } from "./command";
 import { collectFor, type Runtime } from "./context";
 import {
+	runGuildJoinedHooks,
 	runMemberAddHooks,
 	runMemberRemoveHooks,
 	runReadyHooks,
@@ -112,6 +113,21 @@ export class Framework {
 			this.features,
 			branded.memberAdd(member),
 			this.backgroundCtx(member.guild_id),
+		);
+	}
+
+	/** The bot was added to a server: every feature's hook for it; one that fails is reported. */
+	guildJoined(guildId: string): Promise<void> {
+		return runGuildJoinedHooks(
+			this.features,
+			this.backgroundCtx(guildId),
+			(feature, e) =>
+				this.runtime.reportError(
+					guildId,
+					"guildJoined:" + feature,
+					e,
+					{},
+				),
 		);
 	}
 
