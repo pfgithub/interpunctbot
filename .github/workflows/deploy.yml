@@ -12,7 +12,8 @@
 # never describes a bot that isn't running yet.
 #
 # The `strings` job refuses a commit with a user-facing string the owner hasn't approved
-# (strings/approved.txt, plans/string-review.md).
+# (strings/approved.txt, plans/string-review.md), unless a run on demand ticks
+# allow_unapproved_strings: then it lists them as a warning and the deploy goes on.
 #
 # Needs: the environment secret DEPLOY_SSH_KEY (private key; its public half in
 # interpunct.deploy.authorizedKeys in nix/hosts/interpunct/configuration.nix) and the server's
@@ -28,6 +29,13 @@ on:
                 type: string
                 required: false
                 default: ""
+            allow_unapproved_strings:
+                description:
+                    "Deploy even with strings waiting for review (for an urgent
+                    fix)"
+                type: boolean
+                required: false
+                default: false
     push:
         branches: [production]
 
@@ -81,7 +89,13 @@ jobs:
             - name: Install
               run: npm ci
             - name: Every string approved
+              if: ${{ !inputs.allow_unapproved_strings }}
               run: npm run strings -- check
+            - name: Strings waiting for review (allowed for this deploy)
+              if: ${{ inputs.allow_unapproved_strings }}
+              run: |
+                  echo "::warning::deploying with strings that aren't approved (allow_unapproved_strings)"
+                  npm run strings
 
     test:
         needs: resolve

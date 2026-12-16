@@ -30,7 +30,9 @@ yet.
   text a changed one most likely replaces. CI runs it on every push and pull request
   (`test.yml`), never failing, and puts the list in the job's summary. The Deploy
   workflow's `strings` job runs `npm run strings -- check`, which fails while any string
-  waits, so nothing deploys with an unapproved string.
+  waits, so nothing deploys with an unapproved string. For an urgent fix, run Deploy on
+  demand with **allow_unapproved_strings** ticked: the job then lists the waiting strings
+  as a warning and lets the deploy go on. A push to `production` can't skip the check.
 
 ## Reviewing
 
