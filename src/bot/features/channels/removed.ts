@@ -4,27 +4,37 @@
 // (`messages set welcome`, `settings events welcome`, …).
 
 import {
-	markup,
 	moved,
 	nameCommand,
-	raw,
 	retired,
+	type Catalog,
 	type Command,
+	type Ctx,
 	type MovedTo,
+	type Text,
 } from "../../framework";
 
-const NO_CHANNEL_SPACES =
-	"Discord doesn't let bots put spaces in channel names.";
-const ROLE_IDS =
-	"To see a role's ID, turn on Developer Mode in Discord's settings (Advanced), then right-click the role in Server Settings → Roles and choose Copy Role ID.";
-const USE_POLLS =
-	"Discord has polls of its own: press the + next to the message box, then Create Poll.";
+type Removed = Catalog["channels"]["removed"];
 
-/** "Use /cmd." for a command of another feature, by its forms. */
+/** A notice's text from the catalog. */
+const say =
+	(text: (r: Removed) => Text): MovedTo =>
+	async (ctx: Ctx) =>
+		text(ctx.t.channels.removed);
+
+const NO_CHANNEL_SPACES = say((r) => r.noChannelSpaces);
+const ROLE_IDS = say((r) => r.roleIds);
+const USE_POLLS = say((r) => r.usePolls);
+
+/** "Use /cmd …" for a command of another feature, by its forms. */
 const use =
-	(forms: Parameters<typeof nameCommand>[1], after = "."): MovedTo =>
+	(
+		forms: Parameters<typeof nameCommand>[1],
+		text: (r: Removed, command: Text) => Text = (r, command) =>
+			r.use(command),
+	): MovedTo =>
 	async (ctx) =>
-		markup`Use ${await nameCommand(ctx, forms)}${raw(after)}`;
+		text(ctx.t.channels.removed, await nameCommand(ctx, forms));
 
 export const removedCommands: Command[] = [
 	retired("spaceChannels", NO_CHANNEL_SPACES),
@@ -32,37 +42,35 @@ export const removedCommands: Command[] = [
 	retired("listRoles", ROLE_IDS),
 	retired("vote", USE_POLLS),
 	retired("vote2", USE_POLLS),
-	retired("spyfall", use({ slash: "play" }, " for the games I have.")),
+	retired(
+		"spyfall",
+		use({ slash: "play" }, (r, c) => r.useForGames(c)),
+	),
 	// the old `settings` command and its subcommands; `settings` itself is the settings
 	// panel now (settings/home.ts)
 	retired("settings listroles", ROLE_IDS),
 	moved(
 		"settings lists",
-		use(
-			{ slash: "command", text: "command" },
-			", then **Add a quote list**, to make a quote list.",
-		),
+		use({ slash: "command", text: "command" }, (r, c) => r.useForLists(c)),
 	),
 	moved(
 		"settings discmoji",
-		use(
-			{ slash: "emoji", text: "emoji" },
-			" to choose who can use an emoji.",
-		),
+		use({ slash: "emoji", text: "emoji" }, (r, c) => r.useForEmoji(c)),
 	),
 	moved(
 		"settings rankmoji",
-		use(
-			{ slash: "quickrank", text: "quickrank" },
-			", then **Edit** on a rank, to set its emoji.",
+		use({ slash: "quickrank", text: "quickrank" }, (r, c) =>
+			r.useForRankEmoji(c),
 		),
 	),
-	retired("settings permreplacements", "It was never finished."),
+	retired(
+		"settings permreplacements",
+		say((r) => r.permReplacements),
+	),
 	moved(
 		"settings speedrun",
-		use(
-			{ slash: "speedrun", text: "speedrun" },
-			", then **Choose a game**.",
+		use({ slash: "speedrun", text: "speedrun" }, (r, c) =>
+			r.useForSpeedrun(c),
 		),
 	),
 	moved("settings nameScreening", use({ slash: "autoban", text: "autoban" })),

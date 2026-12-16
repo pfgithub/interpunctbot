@@ -18,6 +18,7 @@ import {
 	askedBy,
 	asksSkipped,
 	callOf,
+	channelMention,
 	checkAnswer,
 	command,
 	confirmation,
@@ -26,25 +27,24 @@ import {
 	fail,
 	finished,
 	layout,
-	markup,
 	messageAction,
 	progress,
-	raw,
 	readAsked,
 	reply,
 	route,
 	runnerHasIn,
 	skipAsks,
 	textBlock,
+	Text,
 	type Ask,
 	type Command,
 	type Ctx,
 	type FetchedMessage,
 	type InServer,
 	type Layout,
+	type Plain,
 	type Response,
 } from "../../framework";
-import { plural } from "../../../lib/text";
 import { repeatEdits } from "../../framework/repeat-edits";
 import { DAY } from "../../../lib/time-units";
 import { hasPermissions } from "../../../lib/permissions";
@@ -73,30 +73,31 @@ function byAge<M extends { id: MessageId }>(
 	};
 }
 
-/** What's wrong with `count`, if anything. */
-function countError(count: number): string | undefined {
-	if (count < 1) return "The count must be at least 1.";
-	if (count > MAX_FETCH) return "The count must be between 1 and 100.";
-	if (!Number.isInteger(count)) return "The count must be a whole number.";
+/** What's wrong with `count`, if anything (its text in the catalog). */
+function countError(
+	count: number,
+): "tooLow" | "tooHigh" | "notWhole" | undefined {
+	if (count < 1) return "tooLow";
+	if (count > MAX_FETCH) return "tooHigh";
+	if (!Number.isInteger(count)) return "notWhole";
 	return undefined;
 }
 
-/** "1 message", "3 messages" */
-const messageCount = (n: number) => `${n} ${plural(n, "message")}`;
-
 /** A card for the progress and the result. */
-const card = (text: string, accent?: number): Layout =>
-	layout([container(accent ? { accent } : {}, [textBlock(raw(text))])]);
+const card = (text: Text, accent?: number): Layout =>
+	layout([container(accent ? { accent } : {}, [textBlock(text)])]);
 
 /** `deleted` undefined: before any is deleted. */
-function progressCard(total: number, deleted?: number): Layout {
+function progressCard(ctx: Ctx, total: number, deleted?: number): Layout {
 	return card(
-		`**Deleting ${messageCount(total)}…**` +
-			(deleted === undefined
-				? ""
-				: `\n${deleted} of ${total} deleted.\n-# Messages older than two weeks go one at a time, so this takes a while.`),
+		deleted === undefined
+			? ctx.t.channels.purge.deleting(total)
+			: ctx.t.channels.purge.deletingSlowly(total, deleted),
 	);
 }
+
+/** An app emoji as markdown (its markup has no words). */
+const emojiText = (name: string): Text => new Text(emoji(name));
 
 /** The kind of ask, for "Don't ask again" (asking.ts asksSkipped). */
 const ASK = "purge" satisfies Ask;
@@ -114,20 +115,17 @@ const deleting: InServer = {
 type Which = { count: number; from?: MessageId };
 
 /** "Delete the last 25 messages in this channel?", "Delete this message and the 3 after it?" */
-function question({ count, from }: Which): string {
-	if (from === undefined)
-		return `Delete the last ${messageCount(count)} in this channel?`;
-	return count === 1
-		? "Delete this message?"
-		: `Delete this message and the ${messageCount(count - 1)} after it?`;
+function question(ctx: Ctx, { count, from }: Which): Plain {
+	const t = ctx.t.channels.purge;
+	if (from === undefined) return t.lastInChannel(count);
+	return count === 1 ? t.thisMessage : t.thisAndAfter(count - 1);
 }
 
 /** The confirmation, or with "Don't ask again" pressed before, the deleting at once. */
-async function ask(ctx: Ctx, which: Which, detail: string): Promise<Response> {
+async function ask(ctx: Ctx, which: Which, detail: Plain): Promise<Response> {
 	const visibility = ctx.surface === "text" ? "public" : "private";
 	if (await asksSkipped(ctx, ASK))
 		return await deleteNow(ctx, which, undefined, visibility);
-	const messages = messageCount(which.count);
 	const asked = askedBy(ctx);
 	const id = (answer: string) =>
 		answerRoute.id(
@@ -138,9 +136,9 @@ async function ask(ctx: Ctx, which: Which, detail: string): Promise<Response> {
 		);
 	return reply(
 		confirmation(ctx.t, {
-			question: question(which),
+			question: question(ctx, which),
 			detail,
-			action: `Delete ${messages}`,
+			action: ctx.t.channels.purge.action(which.count),
 			confirm: { customId: id("go") },
 			dontAsk: { customId: id("always") },
 			cancel: { customId: id("no") },
@@ -151,13 +149,13 @@ async function ask(ctx: Ctx, which: Which, detail: string): Promise<Response> {
 
 async function run(ctx: Ctx, { count }: { count: number }): Promise<Response> {
 	const error = countError(count);
-	if (error) return fail(raw(error));
+	if (error) return fail(ctx.t.channels.purge.count[error]);
 	return await ask(
 		ctx,
 		{ count },
 		ctx.surface === "text"
-			? "Pinned messages are kept. Your command message is one of them."
-			: "Pinned messages are kept.",
+			? ctx.t.channels.purge.pinnedKeptText
+			: ctx.t.channels.purge.pinnedKept,
 	);
 }
 
@@ -193,13 +191,12 @@ export const answerRoute = route<Answer, InServer>({
 	},
 	async handle(ctx, a) {
 		const early = checkAnswer(ctx, a, {
-			use: markup`use ${await callOf(ctx, purge)}`,
-			does: "delete messages",
-			nothing: "nothing was deleted",
+			use: ctx.t.channels.purge.use(await callOf(ctx, purge)),
+			does: ctx.t.channels.purge.does,
+			nothing: ctx.t.channels.purge.nothing,
 		});
 		if (early) return early;
-		if (a.answer === "no")
-			return finished("Canceled. Nothing was deleted.");
+		if (a.answer === "no") return finished(ctx.t.channels.purge.canceled);
 		if (a.answer === "always") await skipAsks(ctx, ASK);
 		return await deleteNow(
 			ctx,
@@ -246,9 +243,6 @@ async function fromMessage(
 	return at < 0 ? undefined : page.slice(0, at + 1);
 }
 
-const TOO_FAR =
-	"That message is more than 100 messages up (or gone): I can delete at most the last 100 at once.";
-
 /**
  * Deletes what `which` says but pinned messages and `except` (the confirmation), as a
  * message that counts them while it works and then says what it did: the confirmation
@@ -265,12 +259,15 @@ async function deleteNow(
 		which.from === undefined
 			? await lastMessages(ctx, which.count, except)
 			: await fromMessage(ctx, channel, which.from);
-	if (!latest) return ctx.message ? finished(TOO_FAR) : fail(TOO_FAR);
+	if (!latest) {
+		const tooFar = ctx.t.channels.purge.tooFar;
+		return ctx.message ? finished(tooFar) : fail(tooFar);
+	}
 	const toDelete = latest.filter((m) => !m.pinned && m.id !== except);
 	const skipped = latest.length - toDelete.length;
 	const total = toDelete.length;
 	return progress(
-		progressCard(total),
+		progressCard(ctx, total),
 		async (show) => {
 			const { recent, old } = byAge(toDelete, ctx.now());
 			await ctx.discord.deleteMessages(
@@ -281,7 +278,7 @@ async function deleteNow(
 			if (old.length) {
 				// an edit that fails (the message is gone) stops the edits
 				const edits = repeatEdits(
-					() => show(progressCard(total, deleted)),
+					() => show(progressCard(ctx, total, deleted)),
 					PROGRESS_EVERY_MS,
 				);
 				try {
@@ -294,10 +291,11 @@ async function deleteNow(
 				}
 			}
 			return card(
-				`${emoji("success")} Deleted ${messageCount(total)} in this channel.` +
-					(skipped
-						? ` Kept ${skipped} ${plural(skipped, "pinned message")}.`
-						: ""),
+				ctx.t.channels.purge.deleted(
+					emojiText("success"),
+					total,
+					skipped,
+				),
 				ACCENT.on,
 			);
 		},
@@ -308,17 +306,15 @@ async function deleteNow(
 export const purge: Command = command({
 	name: "purge",
 	docs: {
-		args: { count: "message count" },
+		args: { count: (t) => t.channels.purge.label },
 		path: "/help/channels/purge",
-		description:
-			"Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.",
-		extendedDescription:
-			'In the text form, your command message is one of them. {Interpunct} asks first, since deleted messages can\'t come back: only you can answer, and {Bold|Don\'t ask again} deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. {Interpunct} needs Manage Messages in the channel.\n\nTo delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → interpunct → Delete from here down.\n\n{Heading|Common problems}\n- "I need the Manage Messages permission in this channel to use purge." → Give {Interpunct} Manage Messages in the channel.\n- "That message is more than 100 messages up" → Delete from a message further down, then again.',
-		examples: ["purge 4", "purge 101"],
+		description: (t) => t.channels.purge.description,
+		extendedDescription: (t) => t.channels.purge.extendedDescription,
+		examples: (t) => t.channels.purge.examples,
 	},
 	args: {
 		count: arg.number({
-			description: "How many messages to delete, from 1 to 100",
+			description: (t) => t.channels.purge.args.count,
 			integer: true,
 		}),
 	},
@@ -339,7 +335,7 @@ const botCanDelete = (ctx: Ctx, channelId: ChannelId): boolean =>
  */
 export const purgeFromHere = messageAction({
 	id: "purge",
-	label: "Delete from here down",
+	label: (t) => t.channels.purge.fromHere,
 	offer: (ctx, m) =>
 		ctx.guild !== undefined &&
 		runnerHasIn(ctx, m.channelId, P.ManageMessages) &&
@@ -347,19 +343,19 @@ export const purgeFromHere = messageAction({
 	async run(ctx: Ctx, m: FetchedMessage) {
 		if (!runnerHasIn(ctx, m.channelId, P.ManageMessages))
 			return fail(
-				raw(
-					`You need permission to Manage Messages in <#${m.channelId}> to delete messages there.`,
+				ctx.t.channels.purge.needPermission(
+					channelMention(m.channelId),
 				),
 			);
 		const list = await fromMessage(ctx, m.channelId, m.id);
-		if (!list) return fail(TOO_FAR);
+		if (!list) return fail(ctx.t.channels.purge.tooFar);
 		const pinned = list.filter((x) => x.pinned).length;
 		return await ask(
 			ctx,
 			{ count: list.length, from: m.id },
 			pinned
-				? "Pinned messages are kept. Messages sent before you answer go too."
-				: "Messages sent before you answer go too.",
+				? ctx.t.channels.purge.pinnedKeptBeforeAnswer
+				: ctx.t.channels.purge.beforeAnswer,
 		);
 	},
 });

@@ -17,6 +17,7 @@ const LOCALIZED = [
 	"src/bot/*.ts",
 	"src/bot/features/autoban/**",
 	"src/bot/features/autodelete/**",
+	"src/bot/features/channels/**",
 	"src/bot/features/games/**",
 	"src/bot/features/logging/**",
 	"src/bot/features/pinbottom/**",
