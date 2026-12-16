@@ -6,7 +6,7 @@
 import { compactJson } from "../../../harness/wire";
 import * as d from "discord-api-types/v10";
 import { describe, expect, it, vi } from "vitest";
-import { wireMessage } from "../../../../src/bot/framework/message";
+import { wireView } from "../../../../src/bot/framework/view";
 import { settings } from "../../../../src/bot/features/settings";
 import { autoban } from "../../../../src/bot/features/autoban";
 import { tickets } from "../../../../src/bot/features/tickets";
@@ -77,7 +77,7 @@ async function setup() {
 				async send(channelId, msg) {
 					log.push({
 						send: channelId,
-						body: wireMessage(msg as never),
+						body: wireView(msg),
 					});
 					return { id: asMessageId("999") };
 				},

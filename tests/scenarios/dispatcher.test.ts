@@ -183,16 +183,8 @@ describe("dispatcher", () => {
 			{ after: start },
 		);
 		const ticket = t.discord.channelNamed(guild, "ticket-" + member.id)!;
-		// the welcome message gets 🗑️, then the invitation's emoji
-		await t.discord.waitForCall(
-			(c) =>
-				c.route.startsWith(
-					"PUT /channels/:channel/messages/:message/reactions",
-				) &&
-				c.params.channel === ticket.id &&
-				c.params.emoji === "📬",
-			{ after: start },
-		);
+		// the ticket's first message is posted
+		await t.discord.waitForBotMessage(ticket, { after: start });
 		// the creator's first message activates the ticket (a staff ping); get it over with
 		start = t.discord.mark();
 		t.discord.userSends(ticket, member, "hello");

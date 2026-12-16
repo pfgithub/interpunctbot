@@ -50,7 +50,7 @@ inter·punct (only admin, edited, admin used /ticket):
   **When a ticket closes**
   -# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.
   **Welcome message**
-  -# None: tickets start with the member's mention only.
+  -# None: tickets start with “Thanks for opening a ticket. Write what you need here, and the staff will answer.”
   **Question before it opens**
   -# None: the ticket opens at once.
   [‹ All settings]
@@ -100,7 +100,7 @@ inter·punct (only admin, admin used /ticket):
   **When a ticket closes**
   -# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.
   **Welcome message**
-  -# None: tickets start with the member's mention only.
+  -# None: tickets start with “Thanks for opening a ticket. Write what you need here, and the staff will answer.”
   **Question before it opens**
   -# None: the ticket opens at once.
   [‹ All settings]
@@ -142,7 +142,7 @@ inter·punct (only owner, edited, owner used /quickrank):
   ⟨select: Choose roles⟩
 inter·punct (only admin, edited, admin used /ticket):
   ## 🎫 Tickets
-  -# Ready: members open tickets with the button in #help-desk.
+  -# Ready: members open tickets with [the button](https://discord.com/channels/<guild:Gaming>/<channel:help-desk>/<id>) in #help-desk.
   **Category**
   -# Each ticket is a channel in it that only the member and your staff can see.
   **Staff**
@@ -172,7 +172,7 @@ inter·punct (only admin, edited, admin used /ticket):
   ⟨select: Only staff close tickets, nobody is told⟩
   [Edit]
   [Edit]
-  [📮 Post the button again] [Open a test ticket] [Turn tickets off]
+  [📮 Change the button] [Open a test ticket] [Turn tickets off]
 inter·punct:
   ## 📣 Game night on Friday
   Voice opens at 8 PM. Bring a friend!
@@ -244,7 +244,6 @@ inter·punct (edited):
   -# Staff: give them a rank once they're verified.
   [🗑️ Close]
   ⟨select: 🏅 Give the member a rank⟩
-  📬 1
 inter·punct (only admin, admin used /interpunct):
   What do you want to do with https://discord.com/channels/<guild:Gaming>/<channel:ticket-user:member>/<id>?
   [Save as a saved reply] [Edit] [View source]
@@ -374,7 +373,7 @@ inter·punct (only owner, owner used a component):
   **When a ticket closes**
   -# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.
   **Welcome message**
-  -# None: tickets start with the member's mention only.
+  -# None: tickets start with “Thanks for opening a ticket. Write what you need here, and the staff will answer.”
   **Question before it opens**
   -# None: the ticket opens at once.
   [‹ All settings]
