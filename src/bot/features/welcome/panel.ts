@@ -114,7 +114,7 @@ function gist(ctx: GuildCtx, message: string): string {
 function card(ctx: GuildCtx, w: Which, s: Side) {
 	const words = WORDS[w];
 	const status = isOn(s) ? `<#${s.channel}>` : "Off";
-	const problem = missing(ctx, s);
+	const problem = notPosted(ctx, w, s);
 	const accent = problem ? ACCENT.warning : isOn(s) ? ACCENT.on : undefined;
 	return container<WelcomeMsg>(accent === undefined ? {} : { accent }, [
 		section<WelcomeMsg>(
@@ -131,6 +131,25 @@ function card(ctx: GuildCtx, w: Which, s: Side) {
 		),
 		...(problem ? [textBlock(raw(`⚠️ ${problem}`))] : []),
 	]);
+}
+
+/**
+ * Why the message isn't posted although it has a channel or a text, and how many members
+ * it couldn't be posted for (events.ts), if any.
+ */
+function notPosted(ctx: GuildCtx, w: Which, s: Side): string | undefined {
+	const problem = missing(ctx, s);
+	if (!s.missed || !isOn(s)) return problem;
+	const { count, since, refused } = s.missed;
+	const when = `<t:${Math.floor(since / 1000)}:R>`;
+	const who =
+		count === 1
+			? `A member ${WORDS[w].joined} without it ${when}`
+			: `${count} members ${WORDS[w].joined} without it since ${when}`;
+	if (problem) return `${problem}. ${who}`;
+	return refused
+		? `${who}: Discord didn't let me post in <#${s.channel}>. Check that I have **View Channel** and **Send Messages** there`
+		: `${who}. I can post in <#${s.channel}> now, so the next one gets it`;
 }
 
 /** Why the message isn't posted although it has a channel or a text, if it isn't. */
@@ -245,7 +264,7 @@ async function welcomePage(ctx: GuildCtx): Promise<Response> {
 async function welcomeSummary(ctx: GuildCtx): Promise<string> {
 	const s = await sides(ctx);
 	const one = (w: Which) =>
-		`${WORDS[w].title}: ${isOn(s[w]) ? `<#${s[w].channel}>` : "off"}`;
+		`${WORDS[w].title}: ${isOn(s[w]) ? `<#${s[w].channel}>${missing(ctx, s[w]) || s[w].missed ? " ⚠️ not posted" : ""}` : "off"}`;
 	return `${one("welcome")} · ${one("goodbye")}`;
 }
 

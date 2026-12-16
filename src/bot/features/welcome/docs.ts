@@ -19,13 +19,14 @@ export const docsPages: DocsPage[] = [
 A message is on when it has a channel and text. To turn one off, clear its channel or its text: the other is kept for later. Whatever you save is kept, even unfinished; the panel says what's missing.
 
 {Heading|What members see}
-A new member sees, for example, "Welcome {Atmention|newbie} (newbie)!" in {Channel|welcome}, and only they are pinged. A goodbye message mentions the member too, but they've left, so they aren't notified.
+A new member sees, for example, "Welcome {Atmention|newbie} (newbie)!" in {Channel|welcome}, and only they are pinged. The message is exactly what you wrote: {Interpunct} adds nothing to it. A goodbye message mentions the member too, but they've left, so they aren't notified.
 
 {Heading|Commands}
 {CmdSummary|messages}
 
 {Heading|Common problems}
-- "I can't send messages in #channel" under a message in the panel: give {Interpunct} Send Messages in that channel, or choose another one.
+- "I can't send messages in #channel" or "I can't see #channel" under a message in the panel: give {Interpunct} View Channel and Send Messages in that channel, or choose another one.
+- "2 members joined without it": {Interpunct} couldn't post the message for them (the channel was deleted, or it lost its permissions there). It doesn't try again for them. Fix what the panel says; the note goes away when the next message is posted, or when you save the message.
 - Your @everyone, role or other mentions disappeared: only people with the Mention Everyone permission can put mentions in these messages.
 - To put a mention or a custom emoji in a message: send it in any channel, right-click the message (long-press on mobile), Copy Text, and paste it into the form.`,
 	}),

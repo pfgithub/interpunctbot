@@ -800,3 +800,41 @@ member:
 inter·punct (edited):
   🔓 Reopened by @mod."
 `;
+
+exports[`demo flows > story-welcome-events.json (after) 1`] = `
+"#general
+inter·punct (only admin, edited, admin used /msgs):
+  👋 Welcome · #welcome
+  -# Welcome @inter·punct! Say hi 👋
+  🚪 Goodbye · Off
+  -# Nothing is posted when someone leaves.
+  [‹ All settings]
+  [Edit]
+  [Edit]
+  [Preview welcome] [Preview goodbye](off)
+inter·punct (only admin, edited, admin used /settings):
+  👋 Welcome · #welcome
+  -# Welcome @inter·punct! Say hi 👋
+  ⚠️ I can't send messages in #welcome: give me **Send Messages** there, or choose another channel. 2 members joined without it since <time>
+  🚪 Goodbye · Off
+  -# Nothing is posted when someone leaves.
+  [‹ All settings]
+  [Edit]
+  [Edit]
+  [Preview welcome] [Preview goodbye](off)
+inter·punct (only admin, admin used /msgs):
+  👋 Welcome · #welcome
+  -# Welcome @inter·punct! Say hi 👋
+  🚪 Goodbye · Off
+  -# Nothing is posted when someone leaves.
+  [‹ All settings]
+  [Edit]
+  [Edit]
+  [Preview welcome] [Preview goodbye](off)
+
+#welcome
+inter·punct:
+  Welcome @newbie! Say hi 👋
+inter·punct:
+  Welcome @robin! Say hi 👋"
+`;

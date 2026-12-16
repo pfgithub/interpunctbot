@@ -307,6 +307,8 @@ export function cantPostIn(
 	if (c.type !== ChannelType.GuildText)
 		return `<#${channelId}> isn't a text channel: choose another channel`;
 	const perms = ctx.guilds.botPermissionsFor(channelId);
+	if (hasPermissions(perms, P.ViewChannel) === false)
+		return `I can't see <#${channelId}>: give me **View Channel** and **Send Messages** there, or choose another channel`;
 	if (hasPermissions(perms, P.SendMessages) === false)
 		return `I can't send messages in <#${channelId}>: give me **Send Messages** there, or choose another channel`;
 	return undefined;

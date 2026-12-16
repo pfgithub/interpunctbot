@@ -37,6 +37,8 @@ export type Side = {
 	design?: Design;
 	/** the mentions the message may ping, decided when it was last saved */
 	mentions?: AllowedMentions;
+	/** members it couldn't be posted for since it last was, and since when (ms) (storage.ts) */
+	missed?: { count: number; since: number; refused?: true };
 };
 
 /** A message is on when it has a channel and a message. */
@@ -49,6 +51,7 @@ export const WORDS = {
 		title: "Welcome",
 		icon: "👋",
 		when: "joins",
+		joined: "joined",
 		member: "the new member",
 		start: "Welcome {Mention}!",
 	},
@@ -56,6 +59,7 @@ export const WORDS = {
 		title: "Goodbye",
 		icon: "🚪",
 		when: "leaves",
+		joined: "left",
 		member: "the member who left",
 		start: "{Name} left the server.",
 	},
@@ -169,5 +173,6 @@ export async function loadSide(
 		message: m.message,
 		...(m.mentions ? { mentions: m.mentions } : {}),
 		...(design ? { design } : {}),
+		...(m.missed ? { missed: m.missed } : {}),
 	};
 }

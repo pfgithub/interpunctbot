@@ -518,6 +518,88 @@ describe("welcome / goodbye messages", () => {
 			`);
 	});
 
+	it("welcome: members it couldn't be posted for show on the panel and in /settings until one is posted", async () => {
+		const s = setup();
+		const deny = (id: string) => [
+			{ id, type: 1 as const, allow: 0n, deny: Perm.SendMessages },
+		];
+		await save(s, "welcome", s.welcome, "Welcome {Mention}");
+		// someone takes Send Messages away from the bot in #welcome
+		s.guild.setOverwrites(s.welcome, deny(t.discord.botUser.id));
+		await sleep(100);
+		for (const name of ["first", "second"])
+			await nothingSent(() =>
+				s.guild.addMember(t.discord.createUser(name)),
+			);
+		const card = async () =>
+			t.discord
+				.redact(textOf(await openPanel(s)))
+				.replace(/<t:\d+:R>/g, "<t:…:R>");
+		expect(await card()).toMatchInlineSnapshot(`
+			"<@<user:owner>>, 
+			👋 Welcome · <#<channel:welcome>>
+			-# Welcome <@<user:bot>>
+			⚠️ I can't send messages in <#<channel:welcome>>: give me **Send Messages** there, or choose another channel. 2 members joined without it since <t:…:R>
+			🚪 Goodbye · Off
+			-# Nothing is posted when someone leaves."
+		`);
+		const start = t.discord.mark();
+		t.discord.userSends(s.config, s.owner, "ip!settings");
+		await t.discord.waitForBotMessage(s.config, { after: start });
+		expect(
+			t.discord.redact(textOf(t.discord.botMessagesIn(s.config).at(-1)!)),
+		).toContain("Welcome: <#<channel:welcome>> ⚠️ not posted");
+
+		// the permission is back
+		s.guild.setOverwrites(s.welcome, []);
+		await sleep(100);
+		expect(await card()).toMatchInlineSnapshot(`
+			"<@<user:owner>>, 
+			👋 Welcome · <#<channel:welcome>>
+			-# Welcome <@<user:bot>>
+			⚠️ 2 members joined without it since <t:…:R>. I can post in <#<channel:welcome>> now, so the next one gets it
+			🚪 Goodbye · Off
+			-# Nothing is posted when someone leaves."
+		`);
+		await join(s, s.welcome, "third");
+		await sleep(200);
+		expect(await card()).toMatchInlineSnapshot(`
+			"<@<user:owner>>, 
+			👋 Welcome · <#<channel:welcome>>
+			-# Welcome <@<user:bot>>
+			🚪 Goodbye · Off
+			-# Nothing is posted when someone leaves."
+		`);
+	});
+
+	it("welcome: Discord refusing the post counts the member as missed, not as an error", async () => {
+		const s = setup();
+		await save(s, "welcome", s.welcome, "Welcome {Mention}");
+		// changed without telling the bot: its state still says it can post
+		s.welcome.permission_overwrites = [
+			{
+				id: t.discord.botUser.id,
+				type: 1,
+				allow: 0n,
+				deny: Perm.SendMessages,
+			},
+		];
+		s.guild.addMember(t.discord.createUser("newbie"));
+		await sleep(400);
+		expect(
+			t.discord
+				.redact(textOf(await openPanel(s)))
+				.replace(/<t:\d+:R>/g, "<t:…:R>"),
+		).toMatchInlineSnapshot(`
+			"<@<user:owner>>, 
+			👋 Welcome · <#<channel:welcome>>
+			-# Welcome <@<user:bot>>
+			⚠️ A member joined without it <t:…:R>: Discord didn't let me post in <#<channel:welcome>>. Check that I have **View Channel** and **Send Messages** there
+			🚪 Goodbye · Off
+			-# Nothing is posted when someone leaves."
+		`);
+	});
+
 	it("goodbye: set, then a leaving member is announced", async () => {
 		const s = setup();
 		const leaver = t.discord.createUser("leaver");

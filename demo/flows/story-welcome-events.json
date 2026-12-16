@@ -1,0 +1,128 @@
+{
+	"name": "Story: new members aren't welcomed any more",
+	"description": "The welcome message has been on for months. Someone tidies #welcome's permissions and takes Send Messages away from inter·punct by mistake. New members join to silence: the admin wants to find out, see why, and fix it.",
+	"world": {
+		"guild": "Demo server",
+		"roles": [{ "name": "Admin", "permissions": ["Administrator"] }],
+		"channels": [{ "name": "general" }, { "name": "welcome" }],
+		"users": [
+			{ "name": "owner", "owner": true },
+			{ "name": "admin", "roles": ["Admin"] }
+		],
+		"setup": [
+			{
+				"note": "The welcome message, posted in #welcome.",
+				"before": {
+					"as": "admin",
+					"in": "general",
+					"slash": "msgs user_join set",
+					"options": {
+						"channel": "welcome",
+						"message": "Welcome {Mention}! Say hi 👋"
+					}
+				},
+				"after": [
+					{ "as": "admin", "in": "general", "slash": "msgs setup" },
+					{ "click": "Edit", "on": { "contains": "All settings" } },
+					{
+						"submit": {
+							"Channel": ["welcome"],
+							"Message": "Welcome {Mention}! Say hi 👋"
+						}
+					}
+				]
+			}
+		]
+	},
+	"steps": [
+		{
+			"note": "A member joins and is welcomed, as every day.",
+			"in": "welcome",
+			"join": "newbie"
+		},
+		{
+			"in": "welcome",
+			"expect": { "last": { "from": "bot", "contains": "Welcome @newbie!" } }
+		},
+		{
+			"note": "Someone tidies #welcome's permissions, and takes Send Messages from inter·punct by mistake.",
+			"as": "owner",
+			"in": "welcome",
+			"editPermissions": {
+				"channel": "welcome",
+				"overwrites": [{ "for": "@bot", "deny": ["SendMessages"] }]
+			}
+		},
+		{
+			"note": "Two members join. Nobody greets them.",
+			"in": "welcome",
+			"join": "alex"
+		},
+		{ "in": "welcome", "join": "sam" },
+		{
+			"in": "welcome",
+			"expect": { "last": { "from": "bot", "contains": "Welcome @newbie!" } }
+		},
+		{
+			"note": "The admin checks the bot's settings.",
+			"before": {
+				"nothing": "Nothing says the welcome wasn't posted: there's no command that shows the welcome setting, and the error went to the bot's logs. The admin finds out when someone asks why new members aren't greeted."
+			},
+			"after": [
+				{
+					"as": "admin",
+					"in": "general",
+					"slash": "settings",
+					"note": "The home shows the welcome isn't being posted."
+				},
+				{
+					"expect": {
+						"last": { "from": "bot", "contains": "⚠️ not posted" }
+					}
+				},
+				{
+					"click": "→",
+					"note": "The welcome page: how many members it missed since when, and what to fix."
+				},
+				{
+					"expect": {
+						"last": {
+							"from": "bot",
+							"contains": [
+								"I can't send messages in #welcome",
+								"2 members joined without it"
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "The admin gives inter·punct Send Messages in #welcome again.",
+			"as": "admin",
+			"in": "welcome",
+			"editPermissions": { "channel": "welcome", "overwrites": [] }
+		},
+		{
+			"note": "The next member is welcomed again.",
+			"in": "welcome",
+			"join": "robin"
+		},
+		{
+			"in": "welcome",
+			"expect": { "last": { "from": "bot", "contains": "Welcome @robin!" } }
+		},
+		{
+			"note": "The note is gone once a welcome is posted.",
+			"before": { "nothing": "There was no note." },
+			"after": [
+				{ "as": "admin", "in": "general", "slash": "msgs setup" },
+				{
+					"expect": {
+						"last": { "from": "bot", "contains": "Welcome · #welcome" }
+					}
+				}
+			]
+		}
+	]
+}

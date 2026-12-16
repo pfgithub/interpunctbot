@@ -6,6 +6,7 @@ import {
 	arrayOf,
 	jsonSetting,
 	literal,
+	number,
 	object,
 	snowflake,
 	string,
@@ -31,6 +32,15 @@ const MESSAGE = object(
 		mentions: allowedMentions,
 		/** a fancy message made on the website (components v2 JSON, checked when read) */
 		design: arrayOf(unknown),
+		/**
+		 * members it couldn't be posted for since it last was (or was last saved), when
+		 * the first of them joined or left (ms), and whether Discord refused the last one
+		 * although my permissions looked right
+		 */
+		missed: object(
+			{ count: number, since: number },
+			{ refused: literal(true) },
+		),
 	},
 );
 export type MemberMessage = Infer<typeof MESSAGE>;
@@ -59,6 +69,30 @@ export function saveMemberMessage(
 	return setting.update(guildId, (all) => {
 		if (message) all[which] = message;
 		else delete all[which];
+	});
+}
+
+/**
+ * After a member joined or left: counts them as missed (`refused`: Discord refused the
+ * post, though my permissions looked right), or forgets the missed ones (`posted`).
+ * Saving the message from the panel forgets them too.
+ */
+export function noteMissed(
+	guildId: string,
+	which: Which,
+	now: number,
+	outcome: "missed" | "refused" | "posted",
+): Promise<void> {
+	return setting.update(guildId, (all) => {
+		const m = all[which];
+		if (!m) return;
+		if (outcome === "posted") delete m.missed;
+		else
+			m.missed = {
+				count: (m.missed?.count ?? 0) + 1,
+				since: m.missed?.since ?? now,
+				...(outcome === "refused" ? { refused: true as const } : {}),
+			};
 	});
 }
 
