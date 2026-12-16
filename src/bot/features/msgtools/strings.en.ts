@@ -1,7 +1,7 @@
 // The msgtools feature's text in English (plans/framework.md, "Text and locales").
 
-import { defineCatalog, md, plain } from "../../framework/i18n";
-import type { Text } from "../../framework/markup";
+import { defineCatalog, md, plain, type Plain } from "../../framework/i18n";
+import { Text } from "../../framework/markup";
 
 /** "a", "a and b", "a, b, and c" (format.list's way), for markdown; at least one */
 function andList(items: readonly Text[]): Text {
@@ -39,7 +39,7 @@ export const en = defineCatalog({
 		// prettier-ignore
 		edited: md`Edited!`,
 		/** `problem` is why the posted message isn't a design */
-		notADesign: (problem: Text) =>
+		notADesign: (problem: Plain) =>
 			md`I can't open that message as a design: ${problem}`,
 		tooLongForEditor: (length: number, max: number) =>
 			plain`That message has ${length} characters, more than the editor holds (${max}).`,
@@ -52,11 +52,13 @@ export const en = defineCatalog({
 		/** the label of the link to the design in the editor */
 		openInEditor: "open it in the editor",
 		/** above a fancy message's design code; `open` is the editor link */
-		design: (link: Text, open: Text) =>
-			md`${link} is a design: ${open}, or copy its design code:`,
-		noText: (link: Text) => md`${link} has no text: only embeds or files.`,
+		design: (link: string, open: Text) =>
+			md`${new Text(link)} is a design: ${open}, or copy its design code:`,
+		noText: (link: string) =>
+			md`${new Text(link)} has no text: only embeds or files.`,
 		/** above the text */
-		text: (link: Text) => md`The text of ${link}, with its formatting:`,
+		text: (link: string) =>
+			md`The text of ${new Text(link)}, with its formatting:`,
 	},
 	/** the Send form (write.ts) */
 	send: {

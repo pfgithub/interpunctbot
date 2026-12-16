@@ -24,10 +24,10 @@ import {
 	type Part,
 	type TextJson,
 } from "../design";
-import type { Catalog } from "../i18n";
+import type { Catalog, Plain } from "../i18n";
 
 /** What's wrong with a design, in the locale of the catalog it's read with. */
-export type DesignProblem = (t: Catalog) => string;
+export type DesignProblem = (t: Catalog) => Plain;
 type Problems = Catalog["framework"]["design"];
 
 class Bad extends Error {
@@ -36,7 +36,7 @@ class Bad extends Error {
 	}
 }
 /** What to tell the member; a declaration, so TypeScript knows nothing runs after a call. */
-function bad(why: (p: Problems) => string): never {
+function bad(why: (p: Problems) => Plain): never {
 	throw new Bad((t) => why(t.framework.design));
 }
 
@@ -64,7 +64,7 @@ export function pictureLink(url: string): string | undefined {
 }
 
 /** Checks raw components and keeps only the fields a design uses; or what's wrong, in `t`'s words. */
-export function checkDesign(t: Catalog, raw: unknown): Design | string {
+export function checkDesign(t: Catalog, raw: unknown): Design | Plain {
 	const read = readDesign(raw);
 	return typeof read === "function" ? read(t) : read;
 }

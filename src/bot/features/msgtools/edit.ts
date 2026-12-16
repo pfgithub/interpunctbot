@@ -33,7 +33,7 @@ import {
 	MAX_MODAL_TEXT,
 	runnerHasIn,
 } from "../../framework";
-import { frameworkMarkdown, messageField } from "./write";
+import { messageField } from "./write";
 
 /** The message is the bot's and the user has Manage Messages in its channel. */
 export function canEdit(ctx: Ctx, m: FetchedMessage): boolean {
@@ -117,9 +117,7 @@ export function editor(ctx: Ctx, m: FetchedMessage): Response {
 	const posted = postedDesign(ctx.t, m);
 	if (m.layout) {
 		if (typeof posted === "string")
-			return fail(
-				ctx.t.msgtools.edit.notADesign(frameworkMarkdown(posted)),
-			);
+			return fail(ctx.t.msgtools.edit.notADesign(posted));
 		design = posted;
 		value = designCode(posted);
 	} else {

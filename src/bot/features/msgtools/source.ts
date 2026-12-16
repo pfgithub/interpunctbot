@@ -21,7 +21,6 @@ import {
 	type Response,
 	MAX_CONTENT,
 } from "../../framework";
-import { frameworkMarkdown } from "./write";
 
 /** The user can read `m`'s channel and its history. */
 export function canReadSource(ctx: Ctx, m: FetchedMessage): boolean {
@@ -49,16 +48,14 @@ function inCodeBlock(head: Text, text: string): Text | undefined {
 
 /** The source: in a code block, or as a file when it doesn't fit one; privately. */
 export function source(ctx: Ctx, m: FetchedMessage): Response {
-	const link = frameworkMarkdown(messageUrl(ctx, m));
+	const link = messageUrl(ctx, m);
 	if (m.layout) {
 		const design = postedDesign(ctx.t, m);
 		if (typeof design !== "string") {
 			const code = designCode(design);
 			const head = ctx.t.msgtools.source.design(
 				link,
-				frameworkMarkdown(
-					editorMarkdown(ctx.t.msgtools.source.openInEditor, design),
-				),
+				editorMarkdown(ctx.t.msgtools.source.openInEditor, design),
 			);
 			return answer(inCodeBlock(head, code), head, code, "design.txt");
 		}

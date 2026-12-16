@@ -13,7 +13,7 @@ import {
 	type SlotName,
 } from "../design";
 import { checkDesign } from "./check";
-import type { Catalog } from "../i18n";
+import type { Catalog, Plain } from "../i18n";
 import { emojiString } from "./render";
 
 /**
@@ -54,7 +54,7 @@ export function postedDesign(
 		rows?: readonly unknown[];
 		layout?: readonly unknown[];
 	},
-): Design | string {
+): Design | Plain {
 	const block = slotRow("row");
 	const swap = (p: unknown) => (isBotRow(p) ? [block] : [p]);
 	if (m.layout) return checkDesign(t, mapPosted(m.layout, swap));

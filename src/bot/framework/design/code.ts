@@ -5,7 +5,8 @@ import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { DESIGN_PREFIX } from "../design-code";
 import type { Design } from "../design";
 import { checkDesign } from "./check";
-import type { Catalog } from "../i18n";
+import type { Catalog, PlainLike } from "../i18n";
+import { Text } from "../markup";
 
 /** where the editor is (the demo opens its own) */
 const EDITOR_URL = "https://interpunct.info/editor";
@@ -52,7 +53,9 @@ export function editorLink(design: Design): string {
  * A markdown link to the editor opened on `design`; to the bare editor if that link would
  * be too long for a message or a form's text.
  */
-export function editorMarkdown(label: string, design: Design): string {
+export function editorMarkdown(label: PlainLike, design: Design): Text {
 	const link = editorLink(design);
-	return `[${label}](${link.length <= MAX_EDITOR_LINK ? link : EDITOR_URL})`;
+	return new Text(
+		`[${label}](${link.length <= MAX_EDITOR_LINK ? link : EDITOR_URL})`,
+	);
 }

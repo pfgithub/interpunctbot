@@ -40,8 +40,7 @@ export function designHint(
 		t.framework.design.openInEditor,
 		design ?? [...starterDesign(text), ...blocks.map(slotRow)],
 	);
-	// the editor's link: markdown made here, from the catalog's words
-	return t.framework.design.hint(new Text(editor));
+	return t.framework.design.hint(editor);
 }
 
 /**

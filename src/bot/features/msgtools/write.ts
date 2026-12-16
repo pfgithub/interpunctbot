@@ -14,7 +14,6 @@ import {
 	modalText,
 	openModal,
 	presserCantPostIn,
-	raw,
 	readBox,
 	channelMention,
 	joinText,
@@ -35,15 +34,6 @@ import {
 	MAX_MODAL_TEXT,
 	MAX_SELECT_OPTIONS,
 } from "../../framework";
-
-/**
- * Markdown the framework made as a string (a posted design's problem, a link): shown as it
- * is. No words of this feature's own.
- */
-export function frameworkMarkdown(markdown: string): Text {
-	// eslint-disable-next-line local/no-unlocalized-text -- the framework's own text, already written
-	return raw(markdown);
-}
 
 /** Who may send: Manage Messages, checked again in each channel chosen. */
 export const sending: InServer = { guild: true, runner: ["manage_messages"] };
