@@ -3,7 +3,7 @@
 // process.env (eslint: no-restricted-properties). Each is read when it is asked for, so a
 // test that sets one before calling the code sees it.
 //
-// Settings that aren't environment variables (owners, error reporting, …) are the config
+// Settings that aren't environment variables (owners, the testing users, …) are the config
 // file's (src/config.ts); secrets are files in $CREDENTIALS_DIRECTORY.
 
 import path from "node:path";
