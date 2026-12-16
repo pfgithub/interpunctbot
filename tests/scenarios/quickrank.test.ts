@@ -870,7 +870,7 @@ describe("quickrank / rank", () => {
 			expect(
 				await rankByReaction(s, target, mod, emoji),
 			).toMatchInlineSnapshot(
-				`"<@<user:mod>>, :x: @SUB-20 is above your highest role, so you can't give it. | pings {"parse":[],"users":["<user:mod>"],"roles":[]}"`,
+				`"<@<user:mod>>, <:error:0> @SUB-20 is above your highest role, so you can't give it. | pings {"parse":[],"users":["<user:mod>"],"roles":[]}"`,
 			);
 			expect(rolesOf(s.guild, s.member)).toEqual([]);
 		});
@@ -884,7 +884,7 @@ describe("quickrank / rank", () => {
 			expect(
 				await rankByReaction(s, target, s.owner, emoji),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, :x: @SUB-10 is above my highest role: move my role above it to let me give it. | pings {"parse":[],"users":["<user:owner>"],"roles":[]}"`,
+				`"<@<user:owner>>, <:error:0> @SUB-10 is above my highest role: move my role above it to let me give it. | pings {"parse":[],"users":["<user:owner>"],"roles":[]}"`,
 			);
 			expect(rolesOf(s.guild, s.member)).toEqual([]);
 		});
@@ -901,7 +901,7 @@ describe("quickrank / rank", () => {
 			expect(
 				await rankByReaction(s, target, s.owner, emoji),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, :x: I need the **Manage Roles** permission to give @SUB-10. | pings {"parse":[],"users":["<user:owner>"],"roles":[]}"`,
+				`"<@<user:owner>>, <:error:0> I need the **Manage Roles** permission to give @SUB-10. | pings {"parse":[],"users":["<user:owner>"],"roles":[]}"`,
 			);
 			expect(rolesOf(s.guild, s.member)).toEqual([]);
 		});
@@ -920,7 +920,7 @@ describe("quickrank / rank", () => {
 			expect(
 				await rankByReaction(s, target, s.owner, emoji),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, :x: Role not found. | pings {"parse":[],"users":["<user:owner>"],"roles":[]}"`,
+				`"<@<user:owner>>, <:error:0> Role not found. | pings {"parse":[],"users":["<user:owner>"],"roles":[]}"`,
 			);
 		});
 
