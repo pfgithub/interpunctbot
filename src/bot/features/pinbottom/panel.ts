@@ -41,6 +41,7 @@ import {
 	withoutUnsendable,
 	presserCantPostIn,
 	tooLongToPost,
+	withWarnings,
 } from "../../framework";
 import { deleteCopy, forgetLastPost, repost } from "./repost";
 import { loadAllPinbottoms, updatePinbottom } from "./storage";
@@ -294,17 +295,14 @@ export const pinbottomCommand: Command = command({
 				visibility: "private",
 			},
 		);
-		return old
-			? {
-					kind: "warned",
-					warnings: [
-						raw(
-							"I didn't save what you typed after `pinbottom`: messages kept at the bottom are set here now.",
-						),
-					],
-					response: page,
-				}
-			: page;
+		return withWarnings(
+			old
+				? [
+						"I didn't save what you typed after `pinbottom`: messages kept at the bottom are set here now.",
+					]
+				: [],
+			page,
+		);
 	},
 });
 
