@@ -1,4 +1,4 @@
-// src/bot/framework/elements.ts: the custom_id codec and the press path against a real
+// src/bot/framework/elements/: the custom_id codec and the press path against a real
 // (in-memory SQLite) `elements` table.
 
 import { asChannelId } from "../../helpers/ids";

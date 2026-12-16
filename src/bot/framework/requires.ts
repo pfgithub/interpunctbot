@@ -264,7 +264,7 @@ function channelArg(
 	const value = args && (ownGet(args, name) as { id?: unknown } | undefined);
 	if (typeof value?.id !== "string")
 		throw new Error(`requires.bot.in: no channel argument "${name}"`);
-	// a channel argument's id (args.ts ChannelArg)
+	// a channel argument's id (args/entities.ts ChannelArg)
 	return value.id as ChannelId;
 }
 

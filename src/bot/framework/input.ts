@@ -36,7 +36,7 @@ const nothing: Check<null> = (v, path, problems) => {
 	return undefined;
 };
 
-/** A Field as stored (a refused form's draft, elements.ts). */
+/** A Field as stored (a refused form's draft, elements/form-drafts.ts). */
 export const FIELD: Check<Field> = oneOf(
 	object({ kind: literal("text"), value: string }),
 	object({

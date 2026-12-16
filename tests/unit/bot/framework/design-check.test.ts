@@ -1,4 +1,4 @@
-// framework/design.ts checkDesign: a design from the editor, read as the parts the bot can
+// framework/design/check.ts checkDesign: a design from the editor, read as the parts the bot can
 // show, or what to tell the member about the first thing that doesn't fit.
 
 import { describe, expect, it } from "vitest";

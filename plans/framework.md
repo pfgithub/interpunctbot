@@ -22,7 +22,8 @@ One framework under `src/bot/framework/`, replacing the old router (`NewRouter.t
 ```
 index.ts         what features import (importing it starts no bot)
 command.ts       command(), slashGroup(), runCommand: requires → arguments → bot-in-channel → run, the same on every surface
-args.ts          argument kinds: slash option + text parser + autocomplete
+args.ts          argument kinds: slash option + text parser + autocomplete (the `arg` table)
+args/            core.ts (Arg, ArgError, resolveArgs, shared parsing); the kinds: entities.ts (channel, user, emoji, attachment, message), roles.ts, values.ts (words, choices, numbers, durations), combinators.ts
 duration.ts      text and slash durations
 requires.ts      permission requirements and their texts
 roles.ts         whether someone may give or take a role
@@ -32,7 +33,8 @@ message.ts       LegacyMessage (legacy: text, embeds, files, poll, rows), button
 embed.ts         embed() and its limits
 layout.ts        components v2 layouts and their blocks; the legacy → layout upgrade
 view.ts          View = LegacyMessage | Layout: what replies, updates and sends take
-design.ts        designs: a components v2 message as a code, made on the website's editor
+design.ts        designs: a components v2 message as a code, made on the website's editor (the design JSON and what is in one)
+design/          check.ts (checkDesign), code.ts (the code, editor links), render.ts (as a Layout), forms.ts (a form's message box), posted.ts (a posted message as a design)
 design-code.ts   a design code's prefix and parts, shared with the demo's editor (no node:zlib)
 sensitive.ts     pictures Discord marks as sensitive in the bot's own messages
 modal.ts         modals of labelled inputs and text
@@ -47,11 +49,13 @@ limits.ts        Discord's limits on what a message holds
 errors.ts        UserError, the two interaction error styles, internal-error texts
 context.ts       Ctx (what handlers get) and Runtime (what the framework needs)
 discord-facade.ts the Discord calls handlers make (ctx.discord), over the bot's REST client
-elements.ts      persistent elements: ElementStore, custom_id codec, lock, stage compare-and-set
+elements.ts      persistent elements: element(), their types
+elements/        store.ts (ElementStore: rows, lock, stage compare-and-set), custom-id.ts (the codec), press.ts (a press), form-drafts.ts (unfinished forms)
 routes.ts        stateless component routes (prefix → handler)
 timers.ts        timed event kinds, ctx.schedule
 feature.ts       Feature and the FeatureRegistry (duplicates refused at startup)
-interactions.ts  slash commands, autocomplete, component and modal presses; sending responses
+interactions.ts  slash commands, autocomplete, component and modal presses (handleInteraction)
+interactions/    target.ts (the handler for an interaction), presser.ts, names.ts (usage names), run.ts, autocomplete.ts, send.ts (sending responses)
 text.ts          text commands: prefixes, the one TextRegistry (longest match), argument parsing, the reply style
 events.ts        feature message/reaction/member hooks (feature-list order), transient collectors
 payloads.ts      the gateway payloads hooks and collectors get, with branded ids
@@ -291,7 +295,7 @@ A modal field's `key` sets its text input's custom_id (G9: the message tools kee
 
 ### 2.12 Storage
 
-Each feature owns `features/<name>/storage.ts` over the shared DB handle; settings are read through the cached guild row (`GuildRow.loadRow`) and written per field. Phase 7 replaces the handle. Element state goes through `elements.ts` only.
+Each feature owns `features/<name>/storage.ts` over the shared DB handle; settings are read through the cached guild row (`GuildRow.loadRow`) and written per field. Phase 7 replaces the handle. Element state goes through `elements/store.ts` only.
 
 ### 2.13 Docs
 

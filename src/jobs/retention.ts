@@ -4,7 +4,7 @@
 // - The command framework's persistent components (`elements`,
 //   src/bot/framework/elements.ts: game boards and other buttons): a row nobody has touched
 //   for 90 days is deleted. `last_used` is set on create and on every button press; a
-//   button on a deleted element answers that its buttons stopped working (elements.ts
+//   button on a deleted element answers that its buttons stopped working (elements/press.ts
 //   goneText). The retention metric counts them as "elements".
 // - Error reports (`error_reports`, src/observability/report-error.ts): reports not seen
 //   for 30 days.

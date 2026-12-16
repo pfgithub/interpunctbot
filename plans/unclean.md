@@ -157,9 +157,9 @@ D's share (framework, docs, the bot's own files, tests/harness, tests/unit, test
     - `design.ts` is a feature-level format (welcome, tickets, panels), not framework; it uses raw component and button style numbers throughout.
     - `text.ts`' `TextRegistry` re-indexes `FeatureRegistry.text` for the dispatcher alone; `deleteAfterMs` keeps `runTextCommand` waiting until the delete.
     - `Arg.kind` is a free string compared to literals (`"words"` also stands for "takes the rest").
-    - "This form is out of date" is worded twice (`interactions.ts`, `elements.ts`), each with its own next step (open it again from its button or command; press the button again).
-    - `args.ts` writes its id patterns four ways, asking for 14 or 16 digits or more in different places; one pattern changes which ids parse.
-    - `design.ts`' `designLayout` repeats `flatMapParts`' "a box left empty goes" for its own output type.
+    - "This form is out of date" is worded twice (`interactions/run.ts`, `elements/press.ts`), each with its own next step (open it again from its button or command; press the button again).
+    - `args/` writes its id patterns four ways, asking for 14 or 16 digits or more in different places; one pattern changes which ids parse.
+    - `design/render.ts`' `designLayout` repeats `flatMapParts`' "a box left empty goes" for its own output type.
     - Design emojis go structure → `<a:name:id>` string → parsed back (`emojiString`, `wireEmoji`, `takeLinkRows`): `Button.emoji` taking `{ id?, name?, animated? }` would end the round trip; it changes the button builder every feature uses.
 - **Docs:**
     - `sitegen.ts`' sidebar lists the help pages by path prefix in an order of its own, not `help/catalog.ts`' categories; deriving it changes the website's sidebar, so it waits for the help paths (paths from the feature would make a feature's pages one group).

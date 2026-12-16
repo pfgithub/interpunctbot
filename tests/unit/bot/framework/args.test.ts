@@ -1,4 +1,4 @@
-// src/bot/framework/args.ts and duration.ts: text parsing, slash values and duration
+// src/bot/framework/args/ and duration.ts: text parsing, slash values and duration
 // suggestions.
 
 import { describe, expect, it } from "vitest";

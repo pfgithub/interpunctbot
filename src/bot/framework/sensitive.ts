@@ -1,5 +1,5 @@
 // Pictures Discord marks as sensitive in the bot's own messages. A design's pictures are
-// links to files posted in Discord (design.ts pictureLink), which the bot sends without
+// links to files posted in Discord (design/check.ts pictureLink), which the bot sends without
 // looking at them. Discord scans a message's pictures: a picture by link gets
 // `content_scan_metadata.flags` (explicit 1, gore 2, self-harm 4), an uploaded file its
 // attachment flags (SENSITIVE), possibly only in a later Message Update. So each

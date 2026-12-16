@@ -201,7 +201,7 @@ describe("slash commands", () => {
 		});
 	});
 
-	// ---------------------------------------------------------------- guards (src/bot/framework/interactions.ts)
+	// ---------------------------------------------------------------- guards (src/bot/framework/interactions/)
 
 	describe("guards", () => {
 		it("rejects interactions in DMs", async () => {

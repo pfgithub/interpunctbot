@@ -97,7 +97,7 @@ type Run = {
 	inputs: string[];
 };
 
-/** A press on a persistent element (elements.ts pressElement). */
+/** A press on a persistent element (elements/press.ts pressElement). */
 async function runElement(
 	{ runtime, i, ctx, send, inputs }: Run,
 	target: Extract<Target, { kind: "element" }>,

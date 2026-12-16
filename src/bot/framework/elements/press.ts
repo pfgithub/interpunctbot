@@ -161,7 +161,7 @@ async function redraw(p: Press, row: Row): Promise<PressResult> {
 	} catch (e) {
 		return (await fromHome(p, row, e)) ?? refused(e);
 	}
-	// a layout can't become a legacy message again (interactions.ts)
+	// a layout can't become a legacy message again (interactions/send.ts)
 	if (opts.message.layout && !isLayout(view)) return refused();
 	return {
 		...answers({ kind: "update", message: view }),

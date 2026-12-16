@@ -207,7 +207,7 @@ export type Modal<M = never> = {
 	/**
 	 * default true: when the submit is answered with an error or a warning and changes
 	 * nothing, what was typed is kept and the answer gets a "Keep editing" button that
-	 * opens the form again with it (elements.ts). False for a form that keeps its own
+	 * opens the form again with it (elements/form-drafts.ts). False for a form that keeps its own
 	 * unfinished work, or has nothing worth keeping.
 	 */
 	keepDraft?: boolean;
@@ -430,7 +430,7 @@ export function wireMessage(msg: LegacyMessage): WireMessage {
 	rows.forEach(checkRow);
 	let index = 0;
 	const json: WireMessage = {
-		// a reply is split before it gets here (text.ts, interactions.ts); this cuts what
+		// a reply is split before it gets here (text.ts, interactions/send.ts); this cuts what
 		// can't be split, like an update of a message whose render quotes user text
 		content: truncate(text.markdown, MAX_CONTENT),
 		allowed_mentions: wireMentions(text.pings),

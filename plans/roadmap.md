@@ -40,7 +40,7 @@ Nothing.
 - Alerts. `nix/monitoring/alerts.yml` predates the metrics added since (e.g. D5.1's `interpunct_guild_reconciled_total`). Review every metric in `src/observability/bot-metrics.ts` and the edge's; add alert rules where an operator must act, with `alerts.test.yml` cases.
 - Per-user rate limit. Nothing stops one user from spending a guild's (or the bot's) Discord rate limit with a command flood. Add a framework-level per-user limit (and per-guild for expensive commands, joining E2's `ip!members` limit), with a reply that says when to try again (UX style guide wording); pinned with tests. User-facing: the limits and the reply go to the owner for approval in the task's report.
 
-**E5: limits audit** (owner 2026-12-11: "should you really be able to add an autodelete rule for 1000 years?"). Today the `duration` argument (`src/bot/framework/args.ts`) has no maximum, and most limits that exist are ad hoc (autodelete's 30 rules per guild). Do:
+**E5: limits audit** (owner 2026-12-11: "should you really be able to add an autodelete rule for 1000 years?"). Today the `duration` argument (`src/bot/framework/args/values.ts`) has no maximum, and most limits that exist are ad hoc (autodelete's 30 rules per guild). Do:
 
 1. Inventory every user-controlled quantity and its current bound (or none), as a table in the report:
     - durations: autodelete, remindme, slowmode, ticket autoclose/deletetime, giveaways or games if any;
@@ -83,7 +83,7 @@ After the groups: new top-level commands (a user context menu "inter·punct"), t
 
 Found during the cleanup and not yet done. Small; any task touching the code can take one.
 
-- **"I can't see this channel, so I can't answer here" (owner report, not investigated):** `framework/interactions.ts` refuses every slash command in a channel the bot can't see, but many work there (a slash command's answer doesn't need it). The refusal should only apply to commands that can't work there.
+- **"I can't see this channel, so I can't answer here" (owner report, not investigated):** `framework/interactions/run.ts` (`cantSeeChannel`) refuses every slash command in a channel the bot can't see, but many work there (a slash command's answer doesn't need it). The refusal should only apply to commands that can't work there.
 - **Minesweeper is broken (owner report, not investigated):** Discord changed how it parses spoilers, and `ip!minesweeper`'s grid no longer lays out. The fix is a zero-width space (U+200B) between each `||` pair: `||💥||`, U+200B, `||⬜||` instead of `||💥||||⬜||`. When fixing it, remind the owner to fix https://pfg.pw/sitepages/discordsweeper too.
 - Text that is now cut to Discord's limits when sent (E2) should be refused at input with a clear error instead: welcome/goodbye and ticket welcome messages, reminders, custom command text (slash allows 6000). A long line is cut at 2000 UTF-16 units, which can split an emoji or a markdown span.
 - `GuildState` member counts have no floor at 0 and survive while a guild is unavailable (the edge floors its own count).
