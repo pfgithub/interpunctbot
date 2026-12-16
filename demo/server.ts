@@ -42,7 +42,7 @@ import type {
 	ServerMessage,
 	SideState,
 	StepOutcome,
-} from "./protocol.ts";
+} from "./socket-messages.ts";
 
 const DEMO = path.dirname(fileURLToPath(import.meta.url));
 const FLOWS_DIR = path.join(DEMO, "flows");

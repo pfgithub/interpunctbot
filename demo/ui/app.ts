@@ -37,7 +37,7 @@ import type {
 	SideState,
 	StepOutcome,
 	StepView,
-} from "../protocol.ts";
+} from "../socket-messages.ts";
 import { escapeHtml } from "./markdown.ts";
 import {
 	captionHint,

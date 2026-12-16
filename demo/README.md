@@ -252,7 +252,7 @@ The modals hold, between them, every input in `discord-api-types` 0.38.62 (the l
 | `main.ts`                               | `npm run demo`: options, building the refs, starting the server                                |
 | `worktree.ts`                           | a git ref as a built worktree                                                                  |
 | `server.ts`                             | the sides (a fake Discord and a bot each), the HTTP and WebSocket server, flows on every side  |
-| `protocol.ts`                           | what the server and the page send each other                                                   |
+| `socket-messages.ts`                    | what the server and the page send each other over the WebSocket                                |
 | `flow/format.ts`                        | the flow format: a world, steps and a story's rows                                             |
 | `flow/runner.ts`                        | running a flow against a fake Discord (`FlowSession`, `runFlow`)                               |
 | `flow/wait.ts`, `flow/modal-answers.ts` | waiting for the bot to go quiet; what Discord sends for a submitted form                       |
