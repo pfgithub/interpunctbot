@@ -146,9 +146,9 @@ async function showRun(
 					),
 				);
 	const boardCategory = board.category.data;
-	// the game's trophy pictures: trophy-1st to trophy-4th
+	// the game's trophy pictures: trophy-1st to trophy-4th; a game may have none
 	const trophy = ownGet(
-		board.game.data.assets,
+		board.game.data.assets ?? {},
 		`trophy-${ordinal(found.place)}`,
 	);
 	return reply(

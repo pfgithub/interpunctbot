@@ -14,7 +14,7 @@ export type Game = {
 	id: string;
 	names: { international: string };
 	weblink: string;
-	assets: { [key: string]: { uri: string } | undefined };
+	assets?: { [key: string]: { uri: string } | undefined };
 };
 
 /** A run's place on the leaderboard, and the run. */

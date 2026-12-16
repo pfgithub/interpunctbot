@@ -27,11 +27,7 @@
 						},
 						"abbreviation": "celeste",
 						"weblink": "https://www.speedrun.com/celeste",
-						"assets": {
-							"trophy-1st": {
-								"uri": "https://www.speedrun.com/static/theme/trophy1.png"
-							}
-						},
+						"assets": {},
 						"categories": {
 							"data": [
 								{
@@ -68,11 +64,7 @@
 					},
 					"abbreviation": "celeste",
 					"weblink": "https://www.speedrun.com/celeste",
-					"assets": {
-						"trophy-1st": {
-							"uri": "https://www.speedrun.com/static/theme/trophy1.png"
-						}
-					},
+					"assets": {},
 					"categories": {
 						"data": [
 							{
@@ -212,11 +204,7 @@
 							},
 							"abbreviation": "celeste",
 							"weblink": "https://www.speedrun.com/celeste",
-							"assets": {
-								"trophy-1st": {
-									"uri": "https://www.speedrun.com/static/theme/trophy1.png"
-								}
-							}
+							"assets": {}
 						}
 					},
 					"players": {
@@ -312,11 +300,7 @@
 							},
 							"abbreviation": "celeste",
 							"weblink": "https://www.speedrun.com/celeste",
-							"assets": {
-								"trophy-1st": {
-									"uri": "https://www.speedrun.com/static/theme/trophy1.png"
-								}
-							}
+							"assets": {}
 						}
 					},
 					"players": {
