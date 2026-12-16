@@ -266,6 +266,9 @@ export function createDiscordFacade(
 					categoryId:
 						(("parent_id" in c && c.parent_id) as
 							ChannelId | undefined) || undefined,
+					slowmode:
+						("rate_limit_per_user" in c && c.rate_limit_per_user) ||
+						0,
 				};
 			} catch (e) {
 				if (discordErrorCode(e) === d.RESTJSONErrorCodes.UnknownChannel)
@@ -383,6 +386,12 @@ export function createDiscordFacade(
 			await rest.call("PUT /guilds/:guild/bans/:user", {
 				params: { guild: guildId, user: userId },
 				body: {},
+				reason,
+			});
+		},
+		async unban(guildId, userId, reason) {
+			await rest.call("DELETE /guilds/:guild/bans/:user", {
+				params: { guild: guildId, user: userId },
 				reason,
 			});
 		},

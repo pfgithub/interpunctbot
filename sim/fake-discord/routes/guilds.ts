@@ -90,6 +90,7 @@ function memberRoutes(fake: FakeDiscord): void {
 		if (!(guild.permissionsFor(fake.botUser.id) & P.BanMembers))
 			throw new DiscordError(403, 50013, "Missing Permissions");
 		const m = guild.members.get(params.user);
+		guild.bans.add(params.user);
 		if (m) {
 			guild.members.delete(params.user);
 			fake.dispatchSoon("GUILD_MEMBER_REMOVE", {
@@ -97,6 +98,14 @@ function memberRoutes(fake: FakeDiscord): void {
 				user: m.user,
 			});
 		}
+		return { status: 204 };
+	});
+	fake.route("DELETE /guilds/:guild/bans/:user", ({ params }) => {
+		const guild = fake.guildOr404(params.guild);
+		if (!(guild.permissionsFor(fake.botUser.id) & P.BanMembers))
+			throw new DiscordError(403, 50013, "Missing Permissions");
+		if (!guild.bans.delete(params.user))
+			throw new DiscordError(404, 10026, "Unknown Ban");
 		return { status: 204 };
 	});
 }

@@ -1,11 +1,35 @@
-// Autoban's words: one JSON list in the guild's row (the `autoban` column).
+// Autoban's setting, in the guild's row (the `autoban` column): the words, and the channel
+// where the bot says who it banned. Older rows hold the list of words alone.
 
-import { arrayOf, jsonSetting, string } from "../../../db/stored-json";
+import {
+	arrayOf,
+	jsonSetting,
+	object,
+	snowflake,
+	string,
+	type Check,
+} from "../../../db/stored-json";
+import type { ChannelId } from "../../../lib/snowflake";
 import type { SetupCount } from "../../../observability/db-stats";
 
-const setting = jsonSetting("autoban", arrayOf(string), () => []);
+type Autoban = { words: string[]; channel?: ChannelId };
 
-export const loadAutobanWords = (guildId: string): Promise<string[]> =>
+const words = arrayOf(string);
+const current = object({ words }, { channel: snowflake.channel });
+
+/** The object, or the list of words older rows hold. */
+const storedForm: Check<Autoban> = (v, path, problems) => {
+	if (!Array.isArray(v)) return current(v, path, problems);
+	const list = words(v, path, problems);
+	return list && { words: list };
+};
+
+const setting = jsonSetting("autoban", storedForm, () => ({ words: [] }));
+
+export const loadAutobanWords = async (guildId: string): Promise<string[]> =>
+	(await setting.load(guildId)).words;
+
+export const loadAutoban = (guildId: string): Promise<Autoban> =>
 	setting.load(guildId);
 
 /**
@@ -16,14 +40,14 @@ export function addAutobanWords(
 	guildId: string,
 	added: string[],
 ): Promise<string[]> {
-	return setting.update(guildId, (all) => {
-		const have = new Set(all.map((w) => w.toLowerCase()));
+	return setting.update(guildId, (a) => {
+		const have = new Set(a.words.map((w) => w.toLowerCase()));
 		for (const word of added) {
 			if (have.has(word.toLowerCase())) continue;
 			have.add(word.toLowerCase());
-			all.push(word);
+			a.words.push(word);
 		}
-		return [...all];
+		return [...a.words];
 	});
 }
 
@@ -32,10 +56,20 @@ export function removeAutobanWords(
 	guildId: string,
 	removed: ReadonlySet<string>,
 ): Promise<string[]> {
-	return setting.update(guildId, (all) => {
-		const kept = all.filter((w) => !removed.has(w));
-		all.splice(0, all.length, ...kept);
-		return kept;
+	return setting.update(guildId, (a) => {
+		a.words = a.words.filter((w) => !removed.has(w));
+		return [...a.words];
+	});
+}
+
+/** Where the bot says who it banned (undefined: nowhere). */
+export function saveAutobanChannel(
+	guildId: string,
+	channel: ChannelId | undefined,
+): Promise<void> {
+	return setting.update(guildId, (a) => {
+		if (channel) a.channel = channel;
+		else delete a.channel;
 	});
 }
 
@@ -44,6 +78,6 @@ export const autobanSetup: SetupCount = {
 	column: "autoban",
 	features: ["autoban"],
 	count: (stored, guildId) => ({
-		features: setting.read(stored, guildId).length ? ["autoban"] : [],
+		features: setting.read(stored, guildId).words.length ? ["autoban"] : [],
 	}),
 };

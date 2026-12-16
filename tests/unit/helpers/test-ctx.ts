@@ -248,6 +248,9 @@ export function testCtx(
 		async ban(inGuild, userId, reason) {
 			calls.push(["ban", inGuild, userId, reason]);
 		},
+		async unban(inGuild, userId, reason) {
+			calls.push(["unban", inGuild, userId, reason]);
+		},
 		async roleMemberCounts() {
 			return new Map(
 				Object.entries(opts.roleMemberCounts ?? {}).map(([id, n]) => [

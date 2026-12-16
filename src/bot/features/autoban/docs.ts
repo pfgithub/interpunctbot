@@ -14,7 +14,9 @@ When someone joins, {Interpunct} checks their name (their server nickname or dis
 
 {Interpunct} needs the Ban Members permission, and its highest role must be above the member's roles. The list says when {Interpunct} doesn't have the permission.
 
-{Emoji|warning} A short word matches many names: "bot" also bans "Abbott". Check the server's audit log to see who was banned.
+Choose a channel on the {Command|autoban} page, like a channel for moderators, and {Interpunct} says there who it banned and which word matched, with an {Bold|Unban} button. It also says there when it couldn't ban someone, and why.
+
+{Emoji|warning} A short word matches many names: "bot" also bans "Abbott".
 
 {CmdSummary|autoban}`,
 	}),
