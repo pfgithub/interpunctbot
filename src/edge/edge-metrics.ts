@@ -18,7 +18,9 @@ import {
 import { MINUTE } from "../lib/time-units";
 import { REST_REFUSALS } from "../edge-protocol/protocol";
 
-const registry = new Registry(500);
+/** Label combinations per metric before "_other": the edge's labels are few (shards, routes). */
+const MAX_SERIES = 500;
+const registry = new Registry(MAX_SERIES);
 
 /**
  * How long Discord lets an interaction be answered (its token's lifetime): the edge counts

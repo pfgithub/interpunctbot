@@ -182,10 +182,12 @@ export function oneOf<C extends Check<unknown>[]>(
 
 /** what was reported already: a setting read on every message is reported once a process */
 const reported = new Set<string>();
+/** Past this many, `reported` starts over (a report again now and then beats unbounded memory). */
+const MAX_REPORTED = 10_000;
 function report(guildId: string | undefined, message: string): void {
 	const key = (guildId ?? "") + " " + message;
 	if (reported.has(key)) return;
-	if (reported.size > 10_000) reported.clear();
+	if (reported.size > MAX_REPORTED) reported.clear();
 	reported.add(key);
 	reportError(guildId, "stored-json", new Error(message));
 }

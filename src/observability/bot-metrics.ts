@@ -38,8 +38,13 @@ import {
 
 const log = logger("metrics");
 
+/**
+ * Label combinations per metric before "_other": more than the edge's, for the commands and
+ * route templates by status.
+ */
+const MAX_SERIES = 2000;
 /** This process's metrics; startMetrics() serves them. */
-export const registry = new Registry(2000);
+export const registry = new Registry(MAX_SERIES);
 
 /** Exports `counter` at 0 for each of a label's values. */
 function zeroed(

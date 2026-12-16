@@ -18,13 +18,14 @@ export type AllowedMentions = {
 
 const MAX_IDS = 100; // Discord's limit per list
 
-function uniq(ids: string[]): string[] {
+/** The ids without repeats, at most MAX_IDS of them. */
+function uniqueCapped(ids: string[]): string[] {
 	return [...new Set(ids)].slice(0, MAX_IDS);
 }
 
 /** Ping exactly these users (and nobody else). */
 export function pingUsers(...ids: string[]): AllowedMentions {
-	return { parse: [], users: uniq(ids), roles: [] };
+	return { parse: [], users: uniqueCapped(ids), roles: [] };
 }
 
 /**
@@ -42,12 +43,14 @@ export function mentionsIn(
 ): AllowedMentions {
 	return {
 		parse: everyonePings().test(template) ? ["everyone"] : [],
-		users: uniq([
+		users: uniqueCapped([
 			...extraUsers,
 			...[...template.matchAll(/<@!?(\d+)>/g)].map((m) => m[1]!),
 		]),
 		// each pattern's group isn't optional, so it's set in every match
-		roles: uniq([...template.matchAll(/<@&(\d+)>/g)].map((m) => m[1]!)),
+		roles: uniqueCapped(
+			[...template.matchAll(/<@&(\d+)>/g)].map((m) => m[1]!),
+		),
 	};
 }
 
@@ -91,7 +94,7 @@ export function withUsers(
 ): AllowedMentions {
 	return {
 		parse: allowed.parse,
-		users: uniq([...users, ...allowed.users]),
+		users: uniqueCapped([...users, ...allowed.users]),
 		roles: allowed.roles,
 	};
 }
