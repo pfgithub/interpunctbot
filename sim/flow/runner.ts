@@ -4,14 +4,10 @@
 // demo server and by tests/scenarios/flows.test.ts.
 
 import {
-	ChannelType,
 	InteractionResponseType,
 	InteractionType,
-	OverwriteType,
 } from "discord-api-types/v10";
 import {
-	ALL_PERMISSIONS,
-	Perm,
 	snowflake,
 	type FakeChannel,
 	type FakeDiscord,
@@ -35,8 +31,6 @@ import {
 	type StepKind,
 	type StepOf,
 	type World,
-	type WorldChannel,
-	type WorldOverwrite,
 } from "./format.ts";
 import {
 	allComponents,
@@ -53,6 +47,12 @@ import {
 	type ViewMessage,
 } from "./view.ts";
 import { messageNames, viewMessage } from "./message-view.ts";
+import {
+	addChannel,
+	buildWorld,
+	DEFAULT_WORLD,
+	toOverwrites,
+} from "./world.ts";
 import { modalAnswers } from "./modal-answers.ts";
 import {
 	buildSlashOptions,
@@ -62,22 +62,6 @@ import {
 } from "./slash.ts";
 import { sleep } from "../../src/lib/sleep.ts";
 import { waitForBot, type WaitOptions } from "../fake-discord/waiting.ts";
-
-/**
- * The world when a flow doesn't set one: an owner, an admin and a member in #general. Its
- * parts also stand in for the ones a flow's world leaves out.
- */
-export const DEFAULT_WORLD: World &
-	Required<Pick<World, "guild" | "roles" | "channels" | "users">> = {
-	guild: "Demo server",
-	roles: [{ name: "Admin", permissions: ["Administrator"] }],
-	channels: [{ name: "general" }],
-	users: [
-		{ name: "owner", owner: true },
-		{ name: "admin", roles: ["Admin"] },
-		{ name: "member" },
-	],
-};
 
 type EntityKind = "user" | "channel" | "role" | "mentionable";
 
@@ -164,24 +148,6 @@ type OpenModal = {
 	message?: FakeMessage;
 };
 
-const CHANNEL_TYPES = {
-	text: ChannelType.GuildText,
-	category: ChannelType.GuildCategory,
-	announcement: ChannelType.GuildAnnouncement,
-} as const;
-
-const PERMS = new Map(Object.entries(Perm));
-function permissions(names: string[] = [], what: string): bigint {
-	let p = 0n;
-	for (const n of names) {
-		const bit = PERMS.get(n);
-		if (bit === undefined)
-			throw new Error(`${what}: unknown permission ${n}`);
-		p |= bit;
-	}
-	return p;
-}
-
 /** A world built in a fake Discord, and the steps a flow takes in it. */
 export class FlowSession {
 	guild!: FakeGuild;
@@ -208,64 +174,13 @@ export class FlowSession {
 	/** Build the world, deliver it to the bot and run its setup steps (`side`'s). */
 	async start(side: Role = "after"): Promise<StepResult[]> {
 		const d = this.discord;
-		const w = this.world;
 		d.storeInteractionReplies = true;
-		const users = w.users ?? DEFAULT_WORLD.users;
-		const ownerSpec = users.find((u) => u.owner) ?? users[0];
-		if (!ownerSpec) throw new Error("world: no users");
-		const owner = d.createUser(ownerSpec.name);
-		this.guild = d.createGuild({
-			name: w.guild ?? DEFAULT_WORLD.guild,
-			owner,
-			botPermissions:
-				w.botPermissions === undefined || w.botPermissions === "all"
-					? ALL_PERMISSIONS & ~Perm.Administrator
-					: permissions(w.botPermissions, "botPermissions"),
-		});
-		const g = this.guild;
-		for (const r of w.roles ?? DEFAULT_WORLD.roles) {
-			const role = g.addRole(
-				r.name,
-				permissions(r.permissions, `role ${r.name}`),
-			);
-			if (r.mentionable) g.setRoleMentionable(role, true);
-			this.roles.set(r.name, role);
-		}
-		if (w.botRoleOnTop) {
-			g.botRole.position =
-				Math.max(...g.roles.map((r) => r.position)) + 1;
-		}
-		for (const u of users) {
-			const user = u === ownerSpec ? owner : d.createUser(u.name);
-			this.users.set(u.name, user);
-			g.addMember(
-				user,
-				(u.roles ?? []).map((name) => this.role(name)),
-			);
-		}
-		const channels = w.channels ?? DEFAULT_WORLD.channels;
-		// categories first, so channels can be put in them
-		const ordered = [
-			...channels.filter((c) => c.type === "category"),
-			...channels.filter((c) => c.type !== "category"),
-		];
-		for (const c of ordered) this.addChannel(c);
-		for (const e of w.emojis ?? []) this.emojis.set(e, d.addEmoji(g, e));
-		for (const m of w.messages ?? [])
-			d.existingMessage(
-				this.channel(m.in),
-				this.user(m.from),
-				this.expand(m.content),
-			);
-		this.current = {
-			as: users.find((u) => !u.owner)?.name ?? ownerSpec.name,
-			in: channels.find((c) => c.type !== "category")?.name ?? "",
-		};
+		buildWorld(this);
 		const mark = d.mark();
-		d.deliverGuild(g);
+		d.deliverGuild(this.guild);
 		await waitForBot(d, mark, { firstMs: 300, ...this.wait });
 		const results: StepResult[] = [];
-		for (const step of setupFor(w, side)) {
+		for (const step of setupFor(this.world, side)) {
 			const r = await this.run(step);
 			results.push(r);
 			if (!r.ok) break;
@@ -287,32 +202,6 @@ export class FlowSession {
 		const r = this.roles.get(name);
 		if (!r) throw new Error(`no role "${name}"`);
 		return r;
-	}
-
-	/** Adds a world channel (after delivery, a channel someone made: CHANNEL_CREATE). */
-	private addChannel(c: WorldChannel): FakeChannel {
-		return this.guild.addChannel(c.name, {
-			type: CHANNEL_TYPES[c.type ?? "text"],
-			...(c.parent ? { parent_id: this.channel(c.parent).id } : {}),
-			...(c.topic ? { topic: c.topic } : {}),
-			overwrites: this.overwrites(c.overwrites, `#${c.name}`),
-		});
-	}
-
-	private overwrites(list: WorldOverwrite[] = [], what: string) {
-		return list.map((o) => ({
-			...this.overwriteTarget(o.for),
-			allow: permissions(o.allow, what),
-			deny: permissions(o.deny, what),
-		}));
-	}
-
-	private overwriteTarget(name: string): { id: string; type: OverwriteType } {
-		const role = OverwriteType.Role;
-		if (name === "@everyone") return { id: this.guild.id, type: role };
-		if (name === "@bot") return { id: this.guild.botRole.id, type: role };
-		if (this.roles.has(name)) return { id: this.role(name).id, type: role };
-		return { id: this.user(name).id, type: OverwriteType.Member };
 	}
 
 	/** The channel called `name` (templates expanded; `*` matches anything), newest first. */
@@ -613,14 +502,14 @@ export class FlowSession {
 				const c = s.createChannel;
 				if (this.guild.channels.some((x) => x.name === c.name))
 					throw new Error(`there is already a channel "${c.name}"`);
-				this.addChannel(c);
+				addChannel(this, c);
 				return {};
 			}
 			case "editPermissions": {
 				const { channel: name, overwrites } = s.editPermissions;
 				this.guild.setOverwrites(
 					this.channel(name),
-					this.overwrites(overwrites, `#${name}`),
+					toOverwrites(this, overwrites, `#${name}`),
 				);
 				return {};
 			}
