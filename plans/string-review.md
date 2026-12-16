@@ -37,25 +37,30 @@ yet.
 ## Reviewing
 
 ```bash
-npm run strings:review
+npm run strings:record   # once, and again after the bot's messages change much
+npm run strings:review   # then open http://127.0.0.1:4323/
 ```
 
-This is the demo (`demo/README.md`) with this checkout's bot, plus a Strings panel. Every
-string the page shows is marked: yellow when it waits, green when approved, blue when
-edited and waiting for the rebuild. Play a flow (`-- --flow story-tickets`) or use the bot
-to bring strings on screen. The panel lists the strings on screen, the waiting ones or all
-of them, with a search.
+`strings:record` runs the scenario tests with a recording fake Discord
+(`sim/fake-discord/record.ts`): every message, edit, form, autocomplete answer and command
+registration the bot sends goes to `built/strings-recorded/`, with the strings as they were
+then. `scripts/strings/contexts.mts` keeps each distinct thing sent once and finds the
+strings in it, the same way the page's preview does (`demo/ui/review/preview.ts`).
 
-Click a marked text (or a string in the panel) to open its editor. The editor shows where
-the string is in the code and, for a changed string, a diff against the text it replaces.
+The review page (`demo/review.ts`, `demo/ui/review/`) lists every string on the left, by
+feature: the waiting ones, all of them, or the ones no test made the bot send, with a
+search. Pick one to edit it. Below the editor are the recorded messages, forms and command
+lists that show it, drawn as the demo draws them, with the string marked and the text being
+written in its place as you type. The values sent in its `{}` stay where they were. A
+string no test sends shows the code around it instead.
 
 - **Save and approve** (Ctrl+Enter) writes the text into the code, in every place it is,
-  and approves it.
+  approves it, and goes to the next string.
 - **Save without approving** writes the text into the code only.
-- **Approve as is** approves the text unchanged.
+- **Approve as it is** approves the text unchanged and goes to the next string.
+- **Next** (Alt+↓) goes to the next string.
 
-A template's text keeps one `{}` per value, in order. After an edit, the demo rebuilds the
-bot and plays the flow again to where it was, so the page shows the new text in place. `E`
-turns off click-to-edit, so marked buttons can be pressed again.
+A template's text keeps one `{}` per value, in order. A string changed since the recording
+is still found in it by the text it had then, which the editor shows.
 
 Commit the code and `strings/approved.txt` together.

@@ -98,8 +98,7 @@ export function selectPopover(
 		const small = c.description
 			? `<small>${escapeHtml(c.description)}</small>`
 			: "";
-		// a user's, role's or channel's name is the world's, not the bot's: no string review mark
-		return `<label class="option${sel.type === COMPONENT.STRING_SELECT ? "" : " str-skip"}">${box}<span data-act="${many ? "" : "choose"}" data-value="${label}">${label}${small}</span></label>`;
+		return `<label class="option">${box}<span data-act="${many ? "" : "choose"}" data-value="${label}">${label}${small}</span></label>`;
 	};
 	const choose = many
 		? '<button class="btn btn-primary" data-act="choose-many">Choose</button>'

@@ -9,6 +9,7 @@ import {
 	RESTJSONErrorCodes,
 } from "discord-api-types/v10";
 import type { FakeDiscord } from "../fake-discord.ts";
+import { recordSent } from "./record.ts";
 import {
 	DiscordError,
 	MESSAGE_ROUTES,
@@ -128,6 +129,7 @@ export class Rest {
 		call.index = fake.calls.length;
 		fake.calls.push(call);
 		fake.emit("call", call);
+		recordSent(fake, call, result.body);
 		// a request no route matched has no slow or held answer
 		if (match) {
 			const answerDelay = fake.slowResponses.get(match.key);

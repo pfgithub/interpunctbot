@@ -4,6 +4,7 @@
 // database (test-db.ts: SQLite, or Postgres with TEST_PG_URL). Tests inside a file share one bot process, so give each test
 // its own guild (discord.createGuild) instead of resetting state.
 
+import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, expect } from "vitest";
 import { FakeDiscord } from "../../sim/fake-discord";
 import {
@@ -50,6 +51,9 @@ export function useBot(opts: BotOptions = {}): {
 	beforeEach(() => {
 		if (startError !== undefined)
 			throw new Error("the bot didn't start", { cause: startError });
+		// what the string review shows a recorded message came from
+		const state = expect.getState();
+		ctx.discord.recordLabel = `${path.basename(state.testPath ?? "")} > ${state.currentTestName ?? ""}`;
 	});
 
 	afterEach((test) => {

@@ -9,7 +9,6 @@ import { DEMO_LATENCY } from "../sim/fake-discord/latency.ts";
 import { copyFonts } from "./fonts.ts";
 import { serveEditor } from "./editor-server.ts";
 import { Demo, listFlows, PLAYGROUND, type SideOptions } from "./server.ts";
-import { StringReview } from "./strings.ts";
 import { defaultCacheDir, prepareRef, WORKING_TREE } from "./worktree.ts";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -27,9 +26,6 @@ Runs the real bot against a fake Discord and serves a Discord-like UI to use it 
   --test-features      also load the test-only commands (fwtest, fwnew: every component)
   --ux-samples         this checkout twice: as it is on the left, with the UX style
                        guide's samples on the right (plans/ux-style.md)
-  --strings            review the bot's user-facing strings: mark them on the page,
-                       edit and approve them (npm run strings:review; this checkout
-                       only, rebuilt after each edit)
   --port <port>        default 4321
   --cache-dir <dir>    where the worktrees of --before/--after go
                        (default ~/.cache/interpunctbot-demo)
@@ -50,7 +46,6 @@ const { values: args } = parseArgs({
 		"timer-scale": { type: "string" },
 		"test-features": { type: "boolean" },
 		"ux-samples": { type: "boolean" },
-		strings: { type: "boolean" },
 		port: { type: "string" },
 		"cache-dir": { type: "string" },
 		editor: { type: "boolean" },
@@ -111,13 +106,6 @@ async function runDemo(): Promise<void> {
 		);
 		process.exit(2);
 	}
-	const reviewing = args.strings ?? false;
-	if (reviewing && (comparing || uxSamples)) {
-		console.error(
-			"--strings reviews this checkout's strings: no --before, --after or --ux-samples",
-		);
-		process.exit(2);
-	}
 	const refs: [string, string][] = comparing
 		? [
 				["before", args.before ?? WORKING_TREE],
@@ -163,7 +151,6 @@ async function runDemo(): Promise<void> {
 			? { timerScale: numberArg(args["timer-scale"], 1, "timer-scale") }
 			: {}),
 		testFeatures: args["test-features"] ?? false,
-		...(reviewing ? { strings: new StringReview() } : {}),
 	});
 	let stopping = false;
 	const stop = async () => {

@@ -41,7 +41,7 @@ for (const p of pending) {
 }
 if (pending.length > 0)
 	console.log(
-		"\nTo review them: npm run strings:review (the demo, with the strings to edit and approve).",
+		"\nTo review them: npm run strings:record, then npm run strings:review (each string where it shows, to edit and approve).",
 	);
 
 const summary = process.env.GITHUB_STEP_SUMMARY;

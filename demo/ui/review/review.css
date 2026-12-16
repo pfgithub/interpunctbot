@@ -1,0 +1,239 @@
+/* The string review page (demo/ui/review/): the list of strings on the left, the string
+   being edited and where it shows on the right. Messages are drawn with discord.css. */
+
+#review {
+	display: grid;
+	grid-template-columns: 380px 1fr;
+	height: 100vh;
+}
+#list-side {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 12px;
+	border-right: 1px solid var(--border);
+	background: var(--bg-2);
+	min-height: 0;
+}
+#progress {
+	color: var(--header);
+	font-weight: 600;
+}
+#progress .bar {
+	height: 4px;
+	margin-top: 6px;
+	background: var(--bg-3);
+	border-radius: 2px;
+	overflow: hidden;
+}
+#progress .bar span {
+	display: block;
+	height: 100%;
+	background: var(--green);
+}
+#progress small {
+	display: block;
+	font-weight: 400;
+	color: var(--muted);
+	margin-top: 4px;
+}
+#filters {
+	display: flex;
+	gap: 12px;
+	color: var(--muted);
+	font-size: 14px;
+}
+#search {
+	padding: 8px;
+	background: var(--bg-3);
+	border: 1px solid var(--border);
+	border-radius: 4px;
+	color: var(--text);
+}
+#list {
+	overflow-y: auto;
+	flex: 1;
+	min-height: 0;
+}
+.s-group {
+	margin: 12px 0 4px;
+	font-size: 12px;
+	font-weight: 700;
+	text-transform: uppercase;
+	color: var(--muted);
+}
+.s-group small {
+	display: inline;
+	font-weight: 400;
+	text-transform: none;
+	margin-left: 6px;
+}
+.s-row {
+	display: flex;
+	gap: 8px;
+	align-items: baseline;
+	width: 100%;
+	padding: 4px 6px;
+	background: none;
+	border: 0;
+	border-radius: 4px;
+	color: var(--text);
+	text-align: left;
+	font-size: 14px;
+	cursor: pointer;
+}
+.s-row:hover {
+	background: var(--bg-hover);
+}
+.s-row.current {
+	background: var(--bg-active);
+}
+.s-row .dot {
+	flex: none;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--faint);
+}
+.s-row.approved .dot {
+	background: var(--green);
+}
+.s-row .t {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.s-row.unseen .t {
+	color: var(--muted);
+}
+
+#main {
+	overflow-y: auto;
+	padding: 16px 24px 48px;
+}
+#empty {
+	color: var(--muted);
+}
+#meta {
+	color: var(--muted);
+	font-size: 13px;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin-bottom: 8px;
+}
+#meta .status {
+	font-weight: 700;
+	color: var(--header);
+}
+#meta .status.approved {
+	color: #3ba55c;
+}
+#meta code {
+	display: inline;
+	padding: 0;
+	background: none;
+	border: 0;
+	font-family: var(--mono);
+	color: var(--text);
+}
+#text {
+	width: 100%;
+	min-height: 90px;
+	padding: 10px;
+	font: 15px var(--mono);
+	color: var(--text);
+	background: var(--bg-3);
+	border: 1px solid var(--border-strong);
+	border-radius: 6px;
+	resize: vertical;
+}
+#buttons {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	margin: 8px 0 20px;
+}
+#note {
+	color: var(--muted);
+	font-size: 13px;
+}
+#note.error {
+	color: #f23f43;
+}
+.context {
+	margin-bottom: 20px;
+	max-width: 760px;
+}
+.context-label {
+	font-size: 12px;
+	color: var(--faint);
+	margin-bottom: 4px;
+}
+.context-body {
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	padding: 8px 0;
+	background: var(--bg);
+	position: relative;
+}
+.context-body .msg-tools {
+	display: none;
+}
+.context-body .modal {
+	margin: 0 16px;
+}
+.context-body .commands,
+.context-body .choice-list {
+	padding: 4px 16px;
+}
+.command-line {
+	padding: 4px 0;
+}
+.command-line b {
+	color: var(--header);
+	margin-right: 10px;
+}
+.command-line span {
+	color: var(--muted);
+}
+.command-line.option {
+	padding-left: 24px;
+}
+.choice-item {
+	padding: 6px 8px;
+	border-radius: 4px;
+}
+.context mark,
+#contexts mark {
+	background: rgb(250 200 40 / 0.28);
+	color: inherit;
+	border-radius: 2px;
+	outline: 1px solid rgb(250 200 40 / 0.6);
+}
+.snippet {
+	font: 13px var(--mono);
+	background: var(--bg-2);
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	padding: 8px 0;
+	white-space: pre;
+	overflow-x: auto;
+	margin-bottom: 12px;
+}
+.snippet div {
+	padding: 0 12px;
+}
+.snippet .here {
+	background: rgb(250 200 40 / 0.12);
+}
+.snippet .n {
+	display: inline-block;
+	width: 4ch;
+	color: var(--faint);
+}
+.s-hint {
+	color: var(--muted);
+	font-size: 13px;
+	margin: 8px 0;
+}

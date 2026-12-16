@@ -2,7 +2,6 @@
 // some commit) connected to it and the same world built in it, and a web UI that shows
 // what each fake holds and turns what the user does into flow steps, run on every side.
 
-import { execFile } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -31,7 +30,6 @@ import { buildSlashOptions, COMMAND } from "../sim/flow/slash.ts";
 import { DEFAULT_WORLD } from "../sim/flow/world.ts";
 import { MAX_WAIT_MS } from "../sim/fake-discord/waiting.ts";
 import { serveStatic } from "./static.ts";
-import { StringReview } from "./strings.ts";
 import type {
 	ClientMessage,
 	DemoState,
@@ -65,15 +63,7 @@ export type DemoOptions = {
 	timerScale?: number;
 	/** the test-only commands on every side (fwtest, fwnew: tests/fixtures/features) */
 	testFeatures?: boolean;
-	/**
-	 * the string review (demo/strings.ts): one side, the working tree, rebuilt and played
-	 * again after each edit
-	 */
-	strings?: StringReview;
 };
-
-/** How long after an edit the rebuild starts (a few quick edits rebuild once). */
-const REBUILD_DELAY_MS = 800;
 
 /** One fake Discord with one bot. */
 class Side {
@@ -318,7 +308,18 @@ export class Demo {
 				const side = new Side(o, discord, () => (this.dirty = true));
 				this.sides.push(side);
 				try {
-					side.bot = await startBot(discord, this.botOptions(o));
+					side.bot = await startBot(discord, {
+						root: o.root,
+						...(this.opts.timerScale
+							? { timerScale: this.opts.timerScale }
+							: {}),
+						extraFeatures: [
+							...(this.opts.testFeatures
+								? ["test" as const]
+								: []),
+							...(o.extraFeatures ?? []),
+						],
+					});
 					side.status = "ready";
 				} catch (e) {
 					side.status = "error";
@@ -339,125 +340,8 @@ export class Demo {
 		this.timer = setInterval(() => this.push(), PUSH_MS);
 	}
 
-	private botOptions(o: SideOptions): Parameters<typeof startBot>[1] {
-		return {
-			root: o.root,
-			...(this.opts.timerScale
-				? { timerScale: this.opts.timerScale }
-				: {}),
-			extraFeatures: [
-				...(this.opts.testFeatures ? ["test" as const] : []),
-				...(o.extraFeatures ?? []),
-			],
-		};
-	}
-
-	private rebuildTimer?: NodeJS.Timeout;
-	private rebuilding?: Promise<void>;
-
-	/** The string review's state, to every page. */
-	private pushStrings(): void {
-		const strings = this.opts.strings;
-		if (!strings) return;
-		const text = JSON.stringify({
-			type: "strings",
-			strings: strings.state(),
-		});
-		for (const c of this.clients) c.send(text);
-	}
-
-	/** Rebuild the bot soon (after the edits that come right after this one). */
-	private scheduleRebuild(): void {
-		clearTimeout(this.rebuildTimer);
-		this.rebuildTimer = setTimeout(() => {
-			// one at a time: an edit during a rebuild waits for it, then rebuilds again
-			this.rebuilding = (this.rebuilding ?? Promise.resolve())
-				.then(() => this.rebuild())
-				.catch(() => {});
-		}, REBUILD_DELAY_MS);
-	}
-
-	/**
-	 * Build the working tree, restart every side's bot, and play the flow again to where it
-	 * was, with what was done by hand after it: the page shows the edited strings in place.
-	 */
-	private async rebuild(): Promise<void> {
-		const strings = this.opts.strings!;
-		strings.build = "building";
-		delete strings.error;
-		this.pushStrings();
-		const root = this.sides[0]!.opts.root;
-		const withExtras = path.join(root, "tsconfig.test-build.json");
-		try {
-			await new Promise<void>((resolve, reject) =>
-				execFile(
-					process.execPath,
-					[
-						path.join(root, "node_modules/typescript/bin/tsc"),
-						"-p",
-						fs.existsSync(withExtras) ? withExtras : root,
-					],
-					{ cwd: root },
-					(e, stdout) =>
-						e
-							? reject(new Error(stdout.trim() || e.message))
-							: resolve(),
-				),
-			);
-			await this.enqueue(async () => {
-				for (const side of this.sides) {
-					side.add(
-						"step",
-						"restarting the bot with the edited strings",
-					);
-					await side.bot?.stop();
-					side.bot = await startBot(
-						side.discord,
-						this.botOptions(side.opts),
-					);
-				}
-			});
-			strings.reload();
-			strings.built();
-			const at = this.position;
-			const recorded = this.recorded;
-			await this.load(this.flow, this.flowFile);
-			while (this.position < at) if (!(await this.next())) break;
-			for (const step of recorded) await this.act(step);
-			strings.build = "built";
-		} catch (e) {
-			strings.build = "failed";
-			strings.error = `rebuild failed: ${(e as Error).message}`;
-		}
-		this.pushStrings();
-		this.dirty = true;
-	}
-
-	private async onStrings(
-		m: Extract<ClientMessage, { type: `strings-${string}` }>,
-	): Promise<void> {
-		const strings = this.opts.strings;
-		if (!strings) return;
-		delete strings.error;
-		try {
-			switch (m.type) {
-				case "strings-save":
-					if (await strings.save(m.id, m.text, m.approve))
-						this.scheduleRebuild();
-					break;
-				case "strings-approve":
-					strings.approve(m.ids);
-					break;
-			}
-		} catch (e) {
-			strings.error = (e as Error).message;
-		}
-		this.pushStrings();
-	}
-
 	async stop(): Promise<void> {
 		clearInterval(this.timer);
-		clearTimeout(this.rebuildTimer);
 		for (const c of this.clients) c.terminate();
 		this.server?.close();
 		await Promise.all(
@@ -739,10 +623,6 @@ export class Demo {
 			case "dismiss":
 				for (const s of this.sides) s.session?.dismiss(m.as);
 				break;
-			case "strings-save":
-			case "strings-approve":
-				await this.onStrings(m);
-				return;
 		}
 		this.dirty = true;
 	}
@@ -770,13 +650,6 @@ export class Demo {
 				});
 			});
 			ws.send(JSON.stringify({ type: "state", state: this.state() }));
-			if (this.opts.strings)
-				ws.send(
-					JSON.stringify({
-						type: "strings",
-						strings: this.opts.strings.state(),
-					}),
-				);
 		});
 		this.server = server;
 		return new Promise((resolve, reject) => {

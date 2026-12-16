@@ -166,6 +166,8 @@ export class FakeDiscord extends EventEmitter {
 	/** every IDENTIFY so far (shard ids, intents, token) */
 	readonly identifies: GatewayIdentifyData[] = [];
 	readonly registeredCommands = new Map<string, RegisteredCommand>();
+	/** the test running now, for what the string review records (fake-discord/record.ts) */
+	recordLabel = "";
 	/**
 	 * Stubbed third-party HTTP, keyed by "host/path?query" without https://,
 	 * e.g. discord.external.set("pastebin.com/raw/AbCd1234", { body: "..." }).

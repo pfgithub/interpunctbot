@@ -1,6 +1,6 @@
 // The demo page's state: what the server last sent, and what the player and the panes are doing.
 
-import type { DemoState, StringsState } from "../../socket-messages.ts";
+import type { DemoState } from "../../socket-messages.ts";
 import type { Caption } from "../captions.ts";
 
 /** The page's state: what the server last sent, and what the player and the panes are doing. */
@@ -57,26 +57,6 @@ export type PageState = {
 	autocompleteTimer: ReturnType<typeof setTimeout> | undefined;
 	/** the scroll boxes the user scrolled up in (the others follow new content) */
 	scrolledUp: Set<string>;
-	/** the string review's state (npm run strings:review); undefined in a plain demo */
-	strings: StringsState | undefined;
-	/** the strings marked on the page now */
-	stringsOnScreen: Set<string>;
-	stringsFilter: "screen" | "waiting" | "all";
-	stringsQuery: string;
-	/** clicking a marked text opens its editor (else the page acts as usual) */
-	stringsClick: boolean;
-	/**
-	 * the string being edited: its id, the text last saved for it (its id changes with its
-	 * text), the strings sharing the clicked text, and where the editor opened
-	 */
-	stringEditor:
-		| {
-				id: string;
-				saved: string;
-				choices?: string[];
-				at?: { x: number; y: number };
-		  }
-		| undefined;
 };
 
 /** The page's state as it starts. */
@@ -105,12 +85,6 @@ export function createPageState(): PageState {
 		nextId: 1,
 		autocompleteTimer: undefined,
 		scrolledUp: new Set(),
-		strings: undefined,
-		stringsOnScreen: new Set(),
-		stringsFilter: "screen",
-		stringsQuery: "",
-		stringsClick: true,
-		stringEditor: undefined,
 	};
 }
 

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>String review</title>
+		<link rel="stylesheet" href="/fonts/fonts.css" />
+		<link rel="stylesheet" href="/ui/discord.css" />
+		<link rel="stylesheet" href="/ui/style.css" />
+		<link rel="stylesheet" href="/ui/review/review.css" />
+		<script type="module" src="/ui/review/page.ts"></script>
+	</head>
+	<body>
+		<div id="review">
+			<aside id="list-side">
+				<div id="progress"></div>
+				<div id="filters">
+					<label
+						><input
+							type="radio"
+							name="show"
+							value="waiting"
+							checked
+						/>
+						Waiting</label
+					>
+					<label
+						><input type="radio" name="show" value="all" />
+						All</label
+					>
+					<label
+						><input type="radio" name="show" value="unseen" /> Not
+						recorded</label
+					>
+				</div>
+				<input
+					id="search"
+					type="search"
+					placeholder="Search the strings and files"
+				/>
+				<div id="list"></div>
+			</aside>
+			<main id="main">
+				<div id="empty">Pick a string on the left.</div>
+				<section id="editor" hidden>
+					<div id="meta"></div>
+					<textarea id="text" spellcheck="true"></textarea>
+					<div id="buttons">
+						<button
+							id="save-approve"
+							class="btn btn-primary"
+							title="Ctrl+Enter"
+						>
+							Save and approve
+						</button>
+						<button id="save" class="btn btn-plain">
+							Save without approving
+						</button>
+						<button id="approve" class="btn btn-plain">
+							Approve as it is
+						</button>
+						<button id="next" class="btn btn-plain" title="Alt+↓">
+							Next
+						</button>
+						<span id="note"></span>
+					</div>
+					<div id="contexts"></div>
+				</section>
+			</main>
+		</div>
+	</body>
+</html>
