@@ -130,6 +130,27 @@ export const COMPONENT = {
 	CHECKBOX: 23,
 } as const;
 
+/** A button's style by its number, as a word. */
+export const BUTTON_STYLE: Readonly<Record<number, string>> = {
+	1: "primary",
+	2: "secondary",
+	3: "success",
+	4: "danger",
+	5: "link",
+	6: "premium",
+};
+
+/** What a select of each component type chooses from. */
+export const SELECT_KIND: Readonly<
+	Record<number, "string" | "user" | "role" | "mentionable" | "channel">
+> = {
+	[COMPONENT.STRING_SELECT]: "string",
+	[COMPONENT.USER_SELECT]: "user",
+	[COMPONENT.ROLE_SELECT]: "role",
+	[COMPONENT.MENTIONABLE_SELECT]: "mentionable",
+	[COMPONENT.CHANNEL_SELECT]: "channel",
+};
+
 /** Channel types the demo tells apart. */
 export const CHANNEL = { CATEGORY: 4 } as const;
 
@@ -145,13 +166,7 @@ export function namePattern(name: string): RegExp {
 	);
 }
 
-const SELECTS: readonly number[] = [
-	COMPONENT.STRING_SELECT,
-	COMPONENT.USER_SELECT,
-	COMPONENT.ROLE_SELECT,
-	COMPONENT.MENTIONABLE_SELECT,
-	COMPONENT.CHANNEL_SELECT,
-];
+const SELECTS: readonly number[] = Object.keys(SELECT_KIND).map(Number);
 
 /** What an id names. */
 export type NameKind = "user" | "channel" | "role" | "emoji";

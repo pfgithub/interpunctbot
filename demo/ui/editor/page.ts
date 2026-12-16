@@ -7,6 +7,7 @@
 // and by the URL's hash (the demo's "Open in editor"). The last document is kept in
 // localStorage.
 
+import { $ } from "../dom.ts";
 import { compactText } from "./compact.ts";
 import { issues } from "./checks.ts";
 import {
@@ -109,8 +110,6 @@ function createEditorState(): EditorState {
 	};
 }
 
-const $ = <T extends HTMLElement = HTMLElement>(sel: string) =>
-	document.querySelector<T>(sel)!;
 const preview = $("#ed-preview");
 const pop = $("#ed-pop");
 

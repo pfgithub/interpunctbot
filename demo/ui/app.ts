@@ -3,6 +3,7 @@
 // server runs as the gateway events and interactions Discord would send. With two sides
 // (before/after) both are shown next to each other and actions go to both.
 
+import { $ } from "./dom.ts";
 import {
 	allComponents,
 	type Component,
@@ -59,8 +60,10 @@ import {
 	whileRunning,
 } from "./playback.ts";
 import {
+	APPS_ICON,
 	avatarColor,
 	buttonLabels,
+	QUICK_REACTIONS,
 	renderMessages,
 	renderModal,
 	type RenderContext,
@@ -153,9 +156,6 @@ function createPageState(): PageState {
 }
 
 const logKinds = new Set(["step", "error", "rest", "gateway", "bot"]);
-
-const $ = <T extends HTMLElement = HTMLElement>(sel: string) =>
-	document.querySelector<T>(sel)!;
 
 // ---------------------------------------------------------------- server
 
@@ -1138,9 +1138,7 @@ function openPopover(anchor: HTMLElement, html: string): HTMLElement {
 }
 
 const COMMON_EMOJI = [
-	"👍",
-	"❤️",
-	"😂",
+	...QUICK_REACTIONS,
 	"🎉",
 	"✅",
 	"❌",
@@ -1338,7 +1336,7 @@ function messageMenu(
 	return p.querySelector<HTMLElement>(".context-menu");
 }
 
-const APPS_GLYPH = '<span class="apps-glyph">⌘</span>';
+const APPS_GLYPH = `<span class="apps-glyph">${APPS_ICON}</span>`;
 
 // ---------------------------------------------------------------- the editor
 
