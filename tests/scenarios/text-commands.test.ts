@@ -45,8 +45,14 @@ describe("text commands", () => {
 
 	it("falls back to a plain ✅ without the external emoji permission", async () => {
 		const { channel, member } = setup({
+			// everything /test checks for, but not Use External Emojis
 			botPermissions:
-				Perm.ViewChannel | Perm.SendMessages | Perm.ReadMessageHistory,
+				Perm.ViewChannel |
+				Perm.SendMessages |
+				Perm.ReadMessageHistory |
+				Perm.EmbedLinks |
+				Perm.AddReactions |
+				Perm.ManageMessages,
 			everyonePermissions: Perm.ViewChannel | Perm.SendMessages,
 		});
 		const start = t.discord.mark();
