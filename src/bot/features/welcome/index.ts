@@ -5,13 +5,8 @@ import { slashGroup, type Feature } from "../../framework";
 import { removedCommands } from "./removed";
 import { messagesPage } from "./docs";
 import { goodbyeOnLeave, welcomeOnJoin } from "./events";
-import {
-	memberMessageEditor,
-	memberMessageEditRoute,
-	messagesPanel,
-	messagesCommand,
-	welcomeArea,
-} from "./panel";
+import { messagesPanel, messagesCommand, welcomeArea } from "./panel";
+import { memberMessageEditor, memberMessageEditRoute } from "./message-editor";
 import { memberMessagesSetup } from "./storage";
 
 export const welcome: Feature = {
