@@ -7,7 +7,7 @@ export type From = { user: string; username?: string };
 const OWNER: From = { user: "30" };
 
 /** The fields every interaction has, from `from`. */
-export const baseFrom = (from: From = OWNER) => ({
+const baseFrom = (from: From = OWNER) => ({
 	id: "1",
 	application_id: "2",
 	token: "t",

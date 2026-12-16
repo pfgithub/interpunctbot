@@ -261,7 +261,7 @@ export function stepsFor(flow: { steps: FlowItem[] }, role: Role): Step[] {
  * Worlds a flow names instead of writing them out (`"world": "you"`): the default world's roles
  * and channels (runner.ts DEFAULT_WORLD) with these users. Most examples need nothing else.
  */
-export const WORLD_PRESETS = new Map<string, World>([
+const WORLD_PRESETS = new Map<string, World>([
 	["you", { users: [{ name: "you", owner: true }] }],
 	[
 		"alice and bob",

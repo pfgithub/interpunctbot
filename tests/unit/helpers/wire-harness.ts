@@ -13,10 +13,10 @@ import { asChannelId, asGuildId, asMessageId, asUserId } from "./ids";
 import { memoryElements } from "./memory-db";
 import { fakeDocs, fakeGuildState, testCtx } from "./test-ctx";
 
-export const GUILD = "10";
+const GUILD = "10";
 export const OWNER = "30";
 export const MEMBER = "31";
-export const CHANNEL = "20";
+const CHANNEL = "20";
 export const OTHER = "21";
 export const ROLE = "40";
 
