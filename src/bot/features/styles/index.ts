@@ -30,6 +30,7 @@ import { layoutsTopic } from "./layouts";
 import { repliesTopic } from "./replies";
 import { sampleRoute } from "./route";
 import { markdownTopic, mentionsTopic } from "./text";
+import { plainOf } from "../../framework";
 
 /** In the order the list shows them. */
 const TOPICS = {
@@ -57,7 +58,7 @@ async function list(ctx: GuildCtx) {
 		Object.entries(TOPICS).map(async ([name, topic]) =>
 			t.listLine(
 				await callOf(ctx, stylesCommand, { topic: name }),
-				topic.summary(ctx.t),
+				plainOf(topic.summary(ctx.t)),
 			),
 		),
 	);

@@ -9,6 +9,7 @@ import {
 } from "../../../../../src/bot/features/games/random-word/game";
 import { testCtx } from "../../../helpers/test-ctx";
 import type { Response } from "../../../../../src/bot/framework";
+import { markdownOf } from "../../../../../src/bot/framework";
 
 const PLAYER = "5";
 const message = (content: string) =>
@@ -35,7 +36,7 @@ async function rest(r: Response) {
 }
 
 const text = (r: Response) =>
-	r.kind === "reply" ? String(r.message.text?.markdown) : r.kind;
+	r.kind === "reply" ? String(markdownOf(r.message.text)) : r.kind;
 
 /** PLAYER types the first word of the list, `n` times. */
 async function winTrophies(trophies: Trophies, n: number) {

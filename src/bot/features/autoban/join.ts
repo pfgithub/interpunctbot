@@ -20,13 +20,13 @@ import {
 	type InServer,
 	type MemberAddPayload,
 	type Text,
-	userMarkdown,
 } from "../../framework";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { logger } from "../../../observability/log";
 import { loadAutoban } from "./storage";
 import { shownName } from "../../../lib/shown-name";
 import type { GuildId, UserId } from "../../../lib/snowflake";
+import { plainOf } from "../../framework";
 
 const log = logger("autoban");
 
@@ -47,13 +47,7 @@ const quoted = (t: Catalog, words: string[]): Text =>
 
 /** Texts as a list ("a, b, and c"), in the locale's words. */
 function listOfTexts(t: Catalog, texts: readonly Text[]): Text {
-	// the list's words are the catalog's; the items are markdown already
-	return userMarkdown(
-		t.framework.format.list(
-			texts.map((x) => x.markdown),
-			"and",
-		),
-	);
+	return t.framework.format.listText(texts, "and");
 }
 
 /**
@@ -152,7 +146,7 @@ export const unbanRoute = route<{ user: UserId }, InServer>({
 				ctx.guild.id,
 				user,
 				ctx.guildT.framework.format.auditReason(
-					ctx.guildT.autoban.join.unbanned,
+					plainOf(ctx.guildT.autoban.join.unbanned),
 					{
 						id: ctx.user.id,
 						name: ctx.user.displayName ?? ctx.user.name,

@@ -8,7 +8,7 @@ import {
 	Text,
 	type Catalog,
 	type GuildLookup,
-	type Plain,
+	Plain,
 } from "../../framework";
 import type { QuickrankConfig } from "./storage";
 import type { GuildId, RoleId } from "../../../lib/snowflake";
@@ -129,5 +129,4 @@ export const roleList = (t: Catalog, ids: readonly string[]): Text =>
 
 /** A catalog text cut to `max` characters, where Discord allows no more. */
 export const cut = (text: Plain, max: number): Plain =>
-	// eslint-disable-next-line local/no-unlocalized-text -- the start of a catalog text
-	text.slice(0, max) as Plain;
+	new Plain({ k: "cut", max, node: text.node, mark: "" });

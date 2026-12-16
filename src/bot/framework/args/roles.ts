@@ -15,6 +15,7 @@ import {
 	type ArgDescription,
 	type ArgScope,
 } from "./core";
+import { plainField } from "../wire-text";
 
 export type RoleArg = { id: RoleId; name: string };
 
@@ -148,7 +149,7 @@ export function roles(opts: {
 function roleOption(description: ArgDescription) {
 	return (t: Catalog) => ({
 		type: d.ApplicationCommandOptionType.Role as const,
-		description: localize(description, t),
+		...plainField("description", localize(description, t)),
 		required: true,
 	});
 }

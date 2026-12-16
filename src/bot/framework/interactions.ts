@@ -30,6 +30,8 @@ import {
 import { run } from "./interactions/run";
 import { ephemeral, sendResponse, type Responder } from "./interactions/send";
 import type { Target } from "./interactions/target";
+import { markdownOf } from "./markup";
+import { plainOf } from "./i18n";
 
 const log = logger("interactions");
 
@@ -70,7 +72,9 @@ export async function handleInteraction(
 			(guildId === undefined && !offeredOutsideBotGuilds(target))
 		) {
 			// a command that opts into DMs (or user installs) runs there
-			await responder.sendRaw(ephemeral(t.framework.stale.serverOnly));
+			await responder.sendRaw(
+				ephemeral(plainOf(t.framework.stale.serverOnly)),
+			);
 			result = "ok";
 		} else {
 			const read = readInput(i);
@@ -145,7 +149,7 @@ async function answerInternalError(
 	await responder
 		.sendRaw(
 			ephemeral(
-				interactionErrorText(thrownErrorText(t, e, code)).markdown,
+				markdownOf(interactionErrorText(thrownErrorText(t, e, code))),
 			),
 		)
 		.catch((e2: unknown) => log.warn("error reply failed", { err: e2 }));

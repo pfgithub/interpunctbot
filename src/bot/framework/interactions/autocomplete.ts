@@ -7,7 +7,8 @@ import { MAX_AUTOCOMPLETE_CHOICES, MAX_CHOICE_TEXT } from "../limits";
 import { checkRequires } from "../requires";
 import { usageName } from "../usage";
 import { ownGet } from "../../../lib/safekeys";
-import { truncate } from "../../../lib/text";
+import { plainOf } from "../i18n";
+import { plainField } from "../wire-text";
 import { namesOf } from "./names";
 import { handlerGuildId, type Presser } from "./presser";
 import type { Responder } from "./send";
@@ -77,13 +78,13 @@ async function autocomplete(
 				// name empty or longer (a choice can echo what was typed)
 				.filter(
 					(c) =>
-						!!c.name.trim() &&
+						!!plainOf(c.name).trim() &&
 						(typeof c.value !== "string" ||
 							c.value.length <= MAX_CHOICE_TEXT),
 				)
 				.map((c) => ({
 					...c,
-					name: truncate(c.name, MAX_CHOICE_TEXT),
+					...plainField("name", c.name, MAX_CHOICE_TEXT),
 				}))
 				.slice(0, MAX_AUTOCOMPLETE_CHOICES);
 	await responder.sendRaw({

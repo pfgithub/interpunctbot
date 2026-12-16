@@ -156,13 +156,13 @@ export const en = defineCatalog({
 		creatorCantClose:
 			"You cannot close your own ticket after sending messages in it.",
 		/** the direct message to the member; `opener` is the channel of the button */
-		dmClosedBy: (server: string, closer: Text, opener: Text | undefined) =>
+		dmClosedBy: (server: Plain, closer: Text, opener: Text | undefined) =>
 			opener
 				? md`Your ticket on **${server}** was closed by ${closer}. To open another, use the button in ${opener}.`
 				: md`Your ticket on **${server}** was closed by ${closer}.`,
 		dmClosedUnwritten: (
-			server: string,
-			duration: string,
+			server: Plain,
+			duration: Plain | string,
 			opener: Text | undefined,
 		) =>
 			opener

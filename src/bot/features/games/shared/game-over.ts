@@ -1,6 +1,11 @@
 // How every game says whose turn it is, who plays what, and how it ended.
 
-import { mention, type Catalog, type Text } from "../../../framework";
+import {
+	mention,
+	type Catalog,
+	type Plain,
+	type Text,
+} from "../../../framework";
 import { GAVE_UP_REASON } from "./game";
 
 type Reasons = Catalog["games"]["result"]["reasons"];
@@ -47,7 +52,7 @@ export function reasonText(
 	winner: string | undefined,
 	reason: string | Text,
 	players: readonly string[],
-): string | Text {
+): string | Text | Plain {
 	if (typeof reason !== "string") return reason;
 	const loser = players.find((p) => p !== winner);
 	if (winner !== undefined && loser) {

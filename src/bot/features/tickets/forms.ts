@@ -16,6 +16,7 @@ import {
 } from "../../framework";
 import type { Msg } from "./panel";
 import type { TicketConfig } from "./storage";
+import { plainOf } from "../../framework";
 
 /** The bot's parts a welcome message's design can place. */
 export const WELCOME_BLOCKS = ["ticket", "rank"] as const;
@@ -44,7 +45,7 @@ export function welcomeForm(t: Catalog, config: TicketConfig) {
 			modalText(
 				designHint(
 					t,
-					config.welcome || form.placeholder,
+					plainOf(config.welcome || form.placeholder),
 					design,
 					WELCOME_BLOCKS,
 				),
@@ -114,16 +115,16 @@ export function postForm(
 				input: textInput({
 					style: "paragraph",
 					maxLength: MAX_MODAL_TEXT,
-					value: boxValue(text, posted?.design),
+					value: boxValue(plainOf(text), posted?.design),
 				}),
 			}),
-			modalText(designHint(t, text, posted?.design, ["open"])),
+			modalText(designHint(t, plainOf(text), posted?.design, ["open"])),
 			labelled({
 				label: form.button,
 				key: "label",
 				input: textInput({
 					maxLength: 80,
-					value: posted?.label ?? form.label,
+					value: plainOf(posted?.label ?? form.label),
 				}),
 			}),
 		],

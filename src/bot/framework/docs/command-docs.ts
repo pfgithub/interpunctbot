@@ -17,6 +17,7 @@ import {
 	type DocsCommand,
 } from "./registry";
 import { requirementsInWords } from "../requires";
+import { Plain, plainOf } from "../i18n";
 
 /** The command's help page; undefined if it has none. */
 export function docsPath(cmd: Command): string | undefined {
@@ -32,7 +33,7 @@ export function docsCommand(cmd: Command, t: Catalog): DocsCommand {
 		slashPath: cmd.slashPath,
 		args: Object.entries(cmd.args).map(([key, a]): DocsArg => ({
 			key,
-			description: localize(a.description, t),
+			description: plainOf(localize(a.description, t)),
 			required: !a.optional,
 			textOnly: a.textOnly === true,
 			takesRest: a.takesRest === true,
@@ -51,13 +52,19 @@ function usageOf(cmd: Command, t: Catalog): string {
 	for (const [key, a] of Object.entries(cmd.args)) {
 		const given = argDocs && ownGet(argDocs, key);
 		const spec =
-			typeof given === "string" || typeof given === "function"
+			typeof given === "string" ||
+			typeof given === "function" ||
+			given instanceof Plain
 				? { label: given }
 				: (given ?? {});
 		if ("hidden" in spec && spec.hidden) continue;
 		const label = localize(spec.label ?? key.replace(/_/g, " "), t);
 		const optional = spec.optional ?? a.optional === true;
-		for (const l of typeof label === "string" ? [label] : label)
+		const labels =
+			typeof label === "string" || label instanceof Plain
+				? [label]
+				: label;
+		for (const l of labels.map(plainOf))
 			parts.push(optional ? `{Optional|${l}}` : `{Required|${l}}`);
 	}
 	return parts.join(" ");
@@ -73,11 +80,13 @@ export function commandPage(cmd: Command, t: Catalog): CommandPage | undefined {
 	return {
 		path,
 		docs: {
-			description: localize(d.description, t),
+			description: plainOf(localize(d.description, t)),
 			...(d.extendedDescription !== undefined && {
-				extendedDescription: localize(d.extendedDescription, t),
+				extendedDescription: plainOf(
+					localize(d.extendedDescription, t),
+				),
 			}),
-			examples: localize(d.examples, t),
+			examples: localize(d.examples, t).map(plainOf),
 			...(d.hidden && { hidden: true }),
 			...(d.noExamples !== undefined && { noExamples: d.noExamples }),
 		},
@@ -106,7 +115,8 @@ export function usageErrorText(
 	const path = docsPath(cmd);
 	const details = error?.details && localize(error.details, t);
 	const what =
-		(details ? details + "\n" : "") + whatWentWrong(error, docs, t, opts);
+		(details ? plainOf(details) + "\n" : "") +
+		whatWentWrong(error, docs, t, opts);
 	if (path === undefined) return what;
 	const cmdPage = docs.page(path);
 	const usage = cmdPage?.usage;
@@ -116,18 +126,23 @@ export function usageErrorText(
 		opts.slash || !("examples" in cmd.docs)
 			? undefined
 			: localize(cmd.docs.examples, t)[0];
-	const lines = [what, t.framework.docs.usage(docs.toDiscord(usage, opts))];
+	const lines = [
+		what,
+		plainOf(t.framework.docs.usage(docs.toDiscord(usage, opts))),
+	];
 	// an example is DG markup ({Atmention|member}); in a code span, as plain text
 	if (example !== undefined) {
-		const plain = docs.toPlain(example, (c) =>
+		const plain = docs.toPlain(plainOf(example), (c) =>
 			typedCommand(opts.prefix, c),
 		);
 		lines.push(
-			t.framework.docs.forExample(typedCommand(opts.prefix, plain)),
+			plainOf(
+				t.framework.docs.forExample(typedCommand(opts.prefix, plain)),
+			),
 		);
 	}
 	if (!cmdPage.hidden)
-		lines.push(t.framework.docs.helpLink(cmd.name, docsUrl(path)));
+		lines.push(plainOf(t.framework.docs.helpLink(cmd.name, docsUrl(path))));
 	return lines.join("\n");
 }
 
@@ -148,7 +163,7 @@ export async function docsError(ctx: Ctx, path: string): Promise<Response> {
 		raw(
 			(await render("description")) +
 				"\n\n" +
-				ctx.t.framework.docs.moreInfoQuote(link),
+				plainOf(ctx.t.framework.docs.moreInfoQuote(link)),
 		),
 	);
 }
@@ -161,7 +176,11 @@ export async function docsUsage(ctx: Ctx, path: string): Promise<Response> {
 	const { render, link } = pageFor(ctx, path);
 	return fail(
 		// eslint-disable-next-line local/no-unlocalized-text -- the catalog's usage line, with docs text in it
-		raw(ctx.t.framework.docs.usageWithLink(await render("usage"), link)),
+		raw(
+			plainOf(
+				ctx.t.framework.docs.usageWithLink(await render("usage"), link),
+			),
+		),
 	);
 }
 
@@ -175,12 +194,12 @@ function whatWentWrong(
 	t: Catalog,
 	opts: { slash: boolean; prefix: string },
 ): string {
-	if (!error) return t.framework.docs.extraArguments;
+	if (!error) return plainOf(t.framework.docs.extraArguments);
 	const page = error.page === undefined ? undefined : docs.page(error.page);
 	if (page) return docs.toDiscord(page.overview ?? page.description, opts);
 	return error.reason !== undefined
-		? localize(error.reason, t)
-		: sentence(localize(error.message, t));
+		? plainOf(localize(error.reason, t))
+		: sentence(plainOf(localize(error.message, t)));
 }
 
 /** A docs page's full URL on interpunct.info. */

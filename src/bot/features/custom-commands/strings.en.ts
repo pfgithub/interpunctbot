@@ -220,7 +220,9 @@ To point a list at another paste, rename it or delete it, press {Bold|Edit} on i
 						]
 					: []),
 			];
-			return parts.length ? plain`${parts.join(", ")}` : plain`None yet.`;
+			return parts.length
+				? parts.reduce((all, part) => plain`${all}, ${part}`)
+				: plain`None yet.`;
 		},
 	},
 	/** the message menu (message-menu.ts) */

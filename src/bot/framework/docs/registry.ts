@@ -7,6 +7,7 @@ import { logger } from "../../../observability/log";
 import { confirmMarkup } from "./markup/functions";
 import { renderMarkup } from "./markup/parse";
 import type { Catalog } from "../i18n";
+import { plainOf } from "../i18n";
 
 const log = logger("docs");
 
@@ -299,10 +300,11 @@ export function helpPage(
 			"{Heading|" +
 			title +
 			"}\n" +
-			t.framework.docs.usage(usage) +
+			plainOf(t.framework.docs.usage(usage)) +
 			"\n" +
 			(permlist.length
-				? t.framework.docs.permissions(permlist.join(" ")) + "\n"
+				? plainOf(t.framework.docs.permissions(permlist.join(" "))) +
+					"\n"
 				: "") +
 			"\n" +
 			docs.description +
@@ -325,12 +327,13 @@ export function errorDocsPage(
 	error: ErrorPageText,
 	t: Catalog,
 ): RegisteredPage {
-	const moreInfo = "\n\n" + t.framework.docs.moreInfo(error.mainPath);
+	const moreInfo =
+		"\n\n" + plainOf(t.framework.docs.moreInfo(error.mainPath));
 	const overview = error.overview.trim();
 	return {
 		path: docsPath,
 		body:
-			`${t.framework.docs.errorTitle}\n${error.overview}\n\n${error.detail}` +
+			`${plainOf(t.framework.docs.errorTitle)}\n${error.overview}\n\n${error.detail}` +
 			moreInfo,
 		summaries: {
 			title: docsPath.slice(docsPath.lastIndexOf("/") + 1),

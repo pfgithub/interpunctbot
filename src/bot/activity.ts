@@ -8,6 +8,7 @@ import { listingToken, type ListingSite } from "../config";
 import { logger } from "../observability/log";
 import { env } from "../env";
 import { catalogFor } from "./catalogs";
+import { plainOf } from "./framework";
 
 const log = logger("activity");
 
@@ -89,8 +90,8 @@ export async function updateActivity({
 						{
 							type: ActivityType.Watching,
 							// everyone sees it: the default locale's
-							name: catalogFor(undefined).framework.activity(
-								count,
+							name: plainOf(
+								catalogFor(undefined).framework.activity(count),
 							),
 							url: "https://interpunct.info/",
 						},

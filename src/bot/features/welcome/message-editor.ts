@@ -24,6 +24,7 @@ import {
 	designTexts,
 	fillMember,
 	joinText,
+	Plain,
 } from "../../framework";
 import { globalConfig } from "../../../config";
 import { type Which } from "./storage";
@@ -87,7 +88,7 @@ function matchTemplate(
 function postedText(t: Catalog, m: FetchedMessage): string | undefined {
 	if (!m.layout) return m.content;
 	const d = checkDesign(t, m.layout);
-	return typeof d === "string" ? undefined : designGist(d);
+	return d instanceof Plain ? undefined : designGist(d);
 }
 
 type Posted = {

@@ -11,6 +11,7 @@ import {
 	type Catalog,
 	type LocalizedPlain,
 	type PlainLike,
+	plainOf,
 } from "./i18n";
 import { row, textBlock, type InnerBlock } from "./layout";
 import type { Requires } from "./requires";
@@ -54,7 +55,7 @@ export function areaHeading(
 	area: SettingsArea,
 	about?: Text,
 ): InnerBlock<never> {
-	const heading = `## ${area.icon} ${localize(area.name, t)}`;
+	const heading = `## ${area.icon} ${plainOf(localize(area.name, t))}`;
 	/* eslint-disable local/no-unlocalized-text -- markdown around the area's icon and its name
 	   from the catalog */
 	return textBlock(

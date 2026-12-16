@@ -21,6 +21,7 @@ import {
 	type ArgDescription,
 	type Autocomplete,
 } from "./core";
+import { plainField } from "../wire-text";
 
 /** One word (the whole option value on slash). */
 export function word(opts: {
@@ -101,7 +102,7 @@ export function oneOf<T extends string>(opts: {
 		option: (t) => ({
 			...stringOption(opts.description)(t),
 			choices: values.map((value) => ({
-				name: localize(opts.values[value], t),
+				...plainField("name", localize(opts.values[value], t)),
 				value,
 			})),
 		}),
@@ -144,7 +145,7 @@ export function number(opts: {
 			type: opts.integer
 				? d.ApplicationCommandOptionType.Integer
 				: d.ApplicationCommandOptionType.Number,
-			description: localize(opts.description, t),
+			...plainField("description", localize(opts.description, t)),
 			required: true,
 		}),
 		fromSlash: (value) =>
@@ -179,7 +180,7 @@ export function duration(opts: {
 		inGuild: false,
 		option: (t) => ({
 			type: d.ApplicationCommandOptionType.String,
-			description: localize(opts.description, t),
+			...plainField("description", localize(opts.description, t)),
 			required: true,
 			autocomplete: suggest,
 		}),
@@ -195,7 +196,8 @@ export function duration(opts: {
 		autocomplete: suggest
 			? (typed) =>
 					durationFromSlash(typed).suggestions.map((s) => ({
-						name: s,
+						// a duration as typed, completed: "5" → "5m"
+						name: fixedText(s),
 						value: s,
 					}))
 			: undefined,

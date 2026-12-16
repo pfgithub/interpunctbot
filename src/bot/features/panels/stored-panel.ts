@@ -25,6 +25,7 @@ import {
 	inertButton,
 } from "../../framework";
 import { everyoneRole, type RoleId } from "../../../lib/snowflake";
+import { markdownOf } from "../../framework";
 
 /** A panel button's stored color, the button style it is, and Discord's number for that. */
 const COLORS = [
@@ -206,7 +207,7 @@ function panelButton(
 			url: bad
 				? docsUrl("/invalid-url.html") +
 					"?reason=" +
-					encodeURIComponent(bad.markdown)
+					encodeURIComponent(markdownOf(bad))
 				: action.url!,
 		};
 	}

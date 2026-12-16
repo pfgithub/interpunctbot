@@ -1,6 +1,6 @@
 // The welcome feature's text in English (plans/framework.md, "Text and locales").
 
-import { defineCatalog, md, plain } from "../../framework/i18n";
+import { defineCatalog, md, plain, type Plain } from "../../framework/i18n";
 import type { Text } from "../../framework/markup";
 
 /** what saving from Edit message did to the message it was opened on */
@@ -144,12 +144,12 @@ A new member sees, for example, "Welcome {Atmention|newbie} (newbie)!" in {Chann
 		name: "Welcome and goodbye",
 		about: "Messages when someone joins or leaves.",
 		/** one message's summary, on: its channel (a mention), and whether it isn't posted */
-		on: (title: string, channelId: string, notPosted: boolean) =>
+		on: (title: Plain, channelId: string, notPosted: boolean) =>
 			notPosted
 				? plain`${title}: <#${channelId}> ⚠️ not posted`
 				: plain`${title}: <#${channelId}>`,
-		off: (title: string) => plain`${title}: off`,
-		both: (welcome: string, goodbye: string) =>
+		off: (title: Plain) => plain`${title}: off`,
+		both: (welcome: Plain, goodbye: Plain) =>
 			plain`${welcome} · ${goodbye}`,
 	},
 });

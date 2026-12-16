@@ -83,6 +83,7 @@ import {
 } from "../../../db/stored-json";
 import { everyoneRole, type RoleId } from "../../../lib/snowflake";
 import { MINUTE } from "../../../lib/time-units";
+import { plainOf } from "../../framework";
 
 // The panel's stored state (its elements row), read through STATE: the list of ranks, or
 // a rank's page, whose draft is a new rank or a change to one (`editing`, the rank it
@@ -157,7 +158,7 @@ const emojiText = (id: string, emojis: readonly Emoji[] = []) =>
 		),
 	);
 const under = (t: Catalog, ms: number) =>
-	t.quickrank.panel.under(t.framework.format.duration(ms));
+	t.quickrank.panel.under(plainOf(t.framework.format.duration(ms)));
 
 /** What can't work about a rank: inter·punct can't give its role, or a role it gives. */
 function rankProblem(ctx: GuildCtx, r: Rank): Text | undefined {
@@ -346,7 +347,7 @@ function timePart(t: Catalog, d: Draft) {
 					},
 					...times.map((ms) => ({
 						label: said.underOption(
-							t.framework.format.duration(ms),
+							plainOf(t.framework.format.duration(ms)),
 						),
 						value: String(ms),
 						default: ms === d.time,
@@ -460,7 +461,11 @@ function customForm(t: Catalog, d: Draft) {
 					maxLength: 50,
 					...(d.time === undefined
 						? {}
-						: { value: t.framework.format.duration(d.time) }),
+						: {
+								value: plainOf(
+									t.framework.format.duration(d.time),
+								),
+							}),
 				}),
 			}),
 		],

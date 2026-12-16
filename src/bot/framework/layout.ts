@@ -18,8 +18,9 @@ import {
 	MAX_SECTION_TEXTS,
 } from "./limits";
 import * as d from "discord-api-types/v10";
-import { concatText, mergePings, Text, toText } from "./markup";
-import type { PlainLike, TextLike } from "./i18n";
+import { concatText, mergePings, Text } from "./markup";
+import { textOf, type PlainLike, type TextLike } from "./i18n";
+import { markdownField, plainField } from "./wire-text";
 import {
 	checkRow,
 	resolveAction,
@@ -102,7 +103,7 @@ export function layout<M = never>(
 
 /** A block of markdown; a string is escaped. */
 export function textBlock(text: TextLike): InnerBlock<never> {
-	return { type: "text", text: toText(text) };
+	return { type: "text", text: textOf(text) };
 }
 
 export function section<M = never>(
@@ -110,7 +111,7 @@ export function section<M = never>(
 	accessory: Button<M> | Thumbnail,
 ): InnerBlock<M> {
 	const list = Array.isArray(texts) ? texts : [texts];
-	return { type: "section", texts: list.map(toText), accessory };
+	return { type: "section", texts: list.map((t) => textOf(t)), accessory };
 }
 
 export function thumbnail(
@@ -270,15 +271,16 @@ class LayoutWriter {
 
 	private text(t: Text): d.APITextDisplayComponent {
 		this.count++;
-		this.textLength += t.markdown.length;
+		const content = markdownField("content", t);
+		this.textLength += content.content.length;
 		this.pings = mergePings(this.pings, t.pings);
-		return { type: d.ComponentType.TextDisplay, content: t.markdown };
+		return { type: d.ComponentType.TextDisplay, ...content };
 	}
 
 	private media(m: Media): d.APIMediaGalleryItem {
 		return {
 			media: { url: m.url },
-			...optional("description", m.description),
+			...plainField("description", m.description),
 			...optional("spoiler", m.spoiler),
 		};
 	}

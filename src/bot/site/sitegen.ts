@@ -36,6 +36,7 @@ import {
 	type HelpSite,
 	type Page,
 } from "./pages";
+import { plainOf } from "../framework";
 
 const log = logger("docs");
 
@@ -140,8 +141,8 @@ function sitePages(
 	pages.push({
 		file: "help/slash-commands.md",
 		path: "/help/slash-commands/",
-		title: docs.t.framework.site.slashCommandsTitle,
-		description: docs.t.framework.site.slashCommandsDescription,
+		title: plainOf(docs.t.framework.site.slashCommandsTitle),
+		description: plainOf(docs.t.framework.site.slashCommandsDescription),
 		body: slashReferencePage(docs.t, slashCommands),
 	});
 
@@ -183,7 +184,7 @@ function sidebarOf(site: SiteMarkup, docs: DocsRegistry, paths: string[]) {
 		site.plainTitle(docs.page(docsPath)!.summaries.title).toLowerCase();
 	const words = docs.t.framework.site.sidebar;
 	const top: [string, string?][] = [
-		["/index", words.home],
+		["/index", plainOf(words.home)],
 		["/about"],
 		["/updates"],
 		["/privacy"],
@@ -196,7 +197,7 @@ function sidebarOf(site: SiteMarkup, docs: DocsRegistry, paths: string[]) {
 		["/help/ticket"],
 		["/help/buttons"],
 		["/help/quickrank"],
-		["/help/customcommands", words.customCommands],
+		["/help/customcommands", plainOf(words.customCommands)],
 		["/help/speedrun", "speedrun.com"],
 		["/help/autodelete"],
 		["/help/channels"],
@@ -216,9 +217,12 @@ function sidebarOf(site: SiteMarkup, docs: DocsRegistry, paths: string[]) {
 		link: siteUrl(p),
 	});
 	const helpItems: Item[] = [
-		{ label: words.overview, link: "/help/" },
-		{ label: words.gettingStarted, link: "/help/start/" },
-		{ label: words.allSlashCommands, link: "/help/slash-commands/" },
+		{ label: plainOf(words.overview), link: "/help/" },
+		{ label: plainOf(words.gettingStarted), link: "/help/start/" },
+		{
+			label: plainOf(words.allSlashCommands),
+			link: "/help/slash-commands/",
+		},
 	];
 	for (const c of categories.filter((cat) => docs.page(cat[0]))) {
 		const kids = paths.filter(

@@ -26,7 +26,7 @@ import {
 	userMarkdown,
 	userPlain,
 	type Catalog,
-	type Plain,
+	Plain,
 	type Text,
 	type SettingsArea,
 	ACCENT,
@@ -94,6 +94,8 @@ import {
 	type Made,
 } from "./category";
 import { DAY, HOUR, MINUTE } from "../../../lib/time-units";
+import { markdownOf } from "../../framework";
+import { plainOf } from "../../framework";
 
 type State = TicketConfig;
 
@@ -278,7 +280,7 @@ function closingBlocks(t: Catalog, config: State) {
 						default: close === undefined,
 					},
 					...closeTimes.map((ms) => ({
-						label: said.after(duration(ms)),
+						label: said.after(plainOf(duration(ms))),
 						value: String(ms),
 						default: ms === close,
 					})),
@@ -291,7 +293,7 @@ function closingBlocks(t: Catalog, config: State) {
 			select<Msg>({
 				placeholder: said.deleteAfterMinute,
 				options: deleteTimes.map((ms) => ({
-					label: said.deleteAfter(duration(ms)),
+					label: said.deleteAfter(plainOf(duration(ms))),
 					value: String(ms),
 					default: ms === deleteAfter,
 				})),
@@ -633,7 +635,7 @@ async function setWelcome(
 		ctx.input.text("welcome"),
 		(t) => {
 			const v = vetStoredText(ctx, t, "welcomeMessage");
-			v.warnings.forEach((w) => warnings.set(w.markdown, w));
+			v.warnings.forEach((w) => warnings.set(markdownOf(w), w));
 			return v.text;
 		},
 		WELCOME_BLOCKS,
@@ -770,7 +772,7 @@ async function postedButton(
 	if (!m.layout)
 		return { text: m.content.replaceAll("\u200b", "").trim(), ...common };
 	const read = postedDesign(ctx.t, m);
-	if (typeof read === "string") return { text: "", ...common };
+	if (read instanceof Plain) return { text: "", ...common };
 	const design = ownRowsAs(read, "open");
 	return { text: designGist(design), design, ...common };
 }
@@ -809,7 +811,7 @@ async function postButton(
 	// the button is the bot's, under the text or where the design puts it
 	const open: Row<never> = [
 		button({
-			label: userPlain(label),
+			label: userPlain(plainOf(label)),
 			emoji: "🎫",
 			style: "primary",
 			customId: createTicketButton.id(),
@@ -942,7 +944,7 @@ async function ticketsSummary(ctx: GuildCtx): Promise<Plain> {
 	const config = await loadTicketConfig(ctx.guild.id);
 	const said = ctx.t.tickets.panel;
 	return config.category
-		? said.summaryOn(channelMention(config.category).markdown)
+		? said.summaryOn(markdownOf(channelMention(config.category)))
 		: said.summaryOff;
 }
 

@@ -20,7 +20,9 @@ import {
 	type FetchedMessage,
 	type Response,
 	MAX_CONTENT,
+	Plain,
 } from "../../framework";
+import { markdownOf } from "../../framework";
 
 /** The user can read `m`'s channel and its history. */
 export function canReadSource(ctx: Ctx, m: FetchedMessage): boolean {
@@ -41,7 +43,7 @@ export function sourceRefusal(
 /** `head`, then `text` in a code block if it fits a message and can't end the block early. */
 function inCodeBlock(head: Text, text: string): Text | undefined {
 	const shown = concatText(head, userMarkdown(`\n\`\`\`\n${text}\n\`\`\``));
-	return shown.markdown.length <= MAX_CONTENT && !text.includes("```")
+	return markdownOf(shown).length <= MAX_CONTENT && !text.includes("```")
 		? shown
 		: undefined;
 }
@@ -51,7 +53,7 @@ export function source(ctx: Ctx, m: FetchedMessage): Response {
 	const link = messageUrl(ctx, m);
 	if (m.layout) {
 		const design = postedDesign(ctx.t, m);
-		if (typeof design !== "string") {
+		if (!(design instanceof Plain)) {
 			const code = designCode(design);
 			const head = ctx.t.msgtools.source.design(
 				link,

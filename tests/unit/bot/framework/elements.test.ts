@@ -13,6 +13,7 @@ import { labelled, textInput } from "../../../../src/bot/framework/modal";
 import { reply, type Response } from "../../../../src/bot/framework/response";
 import { testCtx } from "../../helpers/test-ctx";
 import { memoryDb, memoryElements } from "../../helpers/memory-db";
+import { markdownOf } from "../../../../src/bot/framework";
 
 type Msg = { t: "add"; n: number } | { t: "say"; text: string };
 const counter = element<{ count: number }, Msg>({
@@ -46,7 +47,7 @@ const customIdOf = (r: Response) => {
 	return b.customId;
 };
 const errorOf = (r: Response) =>
-	r.kind === "error" ? r.error.text.markdown : r.kind;
+	r.kind === "error" ? markdownOf(r.error.text) : r.kind;
 
 async function setup() {
 	const elements = await memoryElements();

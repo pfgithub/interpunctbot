@@ -14,6 +14,7 @@ import {
 import { reply } from "../../../../src/bot/framework/response";
 import { fakeDocs, testCtx } from "../../helpers/test-ctx";
 import { en } from "../../../../src/bot/catalogs";
+import { markdownOf } from "../../../../src/bot/framework";
 
 const docs = fakeDocs({
 	page: (path: string) =>
@@ -43,14 +44,14 @@ describe("docsError", () => {
 			}),
 			"/errors/thing-broke",
 		);
-		expect(text.kind === "error" && text.error.text.markdown).toBe(
+		expect(text.kind === "error" && markdownOf(text.error.text)).toBe(
 			"Try $thing.\n\n> More Info: <https://interpunct.info/errors/thing-broke>",
 		);
 		const slash = await docsError(
 			testCtx({ surface: "slash", docs }),
 			"/errors/thing-broke",
 		);
-		expect(slash.kind === "error" && slash.error.text.markdown).toMatch(
+		expect(slash.kind === "error" && markdownOf(slash.error.text)).toMatch(
 			/^Try \/thing\./,
 		);
 	});
@@ -72,7 +73,7 @@ describe("docsUsage", () => {
 			}),
 			"/help/thing",
 		);
-		expect(text.kind === "error" && text.error.text.markdown).toBe(
+		expect(text.kind === "error" && markdownOf(text.error.text)).toBe(
 			"Usage: $thing <what> (<https://interpunct.info/help/thing>)",
 		);
 	});

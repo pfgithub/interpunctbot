@@ -7,6 +7,7 @@ import { raw } from "../../../../src/bot/framework/markup";
 import { reply } from "../../../../src/bot/framework/response";
 import { testCtx } from "../../helpers/test-ctx";
 import { asChannelId, asMessageId, asUserId } from "../../helpers/ids";
+import { markdownOf } from "../../../../src/bot/framework";
 
 const features: Feature[] = [
 	{ name: "quiet" },
@@ -33,7 +34,7 @@ const message = (content: string): FetchedMessage => ({
 test("diagnostics: each feature's part, in order; none outside a server", async () => {
 	const inServer = testCtx({ features, guildId: "1" });
 	expect(
-		(await inServer.features.diagnostics()).map((t) => t.markdown),
+		(await inServer.features.diagnostics()).map((t) => markdownOf(t)),
 	).toEqual(["### A", "### C in 1"]);
 	const inDm = testCtx({ features, guildId: null });
 	expect(await inDm.features.diagnostics()).toEqual([]);
@@ -41,11 +42,14 @@ test("diagnostics: each feature's part, in order; none outside a server", async 
 
 test("editorFor: the first feature with an editor for the message", async () => {
 	const ctx = testCtx({ features, guildId: "1" });
-	expect(await ctx.features.editorFor(message("a's"))).toMatchObject({
+	// as JSON: a Text is its markdown and pings
+	const editor = async (m: string): Promise<unknown> =>
+		JSON.parse(JSON.stringify(await ctx.features.editorFor(message(m))));
+	expect(await editor("a's")).toMatchObject({
 		kind: "reply",
 		message: { text: { markdown: "edit a" } },
 	});
-	expect(await ctx.features.editorFor(message("other"))).toMatchObject({
+	expect(await editor("other")).toMatchObject({
 		message: { text: { markdown: "edit c" } },
 	});
 	expect(

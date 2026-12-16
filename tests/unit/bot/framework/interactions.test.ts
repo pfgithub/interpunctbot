@@ -19,6 +19,7 @@ import {
 	reply,
 	route,
 	slashGroup,
+	markdownOf,
 } from "../../../../src/bot/framework";
 import { internalErrorText } from "../../../../src/bot/framework/errors";
 import { en } from "../../../../src/bot/catalogs";
@@ -283,7 +284,7 @@ describe("interaction dispatch", () => {
 	it("text commands see their message: content and attachments", async () => {
 		const { fw, sentMessages } = await setup();
 		await fw.runText(fw.textCommand("t echo")!, "", textMsg, "ip!");
-		expect(sentMessages.map((m) => m.msg.text?.markdown)).toEqual([
+		expect(sentMessages.map((m) => markdownOf(m.msg.text))).toEqual([
 			"<@30>, ip!t echo with a.png",
 		]);
 	});
@@ -306,7 +307,7 @@ describe("interaction dispatch", () => {
 		expect(reports).toHaveLength(1);
 		const { error_code } = reports[0]![3] as { error_code: string };
 		expect(sent.map(content)).toEqual([
-			`<:error:0> ${internalErrorText(en, error_code).markdown}`,
+			`<:error:0> ${markdownOf(internalErrorText(en, error_code))}`,
 		]);
 		expect(reports[0]!.slice(0, 2)).toEqual(["10", "cmd:t boom"]);
 		expect(reports[0]![3]).toMatchObject({

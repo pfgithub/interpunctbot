@@ -32,6 +32,7 @@ import {
 import { number, object, type Infer } from "../../../db/stored-json";
 import { samplesRequire, sampleLabel, type Topic } from "./topic";
 import { sleep } from "../../../lib/sleep";
+import { plainOf } from "../../framework";
 
 type Form = "text" | "pickers" | "choices";
 const FORMS: Form[] = ["text", "pickers", "choices"];
@@ -97,7 +98,7 @@ function formItems(
 						key: "paragraph",
 						input: textInput({
 							style: "paragraph",
-							value: i.text.paragraphValue,
+							value: plainOf(i.text.paragraphValue),
 							required: false,
 						}),
 					}),
@@ -228,20 +229,22 @@ function shown(ctx: Ctx, key: string, f: Field): Text {
 	const i = ctx.t.styles.interactions;
 	switch (f.kind) {
 		case "text":
-			return i.field(key, f.value || i.empty);
+			return i.field(key, plainOf(f.value || i.empty));
 		case "select":
 		case "checkboxes":
-			return i.field(key, i.values(f.values) || i.none);
+			return i.field(key, plainOf(i.values(f.values) || i.none));
 		case "files":
 			return i.field(
 				key,
-				i.values(ctx.input!.files(key).map((a) => a.filename)) ||
-					i.none,
+				plainOf(
+					i.values(ctx.input!.files(key).map((a) => a.filename)) ||
+						i.none,
+				),
 			);
 		case "radio":
-			return i.field(key, f.value ?? i.none);
+			return i.field(key, plainOf(f.value ?? i.none));
 		case "checkbox":
-			return i.field(key, f.value ? i.checked : i.notChecked);
+			return i.field(key, plainOf(f.value ? i.checked : i.notChecked));
 	}
 }
 

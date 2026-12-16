@@ -7,6 +7,7 @@ import type { Command } from "./command";
 import type { Ctx } from "./context";
 import { joinText, slashMention, raw, Text } from "./markup";
 import { knownSlashMention } from "./slash-mentions";
+import { markdownOf } from "./markup";
 
 /** User text in code style: backticks inside it can't end the code span. */
 export function code(text: string): Text {
@@ -18,7 +19,7 @@ export function code(text: string): Text {
 
 /** User text in code style (code), as markdown. */
 export function inlineCode(text: string): string {
-	return code(text).markdown;
+	return markdownOf(code(text));
 }
 
 /** The server's text command prefix; none outside a server (in DMs). */

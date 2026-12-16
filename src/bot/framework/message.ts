@@ -23,9 +23,9 @@ import * as d from "discord-api-types/v10";
 
 import { wireEmbeds, type Embed } from "./embed";
 import type { ModalItem } from "./modal";
-import { Text, toText } from "./markup";
-import type { PlainLike, TextLike } from "./i18n";
-import { truncate } from "../../lib/text";
+import { Text } from "./markup";
+import { textOf, type PlainLike, type TextLike } from "./i18n";
+import { markdownField, plainField } from "./wire-text";
 import { optional } from "../../lib/optional";
 
 type ButtonStyle = "primary" | "secondary" | "success" | "danger";
@@ -149,7 +149,7 @@ export function message(
 	text: TextLike | undefined,
 	rows?: Row<never>[],
 ): LegacyMessage {
-	return { text: text === undefined ? undefined : toText(text), rows };
+	return { text: text === undefined ? undefined : textOf(text), rows };
 }
 
 /** Omit<T, K> for each member of a union T (Omit of a union merges its members). */
@@ -304,7 +304,7 @@ export function wireComponent(
 		};
 	const common = {
 		// a label can come from what a user typed (a ticket or role button)
-		label: c.label === undefined ? undefined : truncate(c.label, MAX_LABEL),
+		...plainField("label", c.label, MAX_LABEL),
 		emoji: c.emoji === undefined ? undefined : wireEmoji(c.emoji),
 		disabled: c.disabled,
 	};
@@ -328,13 +328,14 @@ export function wireSelect(
 	c: Select<never>,
 	customId: string,
 ): d.APISelectMenuComponent {
-	if ((c.placeholder?.length ?? 0) > MAX_SELECT_PLACEHOLDER)
+	const placeholder = plainField("placeholder", c.placeholder);
+	if ((placeholder.placeholder?.length ?? 0) > MAX_SELECT_PLACEHOLDER)
 		throw new Error(
 			`select placeholder longer than ${MAX_SELECT_PLACEHOLDER}`,
 		);
 	const common = {
 		custom_id: checkCustomId(customId),
-		...optional("placeholder", c.placeholder),
+		...placeholder,
 		...optional("min_values", c.min),
 		...optional("max_values", c.max),
 		...optional("disabled", c.disabled),
@@ -353,15 +354,24 @@ export function wireSelect(
 				type: d.ComponentType.StringSelect,
 				...common,
 				options: c.options.map((o) => {
-					for (const v of [o.label, o.value, o.description ?? ""])
+					const label = plainField("label", o.label);
+					const description = plainField(
+						"description",
+						o.description,
+					);
+					for (const v of [
+						label.label,
+						o.value,
+						description.description ?? "",
+					])
 						if (v.length > MAX_SELECT_OPTION_TEXT)
 							throw new Error(
 								`select option longer than ${MAX_SELECT_OPTION_TEXT}: ${v}`,
 							);
 					return {
-						label: o.label,
+						...label,
 						value: o.value,
-						...optional("description", o.description),
+						...description,
 						...(o.emoji === undefined
 							? {}
 							: { emoji: wireEmoji(o.emoji) }),
@@ -433,7 +443,7 @@ export function wireMessage(msg: LegacyMessage): WireMessage {
 	const json: WireMessage = {
 		// a reply is split before it gets here (text.ts, interactions/send.ts); this cuts what
 		// can't be split, like an update of a message whose render quotes user text
-		content: truncate(text.markdown, MAX_CONTENT),
+		...markdownField("content", text, MAX_CONTENT),
 		allowed_mentions: wireMentions(text.pings),
 		components: rows.map((row) => ({
 			type: d.ComponentType.ActionRow,
@@ -483,7 +493,7 @@ export function wireAttachments(
 	return files.map((f, id) => ({
 		id,
 		filename: uploadName(f),
-		...optional("description", f.description),
+		...plainField("description", f.description),
 	}));
 }
 
@@ -497,13 +507,13 @@ export function wireMentions(pings: Text["pings"]): d.APIAllowedMentions {
 
 function wirePoll(p: Poll): d.RESTAPIPoll {
 	return {
-		question: { text: p.question },
+		question: plainField("text", p.question),
 		answers: p.answers.map((a) => {
 			const emoji =
 				a.emoji === undefined ? undefined : wireEmoji(a.emoji);
 			return {
 				poll_media: {
-					text: a.text,
+					...plainField("text", a.text),
 					// Discord takes either the id or the name (the types want both)
 					...(emoji && {
 						emoji: (emoji.id

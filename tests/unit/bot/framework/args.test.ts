@@ -22,6 +22,7 @@ import {
 import { guildPayload, role } from "../../helpers/guild-payload";
 import { en } from "../../../../src/bot/catalogs";
 import { localize } from "../../../../src/bot/framework/i18n";
+import { plainOf } from "../../../../src/bot/framework";
 
 const guilds = fakeGuildState("100", [
 	guildPayload({
@@ -60,10 +61,13 @@ const text = <T>(a: Arg<T>, input: string) => a.fromText(input, scope);
 const page = (r: unknown) =>
 	r instanceof ArgError
 		? (r.page ??
-			(r.reason === undefined ? undefined : localize(r.reason, en)))
+			(r.reason === undefined
+				? undefined
+				: plainOf(localize(r.reason, en))))
 		: r;
 /** An argument error's details, in English. */
-const details = (r: unknown) => localize((r as ArgError).details ?? "", en);
+const details = (r: unknown) =>
+	plainOf(localize((r as ArgError).details ?? "", en));
 
 describe("text arguments", () => {
 	it("channel: the first id in the text, of this guild, not a thread", () => {
@@ -164,7 +168,9 @@ describe("text arguments", () => {
 			if (found.page === "/arg/role/not-found")
 				return `${query} → not found`;
 			const ids = [
-				...localize(found.details ?? "", en).matchAll(/`(\d+)`/g),
+				...plainOf(localize(found.details ?? "", en)).matchAll(
+					/`(\d+)`/g,
+				),
 			];
 			return `${query} → several: ${ids.map((m) => nameOf(m[1]!)).join(", ")}`;
 		});

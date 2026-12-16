@@ -101,7 +101,8 @@ describe("battleship boards", () => {
 			"ready",
 			testCtx({ elements: racing, userId: "alice" }),
 		);
-		expect(r).toMatchObject({
+		// as JSON: a Text is its markdown and pings
+		expect(JSON.parse(JSON.stringify(r))).toMatchObject({
 			response: {
 				kind: "error",
 				error: {

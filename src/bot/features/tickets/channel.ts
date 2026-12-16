@@ -7,6 +7,7 @@ import type { UserId } from "../../../lib/snowflake";
 import type { Catalog } from "../../framework";
 import { keysOf } from "../../../lib/safekeys";
 import type { TicketConfig } from "./storage";
+import { plainOf } from "../../framework";
 
 const OPEN = "ticket-";
 const CLOSING = "closing-";
@@ -48,7 +49,7 @@ export const ticketTopic = (
 	t: Catalog,
 	creatorId: string,
 	mark: TopicMark,
-): string => `${MARKS[mark]} ${t.tickets.topic(`<@${creatorId}>`)}`;
+): string => `${MARKS[mark]} ${plainOf(t.tickets.topic(`<@${creatorId}>`))}`;
 
 /** The topic's mark; undefined for a topic without one (a channel made by hand). */
 export function topicMark(topic: string | undefined): TopicMark | undefined {

@@ -7,6 +7,7 @@ import {
 	command,
 	noAnswer,
 	reply,
+	markdownOf,
 } from "../../../../src/bot/framework";
 import { internalErrorText } from "../../../../src/bot/framework/errors";
 import { en } from "../../../../src/bot/catalogs";
@@ -137,7 +138,7 @@ describe("answerFirst", () => {
 		const { error_code } = h.reports[0]![3] as { error_code: string };
 		expect(answers).toEqual([
 			"✓",
-			`<:error:0> ${internalErrorText(en, error_code).markdown}`,
+			`<:error:0> ${markdownOf(internalErrorText(en, error_code))}`,
 		]);
 	});
 });

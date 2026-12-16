@@ -18,6 +18,7 @@ export default defineConfig({
 				test: {
 					name: "unit",
 					include: ["tests/unit/**/*.test.ts"],
+					setupFiles: ["tests/unit/setup/text-snapshots.ts"],
 					testTimeout: 20_000,
 				},
 			},

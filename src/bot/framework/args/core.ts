@@ -5,7 +5,13 @@ import * as d from "discord-api-types/v10";
 import type { Ctx, GuildLookup } from "../context";
 import { ownGet } from "../../../lib/safekeys";
 import type { GuildId } from "../../../lib/snowflake";
-import { localize, type Catalog, type LocalizedPlain } from "../i18n";
+import {
+	localize,
+	type Catalog,
+	type LocalizedPlain,
+	type PlainLike,
+} from "../i18n";
+import { plainField } from "../wire-text";
 
 /** Why an argument didn't parse: a docs page (text) and a short message (slash). */
 export class ArgError {
@@ -48,7 +54,7 @@ type SlashValue = d.APIApplicationCommandInteractionDataBasicOption;
 type Resolved = d.APIInteractionDataResolved | undefined;
 
 /** A suggestion while a slash option is typed: `value` is what the option becomes. */
-export type Choice = { name: string; value: string };
+export type Choice = { name: PlainLike; value: string };
 export type Autocomplete = (
 	typed: string,
 	ctx: Ctx,
@@ -136,7 +142,7 @@ export type ArgDescription = LocalizedPlain;
 export function stringOption(description: ArgDescription) {
 	return (t: Catalog) => ({
 		type: d.ApplicationCommandOptionType.String as const,
-		description: localize(description, t),
+		...plainField("description", localize(description, t)),
 		required: true,
 	});
 }

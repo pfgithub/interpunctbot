@@ -17,6 +17,7 @@ import {
 } from "./naming";
 import { reply } from "./response";
 import type { Localized } from "./i18n";
+import { markdownOf } from "./markup";
 
 /** What a moved command says after "has a new home.": built when it's typed. */
 export type MovedTo = (ctx: Ctx) => Promise<Text>;
@@ -27,7 +28,7 @@ export async function callMarkdown(
 	cmd: Command,
 	args?: CallArgs,
 ): Promise<string> {
-	return (await callOf(ctx, cmd, args)).markdown;
+	return markdownOf(await callOf(ctx, cmd, args));
 }
 
 /**

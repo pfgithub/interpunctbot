@@ -11,6 +11,7 @@ import {
 import { fakeGuildState, testCtx } from "../../helpers/test-ctx";
 import { guildPayload, role } from "../../helpers/guild-payload";
 import { asRoleId } from "../../helpers/ids";
+import { markdownOf } from "../../../../src/bot/framework";
 
 const ALL = Object.values(P).reduce((a, b) => a | b, 0n);
 const ow = (id: string, allow: bigint, deny: bigint) => ({
@@ -61,7 +62,7 @@ async function check(
 		ownerIds: ["7"],
 		args: opts.args,
 	});
-	return denied?.markdown ?? "allowed";
+	return markdownOf(denied) ?? "allowed";
 }
 
 describe("requires", () => {
@@ -220,7 +221,7 @@ describe("requires", () => {
 	it("denial: the same answer as requires, for a handler's own check", async () => {
 		const ctx = testCtx({ guilds: guilds() });
 		expect(
-			(await denial(ctx, { runner: ["manage_server"] }))?.markdown,
+			markdownOf(await denial(ctx, { runner: ["manage_server"] })),
 		).toBe("You need the **Manage Server** permission to do that.");
 		expect(
 			await denial(testCtx({ guilds: guilds(), roles: ["10"] }), {

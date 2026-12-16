@@ -1,6 +1,12 @@
 // The autoban feature's text in English (plans/framework.md, "Text and locales").
 
-import { defineCatalog, md, plain, pluralsOf } from "../../framework/i18n";
+import {
+	defineCatalog,
+	md,
+	plain,
+	pluralsOf,
+	type Plain,
+} from "../../framework/i18n";
 import type { Text } from "../../framework/markup";
 
 const plural = pluralsOf("en");
@@ -45,7 +51,7 @@ Choose a channel on the {Command|autoban} page, like a channel for moderators, a
 			plain`Name contains disallowed words: ${words.join(", ")}`,
 		banned: (who: Text, words: Text) =>
 			md`🚫 I banned ${who} when they joined: their name has ${words}.`,
-		couldNotBan: (who: Text, words: Text, why: Text | string) =>
+		couldNotBan: (who: Text, words: Text, why: Text | Plain | string) =>
 			md`⚠️ ${who} joined with ${words} in their name, but I couldn't ban them: ${why}. A moderator can ban them from their profile.`,
 		unban: "Unban",
 		/** the unban's audit log reason, before "by <name>" */

@@ -25,12 +25,14 @@ import {
 	type Ctx,
 	type GuildCtx,
 	type Response,
+	userPlain,
 } from "../../framework";
 import * as api from "./api";
 import { boardList, rulesCard, runCard, type Runner } from "./render";
 import { loadDefault } from "./storage";
 import { notACategory, sameCategory } from "./categories";
 import { speedrunCommand } from "./panel";
+import { plainOf } from "../../framework";
 
 /** How many runs the leaderboard lists. */
 const TOP = 10;
@@ -45,7 +47,7 @@ async function suggestCategories(typed: string, ctx: Ctx): Promise<Choice[]> {
 		.filter((c) => c.name.toLowerCase().includes(typed.toLowerCase()))
 		.slice(0, 25)
 		.map((c) => ({
-			name: c.name.slice(0, 100),
+			name: userPlain(c.name.slice(0, 100)),
 			value: c.name.slice(0, 100),
 		}));
 }
@@ -153,7 +155,7 @@ async function showRun(
 				)
 			: fail(
 					ctx.t.speedrun.commands.nobodyInPlace(
-						ctx.t.framework.format.ordinal(which.place),
+						plainOf(ctx.t.framework.format.ordinal(which.place)),
 						noPings(category.name),
 					),
 				);

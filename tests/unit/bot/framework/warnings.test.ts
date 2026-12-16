@@ -12,6 +12,7 @@ import {
 } from "../../../../src/bot/framework/response";
 import { fwHarness } from "../../helpers/framework-harness";
 import { slash } from "../../helpers/interactions";
+import { markdownOf } from "../../../../src/bot/framework";
 
 const docs = { usage: "x", description: "X", examples: [] };
 const feature = {
@@ -88,12 +89,12 @@ describe("withWarnings", () => {
 describe("a warning given as a string", () => {
 	it("is markdown, in withWarnings as in warning()", () => {
 		const warned = withWarnings(["**bold**"], reply("done"));
-		expect(warned.kind === "warned" && warned.warnings[0]!.markdown).toBe(
+		expect(
+			warned.kind === "warned" && markdownOf(warned.warnings[0]!),
+		).toBe("**bold**");
+		const alone = warning("**bold**");
+		expect(alone.kind === "reply" && markdownOf(alone.message.text)).toBe(
 			"**bold**",
 		);
-		const alone = warning("**bold**");
-		expect(alone.kind === "reply" && alone.message).toMatchObject({
-			text: { markdown: "**bold**" },
-		});
 	});
 });

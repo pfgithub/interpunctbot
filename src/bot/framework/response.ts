@@ -11,6 +11,7 @@ import { raw, Text } from "./markup";
 import type { MarkdownLike, TextLike } from "./i18n";
 import { Modal, message } from "./message";
 import type { View } from "./view";
+import { Plain } from "./i18n";
 
 export type Visibility = "public" | "private";
 
@@ -200,5 +201,7 @@ export async function handlerResponse<R extends Response | undefined>(
 }
 
 function isView(v: View | TextLike): v is View {
-	return typeof v === "object" && !(v instanceof Text);
+	return (
+		typeof v === "object" && !(v instanceof Text) && !(v instanceof Plain)
+	);
 }

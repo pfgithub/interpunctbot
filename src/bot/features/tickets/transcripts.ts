@@ -25,12 +25,15 @@ import {
 	userPlain,
 	type Upload,
 	type View,
+	Plain,
+	plainOf,
 } from "../../framework";
 import { logger } from "../../../observability/log";
 import { isRecord } from "../../../lib/is-record";
 import { topicOwner } from "./channel";
 import { whoseTicket } from "./logs";
 import type { ChannelId } from "../../../lib/snowflake";
+import { markdownOf } from "../../framework";
 
 const log = logger("tickets");
 
@@ -118,10 +121,14 @@ function cardText(components: unknown): string {
 	return out.join("\n");
 }
 
-const leftOut = (t: Catalog, name: string) =>
-	t.tickets.transcripts.leftOut(
-		code(name.startsWith(SPOILER) ? name.slice(SPOILER.length) : name),
-	).markdown;
+const leftOut = (t: Catalog, file: Plain | string) => {
+	const name = plainOf(file);
+	return markdownOf(
+		t.tickets.transcripts.leftOut(
+			code(name.startsWith(SPOILER) ? name.slice(SPOILER.length) : name),
+		),
+	);
+};
 
 /** The copies of a message: its text, then its files in as few messages as fit. */
 type Copy = { text: string; embeds: Embed[]; files: Upload[] };
@@ -168,14 +175,18 @@ async function copyOf(
 			return "failed" as const;
 		});
 		if (file === "failed")
-			notes.push(t.tickets.transcripts.failed(code(a.filename)).markdown);
+			notes.push(
+				markdownOf(t.tickets.transcripts.failed(code(a.filename))),
+			);
 		else if (file) files.push(file);
 		else
 			notes.push(
-				t.tickets.transcripts.tooLarge(
-					code(a.filename),
-					MAX_COPIED_BYTES / 1024 / 1024,
-				).markdown,
+				markdownOf(
+					t.tickets.transcripts.tooLarge(
+						code(a.filename),
+						MAX_COPIED_BYTES / 1024 / 1024,
+					),
+				),
 			);
 	}
 	return {
@@ -204,10 +215,12 @@ export async function transcribe(
 	ctx.count("message_content", "ticket_transcript");
 	// the copies are the server's: in its words
 	const t = ctx.guildT;
-	const label = t.tickets.transcripts.label(
-		whoseTicket(t, topicOwner(topic)),
-		mention({ user: msg.author.id, ping: false }),
-	).markdown;
+	const label = markdownOf(
+		t.tickets.transcripts.label(
+			whoseTicket(t, topicOwner(topic)),
+			mention({ user: msg.author.id, ping: false }),
+		),
+	);
 	try {
 		const copy = await copyOf(t, msg, label);
 		const parts = splitAtNewlines(copy.text);

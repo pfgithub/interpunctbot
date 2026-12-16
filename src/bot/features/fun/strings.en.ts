@@ -15,7 +15,9 @@ const plural = pluralsOf("en");
  * A number as the catalog writes it, put in markdown as it is: escaping would mark one
  * like "25.0%" as a list item.
  */
-const written = (n: string) => new Text(n);
+/** Text the catalog builds with markdown in it, as written (not escaped). */
+const written = (n: Plain | string) =>
+	typeof n === "string" ? new Text(n) : new Text(n.node);
 
 /** `texts` one after another, with `gap` (no words: an invisible separator) between them. */
 function joined(texts: readonly Text[], gap: string): Text {
@@ -129,8 +131,8 @@ ${awardPad}**${award}**
 		) =>
 			md`\n> **Shards**: ${processes.map((p) => p.shardIds.join(":") + ": " + p.guilds).join(", ")}`,
 		text: (
-			servers: string,
-			uptime: string,
+			servers: Plain,
+			uptime: Plain,
 			shards: Text | string,
 			ms: number,
 		) =>
@@ -370,11 +372,14 @@ In the slash form, the options are suggested as you type them.
 		heading: (
 			width: number,
 			height: number,
-			kind: string,
+			kind: Plain,
 			mines: number,
-			extras: readonly string[],
+			extras: readonly (Plain | string)[],
 		) =>
-			md`## 💣 Minesweeper\n-# ${width}×${height} · ${kind} · ${mines} ${mines === 1 ? "mine" : "mines"}${extras.map((e) => " · " + e).join("")}`,
+			extras.reduce<Text>(
+				(heading, e) => md`${heading} · ${e}`,
+				md`## 💣 Minesweeper\n-# ${width}×${height} · ${kind} · ${mines} ${mines === 1 ? "mine" : "mines"}`,
+			),
 		tooBig: (side: number): Plain =>
 			plain`That board doesn't fit in one message. Try ${side}x${side} or smaller.`,
 	},

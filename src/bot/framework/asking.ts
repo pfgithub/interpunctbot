@@ -18,10 +18,12 @@ import {
 	type Layout,
 } from "./layout";
 import { button, type Action, type Button } from "./message";
-import { toText, type Text } from "./markup";
+import { type Text } from "./markup";
 import type { Catalog, PlainLike, TextLike } from "./i18n";
 import { reply, update, type Response } from "./response";
 import { MINUTE } from "../../lib/time-units";
+import { plainOf } from "./i18n";
+import { textOf } from "./i18n";
 
 /** How long a confirmation can be answered. */
 const CONFIRM_FOR_MS = 5 * MINUTE;
@@ -61,12 +63,12 @@ export function confirmation<M = never>(
 	},
 ): Layout<M> {
 	const asking = t.framework.asking;
-	const question = toText(opts.question);
+	const question = textOf(opts.question);
 	return layout([
 		container<M>({ accent: ACCENT.danger }, [
 			textBlock(
 				opts.detail
-					? asking.confirmWithDetail(question, toText(opts.detail))
+					? asking.confirmWithDetail(question, textOf(opts.detail))
 					: asking.confirm(question),
 			),
 			row<M>(
@@ -126,7 +128,7 @@ export function checkAnswer(
 				ctx.t,
 				asked.user,
 				asking.answerThis,
-				asking.yourself(o.does, o.use),
+				asking.yourself(plainOf(o.does), o.use),
 			),
 			{ visibility: "private" },
 		);
@@ -149,5 +151,5 @@ export function expiredText(
 
 /** The confirmation becomes its result, with no buttons. */
 export function finished(text: TextLike): Response {
-	return update(layout([container({}, [textBlock(toText(text))])]));
+	return update(layout([container({}, [textBlock(textOf(text))])]));
 }

@@ -4,6 +4,7 @@ import {
 	button,
 	emoji,
 	fixedText,
+	plainOf,
 	type Button,
 	type Catalog,
 	type PlainLike,
@@ -29,7 +30,7 @@ export function gameButton(
 	opts: { disabled?: boolean; emoji?: string } = {},
 ): Button<string> {
 	return button<string>({
-		label: label.trim() ? label : fixedText("​"),
+		label: plainOf(label).trim() ? label : fixedText("​"),
 		style: STYLES[style],
 		on: name,
 		...opts,

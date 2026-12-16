@@ -18,6 +18,7 @@ import { confirmMarkup } from "../../../../src/bot/framework/docs/markup/functio
 import { markupToPlain } from "../../../../src/bot/framework/docs/markup/plain";
 import { DocsRegistry } from "../../../../src/bot/framework/docs/registry";
 import { en } from "../../../../src/bot/catalogs";
+import { markdownOf } from "../../../../src/bot/framework";
 
 const opts = { slash: true, prefix: "ip!", botMention: "@inter·punct" };
 const docs = new DocsRegistry(en, [], []);
@@ -35,7 +36,7 @@ describe("slash command mentions", () => {
 			"</ticket welcome:222>",
 		);
 		expect(slashMentionMarkdown("ticket a b")).toBe("</ticket a b:222>");
-		expect(slashMention("purge").markdown).toBe("</purge:111>");
+		expect(markdownOf(slashMention("purge"))).toBe("</purge:111>");
 	});
 
 	it("are code style while the id is unknown", () => {

@@ -3,8 +3,8 @@
 // user's or a server's locale has no catalog.
 
 import { env } from "../env";
-import type { Catalog } from "./framework/i18n";
-import { pseudoCatalog } from "./pseudo-locale";
+import { keyedCatalog, type Catalog } from "./framework/i18n";
+import { setRenderOptions } from "./framework/markup";
 import { en as framework } from "./framework/strings.en";
 import { stringsEn as autoban } from "./features/autoban";
 import { stringsEn as autodelete } from "./features/autodelete";
@@ -26,7 +26,7 @@ import { stringsEn as styles } from "./features/styles";
 import { stringsEn as tickets } from "./features/tickets";
 import { stringsEn as welcome } from "./features/welcome";
 
-export const en: Catalog = {
+export const en: Catalog = keyedCatalog({
 	framework,
 	autoban,
 	autodelete,
@@ -47,16 +47,17 @@ export const en: Catalog = {
 	styles,
 	tickets,
 	welcome,
-};
+} satisfies Catalog);
 
-let pseudo: Catalog | undefined;
+// the tests' pseudo-locale: every text of the catalog in ⟦ ⟧, so a test can find words the
+// bot shows that don't come from a catalog (tests/scenarios/pseudo-locale.test.ts)
+if (env.testPseudoLocale)
+	setRenderOptions({ entry: { open: "⟦", close: "⟧" } });
 
 /**
- * The catalog for a Discord locale ("en-US", "fr"): English for every locale today, or the
- * tests' pseudo-locale when INTERPUNCT_TEST_PSEUDO_LOCALE is set.
+ * The catalog for a Discord locale ("en-US", "fr"): English for every locale today.
  */
 export function catalogFor(locale: string | undefined): Catalog {
 	void locale;
-	if (env.testPseudoLocale) return (pseudo ??= pseudoCatalog(en));
 	return en;
 }

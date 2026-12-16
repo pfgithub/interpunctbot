@@ -15,6 +15,7 @@ import {
 	type DocsEmoji,
 	type Renderers,
 } from "./functions";
+import { plainOf } from "../../i18n";
 
 // Docs text has no zero-width space in "everyone" and "here": every message the bot sends
 // lists who it may ping in allowed_mentions (src/bot/framework/message.ts wireMentions),
@@ -115,26 +116,34 @@ function markdown(docs: DocsRegistry, depth = 0): Renderers {
 		Optional: (args) => "[" + arg(args, 0).safe + "]",
 		Required: (args) => "<" + arg(args, 0).safe + ">",
 		ExampleUserMessage: (args) =>
-			said.you(inlineOrBlockQuote("ip!" + arg(args, 0).safe)),
+			plainOf(said.you(inlineOrBlockQuote("ip!" + arg(args, 0).safe))),
 		Role: (args) => "@" + arg(args, 0).safe,
 		Channel: (args) => "#" + arg(args, 0).safe,
-		Duration: () => said.duration,
+		Duration: () => plainOf(said.duration),
 		Bold: (args) => "**" + (arg(args, 0).safe || "​") + "**",
 		Atmention: (args) => "@" + arg(args, 0).safe,
-		Screenshot: (args) => said.screenshotImage(encodeURI(arg(args, 0).raw)),
+		Screenshot: (args) =>
+			plainOf(said.screenshotImage(encodeURI(arg(args, 0).raw))),
 		Emoji: (args) => `:${arg(args, 0).safe}:`,
 		Code: (args) => "`" + (arg(args, 0).safe || "​") + "`",
 		Blockquote: (args) => blockquote(arg(args, 0).safe),
 		CmdSummary: (args) => {
 			const page = commandDocs(docs, arg(args, 0).raw);
 			if (!page)
-				return "- " + renderers.Command(args) + " — " + said.noHelpPage;
+				return (
+					"- " +
+					renderers.Command(args) +
+					" — " +
+					plainOf(said.noHelpPage)
+				);
 			return usageLineMarkdown(docs, page, depth);
 		},
 		LinkSummary: (args) => {
 			const page = docs.page(arg(args, 0).raw);
 			if (!page)
-				return "- " + arg(args, 0).safe + " — " + said.noHelpPage;
+				return (
+					"- " + arg(args, 0).safe + " — " + plainOf(said.noHelpPage)
+				);
 			if (depth >= 1)
 				return (
 					"- [" +
@@ -152,7 +161,7 @@ function markdown(docs: DocsRegistry, depth = 0): Renderers {
 		},
 		LinkDocs: (args) => {
 			const page = docs.page(arg(args, 0).raw);
-			if (!page) return said.noHelpPage;
+			if (!page) return plainOf(said.noHelpPage);
 			return `[${toMarkdown(page.summaries.title)}](${docsUrl(page.path)})`;
 		},
 		Link: (args) =>
@@ -224,20 +233,29 @@ function discord(docs: DocsRegistry, o: DiscordOpts): Renderers {
 		Interpunct: () => o.botMention,
 		ExampleUserMessage: (args) => {
 			const slash = slashForm(arg(args, 0).raw);
-			if (slash !== undefined) return said.you("`" + slash + "`");
-			return said.you(inlineOrBlockQuote(typed(arg(args, 0).safe)));
+			if (slash !== undefined)
+				return plainOf(said.you("`" + slash + "`"));
+			return plainOf(
+				said.you(inlineOrBlockQuote(typed(arg(args, 0).safe))),
+			);
 		},
-		Screenshot: (args) => said.screenshotLink(encodeURI(arg(args, 0).raw)),
+		Screenshot: (args) =>
+			plainOf(said.screenshotLink(encodeURI(arg(args, 0).raw))),
 		Emoji: (args) => emojiNamed(arg(args, 0).raw),
 		CmdSummary: (args) => {
 			const page = commandDocs(docs, arg(args, 0).raw);
-			if (!page) return "- " + commandArg(args) + " — " + said.noHelpPage;
+			if (!page)
+				return (
+					"- " + commandArg(args) + " — " + plainOf(said.noHelpPage)
+				);
 			return usageLineDiscord(docs, page, o);
 		},
 		LinkSummary: (args) => {
 			const page = docs.page(arg(args, 0).raw);
 			if (!page)
-				return "- " + arg(args, 0).safe + " — " + said.noHelpPage;
+				return (
+					"- " + arg(args, 0).safe + " — " + plainOf(said.noHelpPage)
+				);
 			return (
 				"- " +
 				toDiscord(page.summaries.title) +
@@ -249,7 +267,7 @@ function discord(docs: DocsRegistry, o: DiscordOpts): Renderers {
 		},
 		LinkDocs: (args) => {
 			const page = docs.page(arg(args, 0).raw);
-			if (!page) return said.noHelpPage;
+			if (!page) return plainOf(said.noHelpPage);
 			return helpCommand(page.path);
 		},
 		Link: (args) => "<" + encodeURI(arg(args, 0).raw) + ">",
@@ -263,7 +281,7 @@ function render(
 ): string {
 	// a call to a function that doesn't exist (text the registry didn't confirm)
 	const unknownFunction = () =>
-		docs.t.framework.render.unknownFunction(botEmoji("error"));
+		plainOf(docs.t.framework.render.unknownFunction(botEmoji("error")));
 	const res = renderMarkup(markup, {
 		text: (raw) => safe(raw),
 		call: (fn, args) => callRenderer(renderers, fn, args, unknownFunction),

@@ -21,6 +21,7 @@ import {
 	funOn,
 } from "../../framework";
 import { sleep } from "../../../lib/sleep";
+import { plainOf } from "../../framework";
 
 /** The bot's own emoji, as markdown. */
 const appEmoji = (name: string) => userMarkdown(emoji(name));
@@ -125,7 +126,7 @@ export const nowPlaying = command({
 					await nameCommand(ctx, { slash: "play" }),
 					await nameCommand(ctx, {
 						text: "play",
-						values: [ctx.t.fun.jokes.play.exampleSong],
+						values: [plainOf(ctx.t.fun.jokes.play.exampleSong)],
 					}),
 				),
 			);

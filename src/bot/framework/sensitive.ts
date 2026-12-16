@@ -24,6 +24,7 @@ import { logger } from "../../observability/log";
 import { MINUTE } from "../../lib/time-units";
 import type { View } from "./view";
 import type { Catalog } from "./i18n";
+import { userPlain, Plain } from "./i18n";
 
 const log = logger("sensitive pictures");
 
@@ -81,7 +82,7 @@ function pictures(m: Seen): boolean[] {
  * What a message becomes when Discord marks some of its uploaded files, given their names:
  * its new text (and embeds); the files that aren't marked stay on it.
  */
-export type IfMarked = (markedFiles: readonly string[]) => View;
+export type IfMarked = (markedFiles: readonly Plain[]) => View;
 
 /** Edits a message to `view`, keeping only the attachments `keep` (their ids). */
 type Replace = (
@@ -134,7 +135,11 @@ export class SensitivePictures {
 				ifMarked(
 					files
 						.filter(isMarkedFile)
-						.map((a) => a.filename ?? this.t.framework.unnamedFile),
+						.map((a) =>
+							a.filename === undefined
+								? this.t.framework.unnamedFile
+								: userPlain(a.filename),
+						),
 				),
 				files.flatMap((a) =>
 					!isMarkedFile(a) && a.id !== undefined ? [a.id] : [],

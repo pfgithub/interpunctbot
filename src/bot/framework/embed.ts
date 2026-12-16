@@ -2,15 +2,15 @@
 //
 // Title, description and field texts are markdown: a string is escaped like markup`…`
 // interpolation, a Text (markup`…`, raw()) is sent as it is. Footer text and author
-// name are shown without markdown, so they are plain strings, sent verbatim. Mentions in
+// name are shown without markdown, so they are plain text, sent verbatim. Mentions in
 // embeds never notify anyone (Discord ignores embeds for pings), so their Texts' pings
 // are not added to the message's allowed_mentions.
 
 import type * as d from "discord-api-types/v10";
-import { Text, toText } from "./markup";
-import type { PlainLike, TextLike } from "./i18n";
-import { truncate } from "../../lib/text";
+import type { Text } from "./markup";
+import { Plain, textOf, type PlainLike, type TextLike } from "./i18n";
 import { optional } from "../../lib/optional";
+import { markdownField, plainField } from "./wire-text";
 import { EMBED_LIMITS, MAX_EMBEDS, MAX_EMBEDS_TEXT } from "./limits";
 
 export type Embed = {
@@ -21,12 +21,12 @@ export type Embed = {
 	readonly timestamp?: string;
 	/** 0xRRGGBB */
 	readonly color?: number;
-	readonly footer?: { readonly text: string; readonly iconUrl?: string };
+	readonly footer?: { readonly text: PlainLike; readonly iconUrl?: string };
 	/** an image URL (or `attachment://name` for an uploaded file) */
 	readonly image?: string;
 	readonly thumbnail?: string;
 	readonly author?: {
-		readonly name: string;
+		readonly name: PlainLike;
 		readonly url?: string;
 		readonly iconUrl?: string;
 	};
@@ -52,9 +52,13 @@ export type EmbedSpec = {
 	fields?: { name: Markdown; value: Markdown; inline?: boolean }[];
 };
 
+/** Whether `v` is a text itself, not an object holding one. */
+const isPlain = (v: unknown): v is PlainLike =>
+	v instanceof Plain || typeof v === "string";
+
 export function embed(spec: EmbedSpec): Embed {
 	const text = (v: Markdown | undefined) =>
-		v === undefined ? undefined : toText(v);
+		v === undefined ? undefined : textOf(v);
 	return {
 		title: text(spec.title),
 		description: text(spec.description),
@@ -64,27 +68,16 @@ export function embed(spec: EmbedSpec): Embed {
 				? spec.timestamp.toISOString()
 				: spec.timestamp,
 		color: spec.color,
-		footer:
-			typeof spec.footer === "string"
-				? { text: spec.footer }
-				: spec.footer,
+		footer: isPlain(spec.footer) ? { text: spec.footer } : spec.footer,
 		image: spec.image,
 		thumbnail: spec.thumbnail,
-		author:
-			typeof spec.author === "string"
-				? { name: spec.author }
-				: spec.author,
+		author: isPlain(spec.author) ? { name: spec.author } : spec.author,
 		fields: spec.fields?.map((f) => ({
-			name: toText(f.name),
-			value: toText(f.value),
+			name: textOf(f.name),
+			value: textOf(f.value),
 			inline: f.inline,
 		})),
 	};
-}
-
-/** Cut to the limit: an embed's text can quote what users wrote (a quote list's quotes). */
-function cut(what: keyof typeof EMBED_LIMITS, text: string): string {
-	return truncate(text, EMBED_LIMITS[what]);
 }
 
 /**
@@ -99,30 +92,35 @@ export function wireEmbeds(embeds: readonly Embed[]): d.APIEmbed[] {
 	const out = embeds.map((e): d.APIEmbed => {
 		if ((e.fields?.length ?? 0) > EMBED_LIMITS.fields)
 			throw new Error(`embed fields longer than ${EMBED_LIMITS.fields}`);
-		const json: d.APIEmbed = {};
-		if (e.title) json.title = cut("title", e.title.markdown);
-		if (e.description)
-			json.description = cut("description", e.description.markdown);
+		// cut to the limits: an embed's text can quote what users wrote (a quote list's quotes)
+		const json: d.APIEmbed = {
+			...markdownField("title", e.title, EMBED_LIMITS.title),
+			...markdownField(
+				"description",
+				e.description,
+				EMBED_LIMITS.description,
+			),
+		};
 		if (e.url !== undefined) json.url = e.url;
 		if (e.timestamp !== undefined) json.timestamp = e.timestamp;
 		if (e.color !== undefined) json.color = e.color;
 		if (e.footer)
 			json.footer = {
-				text: cut("footer", e.footer.text),
+				...plainField("text", e.footer.text, EMBED_LIMITS.footer),
 				...optional("icon_url", e.footer.iconUrl),
 			};
 		if (e.image !== undefined) json.image = { url: e.image };
 		if (e.thumbnail !== undefined) json.thumbnail = { url: e.thumbnail };
 		if (e.author)
 			json.author = {
-				name: cut("author", e.author.name),
+				...plainField("name", e.author.name, EMBED_LIMITS.author),
 				...optional("url", e.author.url),
 				...optional("icon_url", e.author.iconUrl),
 			};
 		if (e.fields)
 			json.fields = e.fields.map((f) => ({
-				name: cut("field name", f.name.markdown),
-				value: cut("field value", f.value.markdown),
+				...markdownField("name", f.name, EMBED_LIMITS["field name"]),
+				...markdownField("value", f.value, EMBED_LIMITS["field value"]),
 				...optional("inline", f.inline),
 			}));
 		total +=

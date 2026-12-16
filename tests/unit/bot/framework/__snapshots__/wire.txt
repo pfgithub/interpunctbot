@@ -765,12 +765,12 @@
       ActionRow
         Button style=Secondary custom_id="#0#A" label="a" emoji=undefined disabled=undefined
         Button style=Primary custom_id="#1#B" label="b" emoji=undefined disabled=undefined
-        Button style=Success custom_id="#2#C" label=undefined emoji={"name":"🎉"} disabled=undefined
+        Button style=Success custom_id="#2#C" emoji={"name":"🎉"} disabled=undefined
         Button style=Danger custom_id="#3#D" label="d" emoji=undefined disabled=true
-        Button style=Secondary custom_id="#4#E" label=undefined emoji={"id":"123","name":"name","animated":false} disabled=undefined
+        Button style=Secondary custom_id="#4#E" emoji={"id":"123","name":"name","animated":false} disabled=undefined
       ActionRow
         Button style=Link url="https://example.com" label="link" emoji=undefined disabled=undefined
-        Button style=Link url="https://example.com/2" label=undefined emoji={"id":"456","name":"anim","animated":true} disabled=undefined
+        Button style=Link url="https://example.com/2" emoji={"id":"456","name":"anim","animated":true} disabled=undefined
   modals:
     - custom_id="M" title="T"
       Label label="L" component={"type":4,"custom_id":"l","style":1}

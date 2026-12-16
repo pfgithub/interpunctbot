@@ -7,6 +7,7 @@ import { slashFormText } from "../slash-forms";
 import { slashPathWords } from "../../slash-mentions";
 import { renderMarkup, type MarkupArg } from "./parse";
 import { callRenderer, type Renderers } from "./functions";
+import { plainOf } from "../../i18n";
 
 /** Every argument's text, one after the other. */
 const joined = (args: MarkupArg[]) => args.map((x) => x.raw).join(" ");
@@ -37,7 +38,7 @@ export function markupToPlain(
 		List: (args) => args.map((x) => x.raw).join("; "),
 		Emoji: () => "",
 		Nothing: () => "",
-		Duration: () => docs.t.framework.render.durationPlain,
+		Duration: () => plainOf(docs.t.framework.render.durationPlain),
 		Atmention: (args) => "@" + a(args, 0),
 		Role: (args) => "@" + a(args, 0),
 		Channel: (args) => "#" + a(args, 0),

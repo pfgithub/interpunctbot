@@ -58,6 +58,7 @@ import type { Game } from "./shared/game";
 import type { Lobby } from "./shared/lobby";
 import { trivia, type TriviaRounds } from "./trivia/game";
 import { ticTacToe, ticTacToeLobby } from "./tic-tac-toe/game";
+import { plainOf } from "../../framework";
 
 type Start = { opponent?: string; word?: string };
 
@@ -110,7 +111,9 @@ function twoPlayer<S>(
 					}),
 				);
 			if (lobby.forTwo)
-				return fail(ctx.t.games.play.forTwo(lobby.title(ctx.t)));
+				return fail(
+					ctx.t.games.play.forTwo(plainOf(lobby.title(ctx.t))),
+				);
 			return await posted(ctx, game, lobby.begin(me, me, ctx));
 		},
 	};
@@ -251,8 +254,8 @@ async function launchChecked(
 	if (start.opponent !== undefined && entry.players !== "two")
 		return fail(
 			entry.players === "one"
-				? ctx.t.games.play.forOne(entry.name(ctx.t))
-				: ctx.t.games.play.forChannel(entry.name(ctx.t)),
+				? ctx.t.games.play.forOne(plainOf(entry.name(ctx.t)))
+				: ctx.t.games.play.forChannel(plainOf(entry.name(ctx.t))),
 		);
 	return await entry.launch(ctx, start, state);
 }
@@ -280,7 +283,7 @@ function renderPicker(s: State, ctx: Ctx) {
 			container({}, [
 				textBlock(
 					t.games.play.started(
-						entryOf(s.started)?.name(t) ?? s.started,
+						plainOf(entryOf(s.started)?.name(t) ?? s.started),
 					),
 				),
 			]),

@@ -7,6 +7,7 @@
 import {
 	docsPage,
 	localize,
+	plainOf,
 	type Catalog,
 	type Localized,
 	type Plain,
@@ -150,7 +151,7 @@ export function categoryOf(path: string): HelpCategory | undefined {
 /** A category's anchor on the website's help page, in `t`'s locale: its heading's id. */
 export function categoryAnchor(c: HelpCategory, t: Catalog): string {
 	// the website's help page gives each category's heading this id (helpHomePage)
-	return localize(c.name, t)
+	return plainOf(localize(c.name, t))
 		.toLowerCase()
 		.replace(/[^a-z0-9 -]/g, "")
 		.trim()
@@ -165,9 +166,9 @@ export const helpHomePage = docsPage({
 	short: (t) =>
 		t.help.home.short(
 			HELP_CATEGORIES.map((c) => ({
-				name: localize(c.name, t),
+				name: plainOf(localize(c.name, t)),
 				anchor: categoryAnchor(c, t),
-				about: localize(c.about, t),
+				about: plainOf(localize(c.about, t)),
 				paths: c.topics.map((topic) => topic.path),
 			})),
 		),

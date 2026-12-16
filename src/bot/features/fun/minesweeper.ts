@@ -20,6 +20,7 @@ import {
 	funOn,
 	MAX_AUTOCOMPLETE_CHOICES,
 	MAX_LAYOUT_TEXT,
+	userPlain,
 } from "../../framework";
 import {
 	createMinesweeperBoard,
@@ -27,6 +28,8 @@ import {
 	type BoardOptions,
 	type Theme,
 } from "./minesweeper-board";
+import { markdownOf } from "../../framework";
+import { plainOf } from "../../framework";
 
 /** The difficulties: the share of squares that are mines. */
 const DIFFICULTIES = {
@@ -135,7 +138,7 @@ function suggest(typed: string): Choice[] {
 		]),
 	]
 		.slice(0, MAX_AUTOCOMPLETE_CHOICES)
-		.map((value) => ({ name: value, value }));
+		.map((value) => ({ name: userPlain(value), value }));
 }
 
 export const minesweeper: Command = command({
@@ -170,7 +173,7 @@ export const minesweeper: Command = command({
 		const kind =
 			o.difficulty === "custom"
 				? t.custom(percent)
-				: t.named(t.difficulties[o.difficulty], percent);
+				: t.named(plainOf(t.difficulties[o.difficulty]), percent);
 		// flag and group are the options' names, as typed
 		const extras = [
 			...(o.theme === "emojis" ? [] : [t.theme(o.theme)]),
@@ -178,7 +181,7 @@ export const minesweeper: Command = command({
 			...(o.group ? ["group"] : []),
 		];
 		const heading = t.heading(o.width, o.height, kind, board.mines, extras);
-		const length = heading.markdown.length + board.text.length;
+		const length = markdownOf(heading).length + board.text.length;
 		if (length > MAX_LAYOUT_TEXT) {
 			// the squares that fit, as a square board
 			const squares =

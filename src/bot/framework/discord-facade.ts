@@ -3,6 +3,7 @@
 // the framework's types. Messages the bot sends with pictures go to the sensitive picture
 // check (sensitive.ts).
 
+import { plainField } from "./wire-text";
 import * as d from "discord-api-types/v10";
 import type { DiscordRest } from "../../transport/discord-rest";
 import { discordErrorCode } from "../../lib/discord-errors";
@@ -23,6 +24,7 @@ import type { SensitivePictures } from "./sensitive";
 import type { Overwrite } from "../../transport/guilds";
 import { stripPosition, wireFiles, wireMentions } from "./message";
 import { wireView } from "./view";
+import { markdownOf } from "./markup";
 
 function userOf(cdn: DiscordRest["cdn"], u: d.APIUser): DiscordUser {
 	return {
@@ -129,7 +131,7 @@ export function createDiscordFacade(
 			await rest.call("PATCH /channels/:channel/messages/:message", {
 				params: { channel: channelId, message: messageId },
 				body: {
-					content: text.markdown,
+					content: markdownOf(text),
 					allowed_mentions: wireMentions(text.pings),
 				},
 			});
@@ -202,7 +204,7 @@ export function createDiscordFacade(
 				await rest.call("PATCH /guilds/:guild/emojis/:emoji", {
 					params: { guild: guildId, emoji: emojiId },
 					body: { roles: [...roles] },
-					reason,
+					...plainField("reason", reason),
 				}),
 			),
 		async messages(channelId, limit, before) {
@@ -234,7 +236,7 @@ export function createDiscordFacade(
 			await rest.call("PATCH /channels/:channel", {
 				params: { channel: channelId },
 				body: { rate_limit_per_user: seconds },
-				reason,
+				...plainField("reason", reason),
 			});
 		},
 		async createChannel(guildId, c) {
@@ -288,13 +290,13 @@ export function createDiscordFacade(
 							}
 						: {}),
 				},
-				reason,
+				...plainField("reason", reason),
 			});
 		},
 		async deleteChannel(channelId, reason) {
 			await rest.call("DELETE /channels/:channel", {
 				params: { channel: channelId },
-				reason,
+				...plainField("reason", reason),
 			});
 		},
 		async reactionUsers(channelId, messageId, emoji, limit) {
@@ -364,13 +366,13 @@ export function createDiscordFacade(
 		async addRole(guildId, userId, roleId, reason) {
 			await rest.call("PUT /guilds/:guild/members/:user/roles/:role", {
 				params: { guild: guildId, user: userId, role: roleId },
-				reason,
+				...plainField("reason", reason),
 			});
 		},
 		async removeRole(guildId, userId, roleId, reason) {
 			await rest.call("DELETE /guilds/:guild/members/:user/roles/:role", {
 				params: { guild: guildId, user: userId, role: roleId },
-				reason,
+				...plainField("reason", reason),
 			});
 		},
 		async roleMemberCounts(guildId) {
@@ -386,13 +388,13 @@ export function createDiscordFacade(
 			await rest.call("PUT /guilds/:guild/bans/:user", {
 				params: { guild: guildId, user: userId },
 				body: {},
-				reason,
+				...plainField("reason", reason),
 			});
 		},
 		async unban(guildId, userId, reason) {
 			await rest.call("DELETE /guilds/:guild/bans/:user", {
 				params: { guild: guildId, user: userId },
-				reason,
+				...plainField("reason", reason),
 			});
 		},
 	};

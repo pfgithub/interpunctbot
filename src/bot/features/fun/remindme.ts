@@ -45,6 +45,7 @@ import {
 	funOn,
 } from "../../framework";
 import { MINUTE } from "../../../lib/time-units";
+import { markdownOf } from "../../framework";
 
 /** A reminder sent this late (the bot was offline when it was due) says so. */
 const LATE_NOTE_AFTER_MS = 5 * MINUTE;
@@ -87,7 +88,7 @@ function reminderDm(t: Catalog, r: Reminder, due: number, now: number) {
 		const stored = userMarkdown(r.message);
 		const noted = late ? concatText(stored, late) : stored;
 		return {
-			text: noted.markdown.length <= MAX_CONTENT ? noted : stored,
+			text: markdownOf(noted).length <= MAX_CONTENT ? noted : stored,
 		};
 	}
 	const foot = tr.setIt(
@@ -97,7 +98,7 @@ function reminderDm(t: Catalog, r: Reminder, due: number, now: number) {
 	);
 	// the card's own text, without the message
 	const room =
-		MAX_LAYOUT_TEXT - tr.card(userMarkdown(""), foot).markdown.length;
+		MAX_LAYOUT_TEXT - markdownOf(tr.card(userMarkdown(""), foot)).length;
 	const body = r.text.trim()
 		? // the member's own markdown, as a quote
 			userMarkdown(quoted(r.text).slice(0, room))
@@ -219,15 +220,15 @@ export const remindme = command({
 			: channelLink(ctx);
 		// the member's own markdown, as a quote
 		const asQuote = userMarkdown(quoted(message));
-		const text = (
+		const text = markdownOf(
 			ctx.textMessage
 				? ctx.t.fun.remindme.stored(link, asQuote)
 				: ctx.t.fun.remindme.storedSlash(
 						channelMention(ctx.channelId),
 						seconds(ctx.now()),
 						asQuote,
-					)
-		).markdown;
+					),
+		);
 		return await setReminder(
 			ctx,
 			when,

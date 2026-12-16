@@ -7,6 +7,7 @@
 // reply wouldn't be noticed otherwise; errors follow the guild's `commandErrors` setting.
 
 import { MAX_CONTENT } from "./limits";
+import { splitParts } from "./text-tree";
 import type {
 	ChannelId,
 	GuildId,
@@ -22,7 +23,7 @@ import { createCtx, type Attachment, type Ctx, type Runtime } from "./context";
 import { usageErrorText } from "./docs/command-docs";
 import { MARKERS, createErrorCode, thrownErrorText } from "./errors";
 import { logger } from "../../observability/log";
-import { Text, raw } from "./markup";
+import { Text, concatText, raw, splitText } from "./markup";
 import type { Catalog } from "./i18n";
 import { isLayout, prefixView, type View } from "./view";
 import { checkRequires } from "./requires";
@@ -313,23 +314,7 @@ const spaced = (marker: string) => (marker ? marker + " " : "");
  * line longer than that is cut into 2000-character pieces.
  */
 export function splitAtNewlines(text: string): string[] {
-	if (text.length <= MAX_CONTENT) return [text];
-	const lines = text.split("\n").flatMap((line) => {
-		const pieces: string[] = [];
-		for (let i = 0; i < line.length; i += MAX_CONTENT)
-			pieces.push(line.substring(i, i + MAX_CONTENT));
-		return pieces.length ? pieces : [line];
-	});
-	const parts: string[] = [];
-	let part = "";
-	for (const line of lines) {
-		if (part && (part + "\n" + line).length > MAX_CONTENT) {
-			parts.push(part);
-			part = "";
-		}
-		part += (part ? "\n" : "") + line;
-	}
-	return [...parts, part].filter((p) => p);
+	return splitParts(text, MAX_CONTENT).map((p) => text.slice(p.start, p.end));
 }
 
 class TextReplies {
@@ -439,8 +424,13 @@ class TextReplies {
 				? [...text.pings.users, this.msg.authorId]
 				: text.pings.users,
 		};
-		const parts = splitAtNewlines(
-			`<@${this.msg.authorId}>, ${spaced(marker)}${text.markdown}`,
+		const parts = splitText(
+			concatText(
+				// eslint-disable-next-line local/no-unlocalized-text -- the author's mention before the reply
+				raw(`<@${this.msg.authorId}>, ${spaced(marker)}`),
+				text,
+			),
+			MAX_CONTENT,
 		);
 		const ids: MessageId[] = [];
 		for (const [i, part] of parts.entries()) {
@@ -448,8 +438,8 @@ class TextReplies {
 			const sent = await this.runtime.discord.send(
 				this.msg.channelId,
 				i === 0
-					? { ...m, text: new Text(part, pings) }
-					: { text: new Text(part, pings), silent: m.silent },
+					? { ...m, text: new Text(part.node, pings) }
+					: { text: new Text(part.node, pings), silent: m.silent },
 			);
 			ids.push(sent.id);
 		}
@@ -474,12 +464,12 @@ class TextReplies {
 		}
 		const text = m.text ?? new Text("");
 		const ids: MessageId[] = [];
-		for (const [i, part] of splitAtNewlines(text.markdown).entries()) {
+		for (const [i, part] of splitText(text, MAX_CONTENT).entries()) {
 			const sent = await this.runtime.discord.send(
 				this.msg.channelId,
 				i === 0
-					? { ...m, ...replying, text: new Text(part, text.pings) }
-					: { text: new Text(part, text.pings), silent: m.silent },
+					? { ...m, ...replying, text: part }
+					: { text: part, silent: m.silent },
 			);
 			ids.push(sent.id);
 		}

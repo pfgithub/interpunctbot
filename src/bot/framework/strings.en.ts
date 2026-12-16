@@ -8,7 +8,7 @@ import {
 } from "../../lib/duration-format";
 import { humanList, ordinal } from "../../lib/text";
 import { defineCatalog, md, plain, pluralsOf, type Plain } from "./i18n";
-import { mergePings, Text } from "./markup";
+import { Text } from "./markup";
 
 const plural = pluralsOf("en");
 
@@ -132,11 +132,11 @@ export const en = defineCatalog({
 		/** a help page's list of what a command needs (docs markup) */
 		words: {
 			botOwner: "Bot owner only.",
-			youNeed: (permission: string): Plain =>
+			youNeed: (permission: Plain): Plain =>
 				plain`You need ${permission}.`,
-			youNeedInChannel: (permission: string): Plain =>
+			youNeedInChannel: (permission: Plain): Plain =>
 				plain`You need ${permission} in the channel.`,
-			botNeeds: (permission: string): Plain =>
+			botNeeds: (permission: Plain): Plain =>
 				plain`inter·punct needs ${permission}.`,
 		},
 		/** what a denial says the member tried, without a command: "to do that" */
@@ -153,15 +153,15 @@ export const en = defineCatalog({
 		textOnly: md`This only works as a text command.`,
 		textOnlyType: (typed: Text) =>
 			md`This only works as a text command. Type ${typed} instead.`,
-		botNeedsInServer: (permission: string, action: Text) =>
+		botNeedsInServer: (permission: Plain, action: Text) =>
 			md`I need the **${permission}** permission in this server to ${action}. Give it to my role in Server Settings → Roles, then try again.`,
-		botNeedsHere: (permission: string, action: Text) =>
+		botNeedsHere: (permission: Plain, action: Text) =>
 			md`I need the **${permission}** permission in this channel to ${action}. Give it to my role in the channel's permissions, then try again.`,
-		botNeedsIn: (permission: string, channel: Text, action: Text) =>
+		botNeedsIn: (permission: Plain, channel: Text, action: Text) =>
 			md`I need the **${permission}** permission in ${channel} to ${action}. Give it to my role in the channel's permissions, then try again.`,
-		youNeed: (permission: string, action: Text) =>
+		youNeed: (permission: Plain, action: Text) =>
 			md`You need the **${permission}** permission to ${action}.`,
-		youNeedHere: (permission: string, action: Text) =>
+		youNeedHere: (permission: Plain, action: Text) =>
 			md`You need the **${permission}** permission in this channel to ${action}.`,
 		/** a member with the old bot manager role, which doesn't count */
 		botManagerRole: (role: Text, action: Text) =>
@@ -279,7 +279,7 @@ export const en = defineCatalog({
 		/** after it: how to do it yourself ("delete messages", "use /purge") */
 		yourself: (does: string, use: Text) => md`To ${does} yourself, ${use}.`,
 		/** an expired confirmation: how long it lasted, what it didn't do, how to ask again */
-		expired: (duration: string, nothing: string, use: Text) =>
+		expired: (duration: Plain, nothing: Plain | string, use: Text) =>
 			md`This confirmation expired after ${duration}, so ${nothing}. To try again, ${use}.`,
 	},
 	/** paged lists (paging.ts) */
@@ -384,17 +384,20 @@ export const en = defineCatalog({
 			empty = "",
 		): Plain => plain`${humanList(items, joiner, empty)}`,
 		/** a list of markdown (mentions, emojis): "a, b, and c", with every item's pings */
-		listText: (items: readonly Text[], joiner: "and" | "or"): Text =>
-			new Text(
-				humanList(
-					items.map((i) => i.markdown),
-					joiner,
-				),
-				items.reduce(
-					(pings, i) => mergePings(pings, i.pings),
-					new Text("").pings,
-				),
-			),
+		listText: (items: readonly Text[], joiner: "and" | "or"): Text => {
+			const [first, ...rest] = items;
+			const last = rest.pop();
+			if (!first) return new Text("");
+			if (!last) return first;
+			if (!rest.length)
+				return joiner === "and"
+					? md`${first} and ${last}`
+					: md`${first} or ${last}`;
+			const head = rest.reduce((a, b) => md`${a}, ${b}`, first);
+			return joiner === "and"
+				? md`${head}, and ${last}`
+				: md`${head}, or ${last}`;
+		},
 		/** a sentence ended: a text that leaves its full stop to the place it goes */
 		sentence: (text: Text) => md`${text}.`,
 		/** 1st, 2nd, 3rd, 4th */

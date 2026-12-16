@@ -48,6 +48,7 @@ import {
 	savedPanelValue,
 	storedMarkdown,
 } from "./builder-state";
+import { plainOf } from "../../framework";
 
 const emojiText = (id: string | undefined, emojis: readonly Emoji[]) => {
 	if (!id) return undefined;
@@ -317,7 +318,9 @@ export function textForm(t: Catalog, s: State) {
 				}),
 			}),
 			modalText(
-				designHint(t, s.text || v.exampleText, s.design, ["buttons"]),
+				designHint(t, plainOf(s.text || v.exampleText), s.design, [
+					"buttons",
+				]),
 			),
 		],
 		on: { t: "text" },

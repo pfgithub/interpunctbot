@@ -46,6 +46,7 @@ import {
 	type Text,
 	MAX_SELECT_OPTION_TEXT,
 	type View,
+	Plain,
 } from "../../framework";
 import { savedRepliesCommand } from "./panel";
 import { replyName, saveReply, whyNot } from "./save-reply";
@@ -54,6 +55,7 @@ import { firstLine, truncate } from "../../../lib/text";
 import { hasPermissions } from "../../../lib/permissions";
 import type { ChannelId } from "../../../lib/snowflake";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
+import { markdownOf } from "../../framework";
 
 const manages = async (ctx: Ctx) =>
 	!!ctx.guild && !(await denial(ctx, manageServer));
@@ -70,7 +72,7 @@ function savable(
 ): { value: string; design?: Design } | undefined {
 	if (m.layout) {
 		const posted = postedDesign(t, m);
-		if (typeof posted === "string") return undefined;
+		if (posted instanceof Plain) return undefined;
 		// a saved reply has no buttons of the bot's
 		const d = dropBlocks(posted);
 		if (!d.length) return undefined;
@@ -268,7 +270,7 @@ function typedName(prefix: string, typed: string): string {
 
 /** `text`, cut to leave room for a line break and `after` in one message. */
 function fitBefore(text: string, after: Text): string {
-	const room = MAX_CONTENT - after.markdown.length - 1;
+	const room = MAX_CONTENT - markdownOf(after).length - 1;
 	return truncate(text, room);
 }
 

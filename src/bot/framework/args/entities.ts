@@ -1,7 +1,7 @@
 // Arguments that name something on Discord: a channel, a user, one of the server's emojis,
 // an attached file, or a message by its link.
 
-import { localize, type Catalog } from "../i18n";
+import { localize, userPlain, type Catalog } from "../i18n";
 import * as d from "discord-api-types/v10";
 import type { Ctx, FetchedMessage } from "../context";
 import { MAX_AUTOCOMPLETE_CHOICES } from "../limits";
@@ -24,6 +24,7 @@ import {
 	type ArgDescription,
 	type ArgScope,
 } from "./core";
+import { plainField } from "../wire-text";
 
 const THREAD_TYPES: readonly number[] = [
 	d.ChannelType.AnnouncementThread,
@@ -57,7 +58,7 @@ export function channel(opts: {
 		inGuild: true,
 		option: (t) => ({
 			type: d.ApplicationCommandOptionType.Channel,
-			description: localize(opts.description, t),
+			...plainField("description", localize(opts.description, t)),
 			required: true,
 			channel_types: opts.types ? [...opts.types] : undefined,
 		}),
@@ -98,7 +99,7 @@ export function user(opts: { description: ArgDescription }): Arg<UserArg> {
 		inGuild: true,
 		option: (t) => ({
 			type: d.ApplicationCommandOptionType.User,
-			description: localize(opts.description, t),
+			...plainField("description", localize(opts.description, t)),
 			required: true,
 		}),
 		fromSlash(value) {
@@ -163,7 +164,10 @@ export function emoji(opts: {
 					.emojis(guildId)
 					.filter((e) => e.name.toLowerCase().includes(want))
 					.slice(0, MAX_AUTOCOMPLETE_CHOICES)
-					.map((e) => ({ name: `:${e.name}:`, value: e.id }));
+					.map((e) => ({
+						name: userPlain(`:${e.name}:`),
+						value: e.id,
+					}));
 			},
 		}),
 	};
@@ -183,7 +187,7 @@ export function attachment(opts: {
 		inGuild: false,
 		option: (t) => ({
 			type: d.ApplicationCommandOptionType.Attachment,
-			description: localize(opts.description, t),
+			...plainField("description", localize(opts.description, t)),
 			required: true,
 			...(opts.fileTypes ? { file_types: opts.fileTypes } : {}),
 		}),

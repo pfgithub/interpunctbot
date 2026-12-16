@@ -13,6 +13,7 @@ import { en } from "../../../../../src/bot/catalogs";
 import { fakeGuildState, testCtx } from "../../../helpers/test-ctx";
 import { guildPayload, role } from "../../../helpers/guild-payload";
 import { asRoleId } from "../../../helpers/ids";
+import { markdownOf } from "../../../../../src/bot/framework";
 
 const guilds = () =>
 	fakeGuildState("100", [
@@ -42,8 +43,15 @@ const roleButton = (roleText: string) => ({
 
 const ids = (m: ReturnType<typeof panelMessage>) =>
 	"message" in m
-		? m.message.rows!.flat().map((b) => ("customId" in b ? b.customId : b))
-		: m.error.markdown;
+		? m.message
+				.rows!.flat()
+				// as JSON: a Plain is its text
+				.map((b) =>
+					"customId" in b
+						? b.customId
+						: (JSON.parse(JSON.stringify(b)) as unknown),
+				)
+		: markdownOf(m.error);
 
 describe("panelMessage", () => {
 	const ctx = (roles: string[]) =>
@@ -141,8 +149,8 @@ describe("a preview's role button with no role (a saved panel of the old editor)
 
 describe("labelProblem and urlProblem", () => {
 	it("a label of up to 80 characters", () => {
-		expect(labelProblem(en, "x".repeat(80))?.markdown).toBeUndefined();
-		expect(labelProblem(en, "x".repeat(81))?.markdown).toBe(
+		expect(markdownOf(labelProblem(en, "x".repeat(80)))).toBeUndefined();
+		expect(markdownOf(labelProblem(en, "x".repeat(81)))).toBe(
 			"Label must be at most 80 characters long",
 		);
 	});
@@ -150,13 +158,13 @@ describe("labelProblem and urlProblem", () => {
 	it("an http or https URL of up to 512 characters", () => {
 		const url = "https://example.com/";
 		expect(
-			urlProblem(en, url + "x".repeat(512 - url.length))?.markdown,
+			markdownOf(urlProblem(en, url + "x".repeat(512 - url.length))),
 		).toBeUndefined();
 		expect(
-			urlProblem(en, url + "x".repeat(513 - url.length))?.markdown,
+			markdownOf(urlProblem(en, url + "x".repeat(513 - url.length))),
 		).toBe("URL must be less than 512 characters");
-		expect(urlProblem(en, "")?.markdown).toBe("No URL");
-		expect(urlProblem(en, "ftp://example.com")?.markdown).toBe(
+		expect(markdownOf(urlProblem(en, ""))).toBe("No URL");
+		expect(markdownOf(urlProblem(en, "ftp://example.com"))).toBe(
 			"URL must start with `http://` or `https://`",
 		);
 	});

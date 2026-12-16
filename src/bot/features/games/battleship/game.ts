@@ -82,6 +82,8 @@ import {
 } from "./rules";
 import { buttonName, numberOf, pairOf, valueOf } from "../shared/button-names";
 import { drawn } from "../shared/text";
+import { markdownOf } from "../../../framework";
+import { plainOf } from "../../../framework";
 
 // the buttons with values in their names (shared/button-names.ts)
 /** a ship to place: "ship,<1 to 5>" */
@@ -385,7 +387,7 @@ function status(t: Catalog, s: BattleshipPlayerBoardState): Text {
 		if (v.ready[0]) return bt.waitingToPlace(opponent);
 		const left = FLEET.filter((ship) => !placed(v.mine).has(ship));
 		return left.length
-			? bt.placeShips(left.map((ship) => bt.ships[ship]))
+			? bt.placeShips(left.map((ship) => plainOf(bt.ships[ship])))
 			: bt.allPlaced;
 	}
 	if (!v.myTurn) return bt.waitingToFire(opponent);
@@ -559,7 +561,7 @@ function ready(ctx: Ctx, game: Started, seat: Seat): Move {
 	if (game.ready[other(seat)]) {
 		game.phase = "playing";
 		game.turn = 0;
-		game.last = ctx.guildT.games.battleship.bothReady.markdown;
+		game.last = markdownOf(ctx.guildT.games.battleship.bothReady);
 	}
 	return game;
 }
@@ -583,12 +585,17 @@ function fireAt(ctx: Ctx, game: Started, s: BattleshipPlayerBoardState): Move {
 	const said = ctx.guildT.games.battleship;
 	const by = at(game.players[seat]);
 	const square = squareName(x, y);
-	if (shot.result === "miss") game.last = said.missed(by, square).markdown;
-	else if (shot.result === "hit") game.last = said.hit(by, square).markdown;
+	if (shot.result === "miss") game.last = markdownOf(said.missed(by, square));
+	else if (shot.result === "hit")
+		game.last = markdownOf(said.hit(by, square));
 	else if (shot.result === "sunk")
-		game.last = said.sank(by, square, said.ships[shot.ship]).markdown;
+		game.last = markdownOf(
+			said.sank(by, square, plainOf(said.ships[shot.ship])),
+		);
 	else {
-		game.last = said.sankLast(by, square, said.ships[shot.ship]).markdown;
+		game.last = markdownOf(
+			said.sankLast(by, square, plainOf(said.ships[shot.ship])),
+		);
 		game.phase = "over";
 		game.winner = { seat, reason: "Sank every ship" };
 		return game;

@@ -17,6 +17,7 @@ import {
 	type Ctx,
 	type TextFallback,
 } from "../../framework";
+import { markdownOf } from "../../framework";
 
 /**
  * The prefix these replies show: the server's, or in DMs (where no prefix is needed) the
@@ -43,7 +44,7 @@ const docsPage: TextFallback = {
 			userMarkdown(docsUrl(path)),
 		);
 		// at most one blank line at a time
-		return reply(userMarkdown(page.markdown.replace(/\n\n+/g, "\n\n")));
+		return reply(userMarkdown(markdownOf(page).replace(/\n\n+/g, "\n\n")));
 	},
 };
 

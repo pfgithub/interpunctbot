@@ -1,12 +1,14 @@
 // A design as a code (design.ts): "ipd1." then its JSON, deflated and in base64url, and
 // links to the website's editor opened on one.
 
+import { str } from "../text-tree";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { DESIGN_PREFIX } from "../design-code";
 import type { Design } from "../design";
 import { checkDesign } from "./check";
 import type { Catalog, PlainLike } from "../i18n";
 import { Text } from "../markup";
+import { Plain } from "../i18n";
 
 /** where the editor is (the demo opens its own) */
 const EDITOR_URL = "https://interpunct.info/editor";
@@ -21,7 +23,7 @@ export function isDesignCode(text: string): boolean {
 }
 
 /** The design in a code from the editor, or why it can't be read (in `t`'s words). */
-export function readDesignCode(t: Catalog, code: string): Design | string {
+export function readDesignCode(t: Catalog, code: string): Design | Plain {
 	const body = code.trim().slice(DESIGN_PREFIX.length).replace(/\s+/g, "");
 	let raw: unknown;
 	try {
@@ -55,7 +57,14 @@ export function editorLink(design: Design): string {
  */
 export function editorMarkdown(label: PlainLike, design: Design): Text {
 	const link = editorLink(design);
-	return new Text(
-		`[${label}](${link.length <= MAX_EDITOR_LINK ? link : EDITOR_URL})`,
-	);
+	const url = link.length <= MAX_EDITOR_LINK ? link : EDITOR_URL;
+	// the label as written, inside the link's brackets
+	return new Text({
+		k: "seq",
+		nodes: [
+			str("["),
+			label instanceof Plain ? label.node : str(label),
+			str(`](${url})`),
+		],
+	});
 }

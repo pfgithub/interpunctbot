@@ -33,6 +33,7 @@ import { resolveViewActions, type View } from "./view";
 import type { Response, Visibility } from "./response";
 import type { Check } from "../../db/stored-json";
 import { customId, renderAt } from "./elements/custom-id";
+import { plainOf } from "./i18n";
 
 export type Update<S, M> =
 	/** no new state: the answer (default: acknowledge) */
@@ -183,7 +184,7 @@ export function onlyFor(
 ): Text {
 	const who = t.framework.stale.onlyFor(
 		mention({ user: userId, ping: false }),
-		what,
+		plainOf(what),
 	);
 	return instead ? joinText([who, instead], " ") : who;
 }

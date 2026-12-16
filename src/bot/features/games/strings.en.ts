@@ -1,6 +1,12 @@
 // The games feature's text in English (plans/framework.md, "Text and locales").
 
-import { defineCatalog, md, plain, pluralsOf } from "../../framework/i18n";
+import {
+	defineCatalog,
+	md,
+	plain,
+	pluralsOf,
+	type Plain,
+} from "../../framework/i18n";
 import { Text } from "../../framework/markup";
 
 const plural = pluralsOf("en");
@@ -105,9 +111,9 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		giveUp: "Give Up",
 		rematch: "Rematch",
 		/** a game's name above its message */
-		heading: (title: string) => md`### ${title}`,
+		heading: (title: Plain) => md`### ${title}`,
 		/** a line in small print */
-		small: (text: string | Text) => md`-# ${text}`,
+		small: (text: string | Text | Plain) => md`-# ${text}`,
 		// prettier-ignore
 		rematchPosted: md`-# A rematch was posted below.`,
 		unsupported: "This button doesn't do anything in this game.",
@@ -123,7 +129,7 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		join: "Join",
 		cancel: "Cancel",
 		/** the lobby's message: the game's name, who is in it, and how to win */
-		view: (title: string, who: Text, goal: string) =>
+		view: (title: Plain, who: Text, goal: Plain) =>
 			md`### ${title}\n${who}\n-# ${goal}`,
 		wantsToPlay: (host: Text) =>
 			md`${host} wants to play. Anyone can join.`,
@@ -161,11 +167,12 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		turnWithMark: (player: Text, mark: Text) =>
 			md`It's ${player}'s turn (${mark}).`,
 		won: (winner: Text) => md`🏆 ${winner} won.`,
-		wonBecause: (winner: Text, reason: string | Text) =>
+		wonBecause: (winner: Text, reason: string | Text | Plain) =>
 			md`🏆 ${winner} won: ${reason}.`,
 		// prettier-ignore
 		tie: md`It's a tie.`,
-		tieBecause: (reason: string | Text) => md`It's a tie: ${reason}.`,
+		tieBecause: (reason: string | Text | Plain) =>
+			md`It's a tie: ${reason}.`,
 		/** why a game ended: the other player gave up */
 		gaveUp: (loser: Text) => md`${loser} gave up`,
 		/** why paper soccer ended: the other player got the ball stuck */
@@ -340,9 +347,9 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		// prettier-ignore
 		theirBoardTitle: md`**Their board**`,
 		youWonGaveUp: (opponent: Text) => md`🏆 You won: ${opponent} gave up.`,
-		youWon: (reason: string | Text) => md`🏆 You won: ${reason}.`,
+		youWon: (reason: string | Text | Plain) => md`🏆 You won: ${reason}.`,
 		theyWonGaveUp: (opponent: Text) => md`🏆 ${opponent} won: you gave up.`,
-		theyWon: (opponent: Text, reason: string | Text) =>
+		theyWon: (opponent: Text, reason: string | Text | Plain) =>
 			md`🏆 ${opponent} won: ${reason}.`,
 		waitingToPlace: (opponent: Text) =>
 			md`Ready. Waiting for ${opponent} to place their ships.`,

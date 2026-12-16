@@ -24,6 +24,8 @@ import {
 	type BackgroundCtx,
 } from "../../framework";
 import { withUsers, type AllowedMentions } from "../../../lib/allowed-mentions";
+import { markdownOf } from "../../framework";
+import { plainOf } from "../../framework";
 
 /**
  * What a ticket text stored without its mentions (alreadyOpen, claimed, and pings and
@@ -55,10 +57,10 @@ export function ticketText(
 ): { content: string; allowed: AllowedMentions } {
 	const template = config.texts?.[kind] || t.tickets.messages[kind];
 	return {
-		content: fillIn(template, user),
+		content: fillIn(plainOf(template), user),
 		allowed: withUsers(
-			older(template),
-			kind !== "claimed" && template.includes("{Mention}")
+			older(plainOf(template)),
+			kind !== "claimed" && plainOf(template).includes("{Mention}")
 				? [user.id]
 				: [],
 		),
@@ -73,13 +75,15 @@ const claimedLine = (t: Catalog, claimer: string) =>
 export function welcomeAdded(t: Catalog): number {
 	const longest = "0".repeat(20);
 	return (
-		t.tickets.messages.welcome(
-			mention({ user: longest, ping: false }),
-			joinText([], ""),
-		).markdown.length +
+		markdownOf(
+			t.tickets.messages.welcome(
+				mention({ user: longest, ping: false }),
+				joinText([], ""),
+			),
+		).length +
 		2 +
-		t.tickets.messages.copied.markdown.length +
-		claimedLine(t, longest).markdown.length
+		markdownOf(t.tickets.messages.copied).length +
+		markdownOf(claimedLine(t, longest)).length
 	);
 }
 

@@ -26,6 +26,7 @@ import {
 import { discordCdn, loadingEmoji, markers } from "./images";
 import { sampleLabel, postSample, type Topic } from "./topic";
 import { choice, press } from "./route";
+import { plainOf } from "../../framework";
 
 type Words = Catalog["styles"]["layouts"];
 
@@ -64,7 +65,7 @@ const FILE_NAMES = ["styles-sample.txt", "styles-spoiler.txt"] as const;
 const files = (l: Words): Upload[] =>
 	FILE_NAMES.map((name) => ({
 		name,
-		data: new TextEncoder().encode(l.fileText),
+		data: new TextEncoder().encode(plainOf(l.fileText)),
 		contentType: "text/plain",
 		description: l.fileDescription,
 	}));

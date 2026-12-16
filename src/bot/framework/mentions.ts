@@ -92,5 +92,5 @@ export function textWithMentions(
 	};
 	return typeof text === "string"
 		? new Text(text, stored)
-		: new Text(text.markdown, mergePings(text.pings, stored));
+		: new Text(text.node, mergePings(text.pings, stored));
 }

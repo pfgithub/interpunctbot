@@ -2,9 +2,20 @@
 //
 // Interpolated strings are escaped, so user text can't format or link anything; trusted
 // markdown goes through raw(), and only mention() with `ping: true` lets Discord notify
-// anyone.
+// anyone. A Text is a tree (text-tree.ts) until the framework puts it into what it sends
+// (markdownOf).
 
 import { slashMentionMarkdown } from "./slash-mentions";
+import {
+	escapeMarkdown,
+	render,
+	splitParts,
+	str,
+	type RenderOptions,
+	type TextNode,
+} from "./text-tree";
+
+export { escapeMarkdown };
 
 /** Who a message may notify. */
 type Pings = {
@@ -16,17 +27,49 @@ const NO_PINGS: Pings = { users: [], roles: [], everyone: false };
 
 /** Markdown with the pings it allows. Make it with markup`…`, raw() or mention(). */
 export class Text {
+	/** what it is made of: markdown as it is (a string), or a tree */
+	readonly node: TextNode;
 	constructor(
-		readonly markdown: string,
+		node: TextNode | string,
 		readonly pings: Pings = NO_PINGS,
-	) {}
+	) {
+		this.node = typeof node === "string" ? str(node) : node;
+	}
+
+	/** As JSON (a test's view of a response): its markdown and pings. */
+	toJSON(): { markdown: string; pings: Pings } {
+		return { markdown: markdownOf(this), pings: this.pings };
+	}
 }
 
-/** Backslash-escapes what Discord would read as markdown, mentions or links. */
-export function escapeMarkdown(text: string): string {
-	return text
-		.replace(/[\\*_~`|<[\]]/g, "\\$&")
-		.replace(/^([#>+-]|\d+\.)/gm, "\\$1");
+// A Text is rendered where it is sent (markdownOf), never by turning it into a string. Not
+// a method of the class, so lint (no-base-to-string) finds `${text}`, "" + text and joins.
+Object.defineProperty(Text.prototype, "toString", {
+	value(): never {
+		throw new Error(
+			"a Text is rendered with markdownOf, not made a string",
+		);
+	},
+});
+
+/** How the framework renders texts where it sends them (the tests' pseudo-locale). */
+let renderOptions: RenderOptions = {};
+
+/** Render every text with `o` from now on (src/bot/catalogs.ts: the pseudo-locale). */
+export function setRenderOptions(o: RenderOptions): void {
+	renderOptions = o;
+}
+
+/** A text's tree rendered as the framework renders what it sends. */
+export function renderNode(node: TextNode): string {
+	return render(node, renderOptions);
+}
+
+/** A Text's markdown: what Discord is sent, or what is stored. */
+export function markdownOf(text: Text): string;
+export function markdownOf(text: Text | undefined): string | undefined;
+export function markdownOf(text: Text | undefined): string | undefined {
+	return text && renderNode(text.node);
 }
 
 /** Whom either may ping. */
@@ -48,9 +91,22 @@ export function timestamp(
 	return new Text(`<t:${seconds}${style ? ":" + style : ""}>`);
 }
 
+/**
+ * `text` in parts of at most `max` characters, split at newlines (a line longer than that
+ * is cut into `max`-character pieces): a message each, for a text longer than one takes.
+ */
+export function splitText(text: Text, max: number): Text[] {
+	return splitParts(markdownOf(text), max).map(
+		(_, n) => new Text({ k: "part", max, n, node: text.node }, text.pings),
+	);
+}
+
 /** `a` then `b`, with the pings of both. */
 export function concatText(a: Text, b: Text): Text {
-	return new Text(a.markdown + b.markdown, mergePings(a.pings, b.pings));
+	return new Text(
+		{ k: "seq", nodes: [a.node, b.node] },
+		mergePings(a.pings, b.pings),
+	);
 }
 
 /** The bot's original markdown escaping, for docs text (src/bot/framework/docs/markup/). */
@@ -70,9 +126,14 @@ export function escapeNoPings(text: string): string {
 		.replace(/here/g, "he\u200bre");
 }
 
+/** Text whose tree is plain text (a Plain's): it shows as it is (escaped). */
+export function escapedText(node: TextNode): Text {
+	return new Text({ k: "escape", node });
+}
+
 /** A string is plain text (escaped); a Text is kept as it is. */
 export function toText(value: string | Text): Text {
-	return value instanceof Text ? value : new Text(escapeMarkdown(value));
+	return value instanceof Text ? value : escapedText(str(value));
 }
 
 /** markup`Rolled ${n}, ${mention({ user: id, ping: false })}`: strings and numbers are escaped. */
@@ -80,15 +141,16 @@ export function markup(
 	strings: TemplateStringsArray,
 	...values: (string | number | Text)[]
 ): Text {
-	// a template has one more string than values, so at least one
-	let markdown = strings[0]!;
 	let pings = NO_PINGS;
-	values.forEach((v, i) => {
+	const nodes = values.map((v) => {
 		const t = toText(typeof v === "number" ? String(v) : v);
-		markdown += t.markdown + strings[i + 1]!;
 		pings = mergePings(pings, t.pings);
+		return t.node;
 	});
-	return new Text(markdown, pings);
+	return new Text(
+		{ k: "piece", strings: [...strings], values: nodes },
+		pings,
+	);
 }
 
 /** Markdown from the code (never user text): not escaped, pings nobody. */
@@ -130,12 +192,13 @@ export function joinText(
 	texts: readonly Text[],
 	separator: "" | " " | "\n" | "\n\n",
 ): Text {
-	let joined = new Text("");
-	texts.forEach((t, i) => {
-		joined = concatText(
-			i ? concatText(joined, new Text(separator)) : joined,
-			t,
-		);
-	});
-	return joined;
+	return new Text(
+		{
+			k: "seq",
+			nodes: texts.flatMap((t, i) =>
+				i ? [str(separator), t.node] : [t.node],
+			),
+		},
+		texts.reduce((p, t) => mergePings(p, t.pings), NO_PINGS),
+	);
 }

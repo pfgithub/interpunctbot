@@ -16,6 +16,7 @@ import {
 } from "../../framework";
 import { listName as named } from "./texts";
 import { logger } from "../../../observability/log";
+import { plainOf } from "../../framework";
 
 const log = logger("custom commands");
 
@@ -115,7 +116,11 @@ export function runQuoteList(
 			);
 		if (quotes.length < 1)
 			quotes = [
-				ctx.t.customCommands.quotes.noResults(query.search.join(" ")),
+				plainOf(
+					ctx.t.customCommands.quotes.noResults(
+						query.search.join(" "),
+					),
+				),
 			];
 
 		const index = Math.min(

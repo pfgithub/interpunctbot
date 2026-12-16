@@ -9,6 +9,7 @@ import {
 	docsUsage,
 	noAnswer,
 	type Response,
+	userPlain,
 } from "../../framework";
 import { give, giveFromCommand } from "./give";
 import { ownGet } from "../../../lib/safekeys";
@@ -72,7 +73,7 @@ async function suggestRanks(typed: string, ctx: Ctx): Promise<Choice[]> {
 		[...starting, ...containing]
 			.map((n) => [...before, n].join(", "))
 			// the framework leaves out what's too long, and keeps the first 25
-			.map((v) => ({ name: v, value: v }))
+			.map((v) => ({ name: userPlain(v), value: v }))
 	);
 }
 

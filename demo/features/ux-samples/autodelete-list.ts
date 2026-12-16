@@ -26,6 +26,7 @@ import {
 	type GuildCtx,
 	type Response,
 	type Text,
+	markdownOf,
 } from "../../../src/bot/framework";
 import { plain } from "../../../src/bot/framework/i18n";
 // the catalog's types: the rule texts below read t.autodelete
@@ -51,7 +52,7 @@ async function page(ctx: GuildCtx, wanted: number): Promise<Layout> {
 	const { items: shown, page: n, pages } = pageOf(rules, wanted);
 	const lines = shown.map(
 		(r) =>
-			`**${r.id}.** ${formatRule(ctx.t, r).markdown}${pausedNote(ctx.t, r)?.markdown ?? ""}`,
+			`**${r.id}.** ${markdownOf(formatRule(ctx.t, r))}${markdownOf(pausedNote(ctx.t, r)) ?? ""}`,
 	);
 	const count = `${rules.length} ${rules.length === 1 ? "rule" : "rules"}`;
 	return layout([

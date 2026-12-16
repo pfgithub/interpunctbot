@@ -12,6 +12,7 @@ import {
 	type Ctx,
 	type Text,
 } from "../../framework";
+import { plainOf } from "../../framework";
 
 /**
  * A ticket text to store (the welcome message, the staff ping) and what it may ping:
@@ -26,7 +27,7 @@ export function vetStoredText(
 	const said = ctx.t.tickets.storedText;
 	const warnings: Text[] = [];
 	const vetted = withoutUnsendable(ctx, text, "everyone");
-	if (vetted.removed) warnings.push(said.everyone(said[what]));
+	if (vetted.removed) warnings.push(said.everyone(plainOf(said[what])));
 	text = vetted.text;
 	if (!text) return { text, mentions: undefined, warnings };
 	const mentions = setterMentions(ctx, text);

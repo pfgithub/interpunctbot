@@ -7,15 +7,17 @@
 
 import { RESTJSONErrorCodes } from "discord-api-types/v10";
 import { discordErrorCode } from "../../lib/discord-errors";
-import { Text, toText } from "./markup";
+import { Text } from "./markup";
 import type { Catalog, TextLike } from "./i18n";
 import { emoji } from "./app-emojis";
+import { markdownOf } from "./markup";
+import { textOf } from "./i18n";
 
 export class UserError extends Error {
 	readonly text: Text;
 	constructor(text: TextLike) {
-		const t = toText(text);
-		super(t.markdown);
+		const t = textOf(text);
+		super(markdownOf(t));
 		this.text = t;
 	}
 }
@@ -38,7 +40,7 @@ export const MARKERS = {
 
 /** An error on an interaction: the error marker, then the text. */
 export function interactionErrorText(text: Text): Text {
-	return new Text(MARKERS.error[0] + " " + text.markdown, text.pings);
+	return new Text(MARKERS.error[0] + " " + markdownOf(text), text.pings);
 }
 
 /** A random code shown to the user and stored with the report, so one finds the other. */

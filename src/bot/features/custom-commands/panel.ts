@@ -51,6 +51,7 @@ import { loadCustomCommands } from "./storage";
 import { ownGet } from "../../../lib/safekeys";
 import { optional } from "../../../lib/optional";
 import { truncate } from "../../../lib/text";
+import { plainOf } from "../../framework";
 
 type Reply = { name: string; type: "reply"; text: string; design?: Design };
 /** `pasteId` and `panelName`: none in a state stored before the panel showed them */
@@ -143,7 +144,12 @@ function render(state: State, ctx: Ctx) {
 	const firstReply = state.entries.find((e) => e.type === "reply");
 	const p = ctx.t.customCommands.panel;
 	const about = p.about(
-		code(typedCommand(state.prefix, firstReply?.name ?? p.sampleName)),
+		code(
+			typedCommand(
+				state.prefix,
+				plainOf(firstReply?.name ?? p.sampleName),
+			),
+		),
 	);
 	const hiddenText = (hidden: { e: Entry }[]) =>
 		hidden.length

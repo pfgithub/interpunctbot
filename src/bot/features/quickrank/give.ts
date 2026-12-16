@@ -71,6 +71,8 @@ import type {
 	RoleId,
 	UserId,
 } from "../../../lib/snowflake";
+import { markdownOf } from "../../framework";
+import { plainOf } from "../../framework";
 
 const log = logger("quickrank");
 
@@ -88,17 +90,19 @@ function ranksFor(ctx: Ctx, r: Ranker): Rank[] {
 }
 
 const roleName = (ctx: Ctx, guildId: GuildId, id: RoleId): string =>
-	ctx.guilds.role(guildId, id)?.name ?? ctx.t.quickrank.give.deletedRole;
+	plainOf(
+		ctx.guilds.role(guildId, id)?.name ?? ctx.t.quickrank.give.deletedRole,
+	);
 
 /** The first line of the message, short enough for the form, quoted (markdown). */
 function quotedLine(t: Catalog, m: FetchedMessage): string {
 	const short = firstLine(m.content);
 	// the member's own markdown, as it is
-	return (
+	return markdownOf(
 		short
 			? t.quickrank.give.quoted(userMarkdown(short))
-			: t.quickrank.give.noText
-	).markdown;
+			: t.quickrank.give.noText,
+	);
 }
 
 async function authorMember(ctx: GuildCtx, m: FetchedMessage) {
@@ -128,17 +132,25 @@ async function initialState(
 		snippet: quotedLine(ctx.t, m),
 		ranks: ranks.map((x, i) => ({
 			role: x.role,
-			label: name(x.role).slice(0, 80),
+			label: plainOf(name(x.role)).slice(0, 80),
 			...(emojis[i] ? { emoji: emojis[i] } : {}),
 			has: memberRoles.includes(x.role),
 		})),
 		also: ranks
 			.filter((x) => x.gives.length)
 			.slice(0, 5)
+			// stored in the panel's state, which holds strings
 			.map((x) =>
-				ctx.t.quickrank.give.alsoGives(
-					name(x.role),
-					ctx.t.framework.format.list(x.gives.map(name), "and"),
+				plainOf(
+					ctx.t.quickrank.give.alsoGives(
+						name(x.role),
+						plainOf(
+							ctx.t.framework.format.list(
+								x.gives.map(name),
+								"and",
+							),
+						),
+					),
 				),
 			),
 		timed: ranks.some((x) => x.time !== undefined),
@@ -187,7 +199,7 @@ export const giveAction = messageAction({
 		if (!ranks.length)
 			return fail(
 				ctx.t.quickrank.give.noRanks(
-					(await callOf(ctx, quickrankCommand)).markdown,
+					markdownOf(await callOf(ctx, quickrankCommand)),
 				),
 			);
 		const member = await authorMember(ctx, m);
@@ -367,7 +379,7 @@ async function takeBack(
 				s.member,
 				id,
 				ctx.guildT.framework.format.auditReason(
-					ctx.guildT.quickrank.grant.takenBack,
+					plainOf(ctx.guildT.quickrank.grant.takenBack),
 					taker,
 				),
 			);

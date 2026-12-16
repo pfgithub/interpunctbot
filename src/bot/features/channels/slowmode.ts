@@ -21,6 +21,7 @@ import {
 	type InServer,
 	type Response,
 } from "../../framework";
+import { plainOf } from "../../framework";
 
 /** Discord's longest slowmode, in seconds (6 hours). */
 const MAX_SLOWMODE_SECONDS = 6 * 60 * 60;
@@ -49,7 +50,7 @@ async function setSlowmode(ctx: Ctx, channel: ChannelId, seconds: number) {
 		channel,
 		seconds,
 		ctx.guildT.framework.format.auditReason(
-			ctx.guildT.channels.slowmode.auditSet,
+			plainOf(ctx.guildT.channels.slowmode.auditSet),
 			{
 				id: ctx.user.id,
 				name: ctx.user.displayName ?? ctx.user.name,
@@ -97,7 +98,7 @@ export const slowmode: Command = command({
 				? ctx.t.channels.slowmode.isOff(channelMention(channel.id))
 				: ctx.t.channels.slowmode.isNow(
 						channelMention(channel.id),
-						shown(ctx, seconds),
+						plainOf(shown(ctx, seconds)),
 					);
 		return reply(
 			before === undefined || before === seconds
@@ -148,7 +149,7 @@ export const undoRoute = route<
 			message(
 				ctx.t.channels.slowmode.isBack(
 					channelMention(channel),
-					shown(ctx, seconds),
+					plainOf(shown(ctx, seconds)),
 				),
 				[],
 			),

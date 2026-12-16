@@ -20,6 +20,7 @@ import {
 	warning,
 	inertButton,
 	type Catalog,
+	Plain,
 } from "../../framework";
 import { colorOfStyle, managesServer, type PanelButton } from "./stored-panel";
 import { grantedRole } from "./buttons";
@@ -60,7 +61,7 @@ function postedText(
 ): { text: string; design?: Design } {
 	if (!m.layout) return { text: m.content.replaceAll("​", "").trim() };
 	const posted = postedDesign(t, m);
-	if (typeof posted === "string") return { text: "" };
+	if (posted instanceof Plain) return { text: "" };
 	// every row is the builder's: one Role buttons block where the first was
 	const d = rowsAsBlock(posted, "buttons");
 	const rest = dropBlocks(d);

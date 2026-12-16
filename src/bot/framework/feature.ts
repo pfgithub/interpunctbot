@@ -19,6 +19,7 @@ import type { Response } from "./response";
 import type { ErrorPageText } from "./docs/registry";
 import { settingsAreasOf, type SettingsArea } from "./settings-area";
 import { localize, type Catalog, type LocalizedPlain } from "./i18n";
+import { plainOf } from "./i18n";
 
 /**
  * A docs page that isn't a command's (in docs markup, DG): a guide or topic page, or
@@ -65,10 +66,13 @@ export function localizeTopicPage(
 ) {
 	return {
 		...page,
-		title: localize(page.title, t),
-		summary: localize(page.summary, t),
-		short: localize(page.short, t),
-		more: page.more === undefined ? undefined : localize(page.more, t),
+		title: plainOf(localize(page.title, t)),
+		summary: plainOf(localize(page.summary, t)),
+		short: plainOf(localize(page.short, t)),
+		more:
+			page.more === undefined
+				? undefined
+				: plainOf(localize(page.more, t)),
 	};
 }
 
@@ -78,8 +82,8 @@ export function localizeErrorPage(
 	t: Catalog,
 ): ErrorPageText {
 	return {
-		overview: localize(error.overview, t),
-		detail: localize(error.detail, t),
+		overview: plainOf(localize(error.overview, t)),
+		detail: plainOf(localize(error.detail, t)),
 		mainPath: error.mainPath,
 	};
 }

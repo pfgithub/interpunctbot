@@ -32,6 +32,7 @@ import {
 	MAX_CONTENT,
 	MAX_MODAL_TEXT,
 	runnerHasIn,
+	Plain,
 } from "../../framework";
 import { messageField } from "./write";
 
@@ -116,7 +117,7 @@ export function editor(ctx: Ctx, m: FetchedMessage): Response {
 	// the bot's own rows (role buttons, Close) are blocks: the bot keeps them as they are
 	const posted = postedDesign(ctx.t, m);
 	if (m.layout) {
-		if (typeof posted === "string")
+		if (posted instanceof Plain)
 			return fail(ctx.t.msgtools.edit.notADesign(posted));
 		design = posted;
 		value = designCode(posted);
@@ -128,7 +129,7 @@ export function editor(ctx: Ctx, m: FetchedMessage): Response {
 					MAX_MODAL_TEXT,
 				),
 			);
-		design = typeof posted === "string" ? starterDesign(m.content) : posted;
+		design = posted instanceof Plain ? starterDesign(m.content) : posted;
 		value = m.content;
 	}
 	return openModal(

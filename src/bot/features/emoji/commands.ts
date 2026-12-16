@@ -34,6 +34,7 @@ import {
 	type GuildEmoji,
 	type InServer,
 } from "../../framework";
+import { plainOf } from "../../framework";
 
 /** The emoji as the page shows it; `roles` empty: everyone can use it. */
 type State = GuildEmoji;
@@ -140,7 +141,7 @@ export const emojiPanel = element<State, Msg, InServer>({
 			e.id,
 			roles,
 			ctx.guildT.framework.format.auditReason(
-				ctx.guildT.emoji.panel.changed,
+				plainOf(ctx.guildT.emoji.panel.changed),
 				{
 					id: ctx.user.id,
 					name: ctx.user.displayName ?? ctx.user.name,

@@ -1,18 +1,24 @@
 // The settings feature's text in English (plans/framework.md, "Text and locales").
 
-import { defineCatalog, md, plain, type Plain } from "../../framework/i18n";
+import {
+	defineCatalog,
+	md,
+	plain,
+	type Plain,
+	type PlainLike,
+} from "../../framework/i18n";
 import type { Text } from "../../framework/markup";
 
 export const en = defineCatalog({
 	/** /settings' first page */
 	home: {
 		/** the heading: the server's name and the example of an area's own command */
-		heading: (server: Text | string, example: Text) =>
+		heading: (server: Text | Plain | string, example: Text) =>
 			md`## inter·punct settings\n-# For ${server}. Each one's own command opens it too, like ${example}.`,
 		/** in the heading, when the server's name isn't known */
 		thisServer: "this server",
 		/** an area's line: its icon and name, then its summary or what it's for */
-		area: (icon: string, name: string, line: Text | string) =>
+		area: (icon: string, name: PlainLike, line: Text | Plain | string) =>
 			md`${icon} **${name}**\n-# ${line}`,
 		/** the button that opens an area from another message (help's Open) */
 		openArea: (name: string): Plain => plain`Open ${name}`,
@@ -39,7 +45,7 @@ export const en = defineCatalog({
 		errors: "Errors",
 		unknownCommands: "Unknown commands",
 		/** a who-sees option: the select's name and the option's */
-		audienceOption: (what: string, label: string): Plain =>
+		audienceOption: (what: Plain, label: Plain): Plain =>
 			plain`${what}: ${label}`,
 		everyone: "Everyone",
 		everyoneDescription: "The default",

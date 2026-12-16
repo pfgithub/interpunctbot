@@ -56,6 +56,7 @@ import {
 	save,
 	type Side,
 } from "./member-message";
+import { plainOf } from "../../framework";
 
 type State = { welcome: Side; goodbye: Side };
 
@@ -70,10 +71,11 @@ function filled(ctx: GuildCtx, message: string): string {
 		message,
 		memberValues({
 			id: ctx.user.id,
-			name:
+			name: plainOf(
 				ctx.user.displayName ??
-				ctx.user.name ??
-				ctx.t.welcome.panel.you,
+					ctx.user.name ??
+					ctx.t.welcome.panel.you,
+			),
 		}),
 	);
 }
@@ -133,7 +135,7 @@ function card(ctx: GuildCtx, w: Which, s: Side) {
 			[
 				ctx.t.welcome.panel.card(
 					ICON[w],
-					words.title,
+					plainOf(words.title),
 					status,
 					s.message
 						? s.design

@@ -56,6 +56,8 @@ import {
 	type HelpCategory,
 	type HelpTopic,
 } from "./catalog";
+import { markdownOf } from "../../framework";
+import { plainOf } from "../../framework";
 
 /**
  * Where the panel is. Stored in the panel's state and carried by its buttons as one string
@@ -175,7 +177,9 @@ function areaOf(ctx: Ctx, path: string): string | undefined {
 
 async function stateOf(ctx: Ctx, area: string | undefined, manage: boolean) {
 	if (!area || !manage || !inServer(ctx)) return undefined;
-	return await ctx.features.settingsArea(area)?.summary?.(ctx);
+	const summary = await ctx.features.settingsArea(area)?.summary?.(ctx);
+	// stored in the panel's state, which holds strings
+	return summary && plainOf(summary);
 }
 
 function topicOf(path: string): HelpTopic | undefined {
@@ -186,7 +190,7 @@ function topicOf(path: string): HelpTopic | undefined {
 
 async function titleOf(ctx: Ctx, path: string): Promise<string> {
 	const title = topicOf(path)?.title;
-	if (title !== undefined) return localize(title, ctx.t);
+	if (title !== undefined) return plainOf(localize(title, ctx.t));
 	const page = ctx.docs.page(path);
 	return page ? (await renderDocs(ctx, page.title)).trim() : path;
 }
@@ -211,7 +215,7 @@ async function homePage(ctx: Ctx): Promise<Page> {
 		hidden += v.hidden;
 		if (v.shown.length) categories.push(c.id);
 	}
-	const help = (await callOf(ctx, helpCommand)).markdown;
+	const help = markdownOf(await callOf(ctx, helpCommand));
 	return { k: "home", categories, hidden, help };
 }
 
@@ -232,7 +236,7 @@ async function categoryPage(ctx: Ctx, c: HelpCategory): Promise<Page> {
 			title: await titleOf(ctx, t.path),
 			summary: (await renderDocs(ctx, page.description)).trim(),
 			...(t.command !== undefined && {
-				command: slashMention(t.command).markdown,
+				command: markdownOf(slashMention(t.command)),
 			}),
 			...(state !== undefined && { state }),
 		});

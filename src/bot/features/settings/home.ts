@@ -55,6 +55,8 @@ import {
 	savePrefix,
 	saveUnknownCommandsAudience,
 } from "./storage";
+import { markdownOf } from "../../framework";
+import { plainOf } from "../../framework";
 
 /** The General area: the settings feature's own. */
 export const generalArea: SettingsArea = {
@@ -82,7 +84,9 @@ async function areaDenial(d: SettingsArea, ctx: GuildCtx) {
 	if (!d.requires) return undefined;
 	const denied = await checkRequires(d.requires, ctx, {
 		ownerIds: globalConfig.owners,
-		action: ctx.t.settings.home.openAction(localize(d.name, ctx.t)),
+		action: ctx.t.settings.home.openAction(
+			plainOf(localize(d.name, ctx.t)),
+		),
 	});
 	return denied
 		? reply(denied, { visibility: "private", tone: "warning" })
@@ -107,15 +111,16 @@ async function homeState(ctx: GuildCtx): Promise<HomeState> {
 	const lines: HomeState["lines"] = {};
 	await Promise.all(
 		ctx.features.settingsAreas.map(async (d) => {
-			if (d.summary) lines[d.id] = await d.summary(ctx);
+			// stored in the panel's state, which holds strings
+			if (d.summary) lines[d.id] = plainOf(await d.summary(ctx));
 		}),
 	);
 	return {
 		lines,
 		// quickrank's area opens with /quickrank
-		example: (
-			await nameCommand(ctx, { slash: "quickrank", text: "quickrank" })
-		).markdown,
+		example: markdownOf(
+			await nameCommand(ctx, { slash: "quickrank", text: "quickrank" }),
+		),
 	};
 }
 
@@ -197,7 +202,7 @@ export const openAreaButton = route({
 /** The button that opens an area's page: "Open Tickets". */
 export function areaButton(d: SettingsArea, t: Catalog): Button<never> {
 	return button({
-		label: t.settings.home.openArea(localize(d.name, t)),
+		label: t.settings.home.openArea(plainOf(localize(d.name, t))),
 		emoji: d.icon,
 		style: "secondary",
 		customId: openAreaButton.id(d.tag),

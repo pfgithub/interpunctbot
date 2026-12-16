@@ -28,6 +28,7 @@ import type { ChannelId, GuildId } from "../../../lib/snowflake";
 import { type AllowedMentions } from "../../../lib/allowed-mentions";
 
 import type { WelcomeMsg } from "./panel";
+import { plainOf } from "../../framework";
 
 /** One message as the panel shows it. */
 export type Side = {
@@ -96,13 +97,15 @@ export function form(
 				key: "message",
 				input: textInput({
 					style: "paragraph",
-					value: code ?? (s.message || words.start),
+					value: plainOf(code ?? (s.message || words.start)),
 					required: false,
 					maxLength: MAX_MODAL_TEXT,
 				}),
 			}),
 			modalText(words.hint),
-			modalText(designHint(t, s.message || words.start, s.design)),
+			modalText(
+				designHint(t, plainOf(s.message || words.start), s.design),
+			),
 		],
 		...target,
 	});

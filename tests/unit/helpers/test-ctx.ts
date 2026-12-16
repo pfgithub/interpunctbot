@@ -28,6 +28,7 @@ import type { View } from "../../../src/bot/framework/view";
 import { asChannelId, asMessageId, asRoleId } from "./ids";
 import type { MessageId } from "../../../src/lib/snowflake";
 import { catalogFor } from "../../../src/bot/catalogs";
+import { plainOf } from "../../../src/bot/framework";
 
 /** Docs with no pages: markup is shown as written. `overrides` replaces any part. */
 export function fakeDocs(overrides: Partial<DocsLookup> = {}): DocsLookup {
@@ -219,7 +220,11 @@ export function testCtx(
 		},
 		fetchChannel: notFaked("fetchChannel"),
 		async editChannel(channelId, edit, reason) {
-			editedChannels.push({ channelId, edit, reason });
+			editedChannels.push({
+				channelId,
+				edit,
+				reason: reason && plainOf(reason),
+			});
 		},
 		async deleteChannel(channelId) {
 			deletedChannels.push(channelId);

@@ -11,7 +11,7 @@ import {
 	type SlotName,
 } from "../design";
 import { readDesign } from "./check";
-import { Text, toText } from "../markup";
+import { Text } from "../markup";
 import type { Catalog } from "../i18n";
 import {
 	designCode,
@@ -19,6 +19,7 @@ import {
 	isDesignCode,
 	readDesignCode,
 } from "./code";
+import { plainOf, Plain, plainText } from "../i18n";
 
 /** What a message box in a form starts with: the design's code, or the text. */
 export function boxValue(text: string, design: Design | undefined): string {
@@ -59,12 +60,12 @@ export function readBox(
 	if (!isDesignCode(trimmed)) return { text: vet(trimmed).trim() };
 	const read = readDesignCode(t, trimmed);
 	// a design's problem is plain text
-	if (typeof read === "string") return { problem: toText(read) };
+	if (read instanceof Plain) return { problem: plainText(read) };
 	const stray = designSlots(read).find((n) => !blocks.includes(n));
 	if (stray)
 		return {
 			problem: t.framework.design.strayBlock(
-				t.framework.design.blocks[stray],
+				plainOf(t.framework.design.blocks[stray]),
 			),
 		};
 	const design = mapDesignTexts(read, vet);

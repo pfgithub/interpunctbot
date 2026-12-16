@@ -2,13 +2,13 @@
 // followups or edits of it.
 
 import * as d from "discord-api-types/v10";
+import { MAX_CONTENT } from "../limits";
 import type { Surface } from "../context";
 import { MARKERS, interactionErrorText } from "../errors";
 import { message, wireFiles, wireMessage, type WireFile } from "../message";
-import { Text, raw } from "../markup";
+import { raw, splitText } from "../markup";
 import { wireModal } from "../modal";
 import { handlerResponse, reply, type Response } from "../response";
-import { splitAtNewlines } from "../text";
 import { isLayout, prefixView, wireView, type View } from "../view";
 
 /**
@@ -96,13 +96,10 @@ async function sendReply(
 	const text = isLayout(shown) ? undefined : shown.text;
 	const parts =
 		text && !isLayout(shown)
-			? splitAtNewlines(text.markdown).map((part, n): View =>
+			? splitText(text, MAX_CONTENT).map((part, n): View =>
 					n === 0
-						? { ...shown, text: new Text(part, text.pings) }
-						: {
-								text: new Text(part, text.pings),
-								silent: shown.silent,
-							},
+						? { ...shown, text: part }
+						: { text: part, silent: shown.silent },
 				)
 			: [shown];
 	for (const part of parts)

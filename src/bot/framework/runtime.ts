@@ -27,7 +27,7 @@ import {
 	type Feature,
 } from "./feature";
 import type { Runtime } from "./context";
-import { localize, type Catalog } from "./i18n";
+import { localize, type Catalog, plainOf } from "./i18n";
 import { docsCommand } from "./docs/command-docs";
 import { ElementStore } from "./elements/store";
 import { SensitivePictures } from "./sensitive";
@@ -186,7 +186,7 @@ function createDocs(registry: FeatureRegistry, t: Catalog): DocsRegistry {
 		commands,
 		registry.settingsAreas.map((a) => ({
 			id: a.id,
-			name: localize(a.name, t),
+			name: plainOf(localize(a.name, t)),
 		})),
 	);
 	// a docs mistake stops the bot at startup, except in production

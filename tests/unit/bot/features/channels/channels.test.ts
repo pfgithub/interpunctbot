@@ -9,6 +9,7 @@ import { fakeGuildState, testCtx } from "../../../helpers/test-ctx";
 import { guildPayload, role } from "../../../helpers/guild-payload";
 import { asMessageId } from "../../../helpers/ids";
 import type { Response } from "../../../../../src/bot/framework";
+import { markdownOf } from "../../../../../src/bot/framework";
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 11, 11);
@@ -69,7 +70,7 @@ describe("purge", () => {
 		const ctx = testCtx({ surface: "text" });
 		const error = async (count: number) => {
 			const r = await purge.run(ctx, { count });
-			return r.kind === "error" ? r.error.text.markdown : r.kind;
+			return r.kind === "error" ? markdownOf(r.error.text) : r.kind;
 		};
 		expect(await error(0)).toBe("The count must be at least 1.");
 		expect(await error(-2)).toBe("The count must be at least 1.");
@@ -115,9 +116,10 @@ describe("send", () => {
 				"<#20000000000000001> hi @everyone <#20000000000000001> <#20000000000000002> <#20000000000000009>",
 		});
 		expect(
-			ctx.sent.map((s) => [s.channelId, s.msg.text?.markdown]),
+			ctx.sent.map((s) => [s.channelId, markdownOf(s.msg.text)]),
 		).toEqual([["20000000000000001", " hi    "]]);
-		expect(r).toMatchObject({
+		// as JSON: a Text is its markdown and pings
+		expect(JSON.parse(JSON.stringify(r))).toMatchObject({
 			kind: "reply",
 			tone: "warning",
 			message: {

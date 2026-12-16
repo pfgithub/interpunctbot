@@ -26,6 +26,7 @@ import {
 	plainBrackets,
 	siteUrl,
 } from "./html";
+import { plainOf } from "../framework";
 
 /** Argument `i` as written, and escaped as Markdown. */
 const rawArg = (args: MarkupArg[], i: number) => args[i]?.raw ?? "";
@@ -121,7 +122,7 @@ export class SiteMarkup {
 			Atmention: (args) => MENTION + "@" + safeArg(args, 0) + MENTION_END,
 			Channel: (args) => MENTION + "#" + safeArg(args, 0) + MENTION_END,
 			// a placeholder even outside {Required|…}
-			Duration: () => RQ + said.durationSite + RQ_END,
+			Duration: () => RQ + plainOf(said.durationSite) + RQ_END,
 			Bold: (args) => "**" + safeArg(args, 0) + "**",
 			Code: (args) => "`" + safeArg(args, 0) + "`",
 			Emoji: (args) => {
@@ -129,7 +130,7 @@ export class SiteMarkup {
 				return isDocsEmoji(name) ? EMOJI[name] : "";
 			},
 			Screenshot: (args) =>
-				said.screenshotImage(encodeURI(rawArg(args, 0))),
+				plainOf(said.screenshotImage(encodeURI(rawArg(args, 0)))),
 			Blockquote: (args) =>
 				"\n" +
 				safeArg(args, 0)

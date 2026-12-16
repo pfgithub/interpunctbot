@@ -10,6 +10,7 @@ import {
 } from "../../../../../src/bot/features/debug/restart";
 import { en } from "../../../../../src/bot/catalogs";
 import type { Text } from "../../../../../src/bot/framework";
+import { markdownOf } from "../../../../../src/bot/framework";
 
 const dirs: string[] = [];
 const markerFile = () => {
@@ -32,7 +33,7 @@ describe("the restart report", () => {
 		});
 		const edits: string[][] = [];
 		const edit = async (c: string, m: string, content: Text) => {
-			edits.push([c, m, content.markdown]);
+			edits.push([c, m, markdownOf(content)]);
 		};
 		await Promise.all([
 			reportRestart(file, edit, 6_500, en),

@@ -8,6 +8,7 @@ import {
 	fixedText,
 	userPlain,
 	userText,
+	markdownOf,
 } from "../../../../../src/bot/framework";
 import { parseCustomId } from "../../../../../src/bot/framework/elements/custom-id";
 import { pressElement } from "../../../../../src/bot/framework/elements/press";
@@ -49,7 +50,7 @@ function box(v: View<unknown>): InnerBlock<unknown>[] {
 }
 const textOf = (v: View<unknown>) => {
 	const [t] = box(v);
-	return t?.type === "text" ? t.text.markdown : undefined;
+	return t?.type === "text" ? markdownOf(t.text) : undefined;
 };
 const firstButton = (v: View<unknown>) => {
 	const r = box(v).find((b) => b.type === "row");

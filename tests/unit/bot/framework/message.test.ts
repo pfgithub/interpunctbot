@@ -15,11 +15,12 @@ import {
 	mention,
 	raw,
 } from "../../../../src/bot/framework/markup";
+import { markdownOf } from "../../../../src/bot/framework";
 
 describe("text", () => {
 	it("escapes interpolated strings, not the template or raw()", () => {
 		const t = markup`**${"*not bold* <@1> [x](y)"}** ${raw("_kept_")} ${3}`;
-		expect(t.markdown).toBe(
+		expect(markdownOf(t)).toBe(
 			"**\\*not bold\\* \\<@1> \\[x\\](y)** _kept_ 3",
 		);
 		expect(escapeMarkdown("# title\n> quote\n- item\n1. one")).toBe(
@@ -32,7 +33,7 @@ describe("text", () => {
 
 	it("pings only mentions that ask to", () => {
 		const t = markup`${mention({ user: "1", ping: true })} ${mention({ user: "2", ping: false })} ${mention({ role: "3", ping: true })} ${mention({ user: "1", ping: true })}`;
-		expect(t.markdown).toBe("<@1> <@2> <@&3> <@1>");
+		expect(markdownOf(t)).toBe("<@1> <@2> <@&3> <@1>");
 		expect(wireMessage({ text: t }).allowed_mentions).toEqual({
 			parse: [],
 			users: ["1"],

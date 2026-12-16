@@ -32,6 +32,7 @@ import {
 	type GameUpdate,
 } from "./game";
 import { countStarted } from "../game-metrics";
+import { plainOf } from "../../../framework";
 
 /** Who opened the lobby, and whom they challenged (if anyone). */
 export type Seat = { host: string; invited?: string };
@@ -117,8 +118,8 @@ export function canceledView<S>(
 		container({}, [
 			textBlock(
 				by === undefined
-					? t.games.lobby.canceled(l.title(t))
-					: t.games.lobby.canceledBy(l.title(t), at(by)),
+					? t.games.lobby.canceled(plainOf(l.title(t)))
+					: t.games.lobby.canceledBy(plainOf(l.title(t)), at(by)),
 			),
 		]),
 	]);
@@ -155,7 +156,7 @@ async function lobbyPress<S>(
 				: lt.onlyInvitedJoins(at(seat.host), at(seat.invited)),
 		);
 	if (by === seat.host && name !== "join_anyway") {
-		if (l.forTwo) return refuse(lt.forTwo(l.title(ctx.t)));
+		if (l.forTwo) return refuse(lt.forTwo(plainOf(l.title(ctx.t))));
 		return await playAgainstYourself(game, state, ctx);
 	}
 	return { state: l.begin(seat.host, by, ctx) };

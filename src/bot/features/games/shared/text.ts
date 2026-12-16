@@ -26,10 +26,5 @@ export function escapedNoPings(text: string): Text {
 
 /** Mentions as a list in the catalog's words ("a, b, and c"); they ping nobody. */
 export function mentionList(t: Catalog, mentions: readonly Text[]): Text {
-	return userMarkdown(
-		t.framework.format.list(
-			mentions.map((m) => m.markdown),
-			"and",
-		),
-	);
+	return t.framework.format.listText(mentions, "and");
 }

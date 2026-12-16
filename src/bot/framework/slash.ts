@@ -8,6 +8,7 @@ import type { FeatureRegistry } from "./feature";
 import { truncate } from "../../lib/text";
 import { MAX_SLASH_DESCRIPTION } from "./limits";
 import { localize, type Catalog } from "./i18n";
+import { plainOf } from "./i18n";
 
 export type SlashPayload = {
 	type: d.ApplicationCommandType.ChatInput;
@@ -71,7 +72,7 @@ function groupDescription(
 	group: string,
 ): string {
 	const description = registry.slashGroups.get(group);
-	return description === undefined ? "" : localize(description, t);
+	return description === undefined ? "" : plainOf(localize(description, t));
 }
 
 /** A slash description: plain text, cut to Discord's limit. */
@@ -117,11 +118,13 @@ export function slashPayloads(
 		if ("notice" in cmd.docs) throw new Error(`/${path}: a notice`);
 		const description = clamp(
 			describe(
-				localize(
-					("slashDescription" in cmd.docs &&
-						cmd.docs.slashDescription) ||
-						cmd.docs.description,
-					t,
+				plainOf(
+					localize(
+						("slashDescription" in cmd.docs &&
+							cmd.docs.slashDescription) ||
+							cmd.docs.description,
+						t,
+					),
 				),
 			),
 		);

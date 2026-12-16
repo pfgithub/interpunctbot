@@ -5,8 +5,9 @@
 // submit. Text inputs' values are also appended to the custom_id's parts in order.
 
 import * as d from "discord-api-types/v10";
-import { toText, type Text } from "./markup";
-import type { PlainLike, TextLike } from "./i18n";
+import type { Text } from "./markup";
+import { textOf, type PlainLike, type TextLike } from "./i18n";
+import { markdownField, plainField } from "./wire-text";
 import {
 	checkCustomId,
 	wireSelect,
@@ -90,7 +91,7 @@ export function labelled(spec: {
 
 /** A block of markdown in a modal; a string is escaped. */
 export function modalText(text: TextLike): ModalItem {
-	return { type: "text", text: toText(text) };
+	return { type: "text", text: textOf(text) };
 }
 
 type InputOf<T extends ModalInput["type"]> = WithoutType<
@@ -125,8 +126,8 @@ function choices(options: ChoiceOption[]) {
 	check("options", options.length, MODAL_LIMITS.options);
 	return options.map((o) => ({
 		value: o.value,
-		label: o.label,
-		...optional("description", o.description),
+		...plainField("label", o.label),
+		...plainField("description", o.description),
 		...optional("default", o.default),
 	}));
 }
@@ -143,7 +144,7 @@ function wireInput(input: ModalInput, key: string): d.APIComponentInLabel {
 						? d.TextInputStyle.Paragraph
 						: d.TextInputStyle.Short,
 				...optional("value", input.value),
-				...optional("placeholder", input.placeholder),
+				...plainField("placeholder", input.placeholder),
 				...optional("required", input.required),
 				...optional("min_length", input.minLength),
 				...optional("max_length", input.maxLength),
@@ -189,7 +190,8 @@ function wireInput(input: ModalInput, key: string): d.APIComponentInLabel {
 /** A modal as Discord's JSON: labels and text. */
 export function wireModal(m: Modal): d.APIModalInteractionResponseCallbackData {
 	const items = m.items;
-	check("title", m.title.length, MODAL_LIMITS.title);
+	const title = plainField("title", m.title);
+	check("title", title.title.length, MODAL_LIMITS.title);
 	if (items.length < 1 || items.length > MODAL_LIMITS.items)
 		throw new Error(`a modal has 1 to ${MODAL_LIMITS.items} items`);
 	const keys = new Set<string>();
@@ -197,16 +199,16 @@ export function wireModal(m: Modal): d.APIModalInteractionResponseCallbackData {
 	const components = items.map(
 		(item): d.APIModalInteractionResponseCallbackComponent => {
 			if (item.type === "text") {
-				text += item.text.markdown.length;
-				return {
-					type: d.ComponentType.TextDisplay,
-					content: item.text.markdown,
-				};
+				const content = markdownField("content", item.text);
+				text += content.content.length;
+				return { type: d.ComponentType.TextDisplay, ...content };
 			}
-			check("label", item.label.length, MODAL_LIMITS.label);
+			const label = plainField("label", item.label);
+			const description = plainField("description", item.description);
+			check("label", label.label.length, MODAL_LIMITS.label);
 			check(
 				"description",
-				item.description?.length ?? 0,
+				description.description?.length ?? 0,
 				MODAL_LIMITS.description,
 			);
 			checkCustomId(item.key);
@@ -215,12 +217,12 @@ export function wireModal(m: Modal): d.APIModalInteractionResponseCallbackData {
 			keys.add(item.key);
 			return {
 				type: d.ComponentType.Label,
-				label: item.label,
-				...optional("description", item.description),
+				...label,
+				...description,
 				component: wireInput(item.input, item.key),
 			};
 		},
 	);
 	check("text", text, MODAL_LIMITS.text);
-	return { custom_id: checkCustomId(m.customId), title: m.title, components };
+	return { custom_id: checkCustomId(m.customId), ...title, components };
 }

@@ -6,6 +6,7 @@ import { slashParts, type SlashForm } from "../framework/docs/slash-forms";
 import type { DocsEmoji } from "../framework/docs/markup/functions";
 import { nullProto } from "../../lib/safekeys";
 import type { Catalog } from "../framework/i18n";
+import { plainOf } from "../framework";
 
 // Markers that survive until the end, where they become HTML or plain text:
 // literal < and > (escaped in HTML), and the {Required|…} / {Optional|…} argument placeholders.
@@ -40,11 +41,11 @@ export const finishText = (t: Catalog, s: string) =>
 		.replace(any(GT), "&gt;")
 		.replace(
 			any(RQ),
-			`<span class="ip-arg" title="${escapeHtml(t.framework.site.fillThisIn)}">`,
+			`<span class="ip-arg" title="${escapeHtml(plainOf(t.framework.site.fillThisIn))}">`,
 		)
 		.replace(
 			any(OPT),
-			`<span class="ip-arg ip-optional" title="${escapeHtml(t.framework.site.optionalTip)}">`,
+			`<span class="ip-arg ip-optional" title="${escapeHtml(plainOf(t.framework.site.optionalTip))}">`,
 		)
 		.replace(any(MENTION), `<span class="mention">`)
 		.replace(any(RQ_END, OPT_END, MENTION_END), "</span>");

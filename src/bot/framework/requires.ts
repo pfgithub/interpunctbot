@@ -12,10 +12,11 @@ import { ownGet } from "../../lib/safekeys";
 import type { ChannelId } from "../../lib/snowflake";
 import type { Ctx } from "./context";
 import type { Command } from "./command";
-import { channelMention, slashMention, Text, toText } from "./markup";
+import { channelMention, slashMention, Text } from "./markup";
 import type { Catalog, PlainLike } from "./i18n";
 import { roleText } from "./role-display";
 import { callOf, code, typedCommand } from "./naming";
+import { plainOf, textOf, Plain } from "./i18n";
 
 export type RunnerPerm =
 	| "manage_server" // Manage Server (or Administrator)
@@ -91,7 +92,7 @@ const PERMISSIONS: {
 function permissionName(
 	t: Catalog,
 	perm: Exclude<RunnerPerm, "bot_owner"> | BotPerm,
-): string {
+): Plain {
 	return t.framework.requires.permissions[perm];
 }
 
@@ -108,19 +109,21 @@ export function requirementsInWords(req: Requires, t: Catalog): string[] {
 	const out: string[] = [];
 	for (const perm of req.runner ?? []) {
 		if (perm === "bot_owner") {
-			out.push(words.botOwner);
+			out.push(plainOf(words.botOwner));
 			continue;
 		}
 		const name = permissionName(t, perm);
 		out.push(
-			PERMISSIONS[perm].inChannel
-				? words.youNeedInChannel(name)
-				: words.youNeed(name),
+			plainOf(
+				PERMISSIONS[perm].inChannel
+					? words.youNeedInChannel(name)
+					: words.youNeed(name),
+			),
 		);
 	}
 	const bot = req.bot ?? [];
 	for (const perm of "perms" in bot ? bot.perms : bot)
-		out.push(words.botNeeds(permissionName(t, perm)));
+		out.push(plainOf(words.botNeeds(permissionName(t, perm))));
 	return out;
 }
 
@@ -145,7 +148,7 @@ export async function checkRequires(
 ): Promise<Text | undefined> {
 	const t = ctx.t.framework.requires;
 	const action = async (): Promise<Text> =>
-		toText(
+		textOf(
 			opts.action ??
 				(opts.command
 					? t.use(await callOf(ctx, opts.command))

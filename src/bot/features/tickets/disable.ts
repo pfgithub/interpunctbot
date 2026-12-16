@@ -21,6 +21,7 @@ import {
 import { TICKET_COMMAND } from "./name";
 import { MANAGES_TICKETS } from "./manages-tickets";
 import { saveTicketConfig } from "./storage";
+import { markdownOf } from "../../framework";
 
 type State = {
 	/** who asked */
@@ -84,8 +85,9 @@ export const disableConfirmation = element<State, Msg, InServer>({
 				state: {
 					...state,
 					answer: "canceled",
-					said: expiredText(ctx.t, { use, nothing: t.nothing })
-						.markdown,
+					said: markdownOf(
+						expiredText(ctx.t, { use, nothing: t.nothing }),
+					),
 				},
 			};
 		}
@@ -96,7 +98,7 @@ export const disableConfirmation = element<State, Msg, InServer>({
 			state: {
 				...state,
 				answer: "disabled",
-				said: (await turnTicketsOff(ctx)).markdown,
+				said: markdownOf(await turnTicketsOff(ctx)),
 			},
 		};
 	},

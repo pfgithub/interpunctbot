@@ -27,6 +27,7 @@ import {
 	funOn,
 } from "../../framework";
 import { everyoneRole, snowflakeTime } from "../../../lib/snowflake";
+import { plainOf } from "../../framework";
 
 const log = logger("stats");
 
@@ -162,7 +163,7 @@ export function statsCommand(
 			const all = await totals(processStats);
 			const t = ctx.t.fun.stats;
 			const servers = t.servers(
-				t.here(ctx.guilds.size, shard),
+				plainOf(t.here(ctx.guilds.size, shard)),
 				all && { servers: all.servers, users: all.users },
 			);
 			// one bot process lists no shards
@@ -183,8 +184,10 @@ export function statsCommand(
 					await ctx.discord.edit(sent.channelId, sent.messageId, {
 						text: t.took(
 							text,
-							ctx.t.framework.format.duration(
-								snowflakeTime(sent.messageId) - asked,
+							plainOf(
+								ctx.t.framework.format.duration(
+									snowflakeTime(sent.messageId) - asked,
+								),
 							),
 						),
 					}),

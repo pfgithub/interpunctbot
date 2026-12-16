@@ -45,6 +45,7 @@ import {
 } from "./messages";
 import { loadTicketConfig, type TicketConfig } from "./storage";
 import type { ChannelId, UserId } from "../../../lib/snowflake";
+import { plainOf } from "../../framework";
 
 /** How a ticket was asked for. */
 type Asked = {
@@ -252,7 +253,10 @@ async function postAnswer(
 	await ctx.discord.editChannel(
 		channelId,
 		{ topic: ticketTopic(t, creator.id, "written") },
-		t.framework.format.auditReason(t.tickets.audit.answered, creator),
+		t.framework.format.auditReason(
+			plainOf(t.tickets.audit.answered),
+			creator,
+		),
 	);
 	const ping = staffPing(t, config, creator.id, olderMentions(ctx));
 	if (ping) await ctx.discord.send(channelId, ping);

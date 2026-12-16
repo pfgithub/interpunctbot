@@ -24,6 +24,7 @@ import {
 	type Catalog,
 	type Text,
 	type View,
+	userPlain,
 } from "../../framework";
 import {
 	closingName,
@@ -36,6 +37,7 @@ import { logNotice, whoseTicket } from "./logs";
 import { loadTicketConfig, type TicketConfig } from "./storage";
 import type { ChannelId, RoleId, UserId } from "../../../lib/snowflake";
 import { MINUTE } from "../../../lib/time-units";
+import { plainOf } from "../../framework";
 
 const log = logger("tickets");
 
@@ -202,7 +204,7 @@ async function close(
 		t,
 		unwritten === undefined
 			? said.closedBy(closedBy)
-			: said.closedUnwritten(unwritten),
+			: said.closedUnwritten(plainOf(unwritten)),
 		ctx.now() + deleteAfter,
 	);
 	const scheduleDelete = () =>
@@ -227,7 +229,7 @@ async function close(
 			name: closingName(channel.name ?? ""),
 			topic: withMark(topic, "closing"),
 		},
-		t.framework.format.auditReason(t.tickets.audit.closed, closer),
+		t.framework.format.auditReason(plainOf(t.tickets.audit.closed), closer),
 	);
 	// scheduled as soon as the channel is named closing-: a 🗑️ (or Close) that sees the
 	// name, even in another process, finds the delete and leaves the ticket alone. Not before
@@ -240,10 +242,14 @@ async function close(
 		config,
 		unwritten === undefined
 			? t.tickets.logs.closedBy(whoseTicket(t, owner), closedBy)
-			: t.tickets.logs.closedUnwritten(whoseTicket(t, owner), unwritten),
+			: t.tickets.logs.closedUnwritten(
+					whoseTicket(t, owner),
+					plainOf(unwritten),
+				),
 	);
 	if (owner && config.dmOnClose) {
-		const server = ctx.guilds.guildName(ctx.guild.id) ?? said.theServer;
+		const name = ctx.guilds.guildName(ctx.guild.id);
+		const server = name === undefined ? said.theServer : userPlain(name);
 		const opener = config.button?.channel;
 		const again = opener ? channelMention(opener) : undefined;
 		await ctx.discord

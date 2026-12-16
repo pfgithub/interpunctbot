@@ -66,10 +66,10 @@ export const en = defineCatalog({
 		// prettier-ignore
 		hidden: md`-# Topics for server staff are left out, as you can't use them here. The website lists every topic.`,
 		/** a category on the home page */
-		category: (icon: string, name: string, about: string) =>
+		category: (icon: string, name: Plain, about: Plain) =>
 			md`${icon} **${name}**\n-# ${about}`,
 		/** a category's page: its heading */
-		categoryHeading: (icon: string, name: string, about: string) =>
+		categoryHeading: (icon: string, name: Plain, about: Plain) =>
 			md`## ${icon} ${name}\n-# ${about}`,
 		/** a topic in its category: title, command, what it's for, where it stands */
 		topic: (

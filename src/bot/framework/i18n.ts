@@ -8,20 +8,52 @@
 // so a bare string can't reach a reply, a label or a description. Text that a user or a
 // server wrote (names, saved replies) goes through userText, userPlain or userMarkdown:
 // it isn't translated, and the names say so where it's used.
+//
+// Both are trees (text-tree.ts) until the framework renders them where it sends them
+// (plainOf, markdownOf): src/bot/catalogs.ts puts each catalog text in an `entry` node
+// with its key, so the string review can tell which string each part of a message is.
 
-import { escapeMarkdown, markup, raw, Text } from "./markup";
+import { escapedText, markup, raw, renderNode, Text, toText } from "./markup";
+import { str, type TextNode } from "./text-tree";
 import type { en as FrameworkEn } from "./strings.en";
 
 type FrameworkStrings = typeof FrameworkEn;
-
-declare const plainBrand: unique symbol;
 
 /**
  * Plain text a user sees: a label, a title, a slash description, a line of an error.
  * From a catalog (a string in it), or a user's own text (userPlain). In markdown it is
  * escaped, as markup`…` escapes a string.
  */
-export type Plain = string & { readonly [plainBrand]: true };
+export class Plain {
+	declare private readonly plainBrand: true;
+	constructor(readonly node: TextNode) {}
+
+	/** As JSON (a test's view of a response): its text. */
+	toJSON(): string {
+		return plainOf(this);
+	}
+}
+
+// A Plain is rendered where it is sent (plainOf), never by turning it into a string. Not a
+// method of the class, so lint (no-base-to-string) finds `${plain}`, "" + plain and joins.
+Object.defineProperty(Plain.prototype, "toString", {
+	value(): never {
+		throw new Error("a Plain is rendered with plainOf, not made a string");
+	},
+});
+
+/**
+ * A Plain's text: what Discord is sent (a label, a description), or what is stored. A
+ * string (a user's own text, or Unlocalized) is as it is.
+ */
+export function plainOf(p: Plain | string): string {
+	return typeof p === "string" ? p : renderNode(p.node);
+}
+
+/** `p` as markdown that shows it as it is (escaped). */
+export function plainText(p: Plain): Text {
+	return escapedText(p.node);
+}
 
 /**
  * The catalogs of every locale have this shape: one property per area. The framework's is
@@ -73,14 +105,17 @@ export type Localized<T> = (t: Catalog) => T;
 export type LocalizedPlain = Localized<PlainLike> | PlainLike;
 
 /** A definition's text in the locale of `t` (an Unlocalized string as it is). */
-export function localize<T extends string | readonly string[] | Text>(
-	value: Localized<T> | T,
-	t: Catalog,
-): T {
+export function localize<
+	T extends
+		string | readonly string[] | Text | PlainLike | readonly PlainLike[],
+>(value: Localized<T> | T, t: Catalog): T {
 	return typeof value === "function" ? value(t) : value;
 }
 
-/** A catalog's strings as Plain; functions, Text and arrays of them are kept. */
+/**
+ * A catalog's strings as Plain; functions, Text and arrays of them are kept. (The strings
+ * become Plain objects where src/bot/catalogs.ts puts the catalogs together.)
+ */
 type Branded<T> = T extends string
 	? Plain
 	: T extends Text
@@ -100,29 +135,91 @@ export function defineCatalog<T extends object>(strings: T): Branded<T> {
  * Markdown in a catalog: md`Slowmode in ${channel} is ${duration} now.` Values are
  * escaped (a string, a Plain or a number); a Text is kept with its pings.
  */
-export const md: (
+export function md(
 	strings: TemplateStringsArray,
-	...values: (string | number | Text)[]
-) => Text = markup;
+	...values: (string | number | Text | Plain)[]
+): Text {
+	return markup(
+		strings,
+		...values.map((v) => (v instanceof Plain ? plainText(v) : v)),
+	);
+}
+
+/**
+ * The catalogs with each text under its key (`autodelete.rule.sentence`), in an `entry`
+ * node: a string becomes a Plain, and a function's Text or Plain result is kept under the
+ * function's key, so the string review can tell which string each part of a message came
+ * from (plans/string-review.md). A function's string results stay strings (its type).
+ */
+export function keyedCatalog<T extends object>(catalog: T): T {
+	return keyValue(catalog, "", true) as T;
+}
+
+function keyed(key: string, node: TextNode): TextNode {
+	return { k: "entry", key, node };
+}
+
+/** `value` under `key`; `strings`: make its strings Plain (a catalog's own values). */
+function keyValue(value: unknown, key: string, strings: boolean): unknown {
+	if (typeof value === "string")
+		return strings
+			? new Plain(
+					keyed(key, { k: "piece", strings: [value], values: [] }),
+				)
+			: value;
+	if (value instanceof Plain) return new Plain(keyed(key, value.node));
+	if (value instanceof Text)
+		return new Text(keyed(key, value.node), value.pings);
+	if (typeof value === "function") {
+		const f = value as (...args: unknown[]) => unknown;
+		return (...args: unknown[]) => keyValue(f(...args), key, false);
+	}
+	// a list's texts are its key's (the string review numbers them: `key#2`)
+	if (Array.isArray(value))
+		return value.map((v) => keyValue(v, key, strings));
+	if (
+		typeof value === "object" &&
+		value != null &&
+		Object.getPrototypeOf(value) === Object.prototype
+	)
+		return Object.fromEntries(
+			Object.entries(value).map(([k, v]) => [
+				k,
+				keyValue(v, key ? `${key}.${k}` : k, strings),
+			]),
+		);
+	return value;
+}
+
+/** Text a user sees, as markdown: a Plain (or an Unlocalized string) escaped. */
+export function textOf(value: TextLike): Text {
+	if (value instanceof Text) return value;
+	if (value instanceof Plain) return plainText(value);
+	return toText(value);
+}
 
 /** Plain text with values in it, in a catalog: plain`${n} rules`. Nothing is escaped. */
 export function plain(
 	strings: TemplateStringsArray,
-	...values: (string | number)[]
+	...values: (string | number | Plain)[]
 ): Plain {
-	let text = strings[0]!;
-	values.forEach((v, i) => (text += String(v) + strings[i + 1]!));
-	return text as Plain;
+	return new Plain({
+		k: "piece",
+		strings: [...strings],
+		values: values.map((v) =>
+			v instanceof Plain ? v.node : str(String(v)),
+		),
+	});
 }
 
 /** A user's or a server's own text, shown as text (escaped): a name, a typed value. */
 export function userText(text: string): Text {
-	return new Text(escapeMarkdown(text));
+	return escapedText(str(text));
 }
 
 /** A user's or a server's own text as plain text: a label, a select option, a name. */
 export function userPlain(text: string): Plain {
-	return text as Plain;
+	return new Plain(str(text));
 }
 
 /**
@@ -138,7 +235,7 @@ export function userMarkdown(markdown: string): Text {
  * command's or a setting's name, an id. Not words: those go in the catalog.
  */
 export function fixedText(text: string): Plain {
-	return text as Plain;
+	return new Plain(str(text));
 }
 
 /** Plural forms by Intl.PluralRules' categories; `other` is required. */

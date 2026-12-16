@@ -1,6 +1,12 @@
 // The autodelete feature's text in English (plans/framework.md, "Text and locales").
 
-import { defineCatalog, md, plain, pluralsOf } from "../../framework/i18n";
+import {
+	defineCatalog,
+	md,
+	plain,
+	pluralsOf,
+	type Plain,
+} from "../../framework/i18n";
 import { joinText, type Text } from "../../framework/markup";
 
 const plural = pluralsOf("en");
@@ -18,7 +24,7 @@ type Sentence = {
 	/** where: channel mentions (none: every channel) */
 	channels: Text | undefined;
 	/** after how long (t.framework.format.duration) */
-	after: string;
+	after: Plain;
 	/** whose messages are kept: role mentions */
 	keep: Text | undefined;
 };
@@ -212,7 +218,7 @@ Manage Server and Manage Messages. {Interpunct} needs Manage Messages in the cha
 	/** the rule page */
 	draft: {
 		/** a part's heading and hint */
-		part: (title: string, hint: string) => md`**${title}**\n-# ${hint}`,
+		part: (title: Plain, hint: Plain) => md`**${title}**\n-# ${hint}`,
 		cancel: "‹ Cancel",
 		turnOn: "Turn this rule on",
 		turnOff: "Turn this rule off",

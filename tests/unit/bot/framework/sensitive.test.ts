@@ -10,6 +10,7 @@ import {
 import { message } from "../../../../src/bot/framework/message";
 import { raw } from "../../../../src/bot/framework/markup";
 import { en } from "../../../../src/bot/catalogs";
+import { markdownOf, plainOf, Plain } from "../../../../src/bot/framework";
 
 const V2 = 1 << 15;
 const withPicture = (id: string, flags?: number) => ({
@@ -105,15 +106,16 @@ describe("sensitive pictures", () => {
 				async (_channelId, id, view, keep) => {
 					replaced.push({
 						id,
-						text: "text" in view ? (view.text?.markdown ?? "") : "",
+						text:
+							"text" in view ? (markdownOf(view.text) ?? "") : "",
 						keep,
 					});
 				},
 			);
 			return { s, removed, replaced };
 		}
-		const ifMarked = (names: readonly string[]) =>
-			message(raw("left out: " + names.join(", ")));
+		const ifMarked = (names: readonly Plain[]) =>
+			message(raw("left out: " + names.map(plainOf).join(", ")));
 		const files = (bad: number) => [
 			{ id: "a1", filename: "ok.png", flags: 0 },
 			{ id: "a2", filename: "bad.png", flags: bad },
