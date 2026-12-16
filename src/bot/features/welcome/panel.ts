@@ -15,6 +15,7 @@
 import { openSettings } from "../settings";
 import { ChannelType } from "discord-api-types/v10";
 import {
+	settingsBackRow,
 	type SettingsArea,
 	ACCENT,
 	button,
@@ -226,9 +227,7 @@ export const messagesPanel = element<State, PanelPress, InServer>({
 	},
 	render: (state, ctx) =>
 		layout<PanelPress>([
-			row<PanelPress>(
-				button({ label: "‹ All settings", on: { t: "settings" } }),
-			),
+			settingsBackRow<PanelPress>({ t: "settings" }),
 			...WHICH.map((w) => card(ctx, w, state[w])),
 			row<PanelPress>(
 				...WHICH.map((w) =>

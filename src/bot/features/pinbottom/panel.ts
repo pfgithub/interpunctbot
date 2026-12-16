@@ -8,6 +8,7 @@ import { ChannelType } from "discord-api-types/v10";
 import { logger } from "../../../observability/log";
 import { openSettings } from "../settings";
 import {
+	areaHeader,
 	type SettingsArea,
 	arg,
 	boxValue,
@@ -92,13 +93,10 @@ function render(state: State) {
 	const shown = state.pins.slice(0, SHOWN);
 	const hidden = state.pins.slice(SHOWN);
 	return layout<PanelPress>([
-		row<PanelPress>(
-			button({ label: "‹ All settings", on: { t: "settings" } }),
-		),
-		textBlock(
-			raw(
-				"## 📌 Kept at the bottom\n-# A message I post again after each new message in its channel, so it's always the last one (at most once every 5 seconds).",
-			),
+		...areaHeader<PanelPress>(
+			pinbottomArea,
+			{ t: "settings" },
+			"A message I post again after each new message in its channel, so it's always the last one (at most once every 5 seconds).",
 		),
 		container<PanelPress>(
 			{},

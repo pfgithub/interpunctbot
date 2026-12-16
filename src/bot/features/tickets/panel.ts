@@ -17,6 +17,7 @@ import { openSettings } from "../settings";
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import { durationFormat } from "../../../lib/duration-format";
 import {
+	areaHeader,
 	type SettingsArea,
 	ACCENT,
 	asksSkipped,
@@ -375,10 +376,7 @@ function render(config: State, ctx: GuildCtx) {
 		? transcriptsProblem(ctx, config.transcripts)
 		: undefined;
 	return layout<PanelPress>([
-		row<PanelPress>(
-			button({ label: "‹ All settings", on: { t: "settings" } }),
-		),
-		textBlock(raw(`## 🎫 Tickets\n-# ${s.text}`)),
+		...areaHeader<PanelPress>(ticketsArea, { t: "settings" }, s.text),
 		container<PanelPress>(
 			{
 				accent:

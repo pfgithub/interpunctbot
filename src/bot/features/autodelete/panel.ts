@@ -25,6 +25,7 @@ import {
 	whoText,
 } from "./format-rule";
 import {
+	areaHeader,
 	type SettingsArea,
 	ACCENT,
 	button,
@@ -307,8 +308,7 @@ function renderList(state: State, ctx: GuildCtx) {
 			? "No rules yet."
 			: `${n} ${plural(n, "rule")}`;
 	return layout<Msg>([
-		row<Msg>(button({ label: "‹ All settings", on: { t: "settings" } })),
-		textBlock(raw(`## 🧹 Autodelete\n-# ${summary}`)),
+		...areaHeader<Msg>(autodeleteArea, { t: "settings" }, summary),
 		...(n >= 3 || state.filter
 			? [
 					row<Msg>(

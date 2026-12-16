@@ -137,7 +137,7 @@ describe("a press on an element that can't act", () => {
 		const r = await click(msg, s.guild.owner, add);
 		expect(r.type).toBe(7);
 		expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
-			"## 🧹 Autodelete
+			"## 🗑️ Autodelete
 			-# No rules yet."
 		`);
 		expect(

@@ -84,13 +84,13 @@ describe("autodelete (text)", () => {
 			]);
 			expect(lastMessage(session, "config", "owner"))
 				.toMatchInlineSnapshot(`
-				"inter·punct:
-				  @owner,
-				  ## 🧹 Autodelete
-				  -# No rules yet.
-				  [‹ All settings]
-				  [➕ Add a rule]"
-			`);
+					"inter·punct:
+					  @owner,
+					  ## 🗑️ Autodelete
+					  -# No rules yet.
+					  [‹ All settings]
+					  [➕ Add a rule]"
+				`);
 			await play(session, [
 				...addRuleSteps({ in: ["auto"], after: "5m", which: "chat" }),
 			]);
@@ -103,16 +103,16 @@ describe("autodelete (text)", () => {
 			await play(session, [{ send: "ip!autodelete list" }]);
 			expect(lastMessage(session, "config", "owner"))
 				.toMatchInlineSnapshot(`
-				"inter·punct:
-				  @owner,
-				  ## 🧹 Autodelete
-				  -# 1 rule
-				  #auto · after 5 minutes
-				  -# Chat (messages without a link, a file or an embed)
-				  [‹ All settings]
-				  [Edit]
-				  [➕ Add a rule]"
-			`);
+					"inter·punct:
+					  @owner,
+					  ## 🗑️ Autodelete
+					  -# 1 rule
+					  #auto · after 5 minutes
+					  -# Chat (messages without a link, a file or an embed)
+					  [‹ All settings]
+					  [Edit]
+					  [➕ Add a rule]"
+				`);
 		});
 
 		it("someone who may not open it can't use its buttons either", async () => {
@@ -154,7 +154,7 @@ describe("autodelete (text)", () => {
 				after: start,
 			});
 			expect(JSON.stringify(panel.body.components)).toContain(
-				"## 🧹 Autodelete",
+				"## 🗑️ Autodelete",
 			);
 		});
 

@@ -5,6 +5,7 @@
 
 import { openSettings } from "../settings";
 import {
+	areaHeader,
 	type SettingsArea,
 	button,
 	code,
@@ -81,11 +82,10 @@ function render(state: State, ctx: GuildCtx) {
 	const cantBan =
 		words.length > 0 && botCanBan(ctx.guilds, ctx.guild.id) === false;
 	return layout<Msg>([
-		row<Msg>(button({ label: "‹ All settings", on: { t: "settings" } })),
-		textBlock(
-			raw(
-				"## 🚫 Autoban\n-# I ban anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. My role must be above theirs.",
-			),
+		...areaHeader<Msg>(
+			autobanArea,
+			{ t: "settings" },
+			"I ban anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. My role must be above theirs.",
 		),
 		...(cantBan
 			? [

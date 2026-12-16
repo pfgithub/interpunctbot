@@ -5,6 +5,7 @@
 
 import { openSettings } from "../settings";
 import {
+	areaHeader,
 	type SettingsArea,
 	callMarkdown,
 	boxValue,
@@ -113,7 +114,7 @@ function render(state: State) {
 	);
 	const others = state.entries.filter((e) => e.type !== "reply");
 	const name = (e: Entry) => inline(typedCommand(state.prefix, e.name));
-	const header = `## 💬 Saved replies\n-# Anyone can type one after the prefix, like ${inline(typedCommand(state.prefix, replies[0]?.e.name ?? "rules"))}. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.`;
+	const about = `Anyone can type one after the prefix, like ${inline(typedCommand(state.prefix, replies[0]?.e.name ?? "rules"))}. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.`;
 	const othersText = others.length
 		? `-# Quote lists and panels: ${namesText(state.prefix, others)}. ${state.editLists ? `Change them with ${state.editLists} and the panel editor.` : ""}`
 		: undefined;
@@ -130,10 +131,7 @@ function render(state: State) {
 		const shown = replies.slice(0, count);
 		const hidden = hiddenText(replies.slice(count));
 		return layout<Msg>([
-			row<Msg>(
-				button({ label: "‹ All settings", on: { t: "settings" } }),
-			),
-			textBlock(raw(header)),
+			...areaHeader<Msg>(repliesArea, { t: "settings" }, about),
 			container<Msg>({}, [
 				...(replies.length
 					? shown.map(({ e, i }) =>

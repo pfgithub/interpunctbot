@@ -44,16 +44,19 @@ export function settingsBackRow<M>(back: M): InnerBlock<M> {
 /** An area's heading on its page: its icon and name, then `about` in small text. */
 export function areaHeading(
 	area: SettingsArea,
-	about: string,
+	about?: string,
 ): InnerBlock<never> {
-	return textBlock(raw(`## ${area.icon} ${area.name}\n-# ${about}`));
+	const heading = `## ${area.icon} ${area.name}`;
+	return textBlock(
+		raw(about === undefined ? heading : `${heading}\n-# ${about}`),
+	);
 }
 
 /** The top of an area's page: "‹ All settings" (`back`), then its heading. */
 export function areaHeader<M>(
 	area: SettingsArea,
 	back: M,
-	about: string,
+	about?: string,
 ): InnerBlock<M>[] {
 	return [settingsBackRow(back), areaHeading(area, about)];
 }

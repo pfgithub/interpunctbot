@@ -14,6 +14,8 @@ import { openSettings } from "../settings";
 import { durationFormat } from "../../../lib/duration-format";
 import { isPrototypeKey } from "../../../lib/safekeys";
 import {
+	areaHeading,
+	settingsBackRow,
 	type SettingsArea,
 	ACCENT,
 	button,
@@ -185,16 +187,13 @@ function renderList(state: State, ctx: GuildCtx) {
 	const n = state.ranks.length;
 	const broken = state.ranks.some((r) => rankProblem(ctx, r));
 	return layout<PanelPress>([
-		row<PanelPress>(
-			button({ label: "‹ All settings", on: { t: "settings" } }),
-		),
+		settingsBackRow<PanelPress>({ t: "settings" }),
 		container<PanelPress>(
 			{ accent: broken ? ACCENT.warning : n ? ACCENT.on : undefined },
 			[
-				textBlock(
-					raw(
-						`## 🏅 Quickrank\n-# ${n ? `${n} ${plural(n, "rank")}` : "No ranks yet"}`,
-					),
+				areaHeading(
+					quickrankArea,
+					n ? `${n} ${plural(n, "rank")}` : "No ranks yet",
 				),
 				...(n
 					? state.ranks.flatMap((r) =>

@@ -10,6 +10,7 @@
 
 import { keysOf } from "../../../lib/safekeys";
 import {
+	areaHeader,
 	button,
 	inactive,
 	nameCommand,
@@ -194,7 +195,7 @@ type GeneralState = {
 	fun: boolean;
 };
 type GeneralMsg =
-	| { t: "back" }
+	| { t: "settings" }
 	| { t: "prefix" }
 	| { t: "fun" }
 	| { t: "errors" | "unknown"; values: string[] };
@@ -241,7 +242,7 @@ function audienceSelect(on: GeneralMsg, current: Audience, what: string) {
 }
 
 const GTAG = {
-	back: "b",
+	settings: "b",
 	prefix: "p",
 	fun: "f",
 	errors: "e",
@@ -262,10 +263,7 @@ export const generalPanel = element<GeneralState, GeneralMsg, InServer>({
 	},
 	render: (s) =>
 		layout<GeneralMsg>([
-			row<GeneralMsg>(
-				button({ label: "‹ All settings", on: { t: "back" } }),
-			),
-			textBlock(raw("## ⚙️ General")),
+			...areaHeader<GeneralMsg>(generalArea, { t: "settings" }),
 			container<GeneralMsg>({}, [
 				section<GeneralMsg>(
 					[
@@ -318,7 +316,7 @@ export const generalPanel = element<GeneralState, GeneralMsg, InServer>({
 	async update(state, msg, ctx) {
 		const guildId = ctx.guild.id;
 		switch (msg.t) {
-			case "back":
+			case "settings":
 				return { response: await openSettings(ctx) };
 			case "prefix": {
 				if (!ctx.input?.fields.has("prefix"))

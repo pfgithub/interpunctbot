@@ -3,6 +3,7 @@
 
 import { ChannelType } from "discord-api-types/v10";
 import {
+	settingsBackRow,
 	ACCENT,
 	boxValue,
 	button,
@@ -75,16 +76,7 @@ function renderMessage(s: State) {
 		? `Posted in <#${s.posted.channel}>: **Save** changes it there.`
 		: "Members press a role's button to get it, and again to take it off.";
 	return layout<BuilderMsg>([
-		...(s.settings
-			? [
-					row<BuilderMsg>(
-						button({
-							label: "‹ All settings",
-							on: { t: "settings" },
-						}),
-					),
-				]
-			: []),
+		...(s.settings ? [settingsBackRow<BuilderMsg>({ t: "settings" })] : []),
 		container<BuilderMsg>({ accent: s.posted ? ACCENT.on : undefined }, [
 			textBlock(
 				raw(

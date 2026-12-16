@@ -22,7 +22,8 @@ export function inDiscord(
 ): string {
 	if (panel === undefined) return "";
 	const name = docs.settingsAreaName(panel);
-	if (name === undefined) throw new Error("sitegen: no settings area " + panel);
+	if (name === undefined)
+		throw new Error("sitegen: no settings area " + panel);
 	return "\n\n**In Discord:** " + site.command("settings") + " → " + name;
 }
 

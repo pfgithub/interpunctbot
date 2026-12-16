@@ -17,7 +17,7 @@ inter·punct (only admin, edited, admin used /autoban):
 exports[`demo flows > proposal-autodelete.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /autodelete):
-  ## 🧹 Autodelete
+  ## 🗑️ Autodelete
   -# 1 of 3 rules delete in #general
   #general · after 30 seconds
   -# Every message from @levelbot
@@ -127,7 +127,7 @@ inter·punct:
 exports[`demo flows > proposal-fancyeverywhere.json (after) 1`] = `
 "#general
 inter·punct (only owner, edited, owner used /quickrank):
-  ## 🏅 Quickrank
+  ## ⭐ Ranks
   -# 1 rank
   @Verified · \`verified\`
   **Who can give ranks**
@@ -507,7 +507,7 @@ inter·punct (only mod, edited, mod used /msgs):
 exports[`demo flows > proposal-quickrank.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /quickrank):
-  ## 🏅 Quickrank
+  ## ⭐ Ranks
   -# 3 ranks
   @SUB-10 · :sub10: · \`sub-10\` · under 10 minutes
   -# Also gives @SUB-15
@@ -675,7 +675,7 @@ inter·punct:
 exports[`demo flows > proposal-tickets.json (after) 1`] = `
 "#general
 inter·punct (only owner, edited, owner used /quickrank):
-  ## 🏅 Quickrank
+  ## ⭐ Ranks
   -# 1 rank
   @Verified · \`verified\`
   **Who can give ranks**

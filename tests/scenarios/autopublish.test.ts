@@ -297,7 +297,7 @@ describe("/autopublish", () => {
 		]);
 		expect(lastMessage(session, "general", "owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used /autodelete):
-			  ## 🧹 Autodelete
+			  ## 🗑️ Autodelete
 			  -# 1 rule
 			  📣 #news · published automatically
 			  -# Every new announcement goes to the servers following it
