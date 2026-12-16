@@ -27,6 +27,7 @@ Then open <http://127.0.0.1:4321/> (on WSL, in a browser on Windows: WSL forward
 | `--timer-scale <n>`         | make the bot's timers of 1 s or more n times shorter (`sim/start-bot/fast-timers.cjs`), e.g. to see an autoclose without waiting                               |
 | `--test-features`           | also load the test-only commands (`tests/fixtures/features`): `fwnew flip` and `fwnew card` show components v2 layouts, selects and a modal of labelled inputs |
 | `--ux-samples`              | this checkout twice: as it is on the left, with the UX style guide's samples (`demo/features/ux-samples`, `plans/ux-style.md`) on the right                    |
+| `--strings`                 | review the bot's user-facing strings: marked on the page, edited and approved in place (`npm run strings:review`, `plans/string-review.md`)                    |
 | `--port <port>`             | default 4321                                                                                                                                                   |
 | `--cache-dir <dir>`         | where the refs' worktrees go (default `~/.cache/interpunctbot-demo`)                                                                                           |
 
@@ -247,18 +248,19 @@ The modals hold, between them, every input in `discord-api-types` 0.38.62 (the l
 
 ## Code
 
-| file                            | what                                                                                           |
-| ------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `main.ts`                       | `npm run demo`: options, building the refs, starting the server                                |
-| `worktree.ts`                   | a git ref as a built worktree                                                                  |
-| `server.ts`                     | the sides (a fake Discord and a bot each), the HTTP and WebSocket server, flows on every side  |
-| `socket-messages.ts`            | what the server and the page send each other over the WebSocket                                |
-| `static.ts`, `editor-server.ts` | the page's files (types stripped); `--editor`: the editor without the demo                     |
-| `editor-build.mts`              | the editor's esbuild options and stylesheets, for `static.ts` and `scripts/build-editor.mjs`   |
-| `fonts.ts`                      | `--fonts`: Discord's fonts from a page you saved, for the page only                            |
-| `features/ux-samples/`          | the UX style guide's samples, given to a side's bot with `--ux-samples`                        |
-| `ui/`                           | the page: TypeScript without a build step (the server strips the types)                        |
-| `ui/editor/`, `ui/share.ts`     | the components editor (React and dragology, bundled by esbuild); handing it a message or modal |
+| file                            | what                                                                                                                                                    |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `main.ts`                       | `npm run demo`: options, building the refs, starting the server                                                                                         |
+| `worktree.ts`                   | a git ref as a built worktree                                                                                                                           |
+| `server.ts`                     | the sides (a fake Discord and a bot each), the HTTP and WebSocket server, flows on every side                                                           |
+| `socket-messages.ts`            | what the server and the page send each other over the WebSocket                                                                                         |
+| `static.ts`, `editor-server.ts` | the page's files (types stripped); `--editor`: the editor without the demo                                                                              |
+| `editor-build.mts`              | the editor's esbuild options and stylesheets, for `static.ts` and `scripts/build-editor.mjs`                                                            |
+| `fonts.ts`                      | `--fonts`: Discord's fonts from a page you saved, for the page only                                                                                     |
+| `features/ux-samples/`          | the UX style guide's samples, given to a side's bot with `--ux-samples`                                                                                 |
+| `strings.ts`                    | `--strings`: the string review (`plans/string-review.md`); on the page `ui/app/strings.ts`, with `ui/strings-match.ts` finding strings in what it shows |
+| `ui/`                           | the page: TypeScript without a build step (the server strips the types)                                                                                 |
+| `ui/editor/`, `ui/share.ts`     | the components editor (React and dragology, bundled by esbuild); handing it a message or modal                                                          |
 
 The flows themselves are run by `sim/flow/` (shared with the tests): `format.ts` (the flow format: a world, steps and a story's rows), `runner.ts` (running a flow against a fake Discord: `FlowSession`, `runFlow`), with its parts: `world.ts` (building the world), `steps.ts` (what each step sends Discord, and `expect`), `forms.ts` (modals and drafts), `target.ts` (the message a step acts on), `entities.ts` (names to ids for options and selects) and `message-view.ts` (a message as the page shows it), `modal-answers.ts` (what Discord sends for a submitted form), `slash.ts` (slash command option trees) and `view.ts` (what a message shows and its text, which the page also loads).
 

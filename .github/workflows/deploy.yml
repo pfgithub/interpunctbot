@@ -11,6 +11,9 @@
 # the `pages` job deploys interpunct.info from the same commit (pages.yml), so the website
 # never describes a bot that isn't running yet.
 #
+# The `strings` job refuses a commit with a user-facing string the owner hasn't approved
+# (strings/approved.txt, plans/string-review.md).
+#
 # Needs: the environment secret DEPLOY_SSH_KEY (private key; its public half in
 # interpunct.deploy.authorizedKeys in nix/hosts/interpunct/configuration.nix) and the server's
 # host key in .github/deploy/known_hosts.
@@ -64,6 +67,22 @@ jobs:
                   echo "sha=$sha" >> "$GITHUB_OUTPUT"
                   echo "Deploying \`$sha\` (on $on): $(git log -1 --format=%s "$sha")" >> "$GITHUB_STEP_SUMMARY"
 
+    strings:
+        needs: resolve
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  ref: ${{ needs.resolve.outputs.sha }}
+            - uses: actions/setup-node@v7
+              with:
+                  node-version-file: ".nvmrc"
+                  cache: npm
+            - name: Install
+              run: npm ci
+            - name: Every string approved
+              run: npm run strings -- check
+
     test:
         needs: resolve
         uses: ./.github/workflows/test.yml
@@ -71,7 +90,7 @@ jobs:
             ref: ${{ needs.resolve.outputs.sha }}
 
     deploy:
-        needs: [resolve, test]
+        needs: [resolve, strings, test]
         runs-on: ubuntu-latest
         environment:
             name: production

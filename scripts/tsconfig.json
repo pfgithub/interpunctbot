@@ -2,5 +2,5 @@
 	// the scripts written in TypeScript (the .mjs ones are tsconfig.js.json's): node runs them
 	// as they are, transforming the types away
 	"extends": "../tests/tsconfig.json",
-	"include": ["./*.mts", "./*.d.ts"]
+	"include": ["./*.mts", "./strings/*.mts", "./*.d.ts"]
 }

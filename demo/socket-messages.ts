@@ -127,6 +127,31 @@ export type DemoState = {
 	world: World;
 };
 
+/** One of the bot's user-facing strings, for the string review (demo/strings.ts). */
+export type StringView = {
+	id: string;
+	/** with `{}` where the code puts a value */
+	text: string;
+	status: "approved" | "waiting";
+	/** the approved text this one most likely replaces */
+	was?: string;
+	/** the text the running bot still shows: the string was edited since it was built */
+	shownAs?: string;
+	places: { file: string; line: number; where: string }[];
+};
+
+/** The string review's state (`npm run strings:review`). */
+export type StringsState = {
+	strings: StringView[];
+	waiting: number;
+	/** strings edited since the bot was built */
+	edited: number;
+	/** the bot being rebuilt and the flow played again after an edit */
+	build: "built" | "building" | "failed";
+	/** why the last rebuild or save failed */
+	error?: string;
+};
+
 export type ClientMessage =
 	/** a user's action; on one side only, or (default) every side */
 	| { type: "step"; step: Step; side?: number }
@@ -155,10 +180,14 @@ export type ClientMessage =
 	 * go to move `to` of the flow without the animations: the moves before it run (from a
 	 * new world when it's behind, or when steps were done by hand)
 	 */
-	| { type: "seek"; to: number };
+	| { type: "seek"; to: number }
+	/** string review: put `text` in the code in place of string `id`, and approve it or not */
+	| { type: "strings-save"; id: string; text: string; approve: boolean }
+	| { type: "strings-approve"; ids: string[] };
 
 export type ServerMessage =
 	| { type: "state"; state: DemoState }
+	| { type: "strings"; strings: StringsState }
 	| {
 			type: "autocomplete";
 			id: number;

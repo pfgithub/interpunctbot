@@ -19,9 +19,12 @@ import {
 	sendComposer,
 } from "./app/slash-form.ts";
 import { CLICKS } from "./app/clicks.ts";
+import { STRING_CLICKS, startStrings, stringsArrived } from "./app/strings.ts";
 
 /** Runs the page on `ui`, its state. */
 function startPage(ui: PageState): void {
+	// first: a click on a marked string opens its editor before the page's handlers see it
+	startStrings(ui);
 	ws.addEventListener("message", (e) => {
 		const m = JSON.parse(e.data as string) as ServerMessage;
 		if (m.type === "state") {
@@ -33,6 +36,8 @@ function startPage(ui: PageState): void {
 			render(ui);
 			for (let i = ui.waiters.length - 1; i >= 0; i--)
 				if (ui.waiters[i]!()) ui.waiters.splice(i, 1);
+		} else if (m.type === "strings") {
+			stringsArrived(ui, m.strings);
 		} else if (m.type === "autocomplete") {
 			ui.pendingAutocomplete.get(m.id)?.(m.choices);
 			ui.pendingAutocomplete.delete(m.id);
@@ -60,6 +65,11 @@ function startPage(ui: PageState): void {
 			closePopover();
 		const el = t.closest<HTMLElement>("[data-act]");
 		if (!el || !ui.state) return;
+		if (Object.hasOwn(STRING_CLICKS, el.dataset.act!)) {
+			// eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn)
+			STRING_CLICKS[el.dataset.act!]!(ui, el);
+			return;
+		}
 		const handler = Object.hasOwn(CLICKS, el.dataset.act!)
 			? // eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn)
 				CLICKS[el.dataset.act!]

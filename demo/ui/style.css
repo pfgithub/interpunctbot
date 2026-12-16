@@ -1318,3 +1318,216 @@ textarea {
 .steps .path-steps li.sub-next::marker {
 	color: var(--blurple);
 }
+
+/* ---------------------------------------------------------------- string review
+   (npm run strings:review, demo/ui/app/strings.ts): marks on the bot's strings, the panel
+   listing them and the editor */
+
+mark.str {
+	background: none;
+	color: inherit;
+	border-radius: 2px;
+	text-decoration: underline dotted 2px;
+	text-underline-offset: 3px;
+}
+mark.str.waiting {
+	text-decoration-color: var(--warning);
+	background: rgb(240 178 50 / 0.12);
+}
+mark.str.approved {
+	text-decoration-color: rgb(35 165 90 / 0.6);
+}
+mark.str.edited {
+	text-decoration-color: var(--blurple);
+	background: rgb(88 101 242 / 0.18);
+}
+.str-attr.waiting {
+	outline: 1px dashed var(--warning);
+}
+.str-attr.edited {
+	outline: 1px dashed var(--blurple);
+}
+body.str-click mark.str,
+body.str-click .str-attr {
+	cursor: help;
+}
+body.str-click mark.str:hover {
+	background: rgb(255 255 255 / 0.15);
+}
+
+#strings-box {
+	display: flex;
+	flex-direction: column;
+	flex-shrink: 0;
+	margin-bottom: 8px;
+}
+.str-counts {
+	margin-bottom: 4px;
+}
+.str-build {
+	color: var(--blurple);
+	display: block;
+}
+.str-error {
+	color: var(--danger);
+	white-space: pre-wrap;
+	margin: 4px 0;
+}
+.str-tabs {
+	display: flex;
+	gap: 4px;
+	margin: 4px 0;
+}
+.str-tab {
+	background: var(--grey);
+	border: 0;
+	border-radius: 4px;
+	padding: 3px 8px;
+	cursor: pointer;
+}
+.str-tab.active {
+	background: var(--blurple);
+}
+.str-click {
+	display: block;
+	margin: 4px 0;
+}
+.str-click .hint,
+#strings-box .hint,
+#string-editor .hint {
+	color: var(--muted);
+	font-size: 12px;
+}
+#strings-search {
+	width: 100%;
+	margin: 4px 0;
+	padding: 4px 6px;
+	background: var(--bg);
+	border: 1px solid var(--border-strong);
+	border-radius: 4px;
+}
+#strings-list {
+	overflow-y: auto;
+	max-height: 30vh;
+}
+.str-item {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	text-align: left;
+	background: none;
+	border: 0;
+	border-left: 3px solid transparent;
+	padding: 4px 6px;
+	cursor: pointer;
+	border-radius: 0 4px 4px 0;
+}
+.str-item:hover,
+.str-item.active {
+	background: var(--bg-hover);
+}
+.str-item.waiting {
+	border-left-color: var(--warning);
+}
+.str-item.approved {
+	border-left-color: var(--positive);
+}
+.str-item.edited {
+	border-left-color: var(--blurple);
+}
+.str-text {
+	white-space: pre-wrap;
+	overflow: hidden;
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+}
+.str-where {
+	color: var(--muted);
+	font-size: 11px;
+}
+
+#string-editor {
+	position: fixed;
+	z-index: 20;
+	width: 420px;
+	max-width: calc(100vw - 16px);
+	max-height: calc(100vh - 16px);
+	overflow-y: auto;
+	background: var(--bg-3);
+	border: 1px solid var(--border-strong);
+	border-radius: 8px;
+	padding: 10px 12px;
+	box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+	font-size: 13px;
+}
+.str-ed-head {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 6px;
+}
+.str-ed-close {
+	background: none;
+	border: 0;
+	cursor: pointer;
+	color: var(--muted);
+}
+.str-places code {
+	font-size: 12px;
+}
+.str-choices {
+	margin-bottom: 6px;
+}
+.str-choice {
+	background: var(--grey);
+	border: 0;
+	border-radius: 4px;
+	padding: 2px 6px;
+	margin: 2px;
+	cursor: pointer;
+}
+.str-choice.active {
+	background: var(--blurple);
+}
+.str-was {
+	margin: 6px 0;
+}
+.str-diff {
+	white-space: pre-wrap;
+	background: var(--bg);
+	padding: 4px 6px;
+	border-radius: 4px;
+}
+.str-diff del {
+	color: var(--danger);
+}
+.str-diff ins {
+	color: var(--positive);
+	text-decoration: none;
+	background: rgb(35 165 90 / 0.15);
+}
+#string-text {
+	width: 100%;
+	margin: 6px 0 2px;
+	padding: 6px;
+	background: var(--bg);
+	border: 1px solid var(--border-strong);
+	border-radius: 4px;
+	resize: vertical;
+}
+.str-ed-buttons {
+	display: flex;
+	gap: 6px;
+	margin-top: 8px;
+}
+.str-ed-buttons button {
+	background: var(--grey);
+	border: 0;
+	border-radius: 4px;
+	padding: 5px 12px;
+	cursor: pointer;
+}
+.str-ed-buttons .btn-primary {
+	background: var(--blurple);
+}

@@ -25,6 +25,10 @@ jobs:
                   cache: npm
             - name: Install
               run: npm ci
+            # never fails: the strings waiting for the owner's review go to the summary
+            # (a deploy needs them approved: deploy.yml)
+            - name: Strings waiting for review
+              run: npm run strings
             - name: Test
               run: npm test
             - name: Type-check (bot, tests, tools, demo, scripts and migrations)

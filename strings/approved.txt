@@ -1,0 +1,4 @@
+# The bot's user-facing strings the owner has approved (plans/string-review.md).
+# A deploy needs every string in the code to be here. Agents: don't edit this file.
+# Each line: id, the file the string is first in, the text (JSON).
+

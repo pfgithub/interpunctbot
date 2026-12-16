@@ -23,6 +23,8 @@
 		"knip": "knip --include files,dependencies,unlisted,unresolved,binaries,exports,types",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
+		"strings": "node --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/strings.mts",
+		"strings:review": "npm run demo -- --strings",
 		"docs:record": "node scripts/vitest-with-env.mjs HELP_SITE_OUT=website/src/generated/discord.json run tests/scenarios/help-site.test.ts",
 		"docs:gen": "node built/src/bot/main.js --gen-docs website",
 		"website:build": "npm run docs:record && npm run docs:gen && node scripts/build-editor.mjs && npm --prefix website ci && npm --prefix website run build && npm --prefix website run check-links"
