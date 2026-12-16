@@ -1,9 +1,14 @@
-// Waiting for the bot: for a REST call it makes (the call log is the FakeDiscord's), and
-// for it to finish handling the messages delivered to a channel (the barrier).
+// Waiting for the bot: for a REST call it makes (the call log is the FakeDiscord's), for it
+// to finish handling the messages delivered to a channel (the barrier), and for it to answer
+// what happened and go quiet (waitForBot, the way a flow step and some tests decide a step is
+// done).
 
 import type { FakeDiscord } from "../fake-discord.ts";
 import type { FakeChannel } from "./world.ts";
 import type { RecordedCall } from "./protocol.ts";
+import { ROUTES } from "./route-names.ts";
+import { textOf } from "./text.ts";
+import { sleep } from "../../src/lib/sleep.ts";
 
 /** Wait for a REST call matching `pred` (including ones already made since `after`, a mark()). */
 export function waitForCall(
@@ -41,18 +46,28 @@ export function waitForCall(
 	});
 }
 
-/** Bot posts a message in `channel` (optionally whose content matches). */
+export type BotMessageOptions = {
+	after?: number;
+	timeout?: number;
+	/** the message's content matches */
+	match?: RegExp;
+	/** its whole text matches: the content and every text display of its layout (textOf) */
+	matchText?: RegExp;
+};
+
+/** Bot posts a message in `channel` (optionally whose content or text matches). */
 export function waitForBotMessage(
 	fake: FakeDiscord,
 	channel: FakeChannel,
-	opts: { after?: number; timeout?: number; match?: RegExp } = {},
+	opts: BotMessageOptions = {},
 ): Promise<RecordedCall> {
 	return waitForCall(
 		fake,
 		(c) =>
-			c.route === "POST /channels/:channel/messages" &&
+			c.route === ROUTES.postMessage &&
 			c.params.channel === channel.id &&
-			(!opts.match || opts.match.test(c.body?.content ?? "")),
+			(!opts.match || opts.match.test(c.body?.content ?? "")) &&
+			(!opts.matchText || opts.matchText.test(textOf(c.body))),
 		opts,
 	);
 }
@@ -162,5 +177,49 @@ export class EventHandling {
 			this.listeners.add(check);
 			check();
 		});
+	}
+}
+
+/** How long a wait gives up after, unless the options say otherwise. */
+export const MAX_WAIT_MS = 15_000;
+
+export type WaitOptions = {
+	/** how long the bot must be quiet (no REST calls, none in flight) to count as done */
+	quietMs?: number;
+	/** how long to wait for a first call before deciding the bot won't answer */
+	firstMs?: number;
+	/** give up after this long */
+	maxMs?: number;
+};
+
+/**
+ * Wait until the bot has answered what happened after `after` (a mark()) and gone quiet.
+ * The defaults grow with the fake's latency.
+ */
+export async function waitForBot(
+	discord: FakeDiscord,
+	after: number,
+	opts: WaitOptions = {},
+): Promise<{ timedOut: boolean }> {
+	const lat = discord.latency.restMs + discord.latency.gatewayMs;
+	const quietMs = opts.quietMs ?? 250 + 2 * lat;
+	const firstMs = opts.firstMs ?? 1000 + 2 * lat;
+	const maxMs = opts.maxMs ?? MAX_WAIT_MS;
+	const start = Date.now();
+	let last = start;
+	let count = discord.calls.length;
+	let answered = false;
+	for (;;) {
+		await sleep(20);
+		const now = Date.now();
+		if (discord.calls.length !== count || discord.inflight > 0) {
+			count = discord.calls.length;
+			last = now;
+			answered = true;
+		}
+		answered ||= discord.calls.length > after;
+		if (answered ? now - last >= quietMs : now - start >= firstMs)
+			return { timedOut: false };
+		if (now - start >= maxMs) return { timedOut: true };
 	}
 }

@@ -12,7 +12,7 @@ import {
 } from "../../../sim/flow/format";
 import { modalAnswers } from "../../../sim/flow/modal-answers";
 import { FlowSession } from "../../../sim/flow/runner";
-import { waitForBot } from "../../../sim/flow/wait";
+import { waitForBot } from "../../../sim/fake-discord/waiting";
 import {
 	buildSlashOptions,
 	mentionSigil,

@@ -31,7 +31,7 @@ import {
 	type StepResult,
 } from "../sim/flow/runner.ts";
 import { buildSlashOptions, COMMAND } from "../sim/flow/slash.ts";
-import { MAX_WAIT_MS } from "../sim/flow/wait.ts";
+import { MAX_WAIT_MS } from "../sim/fake-discord/waiting.ts";
 import { serveStatic } from "./static.ts";
 import type {
 	ClientMessage,

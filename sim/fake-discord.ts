@@ -69,6 +69,7 @@ import {
 	MessageHandling,
 	waitForBotMessage,
 	waitForCall,
+	type BotMessageOptions,
 } from "./fake-discord/waiting.ts";
 import type {
 	APIAllowedMentions,
@@ -656,10 +657,10 @@ export class FakeDiscord extends EventEmitter {
 	): Promise<RecordedCall> {
 		return waitForCall(this, pred, opts);
 	}
-	/** Bot posts a message in `channel` (optionally whose content matches). */
+	/** Bot posts a message in `channel` (optionally whose content or text matches). */
 	waitForBotMessage(
 		channel: FakeChannel,
-		opts: { after?: number; timeout?: number; match?: RegExp } = {},
+		opts: BotMessageOptions = {},
 	): Promise<RecordedCall> {
 		return waitForBotMessage(this, channel, opts);
 	}

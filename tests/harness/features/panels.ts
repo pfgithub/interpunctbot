@@ -12,7 +12,7 @@ import { expect } from "vitest";
 import type { Step } from "../../../sim/flow/format";
 import { modalAnswers } from "../../../sim/flow/modal-answers";
 import { FlowSession } from "../../../sim/flow/runner";
-import { waitForBot } from "../../../sim/flow/wait";
+import { waitForBot } from "../../../sim/fake-discord/waiting";
 import {
 	allComponents,
 	COMPONENT,
@@ -29,8 +29,6 @@ import type {
 	FakeUser,
 } from "../../../sim/fake-discord";
 import { textDisplays } from "../../../sim/fake-discord/text";
-import { textOf } from "../layout";
-import { ROUTES } from "../../../sim/fake-discord/route-names";
 
 /**
  * A flow session on `guild` (already delivered): its members by username and its roles by
@@ -245,21 +243,6 @@ export class Panel {
 		if (opened) this.form = opened.data;
 		return responses;
 	}
-}
-
-/** Like discord.waitForBotMessage, matching `match` against textOf (layouts included). */
-export function waitForBotText(
-	discord: FakeDiscord,
-	channel: FakeChannel,
-	opts: { after?: number; timeout?: number; match?: RegExp } = {},
-) {
-	return discord.waitForCall(
-		(c) =>
-			c.route === ROUTES.postMessage &&
-			c.params.channel === channel.id &&
-			(!opts.match || opts.match.test(textOf(c.body))),
-		opts,
-	);
 }
 
 /** Discord timestamps (`<t:1700000000:R>`) as `<t:…:R>`, for snapshots. */

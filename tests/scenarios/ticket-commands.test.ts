@@ -12,7 +12,7 @@ import {
 	type FakeChannel,
 	type FakeUser,
 } from "../../sim/fake-discord";
-import { Panel, untimed, waitForBotText } from "../harness/features/panels";
+import { Panel, untimed } from "../harness/features/panels";
 import {
 	postTicketButton,
 	reactForTicket,
@@ -446,9 +446,9 @@ describe("ticket commands", () => {
 		const { channel, header } = await openTicket(s);
 		let start = t.discord.mark();
 		t.discord.userReacts(header, s.owner, "🗑️");
-		await waitForBotText(t.discord, channel, {
+		await t.discord.waitForBotMessage(channel, {
 			after: start,
-			match: /^🔒 Closed/,
+			matchText: /^🔒 Closed/,
 		});
 		const key = "TICKET_DELETE:" + channel.id;
 		await vi.waitFor(async () => {
@@ -512,9 +512,9 @@ describe("ticket commands", () => {
 		// staff
 		const start = t.discord.mark();
 		expect(await press(s.owner)).toMatchObject({ type: 6 });
-		const notice = await waitForBotText(t.discord, channel, {
+		const notice = await t.discord.waitForBotMessage(channel, {
 			after: start,
-			match: /^🔒 Closed/,
+			matchText: /^🔒 Closed/,
 		});
 		expect(t.discord.redact(untimed(textOf(notice.body)))).toBe(
 			"🔒 Closed by <@<user:owner>>. This channel is deleted <t:…:R>.",
@@ -530,9 +530,9 @@ describe("ticket commands", () => {
 		const { channel, header } = await openTicket(s);
 		let start = t.discord.mark();
 		t.discord.clickButton(header, s.owner, headerButton(channel, 0));
-		await waitForBotText(t.discord, channel, {
+		await t.discord.waitForBotMessage(channel, {
 			after: start,
-			match: /^🔒 Closed/,
+			matchText: /^🔒 Closed/,
 		});
 		expect(channel.name).toBe("closing-ticket-" + s.member.id);
 		const notice = new Panel(
@@ -567,9 +567,9 @@ describe("ticket commands", () => {
 		const closeId = headerButton(channel, 0);
 		let start = t.discord.mark();
 		t.discord.clickButton(header, s.owner, closeId);
-		await waitForBotText(t.discord, channel, {
+		await t.discord.waitForBotMessage(channel, {
 			after: start,
-			match: /^🔒 Closed/,
+			matchText: /^🔒 Closed/,
 		});
 		const notice = new Panel(
 			t.discord,
@@ -580,9 +580,9 @@ describe("ticket commands", () => {
 		await sleep(1500);
 		start = t.discord.mark();
 		t.discord.clickButton(header, s.owner, closeId);
-		const closed = await waitForBotText(t.discord, channel, {
+		const closed = await t.discord.waitForBotMessage(channel, {
 			after: start,
-			match: /^🔒 Closed/,
+			matchText: /^🔒 Closed/,
 		});
 		const deleted = await t.discord.waitForCall(
 			(c) =>

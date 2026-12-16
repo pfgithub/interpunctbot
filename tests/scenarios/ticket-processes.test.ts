@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 import { textOf } from "../harness/layout";
 import { shardOf, snowflake } from "../../sim/fake-discord";
-import { untimed, waitForBotText } from "../harness/features/panels";
+import { untimed } from "../harness/features/panels";
 import {
 	addTicketCategory,
 	postTicketButton,
@@ -147,9 +147,9 @@ describe("tickets with two bot processes", () => {
 			Date.now() - 1000,
 			rows[0]!.id,
 		]);
-		await waitForBotText(t.discord, channel, {
+		await t.discord.waitForBotMessage(channel, {
 			after: start,
-			match: /^🔒 Closed/,
+			matchText: /^🔒 Closed/,
 		});
 		// staff press 🗑️ while it waits to be deleted (in process 1)
 		t.discord.userReacts(header, guild.owner, "🗑️");

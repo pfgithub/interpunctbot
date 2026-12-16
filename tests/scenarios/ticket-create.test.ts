@@ -14,7 +14,7 @@ import {
 	type FakeMessage,
 	type FakeUser,
 } from "../../sim/fake-discord";
-import { Panel, untimed, waitForBotText } from "../harness/features/panels";
+import { Panel, untimed } from "../harness/features/panels";
 import {
 	addTicketCategory,
 	postTicketButton,
@@ -783,9 +783,9 @@ describe("ticket creation: the CREATETICKET button", () => {
 		});
 		const { start } = await press(s);
 		const channel = ticketOf(s);
-		const closed = await waitForBotText(t.discord, channel, {
+		const closed = await t.discord.waitForBotMessage(channel, {
 			after: start,
-			match: /^🔒 Closed/,
+			matchText: /^🔒 Closed/,
 		});
 		expect(untimed(textOf(closed.body))).toBe(
 			"🔒 Closed because nothing was written in it for 1 second. This channel is deleted <t:…:R>.",
@@ -965,9 +965,9 @@ describe("ticket creation: the CREATETICKET button", () => {
 				[Date.now() - 1000, row.id],
 			);
 		});
-		const closed = await waitForBotText(t.discord, channel, {
+		const closed = await t.discord.waitForBotMessage(channel, {
 			after: start,
-			match: /^🔒 Closed/,
+			matchText: /^🔒 Closed/,
 		});
 		expect(untimed(textOf(closed.body))).toBe(
 			"🔒 Closed because nothing was written in it for 10 minutes. This channel is deleted <t:…:R>.",

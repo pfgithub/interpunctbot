@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 import { textOf } from "../harness/layout";
 import { ALL_PERMISSIONS, Perm, type FakeUser } from "../../sim/fake-discord";
-import { Panel, untimed, waitForBotText } from "../harness/features/panels";
+import { Panel, untimed } from "../harness/features/panels";
 import {
 	postTicketButton,
 	reactForTicket,
@@ -1009,9 +1009,9 @@ describe("tickets", () => {
 	it("autoclose: closes a ticket nobody wrote in", async () => {
 		const s = await setup({ stored: { autoclose: 1000 } });
 		const { start, channel } = await openTicket(s);
-		const closed = await waitForBotText(t.discord, channel, {
+		const closed = await t.discord.waitForBotMessage(channel, {
 			after: start,
-			match: /^🔒 Closed/,
+			matchText: /^🔒 Closed/,
 		});
 		expect(untimed(textOf(closed.body))).toBe(
 			"🔒 Closed because nothing was written in it for 1 second. This channel is deleted <t:…:R>.",

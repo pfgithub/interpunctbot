@@ -63,7 +63,7 @@ import {
 	type SlashCommandDef,
 } from "./slash.ts";
 import { sleep } from "../../src/lib/sleep.ts";
-import { waitForBot, type WaitOptions } from "./wait.ts";
+import { waitForBot, type WaitOptions } from "../fake-discord/waiting.ts";
 
 /**
  * The world when a flow doesn't set one: an owner, an admin and a member in #general. Its
