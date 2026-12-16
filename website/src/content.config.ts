@@ -6,8 +6,8 @@ export const collections = {
 	docs: defineCollection({
 		// built from the bot's code (npm run docs:gen in the repository root, not committed)
 		loader: glob({
-			pattern: ["generated/**/*.md"],
-			base: "./src/content",
+			pattern: ["pages/**/*.md"],
+			base: "./src/generated",
 		}),
 		schema: z.object({
 			title: z.string(),

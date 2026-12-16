@@ -1,4 +1,4 @@
-// The interpunct.info website. Pages in src/content/generated are generated from the bot's
+// The interpunct.info website. Pages in src/generated/pages are generated from the bot's
 // code (npm run docs:gen in the repository root); the layout (src/layouts/Shell.astro) is a
 // Discord-like outline.
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";

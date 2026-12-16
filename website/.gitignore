@@ -4,7 +4,6 @@ dist
 .astro
 # generated at build time (npm run docs:gen / docs:record in the repository root,
 # scripts/build-editor.mjs), never committed
-src/content/generated/
 src/generated/
 public/help-index.json
 public/discord.css

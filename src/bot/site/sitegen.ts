@@ -1,4 +1,4 @@
-// Generates the website's pages (website/src/content/generated) from the bot's own command
+// Generates the website's pages (website/src/generated/pages) from the bot's own command
 // definitions and docs pages: `node built/src/bot/main.js --gen-docs website` (npm run docs:gen).
 // The output is a build product (gitignored): the website build, CI and Nix generate it.
 
@@ -53,7 +53,7 @@ export async function generateSite(
 		throw new Error("sitegen: help is out of step:\n" + drift.join("\n"));
 
 	const site = new SiteMarkup(docs);
-	const contentDir = path.join(outDir, "src/content/generated");
+	const contentDir = path.join(outDir, "src/generated/pages");
 	const generatedDir = path.join(outDir, "src/generated");
 	const recordedSite = await readRecordedSite(generatedDir);
 
