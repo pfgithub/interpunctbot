@@ -22,10 +22,6 @@
 	--green-hover: #006c37;
 	--red: #d22d39;
 	--red-hover: #a9232e;
-	/* text and outlines that say how something went (the buttons' greens and reds are above) */
-	--positive: #23a55a;
-	--danger: #f23f43;
-	--warning: #f0b232;
 	--grey: rgba(148, 148, 156, 0.12);
 	--grey-hover: rgba(150, 150, 160, 0.2);
 	--grey-border: rgba(149, 149, 162, 0.16);
@@ -244,7 +240,7 @@ pre.codeblock code {
 }
 .mention.me {
 	background: rgba(242, 166, 0, 0.24);
-	color: var(--warning);
+	color: #f0b232;
 }
 .spoiler {
 	background: var(--spoiler);
@@ -906,6 +902,6 @@ img.broken {
 	display: none;
 }
 .unknown {
-	color: var(--warning);
+	color: #f0b232;
 	font-size: 12px;
 }

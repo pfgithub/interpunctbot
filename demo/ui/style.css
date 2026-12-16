@@ -2,6 +2,14 @@
    the computed values from a Discord page with the `ip!styles` samples (demo/README.md,
    "Matching Discord's styling"); menus, modals and the demo's own panels are a best guess. */
 
+/* text and outlines that say how something went; the buttons' greens and reds are in
+   discord.css */
+:root {
+	--positive: #23a55a;
+	--danger: #f23f43;
+	--warning: #f0b232;
+}
+
 * {
 	box-sizing: border-box;
 }

@@ -1,5 +1,5 @@
 /* The components editor (index.html) on top of the demo's styles (Discord's messages and
-   colours in ui/discord.css, modals in ui/style.css): a toolbar, the selection outlines and
+   colours in ui/discord.css, modals and status colours in ui/style.css): a toolbar, the selection outlines and
    the popover that edits the selection. */
 
 body.editor {
