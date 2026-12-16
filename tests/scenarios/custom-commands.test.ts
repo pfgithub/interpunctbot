@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
-import { Perm, type FakeChannel, type FakeUser } from "../../sim/fake-discord";
+import {
+	type FakeChannel,
+	type FakeMessage,
+	type FakeUser,
+} from "../../sim/fake-discord";
 import { postsAnswering } from "../harness/conversation";
+import { layoutText } from "../harness/layout";
 
 const QUOTES = [
 	"Mathematics is written for mathematicians. - Nicolaus Copernicus",
@@ -24,6 +29,9 @@ function sortKeys(v: unknown): unknown {
 }
 
 type Stored = string | { type: "quotes"; pasteId: string };
+
+/** A quote list of the QUOTES, stored as the /command panel stores it. */
+const MATHS = { type: "quotes", pasteId: "AbCd1234" } as const;
 
 describe("custom commands and quote lists", () => {
 	const t = useBot();
@@ -63,10 +71,24 @@ describe("custom commands and quote lists", () => {
 		return { guild, general, member, owner: guild.owner };
 	}
 
-	async function run(channel: FakeChannel, user: FakeUser, cmd: string) {
-		return (await postsAnswering(t.discord, channel, user, cmd)).map(
+	/**
+	 * What the bot posts for `cmd`: each message's text (a layout's too), "↩" when it's a
+	 * reply to the command, "↩ ping" when that pings, and its embeds.
+	 */
+	async function run(
+		channel: FakeChannel,
+		user: FakeUser,
+		cmd: string,
+		extra?: Partial<FakeMessage>,
+	) {
+		return (await postsAnswering(t.discord, channel, user, cmd, extra)).map(
 			(c) =>
-				t.discord.redact(c.body.content ?? "") +
+				t.discord.redact(layoutText(c.body)) +
+				(c.body.message_reference
+					? c.body.allowed_mentions?.replied_user
+						? " ↩ ping"
+						: " ↩"
+					: "") +
 				(c.body.embeds?.length
 					? " [embed] " +
 						JSON.stringify(
@@ -85,13 +107,36 @@ describe("custom commands and quote lists", () => {
 		return rows[0]?.v == null ? undefined : dbJson(rows[0].v);
 	}
 
-	describe("saved replies, and command add / remove", () => {
+	describe("saved replies, and the commands that moved to /command", () => {
+		it("lists add, lists edit and command remove (and its aliases) say where they moved, and change nothing", async () => {
+			const s = await setup({ maths: MATHS });
+			const replies: string[] = [];
+			for (const c of [
+				"lists add other https://pastebin.com/ZzZz9999",
+				"lists edit maths https://pastebin.com/ZzZz9999",
+				"command remove maths",
+				"lists remove maths",
+				"list remove maths",
+			])
+				replies.push(...(await run(s.general, s.owner, "ip!" + c)));
+			expect(replies).toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, \`ip!lists add\` has a new home. Quote lists are added and changed in one place now: </command:<id>>, then **Add a quote list**, or **Edit** on a list (an empty link deletes it).",
+				  "<@<user:owner>>, \`ip!lists edit\` has a new home. Quote lists are added and changed in one place now: </command:<id>>, then **Add a quote list**, or **Edit** on a list (an empty link deletes it).",
+				  "<@<user:owner>>, \`ip!command remove\` has a new home. Custom commands are deleted in one place now: </command:<id>>: press **Edit** on one, and empty its text, link or name.",
+				  "<@<user:owner>>, \`ip!lists remove\` has a new home. Custom commands are deleted in one place now: </command:<id>>: press **Edit** on one, and empty its text, link or name.",
+				  "<@<user:owner>>, \`ip!list remove\` has a new home. Custom commands are deleted in one place now: </command:<id>>: press **Edit** on one, and empty its text, link or name.",
+				]
+			`);
+			expect(await stored(s.guild.id)).toEqual({ maths: MATHS });
+		});
+
 		it("a saved reply is a text command that anyone can run", async () => {
 			const s = await setup({ rules: "Be nice. No spam." });
 			expect(await run(s.general, s.member, "ip!rules"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, Be nice. No spam.",
+					  "Be nice. No spam. ↩",
 					]
 				`);
 		});
@@ -128,17 +173,17 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!faq extra words"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> No args.",
+					  "<@<user:member>>, <:error:0> \`ip!faq\` takes nothing after its name. To answer someone with it, reply to their message with \`ip!faq\`.",
 					]
 				`);
 		});
 
-		it("command remove on a saved reply says to delete it in /command, and keeps it", async () => {
+		it("command remove on a saved reply says where it moved, and keeps it", async () => {
 			const s = await setup({ faq: "read the faq" });
 			expect(await run(s.general, s.owner, "ip!command remove faq"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, \`ip!faq\` is a saved reply: Saved replies are added and changed in one place now: </command:<id>>, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).",
+					  "<@<user:owner>>, \`ip!command remove\` has a new home. Custom commands are deleted in one place now: </command:<id>>: press **Edit** on one, and empty its text, link or name.",
 					]
 				`);
 			expect(await stored(s.guild.id)).toEqual({
@@ -147,35 +192,25 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!faq"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, read the faq",
+					  "read the faq ↩",
 					]
 				`);
 		});
 	});
 
 	describe("quote lists (pastebin)", () => {
-		it("lists add, then the list command picks a quote from pastebin by number", async () => {
-			const s = await setup();
+		it("the list command picks a quote from pastebin by number", async () => {
+			const s = await setup({ maths: MATHS });
 			t.discord.external.set("pastebin.com/raw/AbCd1234", {
 				status: 200,
 				body: QUOTES,
 			});
-			expect(
-				await run(
-					s.general,
-					s.owner,
-					"ip!lists add maths https://pastebin.com/AbCd1234",
-				),
-			).toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:success:0> Added the list maths with <https://pastebin.com/AbCd1234>.
-				Try it with \`ip!maths\`.",
-				]
-			`);
 			expect(await run(s.general, s.member, "ip!maths 2"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, ​ [embed] [{"author":{"name":"Paul Halmos"},"color":3092790,"description":"*The only way to learn mathematics is to do mathematics.*","footer":{"text":"2/3"}}]",
+					  "*The only way to learn mathematics is to do mathematics.*
+					— Paul Halmos
+					-# 2/3 · \`ip!maths\` ↩",
 					]
 				`);
 			expect(t.discord.externalCalls.at(-1)?.url).toBe(
@@ -184,150 +219,37 @@ describe("custom commands and quote lists", () => {
 		});
 
 		it("a list whose pastebin can't be reached says so", async () => {
-			const s = await setup();
+			const s = await setup({ maths: MATHS });
 			t.discord.external.set("pastebin.com/raw/AbCd1234", {
 				unreachable: true,
 				body: "",
 			});
-			await run(
-				s.general,
-				s.owner,
-				"ip!lists add maths https://pastebin.com/AbCd1234",
-			);
 			expect(await run(s.general, s.member, "ip!maths")).toEqual([
 				"<@<user:member>>, <:error:0> I couldn't get the list maths: pastebin didn't answer. Try again in a bit.",
 			]);
 		});
 
-		it("lists add takes a pastebin.com link (or a bare id), and refuses other text", async () => {
-			const s = await setup();
-			const refused: string[] = [];
-			for (const [name, link] of [
-				["a", "https://pastebin.com/"],
-				["b", "https://pastebin.com/AbCd12345"],
-				["c", "https://example.com/AbCd1234"],
-				["d", "<https://pastebin.com/raw/AbCd1234>"],
-				["e", "pastebin.com/EfGh5678"],
-				["f", "IjKl9012"],
-			])
-				if (
-					!(
-						await run(
-							s.general,
-							s.owner,
-							`ip!lists add ${name} ${link}`,
-						)
-					)[0]?.includes("Added the list")
-				)
-					refused.push(name!);
-			expect(refused).toEqual(["a", "b", "c"]);
-			expect(await stored(s.guild.id)).toEqual({
-				d: { type: "quotes", pasteId: "AbCd1234" },
-				e: { type: "quotes", pasteId: "EfGh5678" },
-				f: { type: "quotes", pasteId: "IjKl9012" },
-			});
-		});
-
 		it("search narrows the quotes", async () => {
-			const s = await setup();
+			const s = await setup({ maths: MATHS });
 			t.discord.external.set("pastebin.com/raw/AbCd1234", {
 				status: 200,
 				body: QUOTES,
 			});
-			await run(
-				s.general,
-				s.owner,
-				"ip!lists add maths https://pastebin.com/AbCd1234",
-			);
 			expect(await run(s.general, s.member, "ip!maths halmos"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, ​ [embed] [{"author":{"name":"Paul Halmos"},"color":3092790,"description":"*The only way to learn mathematics is to do mathematics.*","footer":{"text":"1/1"}}]",
+					  "*The only way to learn mathematics is to do mathematics.*
+					— Paul Halmos
+					-# 1/1 · \`ip!maths\` ↩",
 					]
 				`);
 			expect(await run(s.general, s.member, "ip!maths nothingmatches"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, ​ [embed] [{"color":3092790,"description":"*No results for nothingmatches.*","footer":{"text":"1/1"},"title":"Quote"}]",
-				]
-			`);
-		});
-
-		it("without Embed Links it replies in plain text", async () => {
-			const guild = t.discord.createGuild({
-				botPermissions:
-					Perm.ViewChannel |
-					Perm.SendMessages |
-					Perm.ReadMessageHistory |
-					Perm.AddReactions,
-			});
-			guild.everyone.permissions = Perm.ViewChannel | Perm.SendMessages;
-			const general = guild.addChannel("general");
-			t.discord.deliverGuild(guild);
-			t.discord.external.set("pastebin.com/raw/AbCd1234", {
-				status: 200,
-				body: QUOTES,
-			});
-			await run(
-				general,
-				guild.owner,
-				"ip!lists add maths https://pastebin.com/AbCd1234",
-			);
-			expect(await run(general, guild.owner, "ip!maths 1"))
-				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, Nicolaus Copernicus
-					> *Mathematics is written for mathematicians.*
-					1/3",
+					  "*No results for nothingmatches.*
+					-# 1/1 · \`ip!maths\` ↩",
 					]
 				`);
-		});
-
-		it("lists list / lists edit / bad url", async () => {
-			const s = await setup();
-			await run(
-				s.general,
-				s.owner,
-				"ip!lists add maths https://pastebin.com/AbCd1234",
-			);
-			expect(await run(s.general, s.member, "ip!lists list"))
-				.toMatchInlineSnapshot(`
-					[
-					  "<@<user:member>>, **Custom commands**
-					> maths: <https://pastebin.com/AbCd1234>",
-					]
-				`);
-			expect(
-				await run(
-					s.general,
-					s.owner,
-					"ip!lists edit maths https://pastebin.com/ZzZz9999",
-				),
-			).toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:success:0> Changed the list maths to <https://pastebin.com/ZzZz9999>.
-				Try it with \`ip!maths\`.",
-				]
-			`);
-			expect(await run(s.general, s.owner, "ip!lists add other notaurl"))
-				.toMatchInlineSnapshot(`
-					[
-					  "<@<user:owner>>, <:error:0> Give a pastebin link after the list name, like \`ip!lists add other https://pastebin.com/NFuKYjUN\`.
-					> More Info: <https://interpunct.info/lists>",
-					]
-				`);
-			expect(
-				await run(
-					s.general,
-					s.owner,
-					"ip!lists edit missing https://pastebin.com/ZzZz9999",
-				),
-			).toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:error:0> There's no list named missing. Add it with \`ip!lists add missing https://pastebin.com/ZzZz9999\`.
-				> More Info: <https://interpunct.info/lists>",
-				]
-			`);
 		});
 	});
 
@@ -340,7 +262,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!hello world"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, hi there",
+					  "hi there ↩",
 					]
 				`);
 			const start = t.discord.mark();
@@ -357,10 +279,69 @@ describe("custom commands and quote lists", () => {
 					    "roles": [],
 					    "users": [],
 					  },
-					  "content": "<@<user:member>>, line one
+					  "content": "line one
 					line two <@<user:member>> @everyone",
 					}
 				`);
+		});
+
+		it("typed as a reply to someone's message, it answers that message as Answer with a saved reply does", async () => {
+			const s = await setup({ rules: "Be nice. No spam." });
+			const mod = s.guild.addUser("mod");
+			const question = t.discord.userSends(
+				s.general,
+				s.member,
+				"what are the rules?",
+			);
+			const reference = {
+				message_reference: {
+					type: 0,
+					message_id: question.id,
+					channel_id: s.general.id,
+					guild_id: s.guild.id,
+				},
+			};
+			const start = t.discord.mark();
+			t.discord.userSends(s.general, mod, "ip!rules", reference);
+			const answer = await t.discord.waitForBotMessage(s.general, {
+				after: start,
+			});
+			const { content, allowed_mentions, message_reference } =
+				answer.body;
+			expect(
+				t.discord.redact({
+					content,
+					pings: allowed_mentions,
+					replyTo:
+						message_reference?.message_id === question.id
+							? "the question"
+							: message_reference?.message_id,
+				}),
+			).toMatchInlineSnapshot(`
+				{
+				  "content": "Be nice. No spam.
+				-# Answered by <@<user:mod>> with \`ip!rules\`",
+				  "pings": {
+				    "parse": [],
+				    "replied_user": true,
+				    "roles": [],
+				    "users": [],
+				  },
+				  "replyTo": "the question",
+				}
+			`);
+			// a reply to the bot, or to your own message, is answered as if it weren't one
+			const own = t.discord.userSends(s.general, mod, "hm");
+			expect(
+				await run(s.general, mod, "ip!rules", {
+					message_reference: {
+						type: 0,
+						message_id: own.id,
+						channel_id: s.general.id,
+						guild_id: s.guild.id,
+					},
+				}),
+			).toEqual(["Be nice. No spam. ↩"]);
 		});
 
 		it("a name that starts with another stored first runs; the shorter one runs too", async () => {
@@ -368,13 +349,13 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!hello world"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, hi world",
+					  "hi world ↩",
 					]
 				`);
 			expect(await run(s.general, s.member, "ip!hello"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, hi",
+					  "hi ↩",
 					]
 				`);
 		});
@@ -404,110 +385,27 @@ describe("custom commands and quote lists", () => {
 					  "<@<user:member>>, <:error:0> You can only use \`lists list\` in a server, not in DMs.",
 					]
 				`);
-			expect(
-				await run(
-					dm,
-					s.member,
-					"lists add x https://pastebin.com/AbCd1234",
-				),
-			).toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:error:0> You can only use \`lists add\` in a server, not in DMs.",
-				]
-			`);
-			expect(await run(dm, s.member, "command remove x"))
-				.toMatchInlineSnapshot(`
-					[
-					  "<@<user:member>>, <:error:0> You can only use \`command remove\` in a server, not in DMs.",
-					]
-				`);
-		});
-	});
-
-	describe("command remove", () => {
-		const list = { type: "quotes", pasteId: "AbCd1234" } as const;
-
-		it("its aliases remove quote lists, which are then unknown commands; a name that doesn't exist", async () => {
-			const s = await setup({ a: list, b: list });
-			expect(await run(s.general, s.owner, "ip!lists remove a"))
-				.toMatchInlineSnapshot(`
-					[
-					  "<@<user:owner>>, <:success:0> Removed the list a.",
-					]
-				`);
-			expect(await run(s.general, s.owner, "ip!list remove b"))
-				.toMatchInlineSnapshot(`
-					[
-					  "<@<user:owner>>, <:success:0> Removed the list b.",
-					]
-				`);
-			expect(await run(s.general, s.owner, "ip!command remove c"))
-				.toMatchInlineSnapshot(`
-					[
-					  "<@<user:owner>>, <:error:0> There's no list named c. See the lists with \`ip!lists list\`.
-					> More Info: <https://interpunct.info/lists>",
-					]
-				`);
-			expect(await stored(s.guild.id)).toMatchInlineSnapshot(`{}`);
-			expect(await run(s.general, s.member, "ip!a"))
-				.toMatchInlineSnapshot(`
-					[
-					  "<@<user:member>>, <:error:0> I don't know the command \`ip!a\`. To see the commands, use </help:<id>>.",
-					]
-				`);
-		});
-
-		it("a name typed with capitals is found", async () => {
-			const s = await setup({ faq: list });
-			expect(await run(s.general, s.owner, "ip!command remove FAQ"))
-				.toMatchInlineSnapshot(`
-					[
-					  "<@<user:owner>>, <:success:0> Removed the list faq.",
-					]
-				`);
-			expect(await stored(s.guild.id)).toEqual({});
-		});
-
-		it("requires Manage Server", async () => {
-			const s = await setup();
-			expect(await run(s.general, s.member, "ip!command remove x"))
-				.toMatchInlineSnapshot(`
-					[
-					  "<@<user:member>>, <:error:0> You need the **Manage Server** permission to use \`ip!command remove\`.",
-					]
-				`);
-		});
-
-		it("without a name", async () => {
-			const s = await setup();
-			expect(await run(s.general, s.owner, "ip!command remove"))
-				.toMatchInlineSnapshot(`
-					[
-					  "<@<user:owner>>, <:error:0> There's no list named . See the lists with \`ip!lists list\`.
-					> More Info: <https://interpunct.info/lists>",
-					]
-				`);
+			expect(await run(dm, s.member, "command remove x")).toEqual([
+				expect.stringContaining("`command remove` has a new home."),
+			]);
 		});
 	});
 
 	describe("lists list", () => {
-		it("shows commands' text (cut to 25 characters and …, newlines as spaces), lists and panels; aliases", async () => {
+		it("anyone sees every custom command: a reply's text (cut to 40 characters, newlines as spaces), a list's paste; aliases", async () => {
 			const s = await setup({
+				maths: MATHS,
 				short: "hi",
 				long: "a text that is\nlonger than twenty-five characters",
 			});
-			await run(
-				s.general,
-				s.owner,
-				"ip!lists add maths https://pastebin.com/AbCd1234",
-			);
 			expect(await run(s.general, s.member, "ip!list lists"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, **Custom commands**
-					> short: hi
-					> long: a text that is longer tha…
-					> maths: <https://pastebin.com/AbCd1234>",
+					  "<@<user:member>>, **This server's custom commands**
+					- \`ip!long\`: a text that is longer than twenty-five …
+					- \`ip!maths\`: a random quote from <https://pastebin.com/AbCd1234>
+					- \`ip!short\`: hi
+					-# They're added and changed in </command:<id>>.",
 					]
 				`);
 			expect(await run(s.general, s.member, "ip!command list")).toEqual(
@@ -520,119 +418,11 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!lists list"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, **Custom commands**
-					> *None yet. Add a quote list with \`ip!lists add\`*",
+					  "<@<user:member>>, **This server's custom commands**
+					-# None yet.
+					-# They're added and changed in </command:<id>>.",
 					]
 				`);
-		});
-	});
-
-	describe("lists add / edit", () => {
-		it("argument errors: no name, an unsafe name, a duplicate", async () => {
-			const s = await setup();
-			expect(await run(s.general, s.owner, "ip!lists add"))
-				.toMatchInlineSnapshot(`
-					[
-					  "<@<user:owner>>, <:error:0> Give a list name and a pastebin link, like \`ip!lists add listname pastebin.com/NFuKYjUN\`.
-					> More Info: <https://interpunct.info/lists>",
-					]
-				`);
-			expect(
-				await run(
-					s.general,
-					s.owner,
-					"ip!lists add ma*ths https://pastebin.com/AbCd1234",
-				),
-			).toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:error:0> List name must be safe",
-				]
-			`);
-			await run(
-				s.general,
-				s.owner,
-				"ip!lists add Maths https://pastebin.com/AbCd1234",
-			);
-			expect(
-				await run(
-					s.general,
-					s.owner,
-					"ip!lists add maths https://pastebin.com/ZzZz9999",
-				),
-			).toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:error:0> A command named maths already exists. Change it with \`ip!lists edit maths https://pastebin.com/ZzZz9999\` or remove it with \`ip!command remove maths\`.
-				> More Info: <https://interpunct.info/lists>",
-				]
-			`);
-			expect(await stored(s.guild.id)).toMatchInlineSnapshot(`
-				{
-				  "maths": {
-				    "pasteId": "AbCd1234",
-				    "type": "quotes",
-				  },
-				}
-			`);
-		});
-
-		it("lists add refuses a built-in command's name", async () => {
-			const s = await setup();
-			expect(
-				await run(
-					s.general,
-					s.owner,
-					"ip!lists add about https://pastebin.com/AbCd1234",
-				),
-			).toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:error:0> \`about\` is one of my own commands. Choose another name.",
-				]
-			`);
-		});
-
-		it("lists edit on a saved reply says to change it in /command, and keeps it", async () => {
-			// as command remove does: saved replies are changed in the /command panel
-			const s = await setup({ faq: "read the faq" });
-			expect(
-				await run(
-					s.general,
-					s.owner,
-					"ip!lists edit faq https://pastebin.com/AbCd1234",
-				),
-			).toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:error:0> \`ip!faq\` is a saved reply: Saved replies are added and changed in one place now: </command:<id>>, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).",
-				]
-			`);
-			expect(await stored(s.guild.id)).toEqual({
-				faq: { type: "reply", text: "read the faq" },
-			});
-		});
-
-		it("require Manage Server", async () => {
-			const s = await setup();
-			expect(
-				await run(
-					s.general,
-					s.member,
-					"ip!lists add x https://pastebin.com/AbCd1234",
-				),
-			).toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:error:0> You need the **Manage Server** permission to use \`ip!lists add\`.",
-				]
-			`);
-			expect(
-				await run(
-					s.general,
-					s.member,
-					"ip!lists edit x https://pastebin.com/AbCd1234",
-				),
-			).toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:error:0> You need the **Manage Server** permission to use \`ip!lists edit\`.",
-				]
-			`);
 		});
 	});
 
@@ -645,18 +435,14 @@ describe("custom commands and quote lists", () => {
 		}
 
 		it("single: each line is a quote; the name in any case; typing first", async () => {
-			const s = await setup();
+			const s = await setup({ maths: MATHS });
 			withQuotes();
-			await run(
-				s.general,
-				s.owner,
-				"ip!lists add maths https://pastebin.com/AbCd1234",
-			);
 			const start = t.discord.mark();
 			expect(await run(s.general, s.member, "ip!MATHS single 3"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, ​ [embed] [{"color":3092790,"description":"*an anonymous quote with \\\\*markdown\\\\**","footer":{"text":"3/3"},"title":"Quote"}]",
+					  "*an anonymous quote with \\*markdown\\**
+					-# 3/3 · \`ip!maths\` ↩",
 					]
 				`);
 			expect(
@@ -673,13 +459,8 @@ describe("custom commands and quote lists", () => {
 		});
 
 		it("a longer word isn't the list; a number past the end is the last quote", async () => {
-			const s = await setup();
+			const s = await setup({ maths: MATHS });
 			withQuotes();
-			await run(
-				s.general,
-				s.owner,
-				"ip!lists add maths https://pastebin.com/AbCd1234",
-			);
 			expect(await run(s.general, s.member, "ip!mathsx"))
 				.toMatchInlineSnapshot(`
 					[
@@ -689,19 +470,15 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!maths 99"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, ​ [embed] [{"color":3092790,"description":"*an anonymous quote with \\\\*markdown\\\\**","footer":{"text":"3/3"},"title":"Quote"}]",
+					  "*an anonymous quote with \\*markdown\\**
+					-# 3/3 · \`ip!maths\` ↩",
 					]
 				`);
 		});
 
 		it("quickread deletes the reply after a second", async () => {
-			const s = await setup();
+			const s = await setup({ maths: MATHS });
 			withQuotes();
-			await run(
-				s.general,
-				s.owner,
-				"ip!lists add maths https://pastebin.com/AbCd1234",
-			);
 			const start = t.discord.mark();
 			t.discord.userSends(s.general, s.member, "ip!maths quickread 1");
 			const reply = await t.discord.waitForBotMessage(s.general, {
@@ -713,11 +490,11 @@ describe("custom commands and quote lists", () => {
 					c.params.channel === s.general.id,
 				{ after: start },
 			);
-			// the reply (with the quote's embed) goes, the user's message stays
+			// the reply (the quote) goes, the user's message stays
 			expect(t.discord.messages.get(del.params.message!)?.author.id).toBe(
 				t.discord.botUser.id,
 			);
-			expect(reply.body.embeds).toHaveLength(1);
+			expect(layoutText(reply.body)).toContain("Copernicus");
 			expect(del.at - reply.at).toBeGreaterThanOrEqual(900);
 		});
 
@@ -749,7 +526,9 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!words"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, ​ [embed] [{"author":{"name":"Аноним"},"color":3092790,"description":"*Привет, мир.*","footer":{"text":"1/1"}}]",
+					  "*Привет, мир.*
+					— Аноним
+					-# 1/1 · \`ip!words\` ↩",
 					]
 				`);
 		});
@@ -889,9 +668,10 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.guild.owner, "ip!lists list"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, **Custom commands**
-					> roles: the panel rp
-					> gone: the panel nope",
+					  "<@<user:owner>>, **This server's custom commands**
+					- \`ip!gone\`: the role buttons saved as \`nope\`
+					- \`ip!roles\`: the role buttons saved as \`rp\`
+					-# They're added and changed in </command:<id>>.",
 					]
 				`);
 		});

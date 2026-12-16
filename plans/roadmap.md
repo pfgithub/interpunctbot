@@ -76,7 +76,7 @@ After the groups: new top-level commands (a user context menu "inter·punct"), t
 - KNOWN BUG (pinned in `quickrank.test.ts`): a rank whose second role fails is left half given, and the ranker gets the generic permissions error. Owner decision (2026-12-11): no rollback, since Discord has no way to give roles as a unit and an undo can fail too. Instead the reply says which roles were given and which failed (`giveRoles` reports both), and the test is renamed to pin that.
 - Role buttons: each press makes a REST GET for the sender (consider a cache); a role can't be removed once the sender can't give it; a role button with no role previews as `ERROR_PERMS|missing|0`.
 - Rank roles stored before the port that are managed or @everyone still fail when given.
-- Lists and quickrank product questions: lists edit turns a text command into a list; no edit for text commands; any 8 alphanumerics pass as a pastebin link; the first stored name wins; the backtick newline quirk (one decision for lists and quickrank).
+- Lists and quickrank product questions: any 8 alphanumerics pass as a pastebin link; the first stored name wins; the backtick newline quirk (one decision for lists and quickrank).
 - Before the first v2 upgrade of a message with a poll or attachments: the upgrade doesn't send `poll: null` (400), and old attachments stay hidden on an upgraded message; test a deferred upgrade on a dev bot. Also unvalidated: `default_values` count vs min/max, and `min_values` ≥ 1 for required modal selects.
 
 ## Follow-ups in code

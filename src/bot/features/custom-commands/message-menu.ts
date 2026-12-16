@@ -41,6 +41,7 @@ import {
 	typedCommand,
 	warning,
 	MAX_SELECT_OPTION_TEXT,
+	type View,
 } from "../../framework";
 import { savedRepliesCommand } from "./panel";
 import { replyName, saveReply, whyNot } from "./save-reply";
@@ -263,6 +264,34 @@ function fitBefore(text: string, after: string): string {
 	return truncate(text, room);
 }
 
+/**
+ * A saved reply as an answer to `question`: a reply to it that notifies its author, with
+ * "Answered by @member with `ip!name`" under it. Nothing in the text pings. Answer with a
+ * saved reply and `ip!name` typed as a reply to the question both post this.
+ */
+export function answerView(
+	chosen: { name: string; text: string; design: Design | undefined },
+	at: { prefix: string; by: string; question: string },
+): View {
+	const quiet = (t: string) =>
+		new Text(t, { users: [], roles: [], everyone: false });
+	const by = `-# Answered by <@${at.by}> with ${inlineCode(typedCommand(at.prefix, chosen.name))}`;
+	return chosen.design
+		? {
+				layout: [
+					...designLayout(chosen.design, quiet).layout,
+					textBlock(quiet(by)),
+				],
+				replyTo: at.question,
+				replyPing: true,
+			}
+		: {
+				text: quiet(`${fitBefore(chosen.text, by)}\n${by}`),
+				replyTo: at.question,
+				replyPing: true,
+			};
+}
+
 export const answerRoute = route({
 	prefix: "ANSWERREPLY",
 	requires: { guild: true },
@@ -292,27 +321,14 @@ export const answerRoute = route({
 					"You need **Send Messages** in that channel to answer there.",
 				),
 			);
-		// the reply notifies the member who asked; nothing in the text pings
-		const quiet = (t: string) =>
-			new Text(t, { users: [], roles: [], everyone: false });
-		const by = `-# Answered by <@${ctx.user.id}> with ${inlineCode(typedCommand(prefix, chosen.name))}`;
 		try {
 			await ctx.discord.send(
 				channel,
-				chosen.design
-					? {
-							layout: [
-								...designLayout(chosen.design, quiet).layout,
-								textBlock(quiet(by)),
-							],
-							replyTo: message,
-							replyPing: true,
-						}
-					: {
-							text: quiet(`${fitBefore(chosen.text, by)}\n${by}`),
-							replyTo: message,
-							replyPing: true,
-						},
+				answerView(chosen, {
+					prefix,
+					by: ctx.user.id,
+					question: message,
+				}),
 			);
 		} catch (e) {
 			// Discord refused: the bot can't send there. Anything else is reported.

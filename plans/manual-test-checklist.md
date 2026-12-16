@@ -61,7 +61,7 @@ Have the second account watch for actual notifications, not just the text.
 ## 6. Third-party services (stubbed in tests)
 
 - [ ] `ip!speedrun` commands (speedrun.com), `ip!trivia` (opentdb), a pastebin quote list
-      (`ip!lists add …`, then use it), `ip!inspirobot`.
+      (`/command` → **Add a quote list**, then use it), `ip!inspirobot`.
 - [ ] `ip!sendmsg`: press **Write**, fill the modal (several parts for a long message), submit:
       the message is sent in the channel, split into several if over 2000 characters.
 - [ ] `ip!editmsg <link>`: press **Edit**, the modal shows the message's text, submit edits it.
