@@ -13,13 +13,12 @@ import {
 } from "../../sim/start-bot";
 
 export {
-	dbJson,
-	freePort,
-	openDb,
 	startBot,
 	type BotOptions,
 	type BotProcess,
 } from "../../sim/start-bot";
+export { dbJson, openDb } from "../../sim/test-db";
+export { freePort } from "./ports";
 
 /**
  * Standard setup for a scenario file: one fake Discord + one bot for the file.

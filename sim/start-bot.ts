@@ -3,33 +3,34 @@
 // through useBot() (bot.ts), and the demo server (demo/) runs it as a plain node script.
 
 import { spawn, type ChildProcess } from "node:child_process";
-import { createRequire } from "node:module";
 import fs from "node:fs";
-import net from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import type { Knex } from "knex";
 import type { FakeDiscord } from "./fake-discord.ts";
-import { ownGet } from "../src/lib/safekeys.ts";
 import type { TestEvent } from "../src/observability/test-events.ts";
-import { botFlags, edgeFlags } from "./node-flags.ts";
+import { botFlags } from "./node-flags.ts";
+import { botEntry, removeConfigDir, writeConfig } from "./start-bot/config.ts";
+import { COVERAGE_DIR } from "./start-bot/coverage.ts";
+import { startEdge, type Edge } from "./start-bot/edge.ts";
 import {
-	createTestDb,
-	dropTestDb,
-	openTestDb,
+	listenForEvents,
+	waitForEvent,
+	type EventMatch,
+	type Events,
+	type ReceivedEvent,
+	type WaitOptions,
+} from "./start-bot/events.ts";
+import {
+	migrateTestDb,
 	PG_URL,
+	queryTestDb,
 	testDb,
 	type TestDb,
 } from "./test-db.ts";
 
-/** An event from the bot or the edge (src/observability/test-events.ts), with the sending process. */
-export type ReceivedEvent = TestEvent & { pid: number };
-
-/** Which events `waitForEvent` waits for: the fields an event must have, or a test. */
-type EventMatch<E extends TestEvent["event"]> =
-	| ({ event: E } & Partial<Extract<TestEvent, { event: E }>>)
-	| ((e: ReceivedEvent) => boolean);
+export type { ReceivedEvent } from "./start-bot/events.ts";
 
 /** The node preloads the bot and edge run with (no-network.cjs, fast-timers.cjs). */
 const PRELOADS = path.join(
@@ -38,36 +39,6 @@ const PRELOADS = path.join(
 );
 
 const ROOT = path.resolve(PRELOADS, "../..");
-const require_ = createRequire(path.join(ROOT, "package.json"));
-
-/**
- * `npm run coverage` sets BOT_COVERAGE_DIR: the bot and edge processes then write V8
- * coverage (NODE_V8_COVERAGE) into their config dir, and stop() keeps the part about
- * built/ in BOT_COVERAGE_DIR for scripts/coverage-report.mts.
- */
-const COVERAGE_DIR = process.env.BOT_COVERAGE_DIR
-	? path.resolve(ROOT, process.env.BOT_COVERAGE_DIR)
-	: undefined;
-const BUILT_URL = pathToFileURL(path.join(ROOT, "built")).href + "/";
-
-/** Copy the coverage of built/ from `rawDir` into COVERAGE_DIR (the rest is node_modules and node internals, most of the size). */
-function keepBuiltCoverage(rawDir: string, prefix: string): void {
-	if (!COVERAGE_DIR || !fs.existsSync(rawDir)) return;
-	for (const file of fs.readdirSync(rawDir)) {
-		const raw = JSON.parse(
-			fs.readFileSync(path.join(rawDir, file), "utf8"),
-		) as {
-			result: { url: string }[];
-			"source-map-cache"?: Record<string, unknown>;
-		};
-		const result = raw.result.filter((s) => s.url.startsWith(BUILT_URL));
-		if (!result.length) continue;
-		fs.writeFileSync(
-			path.join(COVERAGE_DIR, `${prefix}-${file}`),
-			JSON.stringify({ result }),
-		);
-	}
-}
 
 export type BotProcess = {
 	proc: ChildProcess;
@@ -94,7 +65,7 @@ export type BotProcess = {
 	 */
 	waitForEvent<E extends TestEvent["event"]>(
 		match: EventMatch<E>,
-		opts?: { timeout?: number; from?: number; count?: number },
+		opts?: WaitOptions,
 	): Promise<ReceivedEvent>;
 	/** Run a query against the bot's database (read-only use, please). */
 	query<T = any>(
@@ -119,20 +90,6 @@ export type BotProcess = {
 	): Promise<void>;
 	stop(): Promise<void>;
 };
-
-async function migrate(db: TestDb, root: string): Promise<void> {
-	await createTestDb(db);
-	const knex = openTestDb(db);
-	try {
-		// the build's runner: it knows the migrations squashed into the baseline
-		const { migrateLatest } = require_(
-			path.join(root, "built/src/db/migrations.js"),
-		) as typeof import("../src/db/migrations.ts");
-		await migrateLatest(knex, path.join(root, "migrations"));
-	} finally {
-		await knex.destroy();
-	}
-}
 
 /** The extra features a test or the demo can give the bot: their built modules. */
 const EXTRA_FEATURES = {
@@ -183,20 +140,6 @@ export type BotOptions = {
 	beforeStart?: (query: BotProcess["query"]) => Promise<void>;
 };
 
-async function queryDb(
-	db: TestDb,
-	sql: string,
-	bindings: readonly Knex.RawBinding[] = [],
-): Promise<any[]> {
-	const knex = openTestDb(db);
-	try {
-		const res = await knex.raw(sql, bindings);
-		return PG_URL ? res.rows : res;
-	} finally {
-		await knex.destroy();
-	}
-}
-
 /**
  * Starts the bot behind its edge, against `discord`: a fresh config dir and migrated database,
  * the events socket, the edge, then the bot, and resolves once every bot process is ready.
@@ -215,8 +158,10 @@ export async function startBot(
 	];
 	try {
 		writeConfig(configDir, db, opts);
-		await migrate(db, root);
-		await opts.beforeStart?.((sql, bindings) => queryDb(db, sql, bindings));
+		await migrateTestDb(db, root);
+		await opts.beforeStart?.((sql, bindings) =>
+			queryTestDb(db, sql, bindings),
+		);
 		const entry = botEntry(root);
 		const events = await listenForEvents(configDir, discord);
 		undo.push(() => events.close());
@@ -225,7 +170,7 @@ export async function startBot(
 			configDir,
 			discord,
 			events,
-			opts,
+			env: opts.edgeEnv,
 		});
 		undo.push(() => edge.stop());
 		const { bot, waitUntilReady } = runBot({
@@ -247,191 +192,6 @@ export async function startBot(
 		for (const step of undo.reverse()) await step();
 		throw e;
 	}
-}
-
-/** The config dir's files: the bot's settings (config.json, or settings.json and credentials/) and knexfile.json. */
-function writeConfig(configDir: string, db: TestDb, opts: BotOptions): void {
-	// the bot gets no token: only the edge (started below) has it
-	fs.writeFileSync(
-		path.join(configDir, "config.json"),
-		JSON.stringify({
-			owners: opts.owners ?? [],
-			// non-production builds only sync slash commands when this is set
-			syncSlashCommands: true,
-			listings: {},
-			testing: { users: opts.testingUsers ?? [] },
-			...opts.config,
-		}),
-	);
-	if (opts.credentials) {
-		fs.mkdirSync(path.join(configDir, "credentials"));
-		fs.writeFileSync(
-			path.join(configDir, "settings.json"),
-			JSON.stringify({
-				owners: opts.owners ?? [],
-				syncSlashCommands: true,
-			}),
-		);
-		fs.rmSync(path.join(configDir, "config.json"));
-	}
-	fs.writeFileSync(
-		path.join(configDir, "knexfile.json"),
-		JSON.stringify({
-			test: db.config,
-		}),
-	);
-}
-
-/** The config dir (after keeping its coverage) and, on Postgres, the bot's database. */
-async function removeConfigDir(configDir: string, db: TestDb): Promise<void> {
-	keepBuiltCoverage(
-		path.join(configDir, "coverage"),
-		path.basename(configDir),
-	);
-	fs.rmSync(configDir, { recursive: true, force: true });
-	await dropTestDb(db);
-}
-
-/** The bot's entry point in `root`'s build. */
-function botEntry(root: string): string {
-	// a demo ref older than src/bot/main.ts has its entry at built/index.js
-	const entry = [
-		path.join(root, "built", "src", "bot", "main.js"),
-		path.join(root, "built", "index.js"),
-	].find((f) => fs.existsSync(f));
-	if (!entry)
-		throw new Error(
-			"built/src/bot/main.js missing: globalSetup should have run tsc",
-		);
-	return entry;
-}
-
-/** What the bot and the edge report (src/observability/test-events.ts), as they report it. */
-type Events = {
-	socket: string;
-	received: ReceivedEvent[];
-	/** called after each batch of events and when the bot exits */
-	listeners: Set<() => void>;
-	close(): Promise<void>;
-};
-
-/**
- * The socket each bot and edge process connects to and writes its events to, as JSON
- * lines. A message the bot reports handled is passed on to the fake (discord.barrier).
- */
-async function listenForEvents(
-	configDir: string,
-	discord: FakeDiscord,
-): Promise<Events> {
-	const socket = path.join(configDir, "events.sock");
-	const received: ReceivedEvent[] = [];
-	const listeners = new Set<() => void>();
-	const server = net.createServer((conn) => {
-		let buffered = "";
-		conn.on("data", (chunk) => {
-			buffered += chunk.toString();
-			for (
-				let nl = buffered.indexOf("\n");
-				nl >= 0;
-				nl = buffered.indexOf("\n")
-			) {
-				const e = JSON.parse(buffered.slice(0, nl)) as ReceivedEvent;
-				buffered = buffered.slice(nl + 1);
-				received.push(e);
-				if (e.event === "messageHandled")
-					discord.messageHandled(e.channel, e.message);
-				else if (e.event === "gatewayEventHandled")
-					discord.gatewayEventHandled(e.seq);
-			}
-			for (const l of listeners) l();
-		});
-		// a process that exits mid-line: its partial event is dropped
-		conn.on("error", () => {});
-	});
-	await new Promise<void>((resolve) => server.listen(socket, resolve));
-	return {
-		socket,
-		received,
-		listeners,
-		close: () => new Promise((resolve) => server.close(() => resolve())),
-	};
-}
-
-/** The running edge: its process, what it printed, and how to stop it. */
-type Edge = {
-	proc: ChildProcess;
-	socketDir: string;
-	output(): string;
-	stop(): Promise<void>;
-};
-
-/**
- * The edge, in front of the bot as in production: it has the token (its own credentials
- * directory), runs the gateway shards against the fake and proxies the bot's REST calls.
- * Resolves once it listens for the bot.
- */
-async function startEdge(o: {
-	root: string;
-	configDir: string;
-	discord: FakeDiscord;
-	events: Events;
-	opts: BotOptions;
-}): Promise<Edge> {
-	let out = "";
-	const socketDir = path.join(o.configDir, "edge");
-	const creds = path.join(o.configDir, "edge-credentials");
-	fs.mkdirSync(creds);
-	fs.writeFileSync(path.join(creds, "token"), o.discord.token + "\n");
-	const proc = spawn(
-		process.execPath,
-		[
-			...edgeFlags,
-			"-r",
-			path.join(PRELOADS, "no-network.cjs"),
-			path.join(o.root, "built", "src", "edge", "main.js"),
-		],
-		{
-			cwd: o.root,
-			env: {
-				...process.env,
-				CREDENTIALS_DIRECTORY: creds,
-				DISCORD_API_URL: o.discord.apiUrl,
-				INTERPUNCT_EDGE_SOCKET_DIR: socketDir,
-				INTERPUNCT_TEST_EVENTS: o.events.socket,
-				...(COVERAGE_DIR
-					? { NODE_V8_COVERAGE: path.join(o.configDir, "coverage") }
-					: {}),
-				...o.opts.edgeEnv,
-			},
-			stdio: ["ignore", "pipe", "pipe"],
-		},
-	);
-	const onData = (b: Buffer) => {
-		out += b.toString();
-	};
-	proc.stdout.on("data", onData);
-	proc.stderr.on("data", onData);
-	const stop = async () => {
-		if (proc.exitCode == null && proc.signalCode == null) {
-			const gone = new Promise((r) => proc.once("exit", r));
-			proc.kill("SIGTERM");
-			await gone;
-		}
-	};
-	await new Promise<void>((resolve, reject) => {
-		const listening = () => {
-			if (!o.events.received.some((e) => e.event === "edgeListening"))
-				return;
-			o.events.listeners.delete(listening);
-			resolve();
-		};
-		o.events.listeners.add(listening);
-		proc.once("exit", (code) => {
-			o.events.listeners.delete(listening);
-			reject(new Error(`edge exited (code ${code})\n${out}`));
-		});
-	});
-	return { proc, socketDir, output: () => out, stop };
 }
 
 /** The bot process's command line: its node flags, preloads and entry. */
@@ -508,64 +268,6 @@ function botEnv(o: {
 }
 
 /**
- * The `count`th event from `from` on that `match`es, once the bot sends it; rejected when
- * the bot exits first or after `timeout`, with the end of its output.
- */
-function waitForEvent(
-	events: Events,
-	match: Parameters<BotProcess["waitForEvent"]>[0],
-	waitOpts: Parameters<BotProcess["waitForEvent"]>[1] = {},
-	bot: { exited: () => number | null | undefined; output: () => string },
-): Promise<ReceivedEvent> {
-	const { timeout = 20_000, from = 0, count = 1 } = waitOpts;
-	const received = events.received;
-	const matches =
-		typeof match === "function"
-			? match
-			: (e: ReceivedEvent) =>
-					Object.entries(match).every(
-						([k, v]) =>
-							JSON.stringify(
-								ownGet(e as Record<string, unknown>, k),
-							) === JSON.stringify(v),
-					);
-	const describe =
-		typeof match === "function"
-			? "a matching event"
-			: JSON.stringify(match);
-	return new Promise((resolve, reject) => {
-		const check = () => {
-			const found = received.slice(from).filter(matches);
-			if (found.length >= count) {
-				done();
-				resolve(found[count - 1]!);
-			} else if (bot.exited() !== undefined) {
-				done();
-				reject(
-					new Error(
-						`bot exited (code ${bot.exited()}) before sending ${describe}\n--- bot output (tail) ---\n${bot.output().slice(-4000)}`,
-					),
-				);
-			}
-		};
-		const timer = setTimeout(() => {
-			done();
-			reject(
-				new Error(
-					`bot did not send ${count}× ${describe} within ${timeout}ms\n--- bot output (tail) ---\n${bot.output().slice(-4000)}`,
-				),
-			);
-		}, timeout);
-		const done = () => {
-			clearTimeout(timer);
-			events.listeners.delete(check);
-		};
-		events.listeners.add(check);
-		check();
-	});
-}
-
-/**
  * Starts the bot process. Returns the handle the tests use and the wait for every bot
  * process to be ready, which startBot and restart() do.
  */
@@ -638,7 +340,7 @@ function runBot(o: {
 				exited: () => exited,
 				output: () => out,
 			}),
-		query: (sql, bindings) => queryDb(o.db, sql, bindings),
+		query: (sql, bindings) => queryTestDb(o.db, sql, bindings),
 		async kill(signal) {
 			if (exited === undefined) {
 				const gone = new Promise((r) => proc.once("exit", r));
@@ -679,73 +381,4 @@ function runBot(o: {
 		);
 	};
 	return { bot, waitUntilReady };
-}
-
-/**
- * A port for a server the bot or edge starts on a fixed port, free now. It is below the
- * kernel's ephemeral range, which `listen(0)` (every fake Discord) and outgoing connections
- * draw from, so nothing else in the test run can take it before the bot binds it (a port the
- * kernel picks and releases goes back to that range and is soon handed out again). Each
- * vitest worker has its own block of ports, and each call takes the next one.
- */
-export async function freePort(): Promise<number> {
-	if (portBlockStart === undefined) return kernelPickedPort();
-	for (let tries = 0; tries < PORT_BLOCK; tries++) {
-		const port = portBlockStart + (nextPort++ % PORT_BLOCK);
-		if (await canListen(port)) return port;
-	}
-	throw new Error("freePort: no free port in this worker's block");
-}
-
-const PORT_BLOCK = 200;
-const LOWEST_PORT = 10_000;
-const portBlockStart = (() => {
-	let ephemeralLow = 32768; // Linux's default
-	try {
-		ephemeralLow = Number(
-			fs
-				.readFileSync("/proc/sys/net/ipv4/ip_local_port_range", "utf8")
-				.split(/\s+/)[0],
-		);
-	} catch {
-		// not Linux: keep the default
-	}
-	const blocks = Math.floor((ephemeralLow - LOWEST_PORT) / PORT_BLOCK);
-	// unreadable, or no room below the range: let the kernel pick (freePort's fallback)
-	if (!(blocks >= 1)) return undefined;
-	// The workers of one run share a parent (the vitest process) and have distinct pool ids,
-	// so they get distinct blocks; the parent's pid moves separate runs on one machine apart.
-	const slot = process.ppid * 7 + Number(process.env.VITEST_POOL_ID ?? 0);
-	return LOWEST_PORT + (slot % blocks) * PORT_BLOCK;
-})();
-let nextPort = 0;
-
-/** A port the kernel picks from the ephemeral range, free now (it can be reused soon). */
-async function kernelPickedPort(): Promise<number> {
-	const srv = net.createServer();
-	await new Promise<void>((r) => srv.listen(0, "127.0.0.1", r));
-	const port = (srv.address() as net.AddressInfo).port;
-	await new Promise((r) => srv.close(r));
-	return port;
-}
-
-function canListen(port: number): Promise<boolean> {
-	const srv = net.createServer();
-	return new Promise((resolve) => {
-		srv.once("error", () => resolve(false));
-		srv.listen(port, "127.0.0.1", () => srv.close(() => resolve(true)));
-	});
-}
-
-/**
- * A connection pool to the bot's database, for a test that needs more than `query` (e.g. a
- * transaction held open while the bot works). The caller destroys it.
- */
-export function openDb(bot: BotProcess): Knex {
-	return openTestDb(bot.db);
-}
-
-/** A JSON column's value: SQLite returns the text, Postgres the parsed value. */
-export function dbJson<T = any>(value: unknown): T {
-	return (typeof value === "string" ? JSON.parse(value) : value) as T;
 }

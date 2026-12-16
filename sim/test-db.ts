@@ -1,7 +1,8 @@
-// The databases tests make and drop. By default a SQLite file in the test's own temp dir;
-// with TEST_PG_URL=postgres://user@127.0.0.1:5432/postgres a database of its own on that
-// server (the production dialect), dropped again when the test is done. No vitest here: the
-// demo runs the harness as a plain node script too.
+// The bot's database in the tests and the demo: made, migrated, queried and dropped. By
+// default a SQLite file in the test's own temp dir; with
+// TEST_PG_URL=postgres://user@127.0.0.1:5432/postgres a database of its own on that server
+// (the production dialect), dropped again when the test is done. No vitest here: the demo
+// runs it as a plain node script too.
 
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -68,4 +69,47 @@ export async function createTestDb(db: TestDb): Promise<void> {
 export async function dropTestDb(db: TestDb): Promise<void> {
 	if (PG_URL)
 		await onServer(`DROP DATABASE IF EXISTS "${db.name}" WITH (FORCE)`);
+}
+
+/** Makes the database and runs `root`'s migrations with its build's runner. */
+export async function migrateTestDb(db: TestDb, root: string): Promise<void> {
+	await createTestDb(db);
+	const knex = openTestDb(db);
+	try {
+		// the build's runner: it knows the migrations squashed into the baseline
+		const { migrateLatest } = require_(
+			path.join(root, "built/src/db/migrations.js"),
+		) as typeof import("../src/db/migrations.ts");
+		await migrateLatest(knex, path.join(root, "migrations"));
+	} finally {
+		await knex.destroy();
+	}
+}
+
+/** One query on the database, through a pool of its own: the rows. */
+export async function queryTestDb(
+	db: TestDb,
+	sql: string,
+	bindings: readonly Knex.RawBinding[] = [],
+): Promise<any[]> {
+	const knex = openTestDb(db);
+	try {
+		const res = await knex.raw(sql, bindings);
+		return PG_URL ? res.rows : res;
+	} finally {
+		await knex.destroy();
+	}
+}
+
+/**
+ * A connection pool to the bot's database, for a test that needs more than `query` (e.g. a
+ * transaction held open while the bot works). The caller destroys it.
+ */
+export function openDb(bot: { db: TestDb }): Knex {
+	return openTestDb(bot.db);
+}
+
+/** A JSON column's value: SQLite returns the text, Postgres the parsed value. */
+export function dbJson<T = any>(value: unknown): T {
+	return (typeof value === "string" ? JSON.parse(value) : value) as T;
 }
