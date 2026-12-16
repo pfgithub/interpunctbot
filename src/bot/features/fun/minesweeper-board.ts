@@ -1,5 +1,7 @@
 // A minesweeper board as spoiler tags: mines placed at random, each square showing how many
-// mines touch it, and the squares around the top-left corner uncovered.
+// mines touch it, and the squares around the top-left corner uncovered. Squares are
+// separated by a zero-width space: Discord reads `||a||||b||` as one spoiler around
+// `a||||b`, so without it the board doesn't lay out.
 
 import { emoji } from "../../framework";
 
@@ -46,20 +48,24 @@ export const THEMES = {
 			emoji("b_"),
 		];
 	},
+	// the keycap emojis as characters: shorter than their :one: names, so bigger boards fit
 	emojis: [
 		"⬜",
-		":one:",
-		":two:",
-		":three:",
-		":four:",
-		":five:",
-		":six:",
-		":seven:",
-		":eight:",
+		"1\uFE0F\u20E3",
+		"2\uFE0F\u20E3",
+		"3\uFE0F\u20E3",
+		"4\uFE0F\u20E3",
+		"5\uFE0F\u20E3",
+		"6\uFE0F\u20E3",
+		"7\uFE0F\u20E3",
+		"8\uFE0F\u20E3",
 		"💥",
 	],
 } as const satisfies { [name: string]: Tiles };
 export type Theme = keyof typeof THEMES;
+
+/** Between two squares: keeps Discord from reading `||a||||b||` as one spoiler. */
+export const SQUARE_GAP = "\u200B";
 
 /** A square's value from 9 up is a mine (9 plus its neighbouring mines). */
 const MINE = 9;
@@ -106,10 +112,10 @@ export function createMinesweeperBoard(
 						before +
 						tiles[Math.min(n, MINE)] +
 						after +
-						(o.flag ? "||;||" : "")
+						(o.flag ? SQUARE_GAP + "||;||" : "")
 					);
 				})
-				.join(""),
+				.join(SQUARE_GAP),
 		)
 		.join("\n");
 	return { text, mines };

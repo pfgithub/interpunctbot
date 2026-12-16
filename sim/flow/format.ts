@@ -60,9 +60,12 @@ export type World = {
 	/** custom emoji names */
 	emojis?: string[];
 	messages?: WorldMessage[];
+	/** the channel where Discord posts "X joined the server" (none by default) */
+	systemChannel?: string;
 	/**
-	 * what third-party sites the bot asks answer (the fake's `external`), by "host/path?query"
-	 * (a key ending in * matches any URL that starts with the rest); a JSON value is sent as
+	 * what third-party sites the bot asks answer (the fake's `external`; the sites are the ones
+	 * sim/start-bot/no-network.cjs lists), by "host/path?query" without https:// (a key ending
+	 * in * matches any URL that starts with the rest); a JSON value is sent as
 	 * application/json, a string as text
 	 */
 	external?: { [url: string]: unknown };

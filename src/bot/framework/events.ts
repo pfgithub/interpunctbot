@@ -74,6 +74,8 @@ type MemberRemoveHook = (
  * work that waits for Discord, such as ip!restart's report. Not in a server.
  */
 type ReadyHook = (ctx: ReadyCtx) => Promise<void>;
+/** The bot was added to a server (not a server it had at startup, or after an outage). */
+type GuildJoinedHook = (ctx: BackgroundCtx) => Promise<void>;
 type ReadyCtx = { discord: DiscordFacade; now(): number };
 
 export type FeatureEvents = {
@@ -82,6 +84,7 @@ export type FeatureEvents = {
 	memberAdd?: MemberAddHook;
 	memberRemove?: MemberRemoveHook;
 	ready?: ReadyHook;
+	guildJoined?: GuildJoinedHook;
 };
 
 /**
@@ -155,6 +158,26 @@ export async function runMemberAddHooks(
 	ctx: BackgroundCtx,
 ): Promise<void> {
 	for (const f of features) await f.events?.memberAdd?.(member, ctx);
+}
+
+/**
+ * Runs every feature's bot-added hook, all at once; resolves when they're done. What one
+ * throws goes to `report`, and the others go on.
+ */
+export async function runGuildJoinedHooks(
+	features: readonly Feature[],
+	ctx: BackgroundCtx,
+	report: (feature: string, e: unknown) => void,
+): Promise<void> {
+	await Promise.all(
+		features.map(async (f) => {
+			try {
+				await f.events?.guildJoined?.(ctx);
+			} catch (e) {
+				report(f.name, e);
+			}
+		}),
+	);
 }
 
 /** Runs every feature's member-leave hook, in order. An error stops the rest. */

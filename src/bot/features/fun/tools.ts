@@ -1,14 +1,29 @@
-// time (a Discord timestamp) and color (a square of a color).
+// time (a Discord timestamp) and color (a box in the color, with its values and a square
+// of it).
 
 import {
 	arg,
 	command,
+	container,
 	escapeNoPings,
 	fail,
+	layout,
 	raw,
 	reply,
+	section,
+	thumbnail,
 	funOn,
 } from "../../framework";
+
+/** A hex color as six lowercase digits, from #rgb or #rrggbb (the # optional); undefined if it isn't one. */
+function hexColor(typed: string): string | undefined {
+	const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(typed.trim());
+	if (!m) return undefined;
+	const digits = m[1]!.toLowerCase(); // the pattern has one group
+	return digits.length === 3
+		? [...digits].map((c) => c + c).join("")
+		: digits;
+}
 
 export const time = command({
 	name: "time",
@@ -29,7 +44,7 @@ export const time = command({
 	run: (ctx, { timezone }) =>
 		timezone.trim()
 			? fail("Time zones aren't supported yet: send it without one.")
-			: reply(raw(`<t:${Math.floor(ctx.now() / 1000)}>`)),
+			: reply(raw(`<t:${Math.floor(ctx.now() / 1000)}:F>`)),
 });
 
 export const color = command({
@@ -38,18 +53,37 @@ export const color = command({
 	docs: {
 		args: { hex: "hex code" },
 		path: "/help/fun/color",
-		description: "Show a square of a color from its hex code.",
+		description:
+			"Show a color from its hex code, with its red, green and blue values.",
 		examples: ["color #ff8800"],
 	},
-	args: { hex: arg.word({ description: "The color, like #ff8800" }) },
+	args: { hex: arg.word({ description: "The color, like #ff8800 or #f80" }) },
 	requires: funOn,
 	run(_ctx, { hex }) {
-		const code = hex.replace("#", "");
-		const inUrl = escapeNoPings(encodeURIComponent("#" + code));
+		const digits = hexColor(hex);
+		if (digits === undefined)
+			return fail(
+				raw(
+					`${escapeNoPings(hex)} isn't a hex color. Give one like #ff8800 or #f80.`,
+				),
+			);
+		const value = parseInt(digits, 16);
+		const [r, g, b] = [value >> 16, (value >> 8) & 0xff, value & 0xff];
 		return reply(
-			raw(
-				`Color #${escapeNoPings(code)}: https://dummyimage.com/300x300/${inUrl}/fff&text=${inUrl}`,
-			),
+			layout([
+				container({ accent: value }, [
+					section(
+						[
+							raw(`## #${digits}`),
+							raw(`Red ${r} · green ${g} · blue ${b}`),
+						],
+						thumbnail(
+							`https://dummyimage.com/300x300/${digits}/${digits}.png`,
+							{ description: `A square of #${digits}` },
+						),
+					),
+				]),
+			]),
 		);
 	},
 });

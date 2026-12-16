@@ -266,7 +266,7 @@ describe("dispatcher", () => {
 				s.guild,
 				{ owner: s.owner },
 				{ as: "owner", in: "general", slash: "settings" },
-				{ click: 9, on: { contains: "inter·punct settings" } },
+				{ click: 10, on: { contains: "inter·punct settings" } },
 				{
 					click: "Change",
 					on: { contains: "Who can change settings" },

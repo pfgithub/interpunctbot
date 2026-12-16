@@ -218,7 +218,7 @@ describe("help", () => {
 				.filter((l) => l.startsWith("- `ip!"));
 		for (const [topic, count] of [
 			["emoji", 1],
-			["speedrun", 6],
+			["speedrun", 5],
 		] as const) {
 			const lines = await summaries(topic);
 			expect(lines).toHaveLength(count);

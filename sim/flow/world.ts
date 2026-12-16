@@ -103,6 +103,7 @@ export function buildWorld(s: Session): void {
 		...channels.filter((c) => c.type !== "category"),
 	];
 	for (const c of ordered) addChannel(s, c);
+	if (w.systemChannel) g.systemChannelId = s.channel(w.systemChannel).id;
 	for (const e of w.emojis ?? []) s.emojis.set(e, d.addEmoji(g, e));
 	for (const [url, body] of Object.entries(w.external ?? {}))
 		d.external.set(

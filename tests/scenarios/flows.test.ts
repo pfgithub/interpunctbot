@@ -49,7 +49,8 @@ async function play(t: ReturnType<typeof useBot>, file: string, role: Role) {
 }
 
 describe("demo flows", () => {
-	const t = useBot();
+	// seeded, so a random answer (a minesweeper board) is the same on every run
+	const t = useBot({ env: { INTERPUNCT_TEST_RANDOM_SEED: "1" } });
 
 	it("there are flows", () => {
 		expect(files.length).toBeGreaterThanOrEqual(1);

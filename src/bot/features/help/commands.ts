@@ -1,8 +1,9 @@
 // help, about and invite: help and about open the help panel (panel.ts, which has the
-// help command too), invite answers with the link.
+// help command too); invite answers with the link (onboarding.ts).
 
-import { command, raw, reply } from "../../framework";
+import { command } from "../../framework";
 import { helpCommand, openHelp } from "./panel";
+import { invite } from "./onboarding";
 
 const about = command({
 	name: "about",
@@ -14,17 +15,6 @@ const about = command({
 	},
 	args: {},
 	run: (ctx) => openHelp(ctx, "/about"),
-});
-
-const invite = command({
-	name: "invite",
-	slash: false,
-	docs: {
-		description: "Get the link to add inter·punct to a server.",
-		examples: ["invite"],
-	},
-	args: {},
-	run: () => reply(raw("Invite: <https://interpunct.info/invite>")),
 });
 
 export const commands = [helpCommand, about, invite];

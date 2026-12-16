@@ -89,6 +89,10 @@ export class GuildRow {
 	static forget(guildId: string): void {
 		dropCache(guildId);
 	}
+	/** Whether the guild has a row: settings, or anything a feature stored for it. */
+	static async exists(guildId: string): Promise<boolean> {
+		return !!(await db()("guilds").where({ id: guildId }).first("id"));
+	}
 	constructor(guildId: string) {
 		this.guild = guildId;
 		let entry = cache.get(guildId);

@@ -14,6 +14,7 @@ import {
 } from "../../framework";
 import { sleep } from "../../../lib/sleep";
 import { restartMarkerPath, writeRestartMarker } from "./restart";
+import { channelCheck } from "./channel-check";
 
 /** The test commands are fun: a server that turned fun off doesn't get them. */
 
@@ -22,11 +23,20 @@ const test = command({
 	docs: {
 		path: "/help/test/test",
 		description:
-			"Check that inter·punct is online and can reply. Works in DMs too.",
+			"Check that inter·punct is online, and which permissions it lacks in this channel.",
+		extendedDescription:
+			"In a server, it lists the permissions {Interpunct} doesn't have in the channel that some commands need. It works in DMs too.",
 		examples: ["test"],
 	},
 	args: {},
-	run: () => reply(raw("I'm online and can reply."), { tone: "success" }),
+	run(ctx) {
+		const missing = channelCheck(ctx);
+		return missing
+			? reply(raw(`I'm online and can reply here.\n${missing}`), {
+					tone: "warning",
+				})
+			: reply(raw("I'm online and can reply."), { tone: "success" });
+	},
 });
 
 const success = command({

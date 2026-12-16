@@ -5,7 +5,7 @@ import {
 	arg,
 	callOf,
 	command,
-	docsUsage,
+	nameCommand,
 	emoji,
 	escapeNoPings,
 	fail,
@@ -93,13 +93,25 @@ export const nowPlaying = command({
 		path: "/help/fun/play",
 		description: "Show a fake music player for the song you name.",
 		extendedDescription:
-			"It doesn't play anything. To play games, see {LinkDocs|/help/games}.",
+			"It doesn't play anything. Without a song, or with a game's name, it says how to start a game instead: {LinkDocs|/help/games}.",
 		examples: ["play never gonna give you up"],
 	},
 	args: { song: arg.words({ description: "The song to pretend to play" }) },
 	requires: funOn,
 	async run(ctx, { song }) {
-		if (!song) return await docsUsage(ctx, "/help/fun/play");
+		// `ip!play` alone, or with the name of a game the games page lists, wants a game: that's /play
+		const word = song.split(" ")[0]?.toLowerCase() ?? "";
+		const games = ctx.docs.body("/help/games") ?? "";
+		const game =
+			/^\w+$/.test(word) &&
+			(games.includes(`{Command|${word}}`) ||
+				games.includes(`{CmdSummary|${word}}`));
+		if (!song || game)
+			return reply(
+				raw(
+					`To play a game, use ${(await nameCommand(ctx, { slash: "play" })).markdown}. To pretend to play a song, give its name: ${(await nameCommand(ctx, { text: "play", values: ["never gonna give you up"] })).markdown}`,
+				),
+			);
 		await ctx.discord.send(ctx.channelId, {
 			text: raw(`Now playing: ${escapeNoPings(song)}
 󠀀󠀀󠀀0:01━━━━━━●─────── 0:02

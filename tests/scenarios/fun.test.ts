@@ -5,9 +5,12 @@ import { useBot } from "../harness/bot";
 import type { FakeChannel, FakeUser } from "../../sim/fake-discord";
 import { postsAnswering } from "../harness/conversation";
 import { stringOption } from "../harness/slash-options";
-import { textOf } from "../harness/layout";
+import { idByLabelOrName, textOf } from "../harness/layout";
+import { sleep } from "../../src/lib/sleep";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 
 const EPHEMERAL = 1 << 6;
+const COMPONENTS_V2 = 1 << 15;
 const stableTimes = (s: string) =>
 	s.replace(/<t:\d+(:\w)?>/g, (_m, f) => `<t:TIME${f ?? ""}>`);
 
@@ -109,8 +112,8 @@ describe("fun commands", () => {
 			]),
 		);
 		expect(
-			stableTimes(t.discord.redact(remind.data.content)),
-		).toMatchInlineSnapshot(`"Reminder set for <t:TIME> (<t:TIME:R>)"`);
+			stableTimes(textOf(t.discord.redact(remind.data))),
+		).toMatchInlineSnapshot(`"⏰ I'll DM you <t:TIME:R>, on <t:TIME:f>."`);
 	});
 
 	it("in DMs", async () => {
@@ -267,7 +270,7 @@ describe("fun commands", () => {
 		expect(await run(s.general, s.member, "ip!color *red*"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, Color #\\*red\\*: https://dummyimage.com/300x300/%23\\*red\\*/fff&text=%23\\*red\\*",
+				  "<@<user:member>>, <:error:0> \\*red\\* isn't a hex color. Give one like #ff8800 or #f80.",
 				]
 			`);
 	});
@@ -319,7 +322,8 @@ describe("fun commands", () => {
 		const hay = needle.split("\n")[1]!;
 		expect(hay.match(/\|\| \|\|/g)).toHaveLength(189);
 		expect(hay.match(/\|\|\|\|\|/g)).toHaveLength(1);
-		expect(hay.length).toBe(190 * 5);
+		// 190 spoilers of five characters, a zero-width space between each two
+		expect(hay.length).toBe(190 * 5 + 189);
 
 		const wrap = (await run(s.general, s.member, "ip!bubblewrap"))[0]!;
 		const [head, ...rows] = wrap.split("\n");
@@ -346,10 +350,10 @@ describe("fun commands", () => {
 			out[cmd] = await run(s.general, s.member, "ip!minesweeper " + cmd);
 		expect(out).toMatchSnapshot();
 		const board = (await run(s.general, s.member, "ip!minesweeper"))[0]!;
-		expect(board.split("\n")).toHaveLength(16);
-		expect(board.split("\n").at(-1)).toMatch(
-			/^\*\*13\*\*x\*\*15\*\* \| theme: \*\*emojis\*\* \| difficulty: \*\*medium\*\* \(15%\) \| \d+ mines $/,
-		);
+		const [heading, about, ...rows] = board.split("\n");
+		expect(heading).toBe("## 💣 Minesweeper");
+		expect(about).toMatch(/^-# 13×15 · medium \(15% mines\) · \d+ mines$/);
+		expect(rows).toHaveLength(15);
 	});
 
 	it("eval knows a few inputs", async () => {
@@ -408,20 +412,25 @@ describe("fun commands", () => {
 			after: start,
 		});
 		expect(
-			stableTimes(t.discord.redact(confirm.body.content)),
+			stableTimes(textOf(t.discord.redact(confirm.body))),
 		).toMatchInlineSnapshot(
-			`"<@<user:member>>, <:success:0> Reminder set for <t:TIME> (<t:TIME:R>)"`,
+			`"<@<user:member>>, ⏰ I'll DM you <t:TIME:R>, on <t:TIME:f>."`,
 		);
 		const dm = t.discord.dmChannelFor(s.member);
 		const sent = await t.discord.waitForBotMessage(dm, {
 			after: start,
 			timeout: 5000,
 		});
-		expect(t.discord.redact(sent.body.content)).toMatchInlineSnapshot(`
-			"Reminder: https://discord.com/channels/<guild:test guild>/<channel:general>/<id>
-			> drink water
-			> and stretch"
-		`);
+		expect(stableTimes(textOf(t.discord.redact(sent.body))))
+			.toMatchInlineSnapshot(`
+				"## ⏰ Reminder
+				> drink water
+				> and stretch
+				-# You set it <t:TIME:R> in <#<channel:general>>."
+			`);
+		expect(JSON.stringify(sent.body.components)).toContain(
+			`"url":"https://discord.com/channels/${s.guild.id}/${s.general.id}/`,
+		);
 		expect(sent.body.allowed_mentions).toEqual({
 			parse: [],
 			users: [],
@@ -435,7 +444,137 @@ describe("fun commands", () => {
 			after: start2,
 			timeout: 5000,
 		});
-		expect(sent2.body.content).toMatch(/^Reminder: \S+\n> $/);
+		expect(textOf(sent2.body)).toMatch(
+			/^## ⏰ Reminder\n-# \(no message\)\n-# You set it/,
+		);
+	});
+
+	describe("Cancel reminder", () => {
+		/** `user` sets a reminder with the text form; its confirmation message. */
+		async function setReminder(
+			s: Awaited<ReturnType<typeof setup>>,
+			when: string,
+		) {
+			const start = t.discord.mark();
+			t.discord.userSends(
+				s.general,
+				s.member,
+				`ip!remindme ${when} stretch`,
+			);
+			await t.discord.waitForBotMessage(s.general, { after: start });
+			return t.discord.botMessagesIn(s.general).at(-1)!;
+		}
+		const press = (
+			msg: Awaited<ReturnType<typeof setReminder>>,
+			user: FakeUser,
+		) =>
+			t.discord.waitForInteractionResponse(
+				t.discord.clickButton(
+					msg,
+					user,
+					idByLabelOrName(msg, "Cancel reminder"),
+				),
+			);
+
+		it("the setter cancels it: no DM comes", async () => {
+			const s = await setup();
+			const confirm = await setReminder(s, "2s");
+			const r = await press(confirm, s.member);
+			expect(textOf(r.data)).toMatchInlineSnapshot(
+				`"Reminder canceled. I won't send it. To remind yourself at another time, set a new one."`,
+			);
+			const pending = await t.bot.query(
+				"select key from timed_events where key like ? and completed = 0",
+				[`REMINDME:${s.member.id}:%`],
+			);
+			expect(pending).toEqual([]);
+			await sleep(2500);
+			expect(
+				t.discord.botMessagesIn(t.discord.dmChannelFor(s.member)),
+			).toEqual([]);
+		});
+
+		it("only the setter can cancel it", async () => {
+			const s = await setup();
+			const confirm = await setReminder(s, "2h");
+			const r = await press(confirm, s.owner);
+			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
+				`"<:error:0> Only <@<user:member>> can cancel this reminder."`,
+			);
+			const pending = await t.bot.query(
+				"select key from timed_events where key like ? and completed = 0",
+				[`REMINDME:${s.member.id}:%`],
+			);
+			expect(pending).toHaveLength(1);
+		});
+
+		it("after the reminder was sent, says so", async () => {
+			const s = await setup();
+			const confirm = await setReminder(s, "1s");
+			await t.discord.waitForBotMessage(
+				t.discord.dmChannelFor(s.member),
+				{
+					timeout: 5000,
+				},
+			);
+			const r = await press(confirm, s.member);
+			expect(textOf(r.data)).toMatchInlineSnapshot(
+				`"-# This reminder was sent already."`,
+			);
+		});
+	});
+
+	it("color refuses what isn't a hex color; play points games to /play", async () => {
+		const s = await setup();
+		expect(await run(s.general, s.member, "ip!color orange"))
+			.toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>, <:error:0> orange isn't a hex color. Give one like #ff8800 or #f80.",
+				]
+			`);
+		expect(await run(s.general, s.member, "ip!color #f80"))
+			.toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>, 
+				## #ff8800
+				Red 255 · green 136 · blue 0",
+				]
+			`);
+		// the name of a game the bot has is a pointer to /play, not a song
+		expect(await run(s.general, s.member, "ip!play tictactoe"))
+			.toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>, To play a game, use </play:<id>>. To pretend to play a song, give its name: \`ip!play never gonna give you up\`",
+				]
+			`);
+	});
+
+	it("minesweeper: a board too long for one message is refused with a size that fits; /minesweeper suggests options", async () => {
+		const s = await setup();
+		// the size it suggests depends on how many mines the board got
+		const [refused] = await run(
+			s.general,
+			s.member,
+			"ip!minesweeper 25x25 customemojis",
+		);
+		expect(refused).toMatch(
+			/^<@<user:member>>, <:error:0> That board doesn't fit in one message\. Try (\d+)x\1 or smaller\.$/,
+		);
+		const start = t.discord.mark();
+		t.discord.autocomplete(s.general, s.member, "minesweeper", [
+			{ type: 3, name: "options", value: "10x10 ha", focused: true },
+		]);
+		const call = await t.discord.waitForCall(
+			(c) => c.route === ROUTES.callback,
+			{ after: start },
+		);
+		expect(
+			(call.body.data.choices as { name: string }[]).map((c) => c.name),
+		).toMatchInlineSnapshot(`
+			[
+			  "10x10 hard",
+			]
+		`);
 	});
 
 	it("userinfo on someone who isn't in the server: no join date", async () => {
@@ -448,8 +587,10 @@ describe("fun commands", () => {
 		)[0]!;
 		expect(reply.replace(/<t:\d+(:R)?>/g, "<t:…$1>"))
 			.toMatchInlineSnapshot(`
-				"<@<user:member>>, Info about <@<user:outsider>>
-				Joined discord <t:…:R> <t:…>"
+				"<@<user:member>>, 
+				## Info about <@<user:outsider>>
+				Joined Discord <t:…:R> <t:…>
+				-# Not a member of this server"
 			`);
 	});
 
@@ -461,17 +602,19 @@ describe("fun commands", () => {
 			"ip!minesweeper 30x1 0% numbers",
 		);
 		expect(high).toMatchInlineSnapshot(`
-			">  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \` 
-			**25**x**1** | theme: **numbers** | difficulty: **custom** (0%) | 0 mines "
+			"## 💣 Minesweeper
+			-# 25×1 · 0% mines · 0 mines · numbers theme
+			 \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` "
 		`);
 		expect(await run(s.general, s.member, "ip!minesweeper 1x2 0% numbers"))
 			.toMatchInlineSnapshot(`
-			[
-			  ">  \` \` 
-			>  \` \` 
-			**1**x**2** | theme: **numbers** | difficulty: **custom** (0%) | 0 mines ",
-			]
-		`);
+				[
+				  "## 💣 Minesweeper
+				-# 1×2 · 0% mines · 0 mines · numbers theme
+				 \` \` 
+				 \` \` ",
+				]
+			`);
 	});
 
 	it("botdev, notdev and cube name the server's prefix", async () => {
@@ -559,20 +702,15 @@ describe("fun commands", () => {
 				stringOption("message", "x"),
 			]),
 		);
-		expect(r.data.flags).toBe(EPHEMERAL);
-		expect(t.discord.redact({ ...r.data, content: "" }))
-			.toMatchInlineSnapshot(`
-				{
-				  "allowed_mentions": {
-				    "parse": [],
-				    "roles": [],
-				    "users": [],
-				  },
-				  "components": [],
-				  "content": "",
-				  "flags": 64,
-				}
-			`);
+		expect(r.data.flags).toBe(EPHEMERAL | COMPONENTS_V2);
+		expect(
+			stableTimes(textOf(t.discord.redact(r.data))),
+		).toMatchInlineSnapshot(`"⏰ I'll DM you <t:TIME:R>, on <t:TIME:f>."`);
+		expect(r.data.allowed_mentions).toEqual({
+			parse: [],
+			users: [],
+			roles: [],
+		});
 	});
 
 	it("help pages", async () => {
@@ -633,7 +771,9 @@ describe("fun commands", () => {
 		expect(await run(s.general, s.member, "ip!color #ff8800"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, Color #ff8800: https://dummyimage.com/300x300/%23ff8800/fff&text=%23ff8800",
+				  "<@<user:member>>, 
+				## #ff8800
+				Red 255 · green 136 · blue 0",
 				]
 			`);
 	});
@@ -690,10 +830,11 @@ describe("fun commands", () => {
 			);
 			expect(out.replace(/<t:\d+(:R)?>/g, "<t:…$1>"))
 				.toMatchInlineSnapshot(`
-				"<@<user:member>>, Info about <@<user:owner>>
-				Joined discord <t:…:R> <t:…>
-				Joined this server <t:…:R> <t:…>"
-			`);
+					"<@<user:member>>, 
+					## Info about <@<user:owner>>
+					Joined Discord <t:…:R> <t:…>
+					Joined this server <t:…:R> <t:…>"
+				`);
 		});
 
 		it("stats", async () => {
@@ -725,7 +866,7 @@ describe("fun commands", () => {
 		it("time", async () => {
 			const s = await setup();
 			const [out] = await run(s.general, s.member, "ip!time");
-			expect(out).toMatch(/^<@<user:member>>, <t:\d+>$/);
+			expect(out).toMatch(/^<@<user:member>>, <t:\d+:F>$/);
 			expect(await run(s.general, s.member, "ip!time ET"))
 				.toMatchInlineSnapshot(`
 					[

@@ -1,4 +1,5 @@
-// Help: the help, about and invite commands and the docs pages that aren't a command's.
+// Help: the help, about and invite commands, the welcome a new server gets
+// (onboarding.ts), and the docs pages that aren't a command's.
 
 import type { Feature } from "../../framework";
 import { argPages } from "./arg-pages";
@@ -6,11 +7,14 @@ import { commands } from "./commands";
 import { helpHomePage } from "./catalog";
 import { helpPages } from "./pages";
 import { helpPanel } from "./panel";
+import { onboardingRoutes, welcomeNewServer } from "./onboarding";
 
 export const help: Feature = {
 	name: "help",
 	commands,
 	elements: [helpPanel],
+	routes: onboardingRoutes,
+	events: { guildJoined: welcomeNewServer },
 	docsPages: [helpHomePage, ...helpPages, ...argPages],
 };
 

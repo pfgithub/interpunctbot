@@ -1,6 +1,8 @@
-// Spoiler games: find the needle among the haystacks, pop the bubble wrap.
+// Spoiler games: find the needle among the haystacks, pop the bubble wrap. Spoilers next to
+// each other are separated as minesweeper's squares are (SQUARE_GAP).
 
 import { command, raw, reply, funOn } from "../../framework";
+import { SQUARE_GAP } from "./minesweeper-board";
 
 /** How many haystacks hide the needle. */
 const HAYSTACKS = 190;
@@ -27,7 +29,7 @@ export const needle = command({
 				"Find the needle (|):\n" +
 					Array.from({ length: HAYSTACKS }, (_, i) =>
 						i === needleAt ? "|||||" : "|| ||",
-					).join(""),
+					).join(SQUARE_GAP),
 			),
 		);
 	},

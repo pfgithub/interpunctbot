@@ -23,7 +23,7 @@ import { evalCommand } from "./eval";
 import { members, statsCommand, userinfo } from "./info";
 import { minesweeper } from "./minesweeper";
 import { docsPages } from "./docs";
-import { reminder, remindme } from "./remindme";
+import { cancelReminder, reminder, remindme } from "./remindme";
 
 /**
  * `readyTime`: when the bot became ready, for the uptime `ip!stats` shows; `processStats`:
@@ -65,6 +65,7 @@ export function fun({
 			evalCommand,
 		],
 		timedEvents: [reminder],
+		routes: [cancelReminder],
 		docsPages,
 	};
 }

@@ -37,7 +37,7 @@ it("element kinds, route prefixes and timed-event kinds, by feature", () => {
 		  "pinbottom": "element PINBOTTOM",
 		  "quickrank": "element QUICKRANK, element QUICKRANK_GIVE, route QUICKRANK_TICKET, route QUICKRANK_PICK",
 		  "settings": "element SETTINGS, element SETTINGSGEN, route SETTINGS_AREA",
-		  "speedrun": "",
+		  "speedrun": "element SPEEDRUN, route SPEEDRUN",
 		  "styles": "element STYLESPANEL, element STYLESERRORS, route STYLES",
 		  "tickets": "element TICKET_DISABLE, element TICKETS, route CREATETICKET, route TICKET_CLOSE, route TICKET_CLAIM, route TICKET_REOPEN, timer ticket_autoclose, timer ticket_autoclose_warn, timer ticket_delete",
 		  "welcome": "element MEMBERMSGS, route MEMBERMSGEDIT",

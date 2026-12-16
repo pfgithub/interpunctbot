@@ -8,10 +8,10 @@ import type { BotProcess } from "../../../sim/start-bot";
 import type { FakeDiscord } from "../../../sim/fake-discord";
 
 /**
- * General's → on /settings' first page: each of the nine areas has one, in their order
+ * General's → on /settings' first page: each of the ten areas has one, in their order
  * (SettingsArea.order), and General's is the last.
  */
-const GENERAL_BUTTON = 9;
+const GENERAL_BUTTON = 10;
 
 /** /settings, then General's →. */
 export const OPEN_GENERAL: Step[] = [
