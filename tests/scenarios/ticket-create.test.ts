@@ -14,8 +14,11 @@ import {
 	type FakeMessage,
 	type FakeUser,
 } from "../../sim/fake-discord";
-import { Panel, untimed, waitForBotText } from "../harness/panels";
-import { addTicketCategory, postTicketButton } from "../harness/tickets";
+import { Panel, untimed, waitForBotText } from "../harness/features/panels";
+import {
+	addTicketCategory,
+	postTicketButton,
+} from "../harness/features/tickets";
 import { sleep } from "../../src/lib/sleep";
 import { ROUTES } from "../harness/route-names";
 

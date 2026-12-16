@@ -1,7 +1,7 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
-import { storedDeleteRule } from "../harness/autodelete";
+import { storedDeleteRule } from "../harness/features/autodelete";
 import { useBot, dbJson } from "../harness/bot";
 import {
 	channelOption,

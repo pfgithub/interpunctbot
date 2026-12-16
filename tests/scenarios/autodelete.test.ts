@@ -9,13 +9,13 @@ import {
 	type RuleParts,
 	waitForDelete as waitForDeleteOf,
 	expectNotDeleted as expectNotDeletedOf,
-} from "../harness/autodelete";
+} from "../harness/features/autodelete";
 import {
 	ALL_PERMISSIONS,
 	Perm,
 	type FakeMessage,
 } from "../../sim/fake-discord";
-import { lastMessage, panelSession, play } from "../harness/panels";
+import { lastMessage, panelSession, play } from "../harness/features/panels";
 import { sleep } from "../../src/lib/sleep";
 
 describe("autodelete", () => {

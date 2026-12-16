@@ -1,4 +1,4 @@
-// Preloaded (node -r) into a bot started with --gen-docs by tests/scenarios/registration-order.test.ts.
+// Preloaded (node -r) into a bot started with --gen-docs by tests/gen-docs/registration-order.test.ts.
 // Builds the bot the way main.js does (createBot(): nothing connects), writes what got
 // registered, in registration order, to REGISTRATION_OUT as JSON and exits before main.js
 // runs. The built modules are CommonJS, so `require` returns the instances createBot filled.
@@ -6,7 +6,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-const built = path.join(__dirname, "..", "..", "built", "src");
+const built = path.join(__dirname, "..", "..", "..", "built", "src");
 const bot = require(path.join(built, "bot", "app.js")).createBot();
 const docs = bot.docs;
 const registry = bot.framework.registry;

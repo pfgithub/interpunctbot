@@ -12,13 +12,13 @@ import {
 	type RuleParts,
 	storedRules as storedAutodeleteRules,
 	expectNotDeleted as expectNotDeletedOf,
-} from "../harness/autodelete";
+} from "../harness/features/autodelete";
 import {
 	ALL_PERMISSIONS,
 	Perm,
 	type FakeMessage,
 } from "../../sim/fake-discord";
-import { lastMessage, panelSession, play } from "../harness/panels";
+import { lastMessage, panelSession, play } from "../harness/features/panels";
 
 /** a guild whose autodelete limit is 1 (seeded) */
 const LIMITED = "300000000000000001";

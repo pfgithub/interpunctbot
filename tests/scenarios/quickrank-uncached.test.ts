@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { quickrankSettings } from "../harness/quickrank";
+import { quickrankSettings } from "../harness/features/quickrank";
 
 describe("rank: members the bot hasn't cached", () => {
 	const t = useBot();

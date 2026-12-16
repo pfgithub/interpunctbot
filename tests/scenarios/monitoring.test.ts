@@ -11,7 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { dashboards } from "../../nix/monitoring/dashboards.mts";
-import { storedDeleteRule } from "../harness/autodelete";
+import { storedDeleteRule } from "../harness/features/autodelete";
 import { freePort, useBot } from "../harness/bot";
 import { idNamed } from "../harness/layout";
 

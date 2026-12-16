@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { quickrankSettings } from "../harness/quickrank";
+import { quickrankSettings } from "../harness/features/quickrank";
 import {
 	Perm,
 	snowflake,

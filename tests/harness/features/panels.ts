@@ -9,10 +9,10 @@ import {
 	InteractionType,
 } from "discord-api-types/v10";
 import { expect } from "vitest";
-import type { Step } from "../../sim/flow/format";
-import { modalAnswers } from "../../sim/flow/modal-answers";
-import { FlowSession } from "../../sim/flow/runner";
-import { waitForBot } from "../../sim/flow/wait";
+import type { Step } from "../../../sim/flow/format";
+import { modalAnswers } from "../../../sim/flow/modal-answers";
+import { FlowSession } from "../../../sim/flow/runner";
+import { waitForBot } from "../../../sim/flow/wait";
 import {
 	allComponents,
 	COMPONENT,
@@ -20,17 +20,17 @@ import {
 	findSelect,
 	messageTranscript,
 	type Component,
-} from "../../sim/flow/view";
+} from "../../../sim/flow/view";
 import type {
 	FakeChannel,
 	FakeDiscord,
 	FakeGuild,
 	FakeMessage,
 	FakeUser,
-} from "../../sim/fake-discord";
-import { textDisplays } from "../../sim/fake-discord/text";
-import { textOf } from "./layout";
-import { ROUTES } from "./route-names";
+} from "../../../sim/fake-discord";
+import { textDisplays } from "../../../sim/fake-discord/text";
+import { textOf } from "../layout";
+import { ROUTES } from "../route-names";
 
 /**
  * A flow session on `guild` (already delivered): its members by username and its roles by

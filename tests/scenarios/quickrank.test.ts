@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
 import { buttonsOf, textOf } from "../harness/layout";
-import { quickrankSettings, type Ranks } from "../harness/quickrank";
-import { Panel } from "../harness/panels";
+import { quickrankSettings, type Ranks } from "../harness/features/quickrank";
+import { Panel } from "../harness/features/panels";
 import {
 	ALL_PERMISSIONS,
 	Perm,

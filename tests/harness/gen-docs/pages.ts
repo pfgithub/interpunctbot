@@ -1,14 +1,14 @@
-// What each docs page is, read from the built bot (tests/harness/dump-docs.cjs), for tests
+// What each docs page is, read from the built bot (pages-preload.cjs), for tests
 // that go through every page: the website's help panels (tests/scenarios/help-site.test.ts)
-// and the help drift check (tests/scenarios/help-drift.test.ts).
+// and the help drift check (tests/gen-docs/help-drift.test.ts).
 
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { botFlags } from "../../sim/node-flags";
+import { botFlags } from "../../../sim/node-flags";
 
-const ROOT = path.join(__dirname, "..", "..");
+const ROOT = path.join(__dirname, "..", "..", "..");
 
 type DocsPageInfo = {
 	path: string;
@@ -51,7 +51,13 @@ export function dumpDocs(): DocsDump {
 				"-r",
 				path.join(ROOT, "sim", "start-bot", "no-network.cjs"),
 				"-r",
-				path.join(ROOT, "tests", "harness", "dump-docs.cjs"),
+				path.join(
+					ROOT,
+					"tests",
+					"harness",
+					"gen-docs",
+					"pages-preload.cjs",
+				),
 				path.join(ROOT, "built", "src", "bot", "main.js"),
 				"--gen-docs",
 				path.join(dir, "website"),

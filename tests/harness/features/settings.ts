@@ -2,11 +2,11 @@
 // steps as a flow, read a settings column.
 
 import { expect } from "vitest";
-import { parseFlow, type Step, type World } from "../../sim/flow/format";
-import { runFlow, type FlowSession } from "../../sim/flow/runner";
-import type { BotProcess } from "../../sim/start-bot";
-import type { FakeDiscord } from "../../sim/fake-discord";
-import { SETTINGS_AREAS } from "../../src/bot/features/settings/home";
+import { parseFlow, type Step, type World } from "../../../sim/flow/format";
+import { runFlow, type FlowSession } from "../../../sim/flow/runner";
+import type { BotProcess } from "../../../sim/start-bot";
+import type { FakeDiscord } from "../../../sim/fake-discord";
+import { SETTINGS_AREAS } from "../../../src/bot/features/settings/home";
 
 /** General's → on /settings' first page: each area has one, in SETTINGS_AREAS' order. */
 const GENERAL_BUTTON = SETTINGS_AREAS.findIndex((a) => a.id === "general") + 1;

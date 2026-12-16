@@ -3,7 +3,7 @@
 // every second (INTERPUNCT_STATS_SECONDS=1; 15 minutes in production).
 
 import { describe, expect, it, vi } from "vitest";
-import { storedDeleteRule } from "../harness/autodelete";
+import { storedDeleteRule } from "../harness/features/autodelete";
 import { freePort, useBot } from "../harness/bot";
 
 const port = await freePort();

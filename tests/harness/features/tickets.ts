@@ -3,8 +3,8 @@
 // with the invitation's reaction, and the stored ticket settings.
 
 import { ChannelType } from "discord-api-types/v10";
-import { findButton, type Component } from "../../sim/flow/view";
-import { dbJson, type BotProcess } from "./bot";
+import { findButton, type Component } from "../../../sim/flow/view";
+import { dbJson, type BotProcess } from "../bot";
 import {
 	Perm,
 	type FakeChannel,
@@ -14,11 +14,11 @@ import {
 	type FakeOverwrite,
 	type FakeUser,
 	type RecordedCall,
-} from "../../sim/fake-discord";
+} from "../../../sim/fake-discord";
 import { Panel } from "./panels";
-import { ROUTES } from "./route-names";
-import { textOf } from "./layout";
-import type { TicketConfig } from "../../src/bot/features/tickets/storage";
+import { ROUTES } from "../route-names";
+import { textOf } from "../layout";
+import type { TicketConfig } from "../../../src/bot/features/tickets/storage";
 
 /** A server with a ticket category and an invitation to react on (setUpTicketServer). */
 export type TicketServer = {

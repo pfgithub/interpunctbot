@@ -12,7 +12,7 @@ import {
 } from "../../sim/fake-discord";
 import { parseFlow, type Step, type World } from "../../sim/flow/format";
 import { runFlow } from "../../sim/flow/runner";
-import { Panel } from "../harness/panels";
+import { Panel } from "../harness/features/panels";
 import { replyTo } from "../harness/conversation";
 import { sleep } from "../../src/lib/sleep";
 

@@ -1,4 +1,4 @@
-// Preloaded (node -r) into a bot started with --gen-docs by tests/harness/docs-dump.ts. When
+// Preloaded (node -r) into a bot started with --gen-docs by tests/harness/gen-docs/pages.ts. When
 // the bot calls the site generator with its docs: in place of generating the site, it
 // writes what each docs page is and what's out of step (src/docs/drift.ts) to DOCS_OUT as
 // JSON and exits. The built modules are CommonJS, so
@@ -12,7 +12,7 @@ const Module =
 		/** @type {unknown} */ (require("node:module"))
 	);
 
-const built = path.join(__dirname, "..", "..", "built");
+const built = path.join(__dirname, "..", "..", "..", "built");
 
 /** @param {string} name the variable with the output file's path */
 function outFile(name) {

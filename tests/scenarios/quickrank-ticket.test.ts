@@ -5,8 +5,11 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { quickrankSettings } from "../harness/quickrank";
-import { addTicketCategory, pressTicketButton } from "../harness/tickets";
+import { quickrankSettings } from "../harness/features/quickrank";
+import {
+	addTicketCategory,
+	pressTicketButton,
+} from "../harness/features/tickets";
 import {
 	Perm,
 	type FakeChannel,

@@ -3,7 +3,7 @@
 // content.
 
 import { describe, expect, it, vi } from "vitest";
-import { storedDeleteRule } from "../harness/autodelete";
+import { storedDeleteRule } from "../harness/features/autodelete";
 import { useBot } from "../harness/bot";
 import { Perm } from "../../sim/fake-discord";
 import { sleep } from "../../src/lib/sleep";

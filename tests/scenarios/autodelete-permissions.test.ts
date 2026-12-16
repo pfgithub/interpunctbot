@@ -10,7 +10,7 @@ import {
 	storedDeleteRule,
 	storedRules,
 	type RuleParts,
-} from "../harness/autodelete";
+} from "../harness/features/autodelete";
 import { ROUTES } from "../harness/route-names";
 import {
 	ALL_PERMISSIONS,
@@ -19,7 +19,7 @@ import {
 	type FakeGuild,
 	type FakeUser,
 } from "../../sim/fake-discord";
-import { lastMessage, panelSession, play } from "../harness/panels";
+import { lastMessage, panelSession, play } from "../harness/features/panels";
 import { sleep } from "../../src/lib/sleep";
 
 const WINDOW_MS = (5 * 60 * 1000) / 60;

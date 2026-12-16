@@ -9,7 +9,7 @@ import {
 	OPEN_GENERAL,
 	playSettings,
 	settingsColumn,
-} from "../harness/settings";
+} from "../harness/features/settings";
 
 const EPHEMERAL = 1 << 6;
 

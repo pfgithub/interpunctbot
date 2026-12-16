@@ -4,7 +4,7 @@
 // website build checks the same, but this fails first, with the list of what to fix.
 
 import { describe, expect, it } from "vitest";
-import { dumpDocs } from "../harness/docs-dump";
+import { dumpDocs } from "../harness/gen-docs/pages";
 
 describe("help drift", () => {
 	it("help matches the commands", () => {

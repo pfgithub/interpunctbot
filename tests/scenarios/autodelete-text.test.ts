@@ -10,14 +10,14 @@ import {
 	addRuleSteps,
 	storedDeleteRule,
 	storedRules as storedAutodeleteRules,
-} from "../harness/autodelete";
+} from "../harness/features/autodelete";
 import {
 	ALL_PERMISSIONS,
 	Perm,
 	type FakeChannel,
 	type FakeUser,
 } from "../../sim/fake-discord";
-import { lastMessage, panelSession, play } from "../harness/panels";
+import { lastMessage, panelSession, play } from "../harness/features/panels";
 
 describe("autodelete (text)", () => {
 	const t = useBot();

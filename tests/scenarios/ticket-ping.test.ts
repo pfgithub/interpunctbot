@@ -5,7 +5,7 @@ import {
 	addTicketCategory,
 	pressTicketButton,
 	setUpTickets,
-} from "../harness/tickets";
+} from "../harness/features/tickets";
 
 // The ticket ping (the /ticket panel's Staff): sent once, when the ticket's creator sends their first
 // message. Configs are seeded the way the old bot stored them (no stored mentions), in the

@@ -7,7 +7,7 @@
 // moving the stored event's time.
 
 import { describe, expect, it } from "vitest";
-import { storedDeleteRule } from "../harness/autodelete";
+import { storedDeleteRule } from "../harness/features/autodelete";
 import { useBot } from "../harness/bot";
 import type { FakeMessage } from "../../sim/fake-discord";
 import { sleep } from "../../src/lib/sleep";

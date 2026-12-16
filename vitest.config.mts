@@ -24,9 +24,13 @@ export default defineConfig({
 			{
 				test: {
 					name: "scenarios",
-					include: ["tests/scenarios/**/*.test.ts"],
+					// and tests/gen-docs: the built bot run with --gen-docs, no fake Discord
+					include: [
+						"tests/scenarios/**/*.test.ts",
+						"tests/gen-docs/**/*.test.ts",
+					],
 					globalSetup: ["tests/harness/global-setup.ts"],
-					// each scenario file boots its own bot process
+					// each file boots its own bot process
 					pool: "forks",
 					testTimeout: 20_000,
 					hookTimeout: 60_000,

@@ -1,4 +1,4 @@
-// Preloaded (node -r) into a bot started with --gen-docs by tests/scenarios/docs-output.test.ts.
+// Preloaded (node -r) into a bot started with --gen-docs by tests/gen-docs/docs-output.test.ts.
 // The site generator is given the bot's docs; once the website is generated and the process
 // exits, writes every docs page as each of the docs markup renderers shows it (Discord for
 // text and slash help, Markdown, plain text) to RENDERS_OUT as JSON. The built modules are
@@ -12,7 +12,7 @@ const Module =
 		/** @type {unknown} */ (require("node:module"))
 	);
 
-const built = path.join(__dirname, "..", "..", "built", "src", "docs");
+const built = path.join(__dirname, "..", "..", "..", "built", "src", "docs");
 const sitegen = path.join(built, "sitegen.js");
 
 let docs;

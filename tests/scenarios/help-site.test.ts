@@ -12,7 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { dumpDocs } from "../harness/docs-dump";
+import { dumpDocs } from "../harness/gen-docs/pages";
 import { parseFlow, type Flow } from "../../sim/flow/format";
 import { FLAG, type ViewMessage } from "../../sim/flow/view";
 import { FlowSession, runFlow } from "../../sim/flow/runner";

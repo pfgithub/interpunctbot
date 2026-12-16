@@ -7,7 +7,7 @@ import {
 	OPEN_GENERAL,
 	playSettings,
 	settingsColumn,
-} from "../harness/settings";
+} from "../harness/features/settings";
 
 describe("settings", () => {
 	const t = useBot();

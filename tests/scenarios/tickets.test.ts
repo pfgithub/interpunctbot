@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 import { textOf } from "../harness/layout";
 import { ALL_PERMISSIONS, Perm, type FakeUser } from "../../sim/fake-discord";
-import { Panel, untimed, waitForBotText } from "../harness/panels";
+import { Panel, untimed, waitForBotText } from "../harness/features/panels";
 import {
 	postTicketButton,
 	reactForTicket,
@@ -11,7 +11,7 @@ import {
 	storedTicketSettings,
 	type TicketServer,
 	type TicketServerOptions,
-} from "../harness/tickets";
+} from "../harness/features/tickets";
 import { replyTo } from "../harness/conversation";
 import { sleep } from "../../src/lib/sleep";
 import { ROUTES } from "../harness/route-names";

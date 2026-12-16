@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { textOf } from "../harness/layout";
-import { Panel } from "../harness/panels";
+import { Panel } from "../harness/features/panels";
 import {
 	Perm,
 	type FakeChannel,

@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { lastMessage, panelSession, play } from "../harness/panels";
+import { lastMessage, panelSession, play } from "../harness/features/panels";
 import {
 	ALL_PERMISSIONS,
 	Perm,
@@ -15,7 +15,7 @@ import {
 	storedDeleteRule,
 	storedRules as storedAutodeleteRules,
 	waitForDelete,
-} from "../harness/autodelete";
+} from "../harness/features/autodelete";
 import { sleep } from "../../src/lib/sleep";
 import { channelOption, subcommand } from "../harness/slash-options";
 import { ROUTES } from "../harness/route-names";
