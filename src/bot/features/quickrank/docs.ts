@@ -21,8 +21,9 @@ Quickrank lets your moderators give members one or more roles quickly:
 A rank can also give other roles with it, so ranking someone SUB-10 can give SUB-15 and SUB-20 as well.
 
 {Heading|What it looks like}
-Apps → interpunct on a member's message has a button for each rank you may give: one tap gives it. When there are more ranks than fit, or timed ranks, **Give a rank** there opens every rank and a box for the member's time. The announcement is a reply to the member's message, and you get a private Undo.
-With {Command|rank}, a rank's name gives the member its role and the roles it gives with it: {LinkDocs|/help/quickrank/rank} shows it happen.
+Apps → interpunct on a member's message has a button for each rank you may give: one tap gives it. When there are more ranks than fit, or timed ranks, **Give a rank** there opens every rank and a box for the member's time.
+
+Every way of giving a rank says the same in the channel: "@member got @SUB-10 for this, from @verifier." It's a reply to the member's message when the rank is for one (the menu and reactions), so the channel sees which message got which rank. It pings the member only. From the menu, {Command|rank} and a ticket's rank menu you also get a private Undo, which takes the roles back and says so on the announcement.
 
 In a ticket, the first message has a rank menu: the ranks you pick go to the member who opened the ticket.
 
@@ -42,9 +43,9 @@ In a ticket, the first message has a rank menu: the ranks you pick go to the mem
 {Heading|Common problems}
 - Reacting does nothing: rank emojis must be custom emojis from this server, and you need Manage Roles or a role that may give ranks.
 - "I can't give that role: it isn't below my highest role." → Move {Interpunct}'s role above the rank roles in Server Settings → Roles.
-- ":x: I do not have permission to manage @role." (after a reaction) → Move {Interpunct}'s role above that role in Server Settings → Roles.
-- ":x: You do not have permission to manage @role." (after a reaction) → You need Manage Roles with your highest role above that role, or a role that may give ranks.
-- {Command|rank} says it couldn't find the member: they aren't on the server any more.
+- "@role is above my highest role" (after a reaction) → Move {Interpunct}'s role above that role in Server Settings → Roles.
+- "@role is above your highest role" or "You need the Manage Roles permission" (after a reaction) → You need Manage Roles with your highest role above that role, or a role that may give ranks.
+- "I could not find that member on this server." → They aren't on the server any more.
 - More errors: {LinkDocs|/errors/quickrank}`,
 	},
 	{

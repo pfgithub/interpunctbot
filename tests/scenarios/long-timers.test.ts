@@ -123,7 +123,7 @@ describe("long timers (60× faster)", () => {
 			expect(
 				t.discord.redact(announce.body.content),
 			).toMatchInlineSnapshot(
-				`"<@<user:member>>, You were given the roles <@&<role:SUB-10>> and <@&<role:SUB-15>> by <@<user:owner>>"`,
+				`"<@<user:member>> got <@&<role:SUB-10>> and <@&<role:SUB-15>> for this, from <@<user:owner>>."`,
 			);
 			expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10", "SUB-15"]);
 		});

@@ -10,7 +10,6 @@
 // Taps on a phone: hold the message, Apps, interpunct, the rank (4). Reacting with a
 // rank's emoji (reactions.ts) is the quickest way: hold, the emoji, ✅ (3).
 
-import { highestFirst } from "../../../lib/role-order";
 import { optional } from "../../../lib/optional";
 import { RESTJSONErrorCodes } from "discord-api-types/v10";
 import { discordErrorCode } from "../../../lib/discord-errors";
@@ -19,6 +18,7 @@ import { logger } from "../../../observability/log";
 import {
 	inlineCode,
 	callOf,
+	docsError,
 	type Ctx,
 	typedTime,
 	element,
@@ -29,7 +29,6 @@ import {
 	type InServer,
 	MAX_CHOICES,
 	messageAction,
-	raw,
 	refusedForPermission,
 	reply,
 	type Response,
@@ -41,6 +40,10 @@ import {
 	cantGive,
 	giveRoles,
 	giverOf,
+	gotRanks,
+	hadAlready,
+	hasRanks,
+	highestIds,
 	loadRanker,
 	mayGive,
 	type Ranker,
@@ -56,9 +59,15 @@ import {
 	type Given,
 	type Msg,
 	type State,
+	type Target,
 } from "./give-view";
 import { ranksOf, roleMentions, type Rank } from "./ranks";
-import type { GuildId, MessageId, RoleId } from "../../../lib/snowflake";
+import type {
+	GuildId,
+	MessageId,
+	RoleId,
+	UserId,
+} from "../../../lib/snowflake";
 
 const log = logger("quickrank");
 
@@ -194,22 +203,32 @@ export const giveAction = messageAction({
 
 // ---------------------------------------------------------------- giving
 
-/** Gives the picked ranks (and what they give); the roles given, or why not. */
-async function give(
+/**
+ * Gives the picked ranks (and what they give) to `s.member`, and tells the channel; the
+ * roles given, or why not. Every way of giving a rank by a command or a button comes here
+ * (the menu, Give a rank, /rank, a ticket's rank menu), so they answer alike.
+ */
+export async function give(
 	ctx: Ctx,
-	s: State,
-	picked: Set<RoleId>,
-): Promise<{ given: State["given"] } | { response: Response }> {
+	s: Target,
+	picked: ReadonlySet<RoleId>,
+): Promise<{ given: Given } | { response: Response }> {
 	const r = await ranking(ctx);
 	if (!r)
 		return {
 			response: fail(CANT_RANK),
 		};
-	const allowed = new Set(ranksFor(ctx, r).map((x) => x.role));
-	if (![...picked].every((id) => allowed.has(id)))
+	// a rank removed meanwhile; whether they may give it is cantGive's, which says why not
+	const ranks = new Set(
+		ranksOf(ctx.guilds, r.guildId, r.config).map((x) => x.role),
+	);
+	if (![...picked].every((id) => ranks.has(id)))
 		return { response: fail("That rank can't be given any more.") };
 	const member = await ctx.discord.member(r.guildId, s.member);
-	if (!member) return { response: fail("That member left the server.") };
+	if (!member)
+		return {
+			response: await docsError(ctx, "/errors/quickrank/invalid-member"),
+		};
 	const ranked = rolesToGive(
 		ctx,
 		r.guildId,
@@ -219,7 +238,12 @@ async function give(
 	);
 	for (const role of ranked) {
 		if (role.deleted)
-			return { response: fail("One of those roles was deleted.") };
+			return {
+				response: await docsError(
+					ctx,
+					"/errors/quickrank/deleted-role",
+				),
+			};
 		if (role.has) continue;
 		const refused = await cantGive(ctx, role.id, r.isManager);
 		if (refused) return { response: refused };
@@ -227,36 +251,35 @@ async function give(
 	const roles = splitByHas(ranked);
 	if (!roles.give.length)
 		return {
-			response: reply(
-				raw(
-					`<@${s.member}> has ${humanList(roleMentions(roles.has.map((x) => x.id)), "and")} already.`,
-				),
-				{ visibility: "private" },
-			),
+			response: reply(hasRanks(s.member, hadAlready(roles.has, picked)), {
+				visibility: "private",
+			}),
 		};
 	await giveRoles(ctx, r.guildId, member, roles.give, giverOf(ctx));
-	// a reply to the run: it pings the member, not the roles or the verifier
-	const text = new Text(
-		`<@${s.member}> got ${humanList(roleMentions(highestFirst(roles.give).map((x) => x.id)), "and")} for this, from <@${ctx.user.id}>.`,
-		{ users: [s.member], roles: [], everyone: false },
+	const given = highestIds(roles.give);
+	const announcement = await announce(
+		ctx,
+		s,
+		gotRanks({
+			member: s.member,
+			roles: given,
+			giver: ctx.user.id,
+			forMessage: s.message !== undefined,
+		}),
 	);
-	const announcement = await announce(ctx, s, text);
 	return {
-		given: {
-			roles: highestFirst(roles.give).map((x) => x.id),
-			...optional("announcement", announcement),
-		},
+		given: { roles: given, ...optional("announcement", announcement) },
 	};
 }
 
 /**
- * Posts the announcement under the member's message, or on its own if that message was
- * deleted meanwhile. When Discord refuses the post the roles stay given: the panel says
+ * Posts the announcement under the member's message, or on its own if there is none (or it
+ * was deleted meanwhile). When Discord refuses the post the roles stay given: the panel says
  * it couldn't post, and Undo still takes them back.
  */
-async function announce(
-	ctx: Ctx,
-	s: State,
+export async function announce(
+	ctx: Pick<Ctx, "discord"> & { guild?: { id: GuildId } },
+	s: Target,
 	text: Text,
 ): Promise<MessageId | undefined> {
 	const refused = (e: unknown) => {
@@ -267,6 +290,8 @@ async function announce(
 		});
 		return undefined;
 	};
+	if (s.message === undefined)
+		return ctx.discord.send(s.channel, { text }).then((m) => m.id, refused);
 	try {
 		return (
 			await ctx.discord.send(s.channel, {
@@ -346,7 +371,7 @@ async function takeBack(
 			s.channel,
 			announcement,
 			new Text(
-				`~~<@${s.member}> got ${humanList(roleMentions(roles), "and")} for this.~~ Taken back by <@${ctx.user.id}>.`,
+				`~~<@${s.member}> got ${humanList(roleMentions(roles), "and")}${s.message === undefined ? "" : " for this"}.~~ Taken back by <@${ctx.user.id}>.`,
 				{ users: [], roles: [], everyone: false },
 			),
 		);
@@ -431,3 +456,30 @@ export const givePanel = element<State, Msg, InServer>({
 		return { state: { ...s, given: result.given } };
 	},
 });
+
+/**
+ * Gives the picked ranks for a command or a ticket's menu, where there's no message of the
+ * member's: the announcement goes in the channel and the giver gets Undo privately, as from
+ * the menu on a message.
+ */
+export async function giveFromCommand(
+	ctx: GuildCtx,
+	member: UserId,
+	picked: ReadonlySet<RoleId>,
+): Promise<Response> {
+	const target: Target = { channel: ctx.channelId, member };
+	const result = await give(ctx, target, picked);
+	if ("response" in result) return result.response;
+	return await givePanel.create(
+		ctx,
+		{
+			...target,
+			snippet: "",
+			ranks: [],
+			also: [],
+			timed: false,
+			given: result.given,
+		},
+		{ visibility: "private" },
+	);
+}

@@ -32,7 +32,7 @@ describe("rank: members the bot hasn't cached", () => {
 			after: start,
 		});
 		expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <@<user:quiet>>, You were given the role <@&<role:SUB-10>> by <@<user:owner>>"`,
+			`"<@<user:quiet>> got <@&<role:SUB-10>>, from <@<user:owner>>."`,
 		);
 		expect(guild.members.get(quiet.id)!.roles).toEqual([sub10.id]);
 	});
