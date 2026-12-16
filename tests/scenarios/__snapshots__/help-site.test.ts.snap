@@ -7,6 +7,15 @@ inter·punct:
   @you, :success: You made the right choice!"
 `;
 
+exports[`help as the website shows it > example autopublish.json 1`] = `
+"inter·punct (only you, edited, you used /autopublish):
+  ## 📣 Publish announcements
+  -# Every new message in these announcement channels is published to the servers that follow them, the moment it's sent. Messages someone published already are skipped.
+  Published: #news
+  [‹ Back]
+  ⟨select: Choose announcement channels⟩"
+`;
+
 exports[`help as the website shows it > example autopublish-add.json 1`] = `
 "inter·punct (you used /autopublish):
   These types of messages will be automatically published.
