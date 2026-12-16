@@ -97,6 +97,89 @@ describe("text arguments", () => {
 		);
 	});
 
+	it("role with fuzzy, over many names: exact names win, then the nearest match from the start of the name", () => {
+		const names = [
+			"Gold Pot",
+			"Golden",
+			"Moderator",
+			"Mod",
+			"Verified",
+			"Unverified",
+			"sub-10",
+			"sub-15",
+			"Administrator",
+			"Event Pings",
+			"Supporters of the Very Long Role Name Club",
+		];
+		const idOf = (i: number) => `5${String(i).padStart(16, "0")}`;
+		const manyGuilds = fakeGuildState("100", [
+			guildPayload({
+				id: "4",
+				ownerId: "9",
+				roles: [
+					role("4", "@everyone", 0, 0n),
+					// each one above the one before
+					...names.map((name, i) => role(idOf(i), name, i + 1, 0n)),
+				],
+				channels: [],
+			}),
+		]);
+		const r = arg.role({ description: "", fuzzy: true });
+		const nameOf = (id: string) => names[Number(id.slice(1))] ?? id;
+		const results = [
+			"mod",
+			"@golden",
+			"moderater",
+			"modrator",
+			"gold",
+			"verif",
+			"unverifed",
+			"sub10",
+			"sub-1",
+			"admin",
+			"admn",
+			"pings",
+			"evnt",
+			"xyz",
+			"an extremely long role name over thirty-two characters",
+			"very long role",
+			"supporters of the very long role name clob",
+			// 32+ characters, not from the start
+			"ers of the very long role name club",
+		].map((query) => {
+			const found = r.fromText(query, {
+				guildId: asGuildId("4"),
+				guilds: manyGuilds,
+			});
+			if (!(found instanceof ArgError))
+				return `${query} → ${found.value.name}`;
+			if (found.page === "/arg/role/not-found")
+				return `${query} → not found`;
+			const ids = [...(found.details ?? "").matchAll(/`(\d+)`/g)];
+			return `${query} → several: ${ids.map((m) => nameOf(m[1]!)).join(", ")}`;
+		});
+		expect(results).toEqual([
+			"mod → Mod",
+			"@golden → Golden",
+			"moderater → Moderator",
+			"modrator → Moderator",
+			"gold → several: Golden, Gold Pot",
+			"verif → several: Unverified, Verified",
+			"unverifed → Unverified",
+			"sub10 → sub-10",
+			"sub-1 → several: sub-15, sub-10",
+			"admin → Administrator",
+			"admn → not found",
+			"pings → Event Pings",
+			"evnt → not found",
+			"xyz → not found",
+			"an extremely long role name over thirty-two characters → not found",
+			"very long role → Supporters of the Very Long Role Name Club",
+			"supporters of the very long role name clob → Supporters of the Very Long Role Name Club",
+			"ers of the very long role name club → Supporters of the Very Long Role Name Club",
+		]);
+	});
+
 	it("role with fuzzy: a name that matches no role exactly is looked up by similar names, highest role first", () => {
 		const fuzzyGuilds = fakeGuildState("100", [
 			guildPayload({

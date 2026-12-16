@@ -61,7 +61,14 @@ export function act(
 			);
 			return {};
 		case "slash": {
-			const { name, options } = slashOptions(session, s.slash, s.options);
+			// string values are templates, as a sent message is ({:emoji:} for an emoji's id)
+			const values = Object.fromEntries(
+				Object.entries(s.options ?? {}).map(([k, v]) => [
+					k,
+					typeof v === "string" ? session.expand(v) : v,
+				]),
+			);
+			const { name, options } = slashOptions(session, s.slash, values);
 			return {
 				interaction: d.slashCommand(at.channel, at.user, name, options),
 			};

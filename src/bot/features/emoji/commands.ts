@@ -1,174 +1,180 @@
-// emoji restrict / unrestrict / inspect: which roles may use one of the server's custom
-// emojis (Discord's emoji roles).
+// /emoji (and `ip!emoji :name:`): one of the server's custom emojis, who can use it
+// (Discord's emoji roles) and its picture. Someone with Manage Expressions chooses the roles
+// in a role menu, all at once, or lets everyone use it again; anyone else sees who can use
+// it. The old `emoji restrict`, `emoji unrestrict` and `emoji inspect` say where they went.
 
+import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { customEmojiMarkup, customEmojiUrl } from "../../../lib/emoji-markup";
-import { auditReason } from "../../../lib/text";
+import { hasPermissions } from "../../../lib/permissions";
+import type { RoleId } from "../../../lib/snowflake";
+import { auditReason, humanList } from "../../../lib/text";
 import {
+	ACCENT,
 	arg,
-	callOf,
+	button,
 	command,
+	container,
+	element,
+	inOnePlace,
+	layout,
+	moved,
 	raw,
-	reply,
-	type Ctx,
+	roleSelect,
+	row,
+	runnerHasIn,
+	section,
+	textBlock,
+	thumbnail,
+	type Command,
 	type GuildCtx,
 	type GuildEmoji,
-	type Command,
+	type InServer,
 } from "../../framework";
 
-const MANAGE_EMOJI = {
+/** The emoji as the page shows it; `roles` empty: everyone can use it. */
+type State = GuildEmoji;
+type Msg = { t: "roles"; values: string[] } | { t: "everyone" };
+
+const MANAGE_EMOJI: InServer = {
 	guild: true,
 	runner: ["manage_emoji"],
 	bot: ["manage_emoji"],
-} as const;
+};
 
-const emojiArg = () =>
-	arg.emoji({ description: "A custom emoji from this server" });
+/** Discord's role menu takes 25 at most. */
+const MAX_ROLES = 25;
 
 const shown = (e: GuildEmoji) => customEmojiMarkup(e);
-const roleList = (roles: readonly string[]) =>
-	roles.map((r) => `- <@&${r}>\n`).join("");
 
-/** Who can use `e` now that its roles are `roles`, and how to undo a limit. */
-async function whoCanUse(
-	ctx: GuildCtx,
-	e: GuildEmoji,
-	roles: readonly string[],
-): Promise<string> {
-	if (roles.length === 0) return "Anyone can now use this emoji.";
-	// the command, then the emoji itself: its markup in a code span would show raw
-	const undo = await callOf(ctx, unrestrict);
-	return (
-		"This emoji can now only be used by members with any of these roles:\n" +
-		roleList(roles) +
-		`\n> If this was a mistake, reset the restrictions for this emoji with ${undo.markdown} ${shown(e)}`
-	);
+/** Who can use it, in words. */
+function whoCanUse(roles: readonly string[]): string {
+	return roles.length
+		? `Only members with ${humanList(
+				roles.map((r) => `<@&${r}>`),
+				"or",
+			)} can use it.`
+		: "Everyone can use it.";
 }
 
-/** The audit log entry's reason: who ran the command, by the name the server shows. */
-const reason = (ctx: Ctx) =>
-	auditReason("Changed", { id: ctx.user.id, name: ctx.user.displayName });
+function render(e: State, ctx: GuildCtx) {
+	const canChange = runnerHasIn(ctx, ctx.channelId, P.ManageGuildExpressions);
+	const botCan =
+		hasPermissions(
+			ctx.guilds.botGuildPermissions(ctx.guild.id),
+			P.ManageGuildExpressions,
+		) !== false;
+	const limited = e.roles.length > 0;
+	return layout<Msg>([
+		container<Msg>({ accent: limited ? ACCENT.on : ACCENT.off }, [
+			section(
+				// an emoji's name is letters, digits and underscores: nothing to escape
+				raw(
+					[`## ${shown(e)} \`:${e.name}:\``, whoCanUse(e.roles)].join(
+						"\n",
+					),
+				),
+				thumbnail(customEmojiUrl(e, 96), { description: e.name }),
+			),
+			...(canChange && botCan
+				? [
+						row<Msg>(
+							roleSelect({
+								placeholder: "Roles that can use it",
+								min: 0,
+								max: MAX_ROLES,
+								defaults: e.roles,
+								on: { t: "roles", values: [] },
+							}),
+						),
+					]
+				: []),
+			row<Msg>(
+				...(canChange && botCan && limited
+					? [
+							button<Msg>({
+								label: "Let everyone use it",
+								style: "secondary",
+								on: { t: "everyone" },
+							}),
+						]
+					: []),
+				button<Msg>({ label: "Picture", url: customEmojiUrl(e) }),
+			),
+		]),
+		textBlock(
+			raw(
+				canChange && !botCan
+					? "-# ⚠️ I need **Manage Expressions** to change who can use it. A server admin can give it to my role in Server Settings → Roles."
+					: canChange
+						? "-# Members with any of the roles can use it, in messages and reactions. Nobody chosen: everyone can."
+						: "-# Who can use it is set by members with **Manage Expressions**.",
+			),
+		),
+	]);
+}
 
-const restrict = command({
-	name: "emoji restrict",
-	slash: false,
+export const emojiPanel = element<State, Msg, InServer>({
+	kind: "EMOJI",
+	openedBy: { slash: "emoji", text: "emoji" },
+	requires: MANAGE_EMOJI,
+	encode: (msg) => [msg.t === "roles" ? "r" : "e"],
+	decode([tag, ...values]) {
+		if (tag === "r") return { t: "roles", values };
+		if (tag === "e") return { t: "everyone" };
+		return undefined;
+	},
+	render,
+	async update(e, msg, ctx) {
+		const guildId = ctx.guild.id;
+		// the menu lists the server's roles: @everyone is the server's id, and isn't one
+		const roles = (msg.t === "roles" ? msg.values : []).filter(
+			(r) => r !== guildId,
+		) as RoleId[];
+		const changed = await ctx.discord.setEmojiRoles(
+			guildId,
+			e.id,
+			roles,
+			auditReason("Changed", {
+				id: ctx.user.id,
+				name: ctx.user.displayName ?? ctx.user.name,
+			}),
+		);
+		return { state: changed };
+	},
+});
+
+export const emojiCommand: Command = command({
+	name: "emoji",
 	docs: {
-		path: "/help/emoji/restrict",
+		path: "/help/emoji/emoji",
 		description:
-			"Let only members with a role use one of this server's emojis. Adds one role each time; run it again to add more. Members with any of the emoji's roles can use it. Undo with {Command|emoji unrestrict}.",
-		extendedDescription: `{Heading|Common problems}
-- Only the first role was added: the command adds one role each time.
-- "You need the Manage Expressions permission" → Get Manage Expressions, and give it to {Interpunct} too.`,
-		examples: ["emoji restrict :pog: {Atmention|vip}"],
+			"See who can use one of this server's emojis, and choose the roles that can.",
+		extendedDescription:
+			"Anyone can see who can use an emoji. With Manage Expressions, a role menu chooses the roles that can use it, all at once; with none chosen, everyone can. {Interpunct} needs Manage Expressions too.\n\n{Heading|Common problems}\n- \"I need a custom emoji from this server here\" → Pick one of this server's own emojis. Emojis from other servers and Discord's built-in emojis can't be limited.\n- No role menu → You need Manage Expressions to change who can use an emoji.",
+		examples: ["emoji :pog:"],
 	},
 	args: {
-		emoji: emojiArg(),
-		role: arg.role({
-			description:
-				"The role that can use the emoji (mention, name or ID)",
-			fuzzy: true,
+		emoji: arg.emoji({
+			description: "One of this server's custom emojis",
+			suggest: true,
 		}),
 	},
-	requires: MANAGE_EMOJI,
-	async run(ctx, { emoji, role }) {
-		const guildId = ctx.guild.id; // requires.guild
-		const before = await ctx.discord.emoji(guildId, emoji.id);
-		const roles = [...new Set([...before.roles, role.id])];
-		const e = await ctx.discord.setEmojiRoles(
-			guildId,
-			emoji.id,
-			roles,
-			reason(ctx),
-		);
-		return reply(
-			raw(
-				`Role <@&${role.id}> added to restrictions for ${shown(e)}. ` +
-					(await whoCanUse(ctx, e, roles)),
-			),
-			{ tone: "success" },
-		);
-	},
-});
-
-const unrestrict = command({
-	name: "emoji unrestrict",
-	slash: false,
-	docs: {
-		path: "/help/emoji/unrestrict",
-		description:
-			"Remove a role from an emoji's limit, or let everyone use the emoji again. With a role, removes only that role. Without one, removes every limit and anyone can use the emoji.",
-		extendedDescription:
-			"Give the role's exact name, a mention or its ID: similar names don't work here.",
-		examples: ["emoji unrestrict :pog:"],
-	},
-	args: {
-		emoji: emojiArg(),
-		role: arg.optional(
-			arg.role({
-				description:
-					"The role to remove (leave empty to let everyone use the emoji)",
-			}),
-		),
-	},
-	requires: MANAGE_EMOJI,
-	async run(ctx, { emoji, role }) {
-		const guildId = ctx.guild.id; // requires.guild
-		if (!role) {
-			const e = await ctx.discord.setEmojiRoles(
-				guildId,
-				emoji.id,
-				[],
-				reason(ctx),
-			);
-			return reply(
-				raw(
-					`Removed all restrictions for ${shown(e)}. Anyone can now use this emoji.`,
-				),
-				{ tone: "success" },
-			);
-		}
-		const before = await ctx.discord.emoji(guildId, emoji.id);
-		const roles = before.roles.filter((r) => r !== role.id);
-		const e = await ctx.discord.setEmojiRoles(
-			guildId,
-			emoji.id,
-			roles,
-			reason(ctx),
-		);
-		return reply(
-			raw(
-				`Role <@&${role.id}> removed from restrictions for ${shown(e)}. ` +
-					(await whoCanUse(ctx, e, roles)),
-			),
-			{ tone: "success" },
-		);
-	},
-});
-
-const inspect = command({
-	name: "emoji inspect",
-	slash: false,
-	docs: {
-		path: "/help/emoji/inspect",
-		description:
-			"Show which roles can use an emoji, and its image link. Anyone can use it.",
-		examples: ["emoji inspect :pog:"],
-	},
-	args: { emoji: emojiArg() },
 	requires: { guild: true },
 	async run(ctx, { emoji }) {
 		const e = await ctx.discord.emoji(ctx.guild.id, emoji.id);
-		const url = customEmojiUrl(e);
-		return reply(
-			raw(
-				`**Emoji ${shown(e)}**:\n` +
-					(e.roles.length
-						? "This emoji can only be used by members with at least one of these roles:\n" +
-							roleList(e.roles)
-						: "Anyone can use this emoji.\n") +
-					`**Image**: ${url}`,
-			),
-		);
+		return emojiPanel.create(ctx, e, { visibility: "private" });
 	},
 });
 
-export const commands: Command[] = [restrict, unrestrict, inspect];
+const IN_ONE_PLACE = inOnePlace(
+	"Who can use an emoji is",
+	emojiCommand,
+	" with the emoji shows its roles, and a role menu there changes them.",
+);
+
+export const commands: Command[] = [
+	emojiCommand,
+	...["emoji restrict", "emoji unrestrict", "emoji inspect"].map((name) =>
+		moved(name, IN_ONE_PLACE),
+	),
+];
