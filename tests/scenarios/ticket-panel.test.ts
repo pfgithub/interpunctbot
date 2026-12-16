@@ -1,3 +1,7 @@
+// Tickets: the /ticket panel (who may open it, what it says is missing, each setting, Open a
+// test ticket, Fix it, Turn tickets off), and a ticket's life from the invitation or the button
+// to its close (the staff ping, closing and deleting, transcripts, autoclose, self-assign).
+
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 import { textOf } from "../harness/layout";
