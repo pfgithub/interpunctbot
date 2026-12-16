@@ -41,40 +41,6 @@ export function word(opts: {
 	};
 }
 
-/**
- * A name that may have spaces: text in backticks (`` `my command` ``), or else one word.
- * The backticks count only when text follows them on the same line, and
- * text in them that markdown would change is refused. On slash, the option as typed.
- */
-export function backtick(opts: { description: string }): Arg<string> {
-	return {
-		kind: "backtick",
-		description: opts.description,
-		inGuild: false,
-		option: stringOption(opts.description),
-		fromSlash(value) {
-			const v = slashString(value);
-			return v?.trim() ? v : notFound("backtick");
-		},
-		fromText(text) {
-			if (!text.trim()) return notFound("backtick");
-			const quoted = firstAndRest(/^`(.+?)`(.+)$/, text);
-			if (!quoted) {
-				const match = firstAndRest(WORD, text);
-				return match
-					? { value: match[0], rest: match[1] }
-					: notFound("backtick");
-			}
-			const [inside, rest] = quoted;
-			if (escapeNoPings(inside) !== inside)
-				return new ArgError("markdown in the backticks", {
-					page: "/arg/backtick/unsafe",
-				});
-			return { value: inside.trim(), rest: rest.trim() };
-		},
-	};
-}
-
 /** The rest of the message: must be the last argument. */
 export function words(opts: {
 	description: string;

@@ -14,6 +14,7 @@ it("element kinds, route prefixes and timed-event kinds, by feature", () => {
 			f.name,
 			[
 				...(f.elements ?? []).map((e) => `element ${e.kind}`),
+				...(f.retiredElements ?? []).map((e) => `retired ${e.kind}`),
 				...(f.routes ?? []).map((r) => `route ${r.prefix}`),
 				...(f.timedEvents ?? []).map((e) => `timer ${e.kind}`),
 			].join(", "),
@@ -32,7 +33,7 @@ it("element kinds, route prefixes and timed-event kinds, by feature", () => {
 		  "help": "element HELP",
 		  "logging": "",
 		  "msgtools": "route SENDMSG, route EDITMSG",
-		  "panels": "element PANEL_BUILD, route GRANTROLE, route ERROR_PERMS, route UNSUPPORTED, route CONFIRM, route NONE",
+		  "panels": "element PANEL_BUILD, retired PANL, route GRANTROLE, route ERROR_PERMS, route UNSUPPORTED, route CONFIRM, route NONE",
 		  "pinbottom": "element PINBOTTOM",
 		  "quickrank": "element QUICKRANK, element QUICKRANK_GIVE, route QUICKRANK_TICKET, route QUICKRANK_PICK",
 		  "settings": "element SETTINGS, element SETTINGSGEN, route SETTINGS_AREA",

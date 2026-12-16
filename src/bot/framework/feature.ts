@@ -8,6 +8,7 @@ import type { AnyElement } from "./elements";
 import { ELEMENT_PREFIX } from "./elements/custom-id";
 import type { FeatureEvents } from "./events";
 import { MESSAGE_ACTION_PREFIX, type MessageAction } from "./menu";
+import type { MovedTo } from "./notices";
 import type { AnyRoute } from "./routes";
 import type { TextFallback } from "./text";
 import type { AnyTimedEvent } from "./timers";
@@ -67,6 +68,12 @@ export type Feature = {
 	/** descriptions of the slash groups this feature's commands are in */
 	slashGroups?: SlashGroup[];
 	elements?: AnyElement[];
+	/**
+	 * Element kinds a redesign replaced, whose buttons are still on posted messages: a press
+	 * of one answers, privately, where its job is done now (notices.ts, as `moved()` does
+	 * for a command).
+	 */
+	retiredElements?: { kind: string; now: MovedTo }[];
 	routes?: AnyRoute[];
 	/** kinds of work it schedules for later (timers.ts) */
 	timedEvents?: AnyTimedEvent[];
@@ -110,6 +117,8 @@ export class FeatureRegistry {
 	readonly slash = new Map<string, Command>();
 	readonly slashGroups = new Map<string, string>();
 	readonly elements = new Map<string, AnyElement>();
+	/** a retired element kind → where its job is done now */
+	readonly retiredElements = new Map<string, MovedTo>();
 	readonly routes = new Map<string, AnyRoute>();
 	readonly timedEvents = new Map<string, AnyTimedEvent>();
 	readonly setupCounts: SetupCount[] = [];
@@ -137,6 +146,8 @@ export class FeatureRegistry {
 				);
 			for (const e of f.elements ?? [])
 				add(this.elements, e.kind, e, "elements");
+			for (const r of f.retiredElements ?? [])
+				add(this.retiredElements, r.kind, r.now, "retired elements");
 			for (const r of f.routes ?? []) {
 				if (
 					r.prefix === ELEMENT_PREFIX ||
@@ -154,6 +165,9 @@ export class FeatureRegistry {
 			for (const p of f.docsPages ?? [])
 				add(this.docsPages, p.path, p, "docs pages");
 		}
+		for (const kind of this.retiredElements.keys())
+			if (this.elements.has(kind))
+				throw new Error(`the element ${kind} is retired and in use`);
 		this.settingsAreas = settingsAreasOf(features);
 		const areaIds = new Map<string, SettingsArea>();
 		const areaTags = new Map<string, SettingsArea>();

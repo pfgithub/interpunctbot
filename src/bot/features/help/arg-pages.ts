@@ -21,7 +21,6 @@ Commands take values after their name, separated by spaces, in the order the com
 {LinkSummary|/arg/number}
 {LinkSummary|/arg/enum}
 {LinkSummary|/arg/word}
-{LinkSummary|/arg/backtick}
 
 When a value is missing or wrong, {Interpunct} replies with the command's usage, what went wrong, and links to the command's page and to the page about the error.`,
 	),
@@ -254,31 +253,5 @@ Some values are one word: everything up to the next space.
 		overview: "I need a word here.",
 		detail: "",
 		mainPath: "/arg/word",
-	}),
-
-	guidePage(
-		"/arg/backtick",
-		"Names with spaces",
-		"Put a name that has spaces between backticks, like `gold pot`.",
-		`{Title|Names with spaces}
-When a command needs a name that can have spaces, put the name between backticks ({Code|\`}). Without backticks, the name is the first word.
-
-A name in backticks can't contain these characters: * _ \` ~ \\\\ < > [ ' ( ) : and can't contain the words "everyone" or "here" (even inside a word, like "where").
-
-{Heading|Errors}
-{LinkSummary|/arg/backtick/not-found}
-{LinkSummary|/arg/backtick/unsafe}`,
-	),
-	errorPage("/arg/backtick/not-found", {
-		overview:
-			"I need a name here. If it has spaces, put it between backticks, like \\`gold pot\\`.",
-		detail: "",
-		mainPath: "/arg/backtick",
-	}),
-	errorPage("/arg/backtick/unsafe", {
-		overview:
-			"That name has a character I can't use. Remove any * _ \\` ~ \\\\ < > [ ' ( ) : and the words everyone and here, then try again.",
-		detail: "",
-		mainPath: "/arg/backtick",
 	}),
 ];

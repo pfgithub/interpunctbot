@@ -12,7 +12,7 @@ import { markup, raw, slashMention } from "../markup";
 import { message } from "../message";
 import { loadCommandPrefix } from "../naming";
 import { checkRequires } from "../requires";
-import { fail, handlerResponse, type Response } from "../response";
+import { fail, handlerResponse, reply, type Response } from "../response";
 import type { UsageResult } from "../../../observability/command-usage";
 import { logger } from "../../../observability/log";
 import { namesOf } from "./names";
@@ -33,6 +33,15 @@ export async function run(
 	if (target.kind === "stale") {
 		runtime.usage.event("element_stale", "refused", i.guild_id);
 		await send(inactive());
+		return "ok";
+	}
+	if (target.kind === "retired") {
+		runtime.usage.event("element_stale", "retired", i.guild_id);
+		await send(
+			reply(markup`These buttons have a new home. ${await target.now(ctx)}`, {
+				visibility: "private",
+			}),
+		);
 		return "ok";
 	}
 	if (target.kind === "unknown") {
