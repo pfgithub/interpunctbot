@@ -29,6 +29,7 @@ import {
 } from "./payloads";
 import type { Ctx, DiscordFacade } from "./context";
 import type { Feature } from "./feature";
+import type { Catalog } from "./i18n";
 import type { BackgroundCtx } from "./timers";
 import type { GuildState } from "../../transport/guilds";
 import { env } from "../../env";
@@ -76,7 +77,8 @@ type MemberRemoveHook = (
 type ReadyHook = (ctx: ReadyCtx) => Promise<void>;
 /** The bot was added to a server (not a server it had at startup, or after an outage). */
 type GuildJoinedHook = (ctx: BackgroundCtx) => Promise<void>;
-type ReadyCtx = { discord: DiscordFacade; now(): number };
+/** `t`: the default locale's catalog (the hook is for no one in particular) */
+type ReadyCtx = { discord: DiscordFacade; now(): number; t: Catalog };
 
 export type FeatureEvents = {
 	message?: MessageHook;

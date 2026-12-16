@@ -135,7 +135,11 @@ export class Framework {
 	ready(): Promise<void> {
 		return runReadyHooks(
 			this.features,
-			{ discord: this.runtime.discord, now: () => this.runtime.now() },
+			{
+				discord: this.runtime.discord,
+				now: () => this.runtime.now(),
+				t: this.runtime.catalog(undefined),
+			},
 			(feature, e) => log.warn("ready hook failed", { feature, err: e }),
 		);
 	}

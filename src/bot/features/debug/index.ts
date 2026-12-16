@@ -2,9 +2,7 @@
 // sample components (samples.ts).
 
 import { callOf, moved, type Feature } from "../../framework";
-import { en as frameworkEn } from "../../framework/strings.en";
 import type { ChannelId, MessageId } from "../../../lib/snowflake";
-import { en as stringsEn } from "./strings.en";
 import { reportRestart, restartMarkerPath } from "./restart";
 import { debugCommands } from "./commands";
 import { diagnose } from "./diagnose";
@@ -31,8 +29,8 @@ export const debug: Feature = {
 	],
 	routes: [selectMenuSampleButton, selectMenuSamplePick, badEmojiRetrySample],
 	events: {
-		// after an ip!restart, the process that finds the marker edits its message; the
-		// ready hook has no locale, so it's in English
+		// after an ip!restart, the process that finds the marker edits its message, in the
+		// default locale's words
 		ready: (ctx) =>
 			reportRestart(
 				restartMarkerPath(),
@@ -43,7 +41,7 @@ export const debug: Feature = {
 						content,
 					),
 				ctx.now(),
-				{ debug: stringsEn, framework: frameworkEn },
+				ctx.t,
 			),
 	},
 };
