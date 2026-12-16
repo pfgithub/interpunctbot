@@ -1,6 +1,6 @@
 // inspirobot: a random poster from inspirobot.me.
 
-import { command, raw, reply, funOn } from "../../framework";
+import { command, reply, funOn } from "../../framework";
 
 /** How long each request to inspirobot may take. */
 const INSPIROBOT_TIMEOUT_MS = 15_000;
@@ -53,20 +53,20 @@ export const inspirobot = command({
 	text: { aliases: ["inspireme"] },
 	docs: {
 		path: "/help/inspirobot",
-		description: "Post a random inspirational poster from inspirobot.me.",
-		extendedDescription: "The text form also answers to inspireme.",
-		examples: ["inspireme"],
+		description: (t) => t.fun.inspirobot.description,
+		extendedDescription: (t) => t.fun.inspirobot.extendedDescription,
+		examples: (t) => t.fun.inspirobot.examples,
 	},
 	args: {},
 	requires: funOn,
-	async run() {
+	async run(ctx) {
 		const api = await fetch("https://inspirobot.me/api?generate=true", {
 			signal: AbortSignal.timeout(INSPIROBOT_TIMEOUT_MS),
 		});
 		if (!api.ok) throw new Error(`inspirobot: HTTP ${api.status}`);
 		const url = await api.text();
 		return reply({
-			text: raw("​"),
+			text: ctx.t.fun.inspirobot.blank,
 			files: [
 				{ name: "inspiration.png", data: await inspirobotImage(url) },
 			],

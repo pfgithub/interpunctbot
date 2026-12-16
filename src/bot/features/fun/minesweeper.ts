@@ -11,9 +11,9 @@ import {
 	fail,
 	layout,
 	noAnswer,
-	raw,
 	reply,
 	textBlock,
+	userMarkdown,
 	usageFail,
 	type Choice,
 	type Command,
@@ -40,15 +40,6 @@ const DIFFICULTIES = {
 type Difficulty = keyof typeof DIFFICULTIES;
 const DIFFICULTY_NAMES = keysOf(DIFFICULTIES);
 const THEME_NAMES = keysOf(THEMES);
-/** What the difficulties are called in the board's heading. */
-const DIFFICULTY_TEXT: { readonly [d in Difficulty]: string } = {
-	easy: "easy",
-	medium: "medium",
-	hard: "hard",
-	veryhard: "very hard",
-	epic: "epic",
-	ultra: "ultra",
-};
 /** The sizes the slash form suggests. */
 const SUGGESTED_SIZES = ["6x6", "8x8", "10x10", "13x15", "16x16"];
 /** The largest board side. */
@@ -152,65 +143,53 @@ export const minesweeper: Command = command({
 	docs: {
 		args: { options: { optional: true } },
 		path: "/help/fun/minesweeper",
-		description:
-			"Post a minesweeper board made of spoilers, to open one square at a time.",
-		extendedDescription: `Tap a square to open it; the top-left corner is open for you. By default the board is 13×15, medium, with emoji. Add any of, in any order:
-- a difficulty: easy, medium, hard, veryhard, epic or ultra
-- a mine percentage, like 20%
-- a size, like 10x10 (at most 25x25)
-- a theme: emojis, numbers or customemojis
-- flag: a spoiler after each square, to mark mines
-- group: empty squares next to each other open together
-
-In the slash form, the options are suggested as you type them.
-
-{Heading|Common problems}
-- "That board doesn't fit in one message" → Pick the size it suggests, or a smaller one.`,
-		examples: ["minesweeper 3x3 0%"],
+		description: (t) => t.fun.minesweeper.description,
+		extendedDescription: (t) => t.fun.minesweeper.extendedDescription,
+		examples: (t) => t.fun.minesweeper.examples,
 	},
 	args: {
 		options: arg.optional(
 			arg.words({
-				description:
-					"Any of: a difficulty, a mine percentage like 20%, a size like 10x10, a theme, flag, group",
+				description: (t) => t.fun.minesweeper.options,
 				autocomplete: suggest,
 			}),
 		),
 	},
 	requires: funOn,
 	async run(ctx, { options = "" }) {
+		const t = ctx.t.fun.minesweeper;
 		const o = parseOptions(options.trim());
 		if ("unknown" in o)
 			return await usageFail(
 				ctx,
 				minesweeper,
-				`I don't know the option ${o.unknown}. Options: a difficulty (${DIFFICULTY_NAMES.join(", ")}), a mine percentage like 20%, a size like 10x10, a theme (${THEME_NAMES.join(", ")}), flag, group.`,
+				t.unknownOption(o.unknown, DIFFICULTY_NAMES, THEME_NAMES),
 			);
 		const board = createMinesweeperBoard(o, () => ctx.random());
 		const percent = Math.round(o.mineShare * 100);
 		const kind =
 			o.difficulty === "custom"
-				? `${percent}% mines`
-				: `${DIFFICULTY_TEXT[o.difficulty]} (${percent}% mines)`;
+				? t.custom(percent)
+				: t.named(t.difficulties[o.difficulty], percent);
+		// flag and group are the options' names, as typed
 		const extras = [
-			...(o.theme === "emojis" ? [] : [`${o.theme} theme`]),
+			...(o.theme === "emojis" ? [] : [t.theme(o.theme)]),
 			...(o.flag ? ["flag"] : []),
 			...(o.group ? ["group"] : []),
 		];
-		const heading = `## 💣 Minesweeper\n-# ${o.width}×${o.height} · ${kind} · ${board.mines} ${board.mines === 1 ? "mine" : "mines"}${extras.map((e) => " · " + e).join("")}`;
-		const length = heading.length + board.text.length;
+		const heading = t.heading(o.width, o.height, kind, board.mines, extras);
+		const length = heading.markdown.length + board.text.length;
 		if (length > MAX_LAYOUT_TEXT) {
 			// the squares that fit, as a square board
 			const squares =
 				(o.width * o.height * MAX_LAYOUT_TEXT * 0.95) / length;
 			const side = Math.max(Math.floor(Math.sqrt(squares)), 1);
-			return fail(
-				`That board doesn't fit in one message. Try ${side}x${side} or smaller.`,
-			);
+			return fail(t.tooBig(side));
 		}
 		const view = layout([
-			textBlock(raw(heading)),
-			container({}, [textBlock(raw(board.text))]),
+			textBlock(heading),
+			// the board: spoilers around emojis or digits, no words
+			container({}, [textBlock(userMarkdown(board.text))]),
 		]);
 		if (ctx.surface !== "text") return reply(view);
 		// a text command's board is posted on its own, without the reply's mention

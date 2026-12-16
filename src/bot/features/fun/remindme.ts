@@ -22,21 +22,24 @@ import type { UserId } from "../../../lib/snowflake";
 import {
 	arg,
 	button,
+	channelMention,
 	command,
+	concatText,
 	container,
 	fail,
 	layout,
 	MAX_CONTENT,
 	MAX_LAYOUT_TEXT,
 	onlyFor,
-	raw,
 	reply,
 	route,
 	row,
 	textBlock,
 	timedEvent,
 	update,
+	userMarkdown,
 	type BackgroundCtx,
+	type Catalog,
 	type GuildCtx,
 	type Response,
 	funOn,
@@ -71,35 +74,43 @@ const quoted = (text: string) =>
 		.map((l) => "> " + l)
 		.join("\n");
 
-const stamp = (ms: number, style = "") =>
-	`<t:${Math.floor(ms / 1000)}${style && ":" + style}>`;
+/** A time in seconds, as Discord's timestamps take it. */
+const seconds = (ms: number) => Math.floor(ms / 1000);
 
 /** The DM: a card, or the text reminders set before the card were stored with. */
-function reminderDm(r: Reminder, due: number, now: number) {
+function reminderDm(t: Catalog, r: Reminder, due: number, now: number) {
+	const tr = t.fun.remindme;
 	const late =
-		now - due >= LATE_NOTE_AFTER_MS
-			? `\n-# Sent late: this reminder was due ${stamp(due, "R")}, while the bot was offline.`
-			: "";
+		now - due >= LATE_NOTE_AFTER_MS ? tr.late(seconds(due)) : undefined;
 	if (r.text === undefined || r.link === undefined) {
-		const noted = r.message + late;
-		return { text: raw(noted.length <= MAX_CONTENT ? noted : r.message) };
+		// the stored text, as it was written (markdown)
+		const stored = userMarkdown(r.message);
+		const noted = late ? concatText(stored, late) : stored;
+		return {
+			text: noted.markdown.length <= MAX_CONTENT ? noted : stored,
+		};
 	}
-	const where = r.channel_id ? ` in <#${r.channel_id}>` : "";
-	const when = r.set_at === undefined ? "" : ` ${stamp(r.set_at, "R")}`;
-	const head = "## ⏰ Reminder\n";
-	const foot = `\n-# You set it${when}${where}.${late}`;
+	const foot = tr.setIt(
+		r.set_at === undefined ? undefined : seconds(r.set_at),
+		r.channel_id ? channelMention(r.channel_id) : undefined,
+		late ?? "",
+	);
+	// the card's own text, without the message
+	const room =
+		MAX_LAYOUT_TEXT - tr.card(userMarkdown(""), foot).markdown.length;
 	const body = r.text.trim()
-		? quoted(r.text).slice(0, MAX_LAYOUT_TEXT - head.length - foot.length)
-		: "-# (no message)";
+		? // the member's own markdown, as a quote
+			userMarkdown(quoted(r.text).slice(0, room))
+		: tr.noMessage;
 	return layout([
 		container({}, [
-			textBlock(raw(head + body + foot)),
+			textBlock(tr.card(body, foot)),
 			row(
 				button({
 					// the text form links the message; the slash form, which has none, the channel
 					label: /\/channels\/\d+\/\d+\/\d+$/.test(r.link)
-						? "Go to the message"
-						: "Go to the channel",
+						? tr.goToMessage
+						: tr.goToChannel,
 					url: r.link,
 				}),
 			),
@@ -111,7 +122,7 @@ export const reminder = timedEvent<Reminder>({
 	kind: "send_pm",
 	parse: (data) => REMINDER(data, "reminder", []),
 	async run(ctx: BackgroundCtx, r, { due }) {
-		await ctx.discord.dm(r.user_id, reminderDm(r, due, ctx.now()));
+		await ctx.discord.dm(r.user_id, reminderDm(ctx.t, r, due, ctx.now()));
 	},
 });
 
@@ -127,22 +138,12 @@ export const cancelReminder = route({
 		user && setAt ? { user: user as UserId, setAt } : undefined,
 	async handle(ctx, { user, setAt }): Promise<Response> {
 		if (ctx.user.id !== user)
-			return fail(onlyFor(ctx.t, user, "cancel this reminder"));
+			return fail(onlyFor(ctx.t, user, ctx.t.fun.remindme.cancelWhat));
 		const key = reminderKey(user, setAt);
 		if (!(await ctx.isScheduled(key)))
-			return update(
-				layout([textBlock(raw("-# This reminder was sent already."))]),
-			);
+			return update(layout([textBlock(ctx.t.fun.remindme.sentAlready)]));
 		await ctx.cancelScheduled(key);
-		return update(
-			layout([
-				textBlock(
-					raw(
-						"Reminder canceled. I won't send it. To remind yourself at another time, set a new one.",
-					),
-				),
-			]),
-		);
+		return update(layout([textBlock(ctx.t.fun.remindme.canceled)]));
 	},
 });
 
@@ -173,12 +174,10 @@ async function setReminder(
 	const at = now + inMs;
 	return reply(
 		layout([
-			textBlock(
-				raw(`⏰ I'll DM you ${stamp(at, "R")}, on ${stamp(at, "f")}.`),
-			),
+			textBlock(ctx.t.fun.remindme.set(seconds(at))),
 			row(
 				button({
-					label: "Cancel reminder",
+					label: ctx.t.fun.remindme.cancel,
 					style: "secondary",
 					customId: cancelReminder.id(ctx.user.id, setAt),
 				}),
@@ -194,28 +193,21 @@ const channelLink = (ctx: GuildCtx) =>
 export const remindme = command({
 	name: "remindme",
 	docs: {
-		args: { when: "time", message: { optional: true } },
+		args: {
+			when: (t) => t.fun.remindme.whenLabel,
+			message: { optional: true },
+		},
 		path: "/help/fun/remindme",
-		description:
-			"Get a DM from inter·punct with your message after the time you choose.",
-		extendedDescription: `It works only in a server. Press Cancel reminder on the confirmation to cancel it. The slash form works even when fun is turned off; the text form doesn't.
-- Slash form: the confirmation is shown only to you.
-- Text form: the reminder links back to your message, and the message is optional.
-
-The reminder is a DM with your message, when and where you set it, and a link back. Reminders a minute or more ahead survive restarts. A reminder that comes due while {Interpunct} is offline is sent late, with a note saying so.
-
-{Heading|Common problems}
-- "Usage: …remindme <time> [message]" (text form) or "error in argument [missing number]" (slash) → Give the time as a number and a unit, like 1h 10m.
-- No DM arrived → Allow DMs from server members in a server you share with {Interpunct}.`,
-		examples: ["remindme 1d stretch"],
+		description: (t) => t.fun.remindme.description,
+		extendedDescription: (t) => t.fun.remindme.extendedDescription,
+		examples: (t) => t.fun.remindme.examples,
 	},
 	args: {
 		when: arg.duration({
-			description: "How long from now, like 10m, 2h or 1d 12h",
+			description: (t) => t.fun.remindme.when,
 		}),
 		message: arg.words({
-			description:
-				"What to remind you about (required in the slash form)",
+			description: (t) => t.fun.remindme.message,
 		}),
 	},
 	// timed events belong to a server (error reports, data deletion)
@@ -225,9 +217,17 @@ The reminder is a DM with your message, when and where you set it, and a link ba
 		const link = ctx.textMessage
 			? `${channelLink(ctx)}/${ctx.textMessage.id}`
 			: channelLink(ctx);
-		const text = ctx.textMessage
-			? `Reminder: ${link}\n${quoted(message)}`
-			: `Reminder in <#${ctx.channelId}> from <t:${Math.floor(ctx.now() / 1000)}>:\n${quoted(message)}`;
+		// the member's own markdown, as a quote
+		const asQuote = userMarkdown(quoted(message));
+		const text = (
+			ctx.textMessage
+				? ctx.t.fun.remindme.stored(link, asQuote)
+				: ctx.t.fun.remindme.storedSlash(
+						channelMention(ctx.channelId),
+						seconds(ctx.now()),
+						asQuote,
+					)
+		).markdown;
 		return await setReminder(
 			ctx,
 			when,

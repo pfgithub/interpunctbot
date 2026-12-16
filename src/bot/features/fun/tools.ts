@@ -8,8 +8,8 @@ import {
 	escapeNoPings,
 	fail,
 	layout,
-	raw,
 	reply,
+	userMarkdown,
 	section,
 	thumbnail,
 	funOn,
@@ -31,41 +31,38 @@ export const time = command({
 	docs: {
 		args: { timezone: { hidden: true } },
 		path: "/help/time",
-		description:
-			"Show the current date and time, in each reader's own time zone.",
-		extendedDescription:
-			"{Interpunct} replies with a Discord timestamp, which Discord shows in each reader's time zone.",
-		examples: ["time", "time ET"],
+		description: (t) => t.fun.time.description,
+		extendedDescription: (t) => t.fun.time.extendedDescription,
+		examples: (t) => t.fun.time.examples,
 	},
 	args: {
-		timezone: arg.words({ description: "A time zone (not supported yet)" }),
+		timezone: arg.words({ description: (t) => t.fun.time.timezone }),
 	},
 	requires: funOn,
 	run: (ctx, { timezone }) =>
 		timezone.trim()
-			? fail("Time zones aren't supported yet: send it without one.")
-			: reply(raw(`<t:${Math.floor(ctx.now() / 1000)}:F>`)),
+			? fail(ctx.t.fun.time.noTimeZones)
+			: reply(ctx.t.fun.time.now(Math.floor(ctx.now() / 1000))),
 });
 
 export const color = command({
 	name: "color",
 	slash: false,
 	docs: {
-		args: { hex: "hex code" },
+		args: { hex: (t) => t.fun.color.label },
 		path: "/help/fun/color",
-		description:
-			"Show a color from its hex code, with its red, green and blue values.",
-		examples: ["color #ff8800"],
+		description: (t) => t.fun.color.description,
+		examples: (t) => t.fun.color.examples,
 	},
-	args: { hex: arg.word({ description: "The color, like #ff8800 or #f80" }) },
+	args: { hex: arg.word({ description: (t) => t.fun.color.hex }) },
 	requires: funOn,
-	run(_ctx, { hex }) {
+	run(ctx, { hex }) {
+		const t = ctx.t.fun.color;
 		const digits = hexColor(hex);
 		if (digits === undefined)
 			return fail(
-				raw(
-					`${escapeNoPings(hex)} isn't a hex color. Give one like #ff8800 or #f80.`,
-				),
+				// what the member typed, escaped so it pings nobody
+				t.notAColor(userMarkdown(escapeNoPings(hex))),
 			);
 		const value = parseInt(digits, 16);
 		const [r, g, b] = [value >> 16, (value >> 8) & 0xff, value & 0xff];
@@ -73,13 +70,10 @@ export const color = command({
 			layout([
 				container({ accent: value }, [
 					section(
-						[
-							raw(`## #${digits}`),
-							raw(`Red ${r} · green ${g} · blue ${b}`),
-						],
+						[t.heading(digits), t.values(r, g, b)],
 						thumbnail(
 							`https://dummyimage.com/300x300/${digits}/${digits}.png`,
-							{ description: `A square of #${digits}` },
+							{ description: t.square(digits) },
 						),
 					),
 				]),

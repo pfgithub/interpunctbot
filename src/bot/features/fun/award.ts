@@ -7,8 +7,9 @@ import {
 	command,
 	docsUsage,
 	escapeNoPings,
-	raw,
+	mention,
 	reply,
+	userMarkdown,
 	type Ctx,
 	funOn,
 } from "../../framework";
@@ -45,27 +46,24 @@ export const award = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/award",
-		description:
-			"Give someone a certificate-style award with your own text.",
-		examples: ["award {Atmention|owner} best owner"],
+		description: (t) => t.fun.award.description,
+		examples: (t) => t.fun.award.examples,
 	},
 	args: {
-		user: arg.user({ description: "Who gets the award" }),
-		award: arg.words({ description: "What the award is for" }),
+		user: arg.user({ description: (t) => t.fun.award.user }),
+		award: arg.words({ description: (t) => t.fun.award.award }),
 	},
 	requires: { ...funOn, guild: true },
 	async run(ctx, { user, award: text }) {
 		if (!text) return await docsUsage(ctx, "/help/fun/award");
 		const name = await awardeeName(ctx, ctx.guild.id, user.id); // requires.guild
 		return reply(
-			raw(
-				`
-**=============== 🏅 =================**
-${" ".repeat(Math.max(NAME_COLUMN - name.length, 0))}Congratulations <@${user.id}>,
-               You have been granted the award:
-${" ".repeat(Math.max(AWARD_COLUMN - text.length, 0))}**${escapeNoPings(text)}**
-            for all your dedication and hard work!
-**===================================**`,
+			ctx.t.fun.award.certificate(
+				" ".repeat(Math.max(NAME_COLUMN - name.length, 0)),
+				mention({ user: user.id, ping: false }),
+				" ".repeat(Math.max(AWARD_COLUMN - text.length, 0)),
+				// the member's text, escaped so it pings nobody
+				userMarkdown(escapeNoPings(text)),
 			),
 		);
 	},
