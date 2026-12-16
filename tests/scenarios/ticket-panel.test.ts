@@ -198,7 +198,7 @@ describe("tickets", () => {
 				]
 			`);
 		expect(t.discord.redact(status())).toBe(
-			"-# Ready: members open tickets with the button in <#<channel:rank-requests>>.",
+			"-# Ready: members open tickets with [the button](https://discord.com/channels/<guild:test guild>/<channel:rank-requests>/<id>) in <#<channel:rank-requests>>.",
 		);
 		expect(await stored(s))?.toEqual({
 			dmOnClose: true,
@@ -637,7 +637,7 @@ describe("tickets", () => {
 				await panel.submit({ "Welcome message": "c".repeat(2500) }),
 			),
 		).toEqual([
-			"<:warning:0> That's too long: a message holds 2000 characters, and this one comes to 2598. Shorten it.",
+			"<:warning:0> That's too long: a message holds 2000 characters, and this one comes to 2631. Shorten it.",
 		]);
 		expect((await stored(s))?.welcome).toBe(
 			"Please describe your request.",
@@ -753,7 +753,7 @@ describe("tickets", () => {
 				},
 			],
 		});
-		expect(t.discord.redact(headerCall.body.content)).toBe(
+		expect(t.discord.redact(textOf(headerCall.body))).toBe(
 			"<@<user:member>>, Please describe your request.",
 		);
 		expect(t.discord.redact(headerCall.body.allowed_mentions)).toEqual({
@@ -777,17 +777,15 @@ describe("tickets", () => {
 			`DELETE /channels/<channel:rank-requests>/messages/<id>/reactions/${encodeURIComponent("📬")}/<user:member>`,
 		);
 
-		// header message gets the invitation emoji (and a Close button)
-		const headerReacts = t.discord
-			.callsSince(
+		// the header has a Close button and no reaction
+		expect(
+			t.discord.callsSince(
 				start,
 				(c) =>
 					c.params.channel === channel.id &&
-					c.route ===
-						"PUT /channels/:channel/messages/:message/reactions/:emoji/@me",
-			)
-			.map((c) => c.params.emoji);
-		expect(headerReacts).toEqual(["📬"]);
+					c.route === ROUTES.putMyReaction,
+			),
+		).toEqual([]);
 	});
 
 	it("a second request while a ticket is open points at the existing ticket", async () => {
@@ -975,8 +973,8 @@ describe("tickets", () => {
 		});
 		const opened = t.discord.mark();
 		const { channel, headerCall } = await openTicket(s);
-		expect(t.discord.redact(headerCall.body.content)).toBe(
-			"<@<user:member>>, Please describe your request.\n\nMessages sent in this channel will be logged and visible to moderators.",
+		expect(t.discord.redact(textOf(headerCall.body))).toBe(
+			"<@<user:member>>, Please describe your request.\n-# A copy of each message here goes to the staff's transcripts.",
 		);
 		// the header itself is copied first
 		await t.discord.waitForBotMessage(s.transcripts, { after: opened });
@@ -985,11 +983,11 @@ describe("tickets", () => {
 		// (the header's own copy can still be in flight: wait for this message's)
 		const copy = await t.discord.waitForBotMessage(s.transcripts, {
 			after: start,
-			match: /: my request$/,
+			match: /\nmy request$/,
 		});
 		expect(t.discord.redact(copy.body)).toMatchObject({
 			content:
-				"<@<user:member>>'s ticket: [<@<user:member>>]: my request",
+				"-# 🎫 <@<user:member>>'s ticket · <@<user:member>>\nmy request",
 			allowed_mentions: { parse: [], roles: [], users: [] },
 		});
 	});
@@ -1050,17 +1048,15 @@ describe("tickets", () => {
 		const helper = t.discord.createUser("helper");
 		s.guild.addMember(helper);
 		const { channel, header, start } = await openTicket(s);
-		const headerReacts = t.discord
-			.callsSince(
+		// the header has buttons and no reactions; 📝 on any message of the ticket still claims it
+		expect(
+			t.discord.callsSince(
 				start,
 				(c) =>
 					c.params.channel === channel.id &&
-					c.route ===
-						"PUT /channels/:channel/messages/:message/reactions/:emoji/@me",
-			)
-			.map((c) => c.params.emoji);
-		// the header has buttons; 📝 on any message of the ticket still claims it
-		expect(headerReacts).toEqual(["📬"]);
+					c.route === ROUTES.putMyReaction,
+			),
+		).toEqual([]);
 
 		// the creator can't assign their own ticket
 		let mark = t.discord.mark();
@@ -1079,11 +1075,11 @@ describe("tickets", () => {
 			after: mark,
 		});
 		expect(t.discord.redact(assigned.body.content)).toMatchInlineSnapshot(
-			`"This ticket has been assigned to <@<user:helper>>."`,
+			`"📝 <@<user:helper>> is taking care of this ticket."`,
 		);
 		expect(t.discord.redact(assigned.body.allowed_mentions)).toEqual({
 			parse: [],
-			users: ["<user:helper>"],
+			users: [],
 			roles: [],
 		});
 	});
@@ -1162,7 +1158,9 @@ describe("tickets", () => {
 		const ping = await t.discord.waitForBotMessage(channel, {
 			after: start,
 		});
-		expect(ping.body.content).toBe(`<@&${open.id}> <@&${closed.id}>`);
+		expect(ping.body.content).toBe(
+			`<@&${open.id}> <@&${closed.id}>, <@${s.member.id}> is waiting for an answer here.`,
+		);
 		expect(ping.body.allowed_mentions).toEqual({
 			parse: [],
 			users: [],
@@ -1227,7 +1225,7 @@ describe("tickets", () => {
 		const header = await t.discord.waitForBotMessage(channel, {
 			after: start,
 		});
-		expect(t.discord.redact(header.body.content)).toBe(
+		expect(t.discord.redact(textOf(header.body))).toBe(
 			"<@<user:member>>, Please describe your request.",
 		);
 

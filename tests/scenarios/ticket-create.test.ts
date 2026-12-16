@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { textOf } from "../harness/layout";
+import { buttonsOf, textOf } from "../harness/layout";
 import {
 	ALL_PERMISSIONS,
 	Perm,
@@ -34,6 +34,8 @@ describe("ticket creation: the CREATETICKET button", () => {
 		staff: { id: string };
 		button: FakeMessage;
 		customId: string;
+		/** with `invitation`: the message whose reactions open tickets */
+		invitation?: FakeMessage;
 	};
 
 	type Ids = { category: string; config: string; staff: string };
@@ -53,6 +55,8 @@ describe("ticket creation: the CREATETICKET button", () => {
 			fill?: number;
 			/** anyone may mention the staff role (old texts ping only such roles) */
 			staffMentionable?: boolean;
+			/** an invitation to react on, in #config, as set up before the button */
+			invitation?: boolean;
 		} = {},
 	): Promise<Setup> {
 		const guild = t.discord.createGuild({
@@ -81,9 +85,30 @@ describe("ticket creation: the CREATETICKET button", () => {
 			welcome: "Please describe your request.",
 			deleteAfter: 1000,
 		};
+		const invitation = opts.invitation
+			? t.discord.existingMessage(
+					config,
+					guild.owner,
+					"React to open a ticket.",
+				)
+			: undefined;
 		await t.bot.query(
 			"insert into guilds (id, prefix, ticket) values (?, ?, ?)",
-			[guild.id, "ip!", JSON.stringify(ticket)],
+			[
+				guild.id,
+				"ip!",
+				JSON.stringify({
+					...ticket,
+					...(invitation
+						? {
+								invitation: {
+									channel: config.id,
+									message: invitation.id,
+								},
+							}
+						: {}),
+				}),
+			],
 		);
 		t.discord.deliverGuild(guild);
 
@@ -102,7 +127,21 @@ describe("ticket creation: the CREATETICKET button", () => {
 			staff,
 			button,
 			customId,
+			...(invitation ? { invitation } : {}),
 		};
+	}
+
+	/** `user` reacts 📬 on the invitation; resolves once the bot has answered in their ticket. */
+	async function react(s: Setup, user: FakeUser = s.member) {
+		const start = t.discord.mark();
+		t.discord.userReacts(s.invitation!, user, "📬");
+		await t.discord.waitForCall(
+			(c) =>
+				c.route === ROUTES.postMessage &&
+				c.params.channel === ticketOf(s, user)?.id,
+			{ after: start },
+		);
+		return { start };
 	}
 
 	/** `user` clicks the button; resolves with the defer and the edited answer. */
@@ -116,21 +155,10 @@ describe("ticket creation: the CREATETICKET button", () => {
 		return { start, first, answer };
 	}
 
-	function reactionsOn(start: number, channel: FakeChannel) {
-		return t.discord
-			.callsSince(
-				start,
-				(c) =>
-					c.route === ROUTES.putMyReaction &&
-					c.params.channel === channel.id,
-			)
-			.map((c) => c.params.emoji);
-	}
-
-	/** What a message shows and may ping (not the transport's other fields). */
+	/** What a message shows (a card's text too) and may ping (not the transport's other fields). */
 	function shown(body: any) {
 		return t.discord.redact({
-			content: body.content,
+			content: textOf(body),
 			allowed_mentions: body.allowed_mentions,
 		});
 	}
@@ -208,14 +236,12 @@ describe("ticket creation: the CREATETICKET button", () => {
 				roles: [],
 			},
 		});
-		// the Close button, then the button's emoji as a reaction, all before the answer
-		expect(
-			header.body.components[0].components.map(
-				(b: { label: string; style: number }) => [b.label, b.style],
-			),
-		).toEqual([["Close", 4]]);
-		expect(reactionsOn(start, channel)).toEqual(["📬"]);
-		// nothing else: no staff ping until the creator writes
+		// a card, with the Close button in it, before the answer
+		expect(header.body.flags).toBe(1 << 15);
+		expect(buttonsOf(header.body).map((b) => [b.label, b.style])).toEqual([
+			["Close", 4],
+		]);
+		// nothing else: no reaction, no staff ping until the creator writes
 		expect(
 			t.discord
 				.callsSince(start, (c) => c.method !== "GET")
@@ -224,12 +250,11 @@ describe("ticket creation: the CREATETICKET button", () => {
 			"POST /interactions/:interaction/:token/callback",
 			ROUTES.createChannel,
 			ROUTES.postMessage,
-			ROUTES.putMyReaction,
 			"PATCH /webhooks/:app/:token/messages/@original",
 		]);
 	});
 
-	it("with assignment on, the header has Close and Claim buttons, and 📬", async () => {
+	it("with assignment on, the header has Close and Claim buttons", async () => {
 		const s = await setup({
 			ticket: (ids) => ({
 				category: ids.category,
@@ -245,12 +270,10 @@ describe("ticket creation: the CREATETICKET button", () => {
 				c.route === ROUTES.postMessage &&
 				c.params.channel === channel.id,
 		)[0]!;
-		expect(
-			header.body.components[0].components.map(
-				(b: { label: string }) => b.label,
-			),
-		).toEqual(["Close", "Claim"]);
-		expect(reactionsOn(start, channel)).toEqual(["📬"]);
+		expect(buttonsOf(header.body).map((b) => b.label)).toEqual([
+			"Close",
+			"Claim",
+		]);
 	});
 
 	it("anyone can press it; the presser's permissions aren't checked", async () => {
@@ -265,7 +288,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 
 	// ---------------------------------------------------------------- an existing ticket
 
-	it("an open ticket: says so in it with 📬, and answers with its link", async () => {
+	it("an open ticket: answers with its link, and posts nothing in it", async () => {
 		const s = await setup();
 		const first = await press(s);
 		const channel = ticketOf(s);
@@ -283,25 +306,18 @@ describe("ticket creation: the CREATETICKET button", () => {
 				(c) => c.route === ROUTES.createChannel,
 			),
 		).toEqual([]);
-		const msg = t.discord.callsSince(
-			again.start,
-			(c) =>
-				c.route === ROUTES.postMessage &&
-				c.params.channel === channel.id,
-		)[0]!;
-		expect(shown(msg.body)).toEqual({
-			content: "<@<user:member>>, Your ticket is here.",
-			allowed_mentions: {
-				parse: [],
-				users: ["<user:member>"],
-				roles: [],
-			},
-		});
-		expect(reactionsOn(again.start, channel)).toEqual(["📬"]);
+		// the answer is the link: the ticket gets no "your ticket is here" ping
+		expect(
+			t.discord.callsSince(
+				again.start,
+				(c) => c.method !== "GET" && c.params.channel === channel.id,
+			),
+		).toEqual([]);
 	});
 
-	it("an open ticket: the stored alreadyOpen text, with {Mention} and {Name}", async () => {
+	it("an open ticket, asked for by reaction: the stored alreadyOpen text in it, with {Mention} and {Name}", async () => {
 		const s = await setup({
+			invitation: true,
 			staffMentionable: true,
 			ticket: (ids) => ({
 				category: ids.category,
@@ -314,7 +330,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		});
 		t.discord.allowPings(); // the stored message pings the staff role
 		await press(s);
-		const again = await press(s);
+		const again = await react(s);
 		const msg = t.discord.callsSince(
 			again.start,
 			(c) =>
@@ -333,6 +349,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 
 	it("an old alreadyOpen text pings neither @everyone nor a role nobody may mention", async () => {
 		const s = await setup({
+			invitation: true,
 			ticket: (ids) => ({
 				category: ids.category,
 				welcome: "Hi.",
@@ -342,7 +359,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 			}),
 		});
 		await press(s);
-		const again = await press(s);
+		const again = await react(s);
 		const msg = t.discord.callsSince(
 			again.start,
 			(c) =>
@@ -528,7 +545,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 
 	// ---------------------------------------------------------------- the welcome message
 
-	it("no welcome message: says how to set one", async () => {
+	it("no welcome message: the ticket starts with a short one of the bot's", async () => {
 		const s = await setup({
 			ticket: (ids) => ({ category: ids.category }),
 		});
@@ -539,12 +556,12 @@ describe("ticket creation: the CREATETICKET button", () => {
 				c.route === ROUTES.postMessage &&
 				c.params.channel === ticketOf(s).id,
 		)[0]!;
-		expect(t.discord.redact(header.body.content)).toBe(
-			"<@<user:member>>, No welcome message has been set. Admins can write one in </ticket:<id>>.",
+		expect(t.discord.redact(textOf(header.body))).toBe(
+			"<@<user:member>>, Thanks for opening a ticket. Write what you need here, and the staff will answer.",
 		);
 	});
 
-	it("transcripts on: the welcome message says messages are logged", async () => {
+	it("transcripts on: the first message says messages are copied", async () => {
 		const s = await setup({
 			ticket: (ids) => ({
 				category: ids.category,
@@ -559,8 +576,8 @@ describe("ticket creation: the CREATETICKET button", () => {
 				c.route === ROUTES.postMessage &&
 				c.params.channel === ticketOf(s).id,
 		)[0]!;
-		expect(t.discord.redact(header.body.content)).toBe(
-			"<@<user:member>>, Hi.\n\nMessages sent in this channel will be logged and visible to moderators.",
+		expect(t.discord.redact(textOf(header.body))).toBe(
+			"<@<user:member>>, Hi.\n-# A copy of each message here goes to the staff's transcripts.",
 		);
 	});
 
@@ -632,7 +649,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		expect(
 			t.discord
 				.callsSince(start, (c) => c.route === ROUTES.postMessage)
-				.map((c) => t.discord.redact(c.body.content)),
+				.map((c) => t.discord.redact(textOf(c.body))),
 		).toEqual(["<@<user:member>>, Hi."]);
 	});
 

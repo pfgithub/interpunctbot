@@ -167,8 +167,8 @@ export async function storedTicketSettings(
 
 /**
  * `user` reacts 📬 on the invitation message: their new ticket's channel once its header
- * has the 📬 too, the channel's creation and the header's send as the bot made them, and
- * the mark() before the reaction.
+ * is there, the channel's creation and the header's send as the bot made them, and the
+ * mark() before the reaction.
  */
 export async function reactForTicket(
 	discord: FakeDiscord,
@@ -193,13 +193,6 @@ export async function reactForTicket(
 	const headerCall = await discord.waitForBotMessage(channel, {
 		after: start,
 	});
-	await discord.waitForCall(
-		(c) =>
-			c.route === ROUTES.putMyReaction &&
-			c.params.channel === channel.id &&
-			c.params.emoji === "📬",
-		{ after: start },
-	);
 	return {
 		start,
 		created,
@@ -258,8 +251,8 @@ function postedButton(
 }
 
 /**
- * `user` presses the Open a ticket button: their ticket's channel, once its header and
- * the header's reaction are there, and the mark() before the press.
+ * `user` presses the Open a ticket button: their ticket's channel, once its header is
+ * there and the press is answered, and the mark() before the press.
  */
 export async function pressTicketButton(
 	discord: FakeDiscord,
@@ -272,11 +265,7 @@ export async function pressTicketButton(
 	const guild = discord.guilds.get(posted.button.guild_id!)!;
 	const channel = discord.channelNamed(guild, "ticket-" + user.id);
 	if (!channel) throw new Error("no ticket was opened");
-	await discord.waitForCall(
-		(c) =>
-			c.route === ROUTES.putMyReaction && c.params.channel === channel.id,
-		{ after: start },
-	);
+	await discord.waitForBotMessage(channel, { after: start });
 	return { start, channel, header: discord.botMessagesIn(channel)[0]! };
 }
 

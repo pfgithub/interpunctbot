@@ -128,6 +128,7 @@ export {
 	postedDesign,
 	postedRows,
 	rowsAsBlock,
+	ownRowsAs,
 	takeLinkRows,
 } from "./design/posted";
 export { designLayout, type SlotFill } from "./design/render";
@@ -194,6 +195,8 @@ export {
 	type RoleRefusal,
 } from "./roles";
 export type { TextFallback } from "./text";
+export { splitAtNewlines } from "./text";
+export type { IfMarked } from "./sensitive";
 export {
 	answerFirst,
 	defer,
@@ -230,6 +233,7 @@ export {
 export { fillMember, memberValues, tooLongToPost } from "./fill-member";
 export {
 	MAX_CONTENT,
+	MAX_EMBEDS,
 	MAX_MODAL_TEXT,
 	MAX_ROW_BUTTONS,
 	MAX_SELECT_OPTIONS,

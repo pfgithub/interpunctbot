@@ -11,6 +11,10 @@
 // tickets, so the panel makes them: a category only the staff and the bot can see, and a
 // transcripts channel in it. "Fix it" sets a category's permissions the way tickets need
 // them, and choosing staff lets them see the category.
+//
+// Servers set up before the panel may have an invitation (a message whose reactions open
+// tickets) and a logs channel: the panel says they still work, under its status, and its
+// Stop buttons (then Turn back on) switch each off.
 
 import { keysOf } from "../../../lib/safekeys";
 import { openSettings } from "../settings";
@@ -26,8 +30,11 @@ import {
 	command,
 	type Command,
 	container,
+	designGist,
 	designLayout,
 	element,
+	ownRowsAs,
+	postedDesign,
 	type GuildCtx,
 	type InServer,
 	layout,
@@ -50,8 +57,19 @@ import {
 	warning,
 } from "../../framework";
 import { vetStoredText } from "./stored-text";
-import { postForm, questionForm, welcomeForm, WELCOME_BLOCKS } from "./forms";
-import { quoted, staffPingText, WELCOME_ADDED } from "./messages";
+import {
+	postForm,
+	questionForm,
+	welcomeForm,
+	WELCOME_BLOCKS,
+	type Posted,
+} from "./forms";
+import {
+	DEFAULT_WELCOME,
+	quoted,
+	staffPingText,
+	WELCOME_ADDED,
+} from "./messages";
 import { DEFAULT_DELETE_AFTER_MS, deleteAfterMs } from "./close";
 import { CATEGORY_MAX, createTicket, createTicketButton } from "./create";
 import { TICKET_COMMAND } from "./name";
@@ -101,7 +119,12 @@ export type Msg =
 	| { t: "question" }
 	| { t: "post" }
 	| { t: "test" }
-	| { t: "off" };
+	| { t: "off" }
+	| { t: "toggle"; what: Older };
+
+/** What servers set up before the panel may have: the invitation, the logs channel. */
+type Older = "invitation" | "logs";
+const OLDER_TAG = { invitation: "i", logs: "l" } as const;
 
 const CLOSE_AFTER = [HOUR, 6 * HOUR, DAY, 3 * DAY, 7 * DAY];
 /** how long a closed ticket's channel stays: the first is the default */
@@ -126,9 +149,9 @@ function readiness(
 	if (config.button)
 		return {
 			ok: true,
-			text: `Ready: members open tickets with the button in <#${config.button.channel}>.`,
+			text: `Ready: members open tickets with [the button](${messageUrl(ctx, config.button)}) in <#${config.button.channel}>.`,
 		};
-	if (config.invitation)
+	if (config.invitation && !config.invitationStopped)
 		return {
 			ok: true,
 			text: `Ready: members open tickets by reacting in <#${config.invitation.channel}>.`,
@@ -138,6 +161,13 @@ function readiness(
 		text: "Almost ready: post the button where members ask for help.",
 	};
 }
+
+/** A message's link, to jump to it. */
+const messageUrl = (
+	ctx: GuildCtx,
+	m: { channel: string; message: string },
+): string =>
+	`https://discord.com/channels/${ctx.guild.id}/${m.channel}/${m.message}`;
 
 // ---------------------------------------------------------------- the panel
 
@@ -316,7 +346,7 @@ function messageBlocks(config: State) {
 		section<Msg>(
 			[
 				raw(
-					`**Welcome message**${config.welcomeDesign ? " ✨" : ""}\n${config.welcome ? quoted(config.welcome) : "-# None: tickets start with the member's mention only."}`,
+					`**Welcome message**${config.welcomeDesign ? " ✨" : ""}\n${config.welcome ? quoted(config.welcome) : `-# None: tickets start with “${DEFAULT_WELCOME}”`}`,
 				),
 			],
 			button({ label: "Edit", on: { t: "welcome" } }),
@@ -333,13 +363,65 @@ function messageBlocks(config: State) {
 }
 
 /**
+ * What a server set up before the panel still has, under the status: the invitation members
+ * react to, and the logs channel (each with its button in the action row).
+ */
+function olderLines(ctx: GuildCtx, config: State): string[] {
+	const { invitation, logsChannel } = config;
+	return [
+		...(invitation
+			? [
+					config.invitationStopped
+						? `Reacting to [the old message](${messageUrl(ctx, invitation)}) in <#${invitation.channel}> no longer opens a ticket.`
+						: `Reacting to [a message](${messageUrl(ctx, invitation)}) in <#${invitation.channel}> opens a ticket too, as set up before the button. To use only the button, stop it.`,
+				]
+			: []),
+		...(logsChannel
+			? [
+					config.logsStopped
+						? `<#${logsChannel}> no longer gets a line when a ticket opens or closes.`
+						: `<#${logsChannel}> gets a line when a ticket opens, closes or is reopened, as set up before the panel.`,
+				]
+			: []),
+	];
+}
+
+/** Stop (or Turn back on) for what olderLines shows. */
+function olderButtons(config: State) {
+	return [
+		...(config.invitation
+			? [
+					button<Msg>({
+						label: config.invitationStopped
+							? "Turn reactions back on"
+							: "Stop the reactions",
+						style: "secondary",
+						on: { t: "toggle", what: "invitation" },
+					}),
+				]
+			: []),
+		...(config.logsChannel
+			? [
+					button<Msg>({
+						label: config.logsStopped
+							? "Turn logs back on"
+							: "Stop the logs",
+						style: "secondary",
+						on: { t: "toggle", what: "logs" },
+					}),
+				]
+			: []),
+	];
+}
+
+/**
  * Post the button, Open a test ticket (not while the category has a problem) and Turn
  * tickets off.
  */
 function actionRow(config: State, categoryTrouble: string | undefined) {
 	return row<Msg>(
 		button({
-			label: config.button ? "Post the button again" : "Post the button",
+			label: config.button ? "Change the button" : "Post the button",
 			emoji: "📮",
 			style: config.button ? "secondary" : "primary",
 			disabled: !config.category,
@@ -356,6 +438,7 @@ function actionRow(config: State, categoryTrouble: string | undefined) {
 			disabled: !config.category,
 			on: { t: "off" },
 		}),
+		...olderButtons(config),
 	);
 }
 
@@ -368,7 +451,11 @@ function render(config: State, ctx: GuildCtx) {
 		? transcriptsProblem(ctx, config.transcripts)
 		: undefined;
 	return layout<Msg>([
-		...areaHeader<Msg>(ticketsArea, { t: "settings" }, s.text),
+		...areaHeader<Msg>(
+			ticketsArea,
+			{ t: "settings" },
+			[s.text, ...olderLines(ctx, config)].join("\n-# "),
+		),
 		container<Msg>(
 			{
 				accent:
@@ -416,6 +503,7 @@ const TAG = {
 	post: "p",
 	test: "t",
 	off: "o",
+	toggle: "x",
 } as const;
 const PLAIN = [
 	"settings",
@@ -640,11 +728,10 @@ async function askToTurnOff(ctx: GuildCtx): Promise<Response> {
 
 /** Open a test ticket: one for the presser, and a private reply saying where. */
 async function openTestTicket(ctx: GuildCtx): Promise<Update<State, Msg>> {
-	const opened = await createTicket(
-		ctx,
-		{ id: ctx.user.id, name: ctx.user.name },
-		"🧪",
-	);
+	const opened = await createTicket(ctx, {
+		id: ctx.user.id,
+		name: ctx.user.name,
+	});
 	return {
 		state: await loadTicketConfig(ctx.guild.id),
 		response: reply(
@@ -662,12 +749,37 @@ async function openTestTicket(ctx: GuildCtx): Promise<Update<State, Msg>> {
 	};
 }
 
-/** The Open a ticket message: its form, then posts it with the bot's button. */
+/** The posted Open a ticket message as the form shows it: its text or design, and the label. */
+async function postedButton(
+	ctx: GuildCtx,
+	config: State,
+): Promise<Posted | undefined> {
+	const at = config.button;
+	const m = at && (await ctx.discord.fetchMessage(at.channel, at.message));
+	if (!m) return undefined;
+	const label = m.buttons
+		?.flat()
+		.find((b) => b.customId === createTicketButton.id())?.label;
+	const common = label ? { label } : {};
+	if (!m.layout)
+		return { text: m.content.replaceAll("\u200b", "").trim(), ...common };
+	const read = postedDesign(m);
+	if (typeof read === "string") return { text: "", ...common };
+	const design = ownRowsAs(read, "open");
+	return { text: designGist(design), design, ...common };
+}
+
+/**
+ * The Open a ticket message: its form, then posts it with the bot's button. Posted again in
+ * the channel it's in, the message there changes in place (a fancy one becoming plain is
+ * posted anew, the old one deleted: Discord can't make it plain again).
+ */
 async function postButton(
 	ctx: GuildCtx,
 	state: State,
 ): Promise<Update<State, Msg>> {
-	if (!ctx.input?.fields.has("label")) return { modal: postForm(state) };
+	if (!ctx.input?.fields.has("label"))
+		return { modal: postForm(state, await postedButton(ctx, state)) };
 	// the channel menu's value
 	const channel = ctx.input.channels("channel")[0];
 	const label = ctx.input.text("label").trim() || "Open a ticket";
@@ -693,17 +805,37 @@ async function postButton(
 			customId: createTicketButton.id(),
 		}),
 	];
-	const posted = await ctx.discord.send(
-		channel,
-		box.design
-			? designLayout(box.design, (t) => raw(t), {
-					open: [row(...open)],
-				})
-			: message(raw(box.text || "​"), [open]),
-	);
-	return await saveConfig(ctx, (m) => {
+	const view = box.design
+		? designLayout(box.design, (t) => raw(t), {
+				open: [row(...open)],
+			})
+		: message(raw(box.text || "​"), [open]);
+	const old = state.button;
+	const was =
+		old && (await ctx.discord.fetchMessage(old.channel, old.message));
+	const here = old?.channel === channel;
+	if (old && was && here && (!was.layout || box.design)) {
+		await ctx.discord.edit(channel, old.message, view);
+		return { state };
+	}
+	const posted = await ctx.discord.send(channel, view);
+	if (old && was && here)
+		await ctx.discord.deleteMessages(channel, [old.message]);
+	const result = await saveConfig(ctx, (m) => {
 		m.button = { channel, message: posted.id };
 	});
+	// the one posted before keeps working
+	return old && was && !here
+		? {
+				...result,
+				response: reply(
+					raw(
+						`Posted in <#${channel}>. The button in <#${old.channel}> still opens tickets too: delete [its message](${messageUrl(ctx, old)}) if you don't want it there.`,
+					),
+					{ visibility: "private" },
+				),
+			}
+		: result;
 }
 
 export const ticketPanel = element<State, Msg, InServer>({
@@ -718,8 +850,14 @@ export const ticketPanel = element<State, Msg, InServer>({
 			? [TAG.set, PART_TAG[msg.part]]
 			: msg.t === "make"
 				? [TAG.make, msg.what]
-				: [TAG[msg.t]],
-	decode([tag, a, ...rest]) {
+				: msg.t === "toggle"
+					? [TAG.toggle, OLDER_TAG[msg.what]]
+					: [TAG[msg.t]],
+	decode([tag, a, ...rest]): Msg | undefined {
+		if (tag === TAG.toggle) {
+			const what = keysOf(OLDER_TAG).find((k) => OLDER_TAG[k] === a);
+			return what ? { t: "toggle", what } : undefined;
+		}
 		if (tag === TAG.make)
 			return a === "category" || a === "transcripts"
 				? { t: "make", what: a }
@@ -752,6 +890,15 @@ export const ticketPanel = element<State, Msg, InServer>({
 				return { response: await askToTurnOff(ctx) };
 			case "test":
 				return state.category ? await openTestTicket(ctx) : {};
+			case "toggle":
+				return await saveConfig(ctx, (m) => {
+					const key =
+						msg.what === "invitation"
+							? "invitationStopped"
+							: "logsStopped";
+					if (m[key]) delete m[key];
+					else m[key] = true;
+				});
 		}
 	},
 });

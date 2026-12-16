@@ -2,6 +2,10 @@
 // can see the ticket may press them, as with the 🗑️ and 📝 reactions (events.ts), and with
 // the same checks.
 //
+// Claim posts the claim notice, and the first message then says who claimed it (pressed
+// again by someone else, it says the newer one). The 📝 reaction only posts the notice: it
+// can be on any message.
+//
 // Close closes at once, with no question: the closed notice's Reopen button undoes it until
 // the channel is deleted (close.ts, reopen.ts).
 
@@ -16,10 +20,17 @@ import {
 	type Response,
 	type Row,
 	textWithMentions,
+	update,
 } from "../../framework";
-import { isClosingName, isTicketChannel, ticketName } from "./channel";
+import { ticketRankMenu } from "../quickrank/ticket-menu";
+import {
+	isClosingName,
+	isTicketChannel,
+	ticketName,
+	topicOwner,
+} from "./channel";
 import { CREATOR_CANT_CLOSE, closeTicket } from "./close";
-import { olderMentions, ticketText } from "./messages";
+import { olderMentions, ticketText, welcomePost } from "./messages";
 import { loadTicketConfig, type TicketConfig } from "./storage";
 
 const NOT_A_TICKET = "This isn't a ticket any more.";
@@ -41,7 +52,7 @@ export const closeButton = route({
 	},
 });
 
-/** Posts "This ticket has been assigned to …" (`texts.claimed`). */
+/** Posts the claim notice, "📝 @them is taking care of this ticket." (`texts.claimed`). */
 export async function claimTicket(
 	ctx: Pick<BackgroundCtx, "discord" | "guilds" | "guild">,
 	channelId: ChannelId,
@@ -86,7 +97,25 @@ export const claimButton = route({
 		const refused = claimRefusal(config, channel?.name ?? "", ctx.user.id);
 		if (refused) return fail(refused);
 		await claimTicket(ctx, ctx.channelId, config, ctx.user);
-		return noAnswer;
+		const owner = topicOwner(channel?.topic);
+		if (!owner) return noAnswer;
+		// {Name} in the welcome message is the creator's name: looked up only for it
+		const name = config.welcome?.includes("{Name}")
+			? (await ctx.discord.user(owner))?.username
+			: undefined;
+		const rank = await ticketRankMenu(ctx.guilds, ctx.guild.id);
+		return update(
+			welcomePost(
+				config,
+				{ id: owner, ...(name ? { name } : {}) },
+				{
+					controls: controlsRow(config),
+					...(rank ? { rank: [rank] } : {}),
+				},
+				olderMentions(ctx),
+				ctx.user.id,
+			),
+		);
 	},
 });
 

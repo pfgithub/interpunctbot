@@ -32,7 +32,7 @@ import {
 	topicOwner,
 	withMark,
 } from "./channel";
-import { logNotice } from "./logs";
+import { logNotice, whoseTicket } from "./logs";
 import { loadTicketConfig, type TicketConfig } from "./storage";
 import type { ChannelId, RoleId, UserId } from "../../../lib/snowflake";
 import { auditReason } from "../../../lib/text";
@@ -239,9 +239,9 @@ async function close(
 	await logNotice(
 		ctx,
 		config,
-		owner,
-		`Closed by <@${closer.id}>${unwritten === undefined ? "" : " for inactivity"}`,
-		"red",
+		unwritten === undefined
+			? `🔒 ${whoseTicket(owner)} was closed by <@${closer.id}>.`
+			: `🔒 ${whoseTicket(owner)} closed: nothing was written in it for ${unwritten}.`,
 	);
 	if (owner && config.dmOnClose) {
 		const server =

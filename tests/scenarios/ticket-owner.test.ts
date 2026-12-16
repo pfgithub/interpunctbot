@@ -34,7 +34,7 @@ describe("ticket owner", () => {
 			after: start,
 		});
 		expect(t.discord.redact(copy.body.content)).toBe(
-			"A ticket with no owner: [<@<user:member>>]: hello",
+			"-# 🎫 A ticket with no owner · <@<user:member>>\nhello",
 		);
 	});
 

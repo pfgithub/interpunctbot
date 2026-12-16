@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { textOf } from "../harness/layout";
+import { idOf, textOf } from "../harness/layout";
+import { Panel } from "../harness/features/panels";
 import { Perm } from "../../sim/fake-discord";
 import {
 	addTicketCategory,
@@ -8,6 +9,7 @@ import {
 	setUpTickets,
 } from "../harness/features/tickets";
 import { ROUTES } from "../../sim/fake-discord/route-names";
+import { sleep } from "../../src/lib/sleep";
 
 // Ticket logs (an HTML log uploaded on close, opened through interpunct.info/viewticket) are
 // discontinued: Discord's attachment links expire, so the viewer couldn't load them. Servers
@@ -20,6 +22,9 @@ const LOGS = "900000000000000002";
 // a second server whose old logs channel the bot can no longer see
 const GUILD_HIDDEN = "900000000000000011";
 const LOGS_HIDDEN = "900000000000000012";
+// a third server, which stops its logs in the panel
+const GUILD_STOP = "900000000000000021";
+const LOGS_STOP = "900000000000000022";
 
 describe("tickets: servers with the old ticket logs", () => {
 	const t = useBot({
@@ -38,6 +43,16 @@ describe("tickets: servers with the old ticket logs", () => {
 			await query(
 				"insert into guilds (id, prefix, ticket) values (?, 'ip!', ?)",
 				[
+					GUILD_STOP,
+					JSON.stringify({
+						logsChannel: LOGS_STOP,
+						deleteAfter: 60_000,
+					}),
+				],
+			);
+			await query(
+				"insert into guilds (id, prefix, ticket) values (?, 'ip!', ?)",
+				[
 					GUILD_HIDDEN,
 					JSON.stringify({
 						logsChannel: LOGS_HIDDEN,
@@ -48,7 +63,7 @@ describe("tickets: servers with the old ticket logs", () => {
 		},
 	});
 
-	it("keep the opened/closed notices; nothing is uploaded, and the close notice has no log link", async () => {
+	it("keep a line when a ticket opens and closes; nothing is uploaded", async () => {
 		const guild = t.discord.createGuild({ id: GUILD });
 		const config = guild.addChannel("config");
 		const category = addTicketCategory(guild);
@@ -67,10 +82,16 @@ describe("tickets: servers with the old ticket logs", () => {
 		const opened = await t.discord.waitForBotMessage(logs, {
 			after: start,
 		});
-		// the author: their username (a unique username has no #tag)
-		expect(t.discord.redact(opened.body.embeds)).toMatchObject([
-			{ description: "Created ticket", author: { name: "member" } },
-		]);
+		expect(
+			t.discord.redact({
+				content: opened.body.content,
+				allowed_mentions: opened.body.allowed_mentions,
+			}),
+		).toEqual({
+			content:
+				"🎫 <@<user:member>> opened a ticket: <#<channel:ticket-user:member>>.",
+			allowed_mentions: { parse: [], users: [], roles: [] },
+		});
 		t.discord.userSends(channel, member, "hello");
 		await t.discord.barrier(channel);
 
@@ -84,9 +105,9 @@ describe("tickets: servers with the old ticket logs", () => {
 		const closed = await t.discord.waitForBotMessage(logs, {
 			after: start,
 		});
-		expect(t.discord.redact(closed.body.embeds)).toMatchObject([
-			{ description: "Closed by <@<user:owner>>" },
-		]);
+		expect(t.discord.redact(closed.body.content)).toBe(
+			"🔒 <@<user:member>>'s ticket was closed by <@<user:owner>>.",
+		);
 		await t.discord.waitForCall(
 			(c) =>
 				c.route === ROUTES.deleteChannel &&
@@ -144,5 +165,64 @@ describe("tickets: servers with the old ticket logs", () => {
 				.join("\n"),
 		).not.toMatch(/error/i);
 		expect(t.discord.botMessagesIn(logs)).toEqual([]);
+	});
+
+	it("a line when a ticket is reopened; the panel shows the logs channel, and Stop the logs turns it off until Turn logs back on", async () => {
+		const guild = t.discord.createGuild({ id: GUILD_STOP });
+		const config = guild.addChannel("config");
+		const category = addTicketCategory(guild);
+		const logs = guild.addChannel("ticket-logs", { id: LOGS_STOP });
+		const member = guild.addUser("member");
+		t.discord.deliverGuild(guild);
+		const posted = await setUpTickets(
+			t.discord,
+			config,
+			guild.owner,
+			category,
+		);
+		const { panel } = posted;
+		// closed with Close, then reopened from the notice
+		const { channel, header } = await pressTicketButton(
+			t.discord,
+			posted,
+			member,
+		);
+		let start = t.discord.mark();
+		t.discord.clickButton(header, guild.owner, idOf(header, "Close"));
+		await t.discord.waitForBotMessage(logs, { after: start });
+		start = t.discord.mark();
+		const notice = new Panel(
+			t.discord,
+			t.discord.botMessagesIn(channel).at(-1)!,
+			member,
+		);
+		await notice.press("Reopen");
+		const reopened = await t.discord.waitForBotMessage(logs, {
+			after: start,
+		});
+		expect(t.discord.redact(reopened.body.content)).toBe(
+			"🔓 <@<user:member>>'s ticket was reopened by <@<user:member>>.",
+		);
+
+		expect(panel.text).toContain(
+			"\n-# <#" +
+				logs.id +
+				"> gets a line when a ticket opens, closes or is reopened, as set up before the panel.",
+		);
+		await panel.press("Stop the logs");
+		expect(panel.text).toContain(
+			"\n-# <#" +
+				logs.id +
+				"> no longer gets a line when a ticket opens or closes.",
+		);
+		start = t.discord.mark();
+		const other = guild.addUser("other");
+		await pressTicketButton(t.discord, posted, other);
+		await sleep(300);
+		expect(
+			t.discord.callsSince(start, (c) => c.params.channel === logs.id),
+		).toEqual([]);
+		await panel.press("Turn logs back on");
+		expect(panel.button("Stop the logs")).toBeDefined();
 	});
 });

@@ -1,15 +1,14 @@
 // Opening a ticket: a channel in the ticket category that only the creator and whoever
 // the category lets in can see, with the welcome message, its buttons (Close, and Claim
-// when claiming is on), quickrank's rank menu, the emoji the ticket was asked for with, and
-// the autoclose. The Open a ticket button (the panel's Post the button) opens one here; so
-// does a reaction on the invitation message (events.ts).
+// when claiming is on), quickrank's rank menu, and the autoclose. The Open a ticket button
+// (the panel's Post the button) opens one here; so does a reaction on an invitation message
+// set up before the button (events.ts).
 
 import {
 	ChannelType,
 	OverwriteType,
 	PermissionFlagsBits,
 } from "discord-api-types/v10";
-import { logger } from "../../../observability/log";
 import { auditReason } from "../../../lib/text";
 import {
 	defer,
@@ -45,26 +44,33 @@ import {
 import { loadTicketConfig, type TicketConfig } from "./storage";
 import type { ChannelId, UserId } from "../../../lib/snowflake";
 
-const log = logger("tickets");
+/** How a ticket was asked for. */
+type Asked = {
+	/** the member's answer to the server's question (`question`) */
+	answer?: string;
+	/**
+	 * by a reaction on the invitation: there's no private answer, so a member who has a
+	 * ticket open is mentioned in it
+	 */
+	byReaction?: true;
+};
 
 /**
  * Opens a ticket for `creator`, or points them at the one they have open (a channel
- * named ticket-<their id>). `emoji`: a unicode emoji or `name:id`. Returns the ticket's
- * channel, or why there is none: the ticket category is missing, or full.
+ * named ticket-<their id>). Returns the ticket's channel, or why there is none: the ticket
+ * category is missing, or full.
  */
 export async function createTicket(
 	ctx: TicketCtx,
 	creator: { id: UserId; name?: string },
-	emoji: string,
-	/** the member's answer to the server's question (`question`) */
-	answer?: string,
+	asked: Asked = {},
 ): Promise<OpenResult> {
 	// one request per member at a time: a second press waits for the first and finds its
 	// ticket (a guild's presses and reactions all come to the process that holds it)
 	const key = ctx.guild.id + ":" + creator.id;
 	const run = (opening.get(key) ?? Promise.resolve())
 		.catch(() => {})
-		.then(() => openTicketNow(ctx, creator, emoji, key, answer));
+		.then(() => openTicketNow(ctx, creator, key, asked));
 	opening.set(key, run);
 	try {
 		return await run;
@@ -109,9 +115,8 @@ function existingTicket(
 async function openTicketNow(
 	ctx: TicketCtx,
 	creator: { id: UserId; name?: string },
-	emoji: string,
 	key: string,
-	answer: string | undefined,
+	{ answer, byReaction }: Asked,
 ): Promise<OpenResult> {
 	const guildId = ctx.guild.id;
 	const config = await loadTicketConfig(guildId);
@@ -127,23 +132,18 @@ async function openTicketNow(
 	const name = ticketName(creator.id);
 	const open = existingTicket(ctx, name, key);
 	if (open !== undefined) {
-		const { content, allowed } = ticketText(
-			config,
-			"alreadyOpen",
-			creator,
-			olderMentions(ctx),
-		);
-		const sent = await ctx.discord.send(
-			open,
-			message(textWithMentions(content, allowed)),
-		);
-		try {
-			await ctx.discord.react(open, sent.id, emoji);
-		} catch (e) {
-			// e.g. a custom emoji the bot can't use: the message says it all
-			log.debug("reacting to the second request failed", {
-				err: e,
-			});
+		// a button's press is answered privately with a link to it
+		if (byReaction) {
+			const { content, allowed } = ticketText(
+				config,
+				"alreadyOpen",
+				creator,
+				olderMentions(ctx),
+			);
+			await ctx.discord.send(
+				open,
+				message(textWithMentions(content, allowed)),
+			);
 		}
 		if (answer)
 			await postAnswer(ctx, config, {
@@ -180,7 +180,7 @@ async function openTicketNow(
 	}, CREATED_FOR_MS).unref();
 	ctx.count("ticket", "opened");
 	const rank = await ticketRankMenu(ctx.guilds, guildId);
-	const header = await ctx.discord.send(
+	await ctx.discord.send(
 		channel.id,
 		welcomePost(
 			config,
@@ -189,7 +189,6 @@ async function openTicketNow(
 				controls: controlsRow(config),
 				...(rank ? { rank: [rank] } : {}),
 			},
-			await nameCommand(ctx, TICKET_COMMAND),
 			olderMentions(ctx),
 		),
 	);
@@ -203,11 +202,11 @@ async function openTicketNow(
 	const autocloseMs = config.autoclose;
 	if (autocloseMs)
 		await scheduleAutoclose(ctx, channel.id, creator.id, autocloseMs);
-	await Promise.all([
-		// the emoji the ticket was asked for with
-		ctx.discord.react(channel.id, header.id, emoji),
-		logNotice(ctx, config, creator.id, "Created ticket", "green"),
-	]);
+	await logNotice(
+		ctx,
+		config,
+		`🎫 <@${creator.id}> opened a ticket: <#${channel.id}>.`,
+	);
 	return { channel: channel.id };
 }
 
@@ -243,7 +242,7 @@ async function postAnswer(
 		{ topic: ticketTopic(creator.id, "written") },
 		auditReason("Ticket question answered", creator),
 	);
-	const ping = staffPing(config, olderMentions(ctx));
+	const ping = staffPing(config, creator.id, olderMentions(ctx));
 	if (ping) await ctx.discord.send(channelId, ping);
 }
 
@@ -288,8 +287,7 @@ export const createTicketButton = route({
 			const opened = await createTicket(
 				ctx,
 				{ id: ctx.user.id, name: ctx.user.name },
-				"📬",
-				answer || undefined,
+				answer ? { answer } : {},
 			);
 			if ("problem" in opened)
 				return fail(
