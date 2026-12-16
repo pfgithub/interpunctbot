@@ -2,8 +2,9 @@
 //
 // A message: the collectors watching its channel, then every feature's message hook, then
 // (unless it is from a bot) the prefix, the longest command name over the framework's text
-// commands, and failing that custom commands, help pages and the unknown-command reply. A reaction: the collectors watching its message, then
-// (for people's reactions in guilds) the features' reaction hooks.
+// commands, and failing that custom commands, help pages and the unknown-command reply.
+// A reaction: the collectors watching its message, then (for people's reactions in
+// guilds) the features' reaction hooks.
 
 import * as d from "discord-api-types/v10";
 import type { Bot } from "./app";
@@ -130,8 +131,8 @@ type MessageDeps = {
 async function handleMessage(
 	{ framework, guildState, usage, newest, registry }: MessageDeps,
 	raw: d.GatewayMessageCreateDispatchData,
+	ignored: boolean,
 ): Promise<void> {
-	const ignored = shouldIgnore(raw.author);
 	await framework.messageHooks(raw, ignored);
 	if (ignored) return;
 
@@ -160,13 +161,13 @@ async function handleMessage(
 	const incoming: Incoming = { text, prefix: guildPrefix ?? "" };
 
 	const found = registry().match(commandText);
+	logCommand({
+		guild: guildId,
+		channel: raw.channel_id,
+		user: raw.author.id,
+		command: found?.name ?? "unknown",
+	});
 	if (found) {
-		logCommand({
-			guild: guildId,
-			channel: raw.channel_id,
-			user: raw.author.id,
-			command: found.name,
-		});
 		// counted under the command's own name, so aliases (rw → randomword) add up
 		const name = found.entry.name;
 		countTextCommand(usage, kind, name, guildId);
@@ -187,12 +188,6 @@ async function handleMessage(
 		return;
 	}
 
-	logCommand({
-		guild: guildId,
-		channel: raw.channel_id,
-		user: raw.author.id,
-		command: "unknown",
-	});
 	// custom commands (a feature's text fallback), then help pages and the unknown reply,
 	// counted once it is known which of these it was (never the name typed)
 	const answered = await framework.runTextFallback(commandText, text, {
@@ -232,12 +227,10 @@ export function listenForMessages({
 			latest.id = data.id;
 			latest.dispatching++;
 		} else newest.set(data.channel_id, { id: data.id, dispatching: 1 });
+		const ignored = shouldIgnore(data.author);
 		// beside the command (autodelete): never rejects
-		const background = framework.backgroundMessageHooks(
-			data,
-			shouldIgnore(data.author),
-		);
-		handleMessage(deps, data)
+		const background = framework.backgroundMessageHooks(data, ignored);
+		handleMessage(deps, data, ignored)
 			.catch((e: unknown) =>
 				reportError(data.guild_id, "MessageCreate", e, {
 					channel_id: data.channel_id,
