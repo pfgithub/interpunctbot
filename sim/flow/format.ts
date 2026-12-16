@@ -58,6 +58,13 @@ export type World = {
 	/** custom emoji names */
 	emojis?: string[];
 	messages?: WorldMessage[];
+	/** the channel where Discord posts "X joined the server" (none by default) */
+	systemChannel?: string;
+	/**
+	 * Stubbed answers of the sites the bot reads (speedrun.com, …; sim/start-bot/no-network.cjs
+	 * lists them), by "host/path?query" without https://: the JSON each answers with
+	 */
+	external?: { [url: string]: unknown };
 	/**
 	 * steps run before the flow starts, e.g. the owner setting things up with commands; rows
 	 * like the story's where the two sides set it up differently
