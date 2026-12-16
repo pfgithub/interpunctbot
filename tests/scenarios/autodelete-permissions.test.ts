@@ -140,20 +140,30 @@ describe("autodelete without permission", () => {
 		expect(await panel(s)).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used /autodelete):
 			  ## 🗑️ Autodelete
-			  -# 1 rule
+			  -# 1 rule · ⏸️ 1 paused
 			  #auto · after 1 second
 			  -# Every message
-			  ⚠️ I can't delete messages in #auto: give @inter·punct **Manage Messages** there
+			  ⏸️ Paused in #auto: I couldn't delete messages there, so I stopped trying. Give @inter·punct **Manage Messages** there, and the rule starts again with the next message
 			  [‹ All settings]
 			  [Edit]
 			  [➕ Add a rule]"
 		`);
 
-		// permission back: the card still warns while the rule is paused in #auto, until
-		// the next match resumes it
+		// permission back: the card says the rule is paused in #auto and that I can delete
+		// there now, until the next match resumes it
 		s.restore();
 		await t.discord.eventsHandled();
-		expect(await panel(s)).toContain("I can't delete messages in #auto");
+		expect(await panel(s)).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used /autodelete):
+			  ## 🗑️ Autodelete
+			  -# 1 rule · ⏸️ 1 paused
+			  #auto · after 1 second
+			  -# Every message
+			  ⏸️ Paused in #auto, where I couldn't delete messages. I can now: the rule starts again with the next message there
+			  [‹ All settings]
+			  [Edit]
+			  [➕ Add a rule]"
+		`);
 		start = t.discord.mark();
 		const back = t.discord.userSends(s.auto, s.member, "back");
 		const del = await t.discord.waitForCall(
@@ -163,7 +173,10 @@ describe("autodelete without permission", () => {
 			{ after: start, timeout: 5000 },
 		);
 		expect(del.status).toBe(204);
-		expect(await panel(s)).not.toContain("I can't delete");
+		await sleep(100);
+		const resumed = await panel(s);
+		expect(resumed).not.toContain("I can't delete");
+		expect(resumed).not.toContain("Paused");
 	}, 30_000);
 
 	it("a short permission blip pauses nothing", async () => {

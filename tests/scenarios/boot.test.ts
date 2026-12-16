@@ -106,12 +106,12 @@ describe("boot", () => {
 			// differences the comparison ignores: padding whitespace, `false`, empty arrays
 			const ping = byName("ping");
 			ping.options = [...(ping.options ?? [])];
-			const autopublish = byName("autopublish");
-			autopublish.options = structuredClone(autopublish.options);
-			autopublish.options[0].description =
-				"  " + autopublish.options[0].description + " ";
-			autopublish.options[0].required = false;
-			autopublish.options[0].choices = [];
+			const msgs = byName("msgs");
+			msgs.options = structuredClone(msgs.options);
+			msgs.options[0].description =
+				"  " + msgs.options[0].description + " ";
+			msgs.options[0].required = false;
+			msgs.options[0].choices = [];
 			// a difference that counts: an option's description changed
 			const slowmode = byName("slowmode");
 			slowmode.options = structuredClone(slowmode.options);

@@ -26,15 +26,20 @@ Autodelete rules make {Interpunct} delete messages a set time after they're sent
 
 To change a rule, press its **Edit**: the same page opens, with **Delete this rule** at the top. With more than a few rules, the channel menu at the top shows only the rules that delete in one channel.
 
+{Heading|Publish announcements}
+{Interpunct} can publish every new message in an announcement channel to the servers that follow it. Use {Command|autopublish}, or **Publish announcements** in the panel, and choose the channels in its menu. Each channel shows in the panel as a card; its **Edit** opens the same page. To stop, take the channel out of the menu.
+
 {Heading|What members see}
 Their messages disappear after the time, with no notice. Members with Manage Messages in the channel can keep a message by putting {Code|\\{\\{DoNotDelete\\}\\}} in it. A message that is pinned before its time is up is kept. Chat in a media channel never deletes bots' messages.
 
 {Heading|Commands}
 {CmdSummary|autodelete}
-{CmdSummary|autopublish add}
+{CmdSummary|autopublish}
 
 {Heading|Common problems}
-- Nothing is deleted: {Interpunct} needs Manage Messages in that channel. The rule's card turns orange and says where. Once {Interpunct} has the permission again, the rule works again by itself.
+- Nothing is deleted: {Interpunct} needs Manage Messages in that channel. The rule's card turns orange and says where.
+- "Paused in #channel": {Interpunct} couldn't delete messages there for a few minutes, so it stopped trying. Give it Manage Messages in the channel; the rule starts again by itself with the next message there.
+- Messages aren't published: {Interpunct} needs Manage Messages in the announcement channel to publish others' messages. The card says so.
 - Old messages stay: a rule only deletes messages sent after you add it.
 - Messages that were already waiting to be deleted are still deleted after you delete a rule.
 - "a server can have ${DEFAULT_RULE_LIMIT} rules": autopublish rules count too. Delete the ones you don't use, or ask on the support server: {Link|https://interpunct.info/support}`,

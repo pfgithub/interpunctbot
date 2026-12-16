@@ -29,9 +29,7 @@ exports[`boot > registers slash descriptions as plain text (no docs markup) 1`] 
 [
   "/autoban: Ban members who join with certain words in their name: the list of words, to add or remove some.",
   "/autodelete: Set up rules that delete messages a set time after they're sent.",
-  "/autopublish add channel: The announcement channel to publish messages from",
-  "/autopublish add: Publish every new message in an announcement channel automatically.",
-  "/autopublish: Publish new messages in an announcement channel automatically.",
+  "/autopublish: Publish every new message in announcement channels to the servers that follow them.",
   "/command: The server's saved replies: add one, or edit one's name and text.",
   "/diagnose: Show this server's ID and where to get help with inter·punct's setup.",
   "/help command: A command or topic, like purge or slowmode set (leave empty for the list)",

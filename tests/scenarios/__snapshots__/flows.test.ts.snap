@@ -33,6 +33,106 @@ inter·punct (only admin, edited, admin used /autodelete):
 (empty)"
 `;
 
+exports[`demo flows > story-autodelete-paused.json (after) 1`] = `
+"#general
+inter·punct (only admin, edited, admin used /autodelete):
+  ## 🗑️ Autodelete
+  -# 1 rule
+  #clips · after 1 minute
+  -# Every message
+  [‹ All settings]
+  [Edit]
+  [➕ Add a rule]
+inter·punct (only admin, admin used /settings):
+  ## inter·punct settings
+  -# For Demo server. Each one's own command opens it too, like /quickrank.
+  👋 **Welcome and goodbye**
+  -# Welcome: off · Goodbye: off
+  🎫 **Tickets**
+  -# Off
+  ⭐ **Ranks**
+  -# No ranks yet.
+  🗑️ **Autodelete**
+  -# 1 rule · ⚠️ 1 needs fixing
+  📌 **Kept at the bottom**
+  -# None yet.
+  🚫 **Autoban**
+  -# Off
+  💬 **Saved replies**
+  -# None yet.
+  🔘 **Role buttons**
+  -# Post a message with buttons members press to get roles. To change one: Apps → interpunct → Edit buttons on it.
+  ⚙️ **General**
+  -# Prefix \`ip!\` · fun on
+  [→]
+  [→]
+  [→]
+  [→]
+  [→]
+  [→]
+  [→]
+  [→]
+  [→]
+inter·punct (only admin, admin used /autodelete):
+  ## 🗑️ Autodelete
+  -# 1 rule · ⚠️ 1 needs fixing
+  #clips · after 1 minute
+  -# Every message
+  ⚠️ I can't delete messages in #clips: give @inter·punct **Manage Messages** there
+  [‹ All settings]
+  [Edit]
+  [➕ Add a rule]
+inter·punct (only admin, admin used /autodelete):
+  ## 🗑️ Autodelete
+  -# 1 rule
+  #clips · after 1 minute
+  -# Every message
+  [‹ All settings]
+  [Edit]
+  [➕ Add a rule]
+
+#clips
+member:
+  first clip
+member:
+  second clip
+member:
+  third clip
+member:
+  fourth clip
+member:
+  fifth clip
+member:
+  sixth clip
+member:
+  seventh clip"
+`;
+
+exports[`demo flows > story-autopublish.json (after) 1`] = `
+"#general
+inter·punct (only admin, edited, admin used /autopublish):
+  ## 📣 Publish announcements
+  -# Every new message in these announcement channels is published to the servers that follow them, the moment it's sent. Messages someone published already are skipped.
+  Published: #news, #updates
+  [‹ Back]
+  ⟨select: Choose announcement channels⟩
+inter·punct (only admin, edited, admin used /autodelete):
+  ## 📣 Publish announcements
+  -# Every new message in these announcement channels is published to the servers that follow them, the moment it's sent. Messages someone published already are skipped.
+  Published: #updates
+  ⚠️ I can't publish others' messages in #updates: give @inter·punct **Manage Messages** there
+  [‹ Back]
+  ⟨select: Choose announcement channels⟩
+
+#news
+writer:
+  Version 2 is out!
+
+#updates
+writer:
+  Maintenance on Friday."
+`;
+
 exports[`demo flows > story-everywhere.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /ticket):

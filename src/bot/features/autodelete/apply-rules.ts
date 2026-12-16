@@ -141,7 +141,42 @@ export async function applyAutodelete(
 	}
 }
 
-/** A publish rule: crossposts a new message in its announcement channel. */
+/**
+ * Why the bot can't publish messages in `channelId` now, from our own guild state: the
+ * channel is gone, isn't an announcement channel (any more), or the bot lacks the
+ * permission (Manage Messages for others' messages, Send Messages for its own). Unknown
+ * permissions count as allowed.
+ */
+export function publishProblem(
+	guilds: GuildLookup,
+	channelId: ChannelId,
+	own = false,
+): "gone" | "type" | "permission" | undefined {
+	const c = guilds.channel(channelId);
+	if (!c) return "gone";
+	if (c.type !== d.ChannelType.GuildAnnouncement) return "type";
+	const needs = P.ViewChannel | (own ? P.SendMessages : P.ManageMessages);
+	return hasPermissions(guilds.botPermissionsFor(channelId), needs) === false
+		? "permission"
+		: undefined;
+}
+
+/**
+ * Discord's answers to a crosspost that a rule expects: the message was published already,
+ * or the server took the channel or the permission away (the rule's card says so).
+ */
+const PUBLISH_REFUSALS: ReadonlySet<number> = new Set([
+	d.RESTJSONErrorCodes.ThisMessageWasAlreadyCrossposted,
+	d.RESTJSONErrorCodes.UnknownChannel,
+	d.RESTJSONErrorCodes.MissingAccess,
+	d.RESTJSONErrorCodes.MissingPermissions,
+	d.RESTJSONErrorCodes.CannotExecuteActionOnThisChannelType,
+]);
+
+/**
+ * A publish rule: crossposts a new message in its announcement channel, unless the bot
+ * can't there now (checked first, so no call Discord would refuse).
+ */
 async function publish(
 	rule: Extract<AutodeleteRule, { type: "publish" }>,
 	msg: MessagePayload,
@@ -151,15 +186,15 @@ async function publish(
 	if (msg.channel_id !== rule.channel || !PUBLISHED_TYPES.includes(msg.type))
 		return;
 	deps.usage.event("autodelete", "publish", guildId);
+	const own = msg.author.id === deps.guilds.botUserId;
+	const problem = publishProblem(deps.guilds, msg.channel_id, own);
+	// "gone": the guild state doesn't know the channel the message came from; tried
+	if (problem === "type" || problem === "permission") return;
 	try {
 		await deps.crosspost(msg.channel_id, msg.id);
 	} catch (e) {
-		// 40033: someone already published it
-		if (
-			discordErrorCode(e) !==
-			d.RESTJSONErrorCodes.ThisMessageWasAlreadyCrossposted
-		)
-			throw e;
+		const code = discordErrorCode(e);
+		if (code === undefined || !PUBLISH_REFUSALS.has(code)) throw e;
 	}
 }
 

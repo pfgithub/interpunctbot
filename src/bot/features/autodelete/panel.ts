@@ -8,8 +8,13 @@
 // (channels or categories, or every channel), from whom (users, bots or roles, or anyone),
 // which messages (every one, chat without links or files, or starting with some text),
 // after how long (a menu, or Custom… to type a time), and whose messages to keep. Below them
-// the rule reads as a sentence. Rules the page can't show (publishing, inert, or only for
-// some roles' members) open a page that can only delete them.
+// the rule reads as a sentence. Rules the page can't show (inert, or only for some roles'
+// members) open a page that can only delete them.
+//
+// Publishing (/autopublish, or the list's Publish announcements, shown where the server has
+// an announcement channel): a page with one menu of the announcement channels whose new
+// messages are published to the servers following them, saved as it's changed. Each
+// channel is a publish rule, stored with the delete rules; its card's Edit opens the page.
 
 import { hasPermissions } from "../../../lib/permissions";
 import { openSettings } from "../settings";
@@ -27,7 +32,7 @@ import {
 	ruleLimitText,
 	saveRuleDisabled,
 } from "./storage";
-import { botCanDeleteIn } from "./apply-rules";
+import { botCanDeleteIn, publishProblem } from "./apply-rules";
 import { durationFormat } from "../../../lib/duration-format";
 import {
 	mentionList,
@@ -80,6 +85,7 @@ import type { ChannelId } from "../../../lib/snowflake";
 import {
 	absent,
 	arrayOf,
+	literal,
 	number,
 	object,
 	oneOf,
@@ -104,31 +110,44 @@ const FILTER = { filter: snowflake.channel };
 /** the rule page, open: a rule being made or changed */
 const DRAFT_PAGE = object(
 	{ ...PANEL, draft: DRAFT },
-	{ ...FILTER, other: absent },
+	{ ...FILTER, other: absent, publish: absent },
 );
-/** a rule that can only be deleted here (publishing, inert, for some roles' members) */
+/** a rule that can only be deleted here (inert, for some roles' members) */
 const OTHER_PAGE = object(
 	{ ...PANEL, other: number },
-	{ ...FILTER, draft: absent },
+	{ ...FILTER, draft: absent, publish: absent },
+);
+/** the publishing page */
+const PUBLISH_PAGE = object(
+	{ ...PANEL, publish: literal(true) },
+	{ ...FILTER, draft: absent, other: absent },
 );
 /** the list */
-const LIST = object(PANEL, { ...FILTER, draft: absent, other: absent });
+const LIST = object(PANEL, {
+	...FILTER,
+	draft: absent,
+	other: absent,
+	publish: absent,
+});
 /** As stored (the elements table): the framework reads every stored state through it. */
-const STATE: Check<State> = oneOf(DRAFT_PAGE, OTHER_PAGE, LIST);
+const STATE: Check<State> = oneOf(DRAFT_PAGE, OTHER_PAGE, PUBLISH_PAGE, LIST);
 /** The panel's state, any page: a press may open another. */
-type State = Omit<Infer<typeof LIST>, "draft" | "other"> & {
+type State = Omit<Infer<typeof LIST>, "draft" | "other" | "publish"> & {
 	draft?: Draft;
 	other?: number;
+	publish?: true;
 };
 
-/** The page the panel shows: a rule being made or changed, a rule to delete, or the list. */
+/** The page the panel shows: a rule being made or changed, a rule to delete, publishing, or the list. */
 type Open =
 	| { page: "draft"; draft: Draft }
 	| { page: "other"; rule: AutodeleteRule }
+	| { page: "publish" }
 	| { page: "list" };
 
 function openPage(state: State): Open {
 	if (state.draft) return { page: "draft", draft: state.draft };
+	if (state.publish) return { page: "publish" };
 	const rule = state.rules.find((r) => r.id === state.other);
 	return rule ? { page: "other", rule } : { page: "list" };
 }
@@ -149,7 +168,11 @@ type Msg =
 	/** a part's menu; `values`: what was chosen */
 	| { t: "set"; part: Part; values: string[] }
 	| { t: "prefixes" }
-	| { t: "custom" };
+	| { t: "custom" }
+	/** the publishing page */
+	| { t: "publish" }
+	/** its menu of announcement channels (the values are read from ctx.input) */
+	| { t: "publishIn" };
 
 const PAGE = 5;
 
@@ -219,17 +242,36 @@ function deletesIn(ctx: Ctx, r: AutodeleteRule, channel: ChannelId): boolean {
 	return where.includes(channel) || (!!category && where.includes(category));
 }
 
-/** Why inter·punct can't delete where a rule deletes, or undefined. */
+/**
+ * Why inter·punct can't delete where a rule deletes, or undefined: the channels where it
+ * lacks the permission, and those where the rule is paused (pause.ts), as lines.
+ */
 function cantDeleteWarning(
 	ctx: GuildCtx,
 	where: ChannelId[] | undefined,
 	paused: ChannelId[] = [],
 ): string | undefined {
 	const bot = ctx.guilds.botUserId ? `<@${ctx.guilds.botUserId}>` : "me";
-	const cant = (where ?? []).filter((c) => !botCanDeleteIn(ctx.guilds, c));
-	const all = [...cant, ...paused.filter((c) => !cant.includes(c))];
-	if (all.length)
-		return `⚠️ I can't delete messages in ${mentionList(all, "#")}: give ${bot} **Manage Messages** there`;
+	const cantNow = (c: ChannelId) => !botCanDeleteIn(ctx.guilds, c);
+	const lines: string[] = [];
+	const cant = (where ?? []).filter(
+		(c) => cantNow(c) && !paused.includes(c),
+	);
+	if (cant.length)
+		lines.push(
+			`⚠️ I can't delete messages in ${mentionList(cant, "#")}: give ${bot} **Manage Messages** there`,
+		);
+	const stuck = paused.filter(cantNow);
+	if (stuck.length)
+		lines.push(
+			`⏸️ Paused in ${mentionList(stuck, "#")}: I couldn't delete messages there, so I stopped trying. Give ${bot} **Manage Messages** there, and the rule starts again with the next message`,
+		);
+	const back = paused.filter((c) => !cantNow(c));
+	if (back.length)
+		lines.push(
+			`⏸️ Paused in ${mentionList(back, "#")}, where I couldn't delete messages. I can now: the rule starts again with the next message there`,
+		);
+	if (lines.length) return lines.join("\n");
 	if (!where) {
 		const g = ctx.guild.id;
 		if (
@@ -243,13 +285,37 @@ function cantDeleteWarning(
 	return undefined;
 }
 
+/** Why inter·punct can't publish in a publish rule's channel, or undefined. */
+function cantPublishWarning(ctx: GuildCtx, channel: ChannelId) {
+	const problem = publishProblem(ctx.guilds, channel);
+	const bot = ctx.guilds.botUserId ? `<@${ctx.guilds.botUserId}>` : "me";
+	switch (problem) {
+		case undefined:
+			return undefined;
+		case "gone":
+			return "⚠️ That channel is gone: remove it from the list";
+		case "type":
+			return `⚠️ <#${channel}> isn't an announcement channel any more: messages there can't be published`;
+		case "permission":
+			return `⚠️ I can't publish others' messages in <#${channel}>: give ${bot} **Manage Messages** there`;
+	}
+}
+
+/** What its card says can't work about a rule that's on, or undefined. */
+function ruleProblem(ctx: GuildCtx, r: AutodeleteRule): string | undefined {
+	if (r.type === "inert" || r.disabled) return undefined;
+	return r.type === "publish"
+		? cantPublishWarning(ctx, r.channel)
+		: cantDeleteWarning(ctx, channelsOf(r), r.pausedIn);
+}
+
 /** A rule's card: where and when, and which messages; with Edit on the list. */
 function card(ctx: GuildCtx, r: AutodeleteRule, edit = true) {
 	let head: string;
 	let sub: string;
 	if (r.type === "publish") {
 		head = `📣 <#${r.channel}> · published automatically`;
-		sub = "Every new announcement goes to the servers following it";
+		sub = "Every new message goes to the servers following it";
 	} else if (r.type === "inert") {
 		head = "💤 Does nothing";
 		sub = "A kind of rule inter·punct doesn't run: delete it";
@@ -267,14 +333,7 @@ function card(ctx: GuildCtx, r: AutodeleteRule, edit = true) {
 					: "");
 	}
 	const disabled = r.type !== "inert" && r.disabled;
-	const problem =
-		disabled || r.type === "inert"
-			? undefined
-			: cantDeleteWarning(
-					ctx,
-					channelsOf(r),
-					r.type === "delete" ? r.pausedIn : [],
-				);
+	const problem = ruleProblem(ctx, r);
 	const text = raw(`${disabled ? "⏸️ **Off** · " : ""}${head}\n-# ${sub}`);
 	return container<Msg>(
 		{
@@ -311,9 +370,7 @@ function renderList(state: State, ctx: GuildCtx) {
 	const n = state.rules.length;
 	const summary = state.filter
 		? `${rules.length} of ${n} rules delete in <#${state.filter}>`
-		: n === 0
-			? "No rules yet."
-			: `${n} ${plural(n, "rule")}`;
+		: rulesSummary(ctx, state.rules);
 	return layout<Msg>([
 		...areaHeader<Msg>(autodeleteArea, { t: "settings" }, summary),
 		...(n >= 3 || state.filter
@@ -347,8 +404,115 @@ function renderList(state: State, ctx: GuildCtx) {
 				style: "primary",
 				on: { t: "new" },
 			}),
+			...(publishes(state.rules).length ||
+			ctx.guilds
+				.guildChannels(ctx.guild.id)
+				.some((c) => c.type === ChannelType.GuildAnnouncement)
+				? [
+						button<Msg>({
+							label: "Publish announcements",
+							emoji: "📣",
+							on: { t: "publish" },
+						}),
+					]
+				: []),
 		),
 	]);
+}
+
+// ---------------------------------------------------------------- publishing
+
+/** The publish rules, in the order they were added. */
+const publishes = (rules: AutodeleteRule[]) =>
+	rules.filter((r) => r.type === "publish");
+
+/** The most channels the page's menu shows (Discord's limit on a menu's choices). */
+const MAX_PUBLISHED = 25;
+
+/** The publishing page: the announcement channels in one menu, saved as it changes. */
+function renderPublish(state: State, ctx: GuildCtx) {
+	const rules = publishes(state.rules);
+	const channels = rules.map((r) => r.channel);
+	const problems = rules.flatMap((r) => {
+		if (r.disabled) return [];
+		const p = cantPublishWarning(ctx, r.channel);
+		return p ? [p] : [];
+	});
+	return layout<Msg>([
+		row<Msg>(button({ label: "‹ Back", on: { t: "cancel" } })),
+		textBlock(
+			raw(
+				"## 📣 Publish announcements\n-# Every new message in these announcement channels is published to the servers that follow them, the moment it's sent. Messages someone published already are skipped.",
+			),
+		),
+		container<Msg>(
+			{
+				accent: !channels.length
+					? ACCENT.off
+					: problems.length
+						? ACCENT.warning
+						: ACCENT.on,
+			},
+			[
+				textBlock(
+					raw(
+						channels.length
+							? `Published: ${mentionList(channels, "#")}`
+							: "Nothing is published automatically: choose channels below.",
+					),
+				),
+				row<Msg>(
+					channelSelect<Msg>({
+						placeholder: "Choose announcement channels",
+						min: 0,
+						max: MAX_PUBLISHED,
+						defaults: channels.slice(0, MAX_PUBLISHED),
+						channelTypes: [ChannelType.GuildAnnouncement],
+						on: { t: "publishIn" },
+					}),
+				),
+				...problems.map((p) => textBlock(raw(p))),
+			],
+		),
+	]);
+}
+
+/**
+ * The publishing menu's answer: a rule for each channel chosen that has none, and the
+ * rules of the channels the menu showed that aren't chosen any more deleted.
+ */
+async function setPublished(
+	ctx: GuildCtx,
+	state: State,
+): Promise<Update<State, Msg>> {
+	const guildId = ctx.guild.id;
+	const chosen = (ctx.input?.channels() ?? []).filter((id) => {
+		const c = ctx.guilds.channel(id);
+		return (
+			c?.guildId === guildId && c.type === ChannelType.GuildAnnouncement
+		);
+	});
+	const before = publishes(await loadRules(guildId));
+	const shownBefore = before.slice(0, MAX_PUBLISHED);
+	for (const r of shownBefore)
+		if (!chosen.includes(r.channel)) await removeRule(guildId, r.id);
+	let limit: number | undefined;
+	for (const channel of chosen) {
+		if (before.some((r) => r.channel === channel)) continue;
+		const added = await addRule(guildId, {
+			type: "publish",
+			channel,
+			disabled: false,
+		});
+		if ("limit" in added) {
+			limit = added.limit;
+			break;
+		}
+	}
+	const next = await reloaded(guildId, state);
+	return limit === undefined
+		? { state: next }
+		: { state: next, response: warning(ruleLimitText(limit)) };
 }
 
 // ---------------------------------------------------------------- the rule page
@@ -569,6 +733,8 @@ function render(state: State, ctx: GuildCtx) {
 			return renderDraft(open.draft, ctx);
 		case "other":
 			return renderOther(open.rule, ctx);
+		case "publish":
+			return renderPublish(state, ctx);
 		case "list":
 			return renderList(state, ctx);
 	}
@@ -636,6 +802,8 @@ const TAG = {
 	set: "v",
 	prefixes: "x",
 	custom: "t",
+	publish: "u",
+	publishIn: "i",
 } as const;
 const PARTS: Part[] = ["where", "from", "which", "after", "keep"];
 const PLAIN = [
@@ -645,6 +813,8 @@ const PLAIN = [
 	"save",
 	"prefixes",
 	"custom",
+	"publish",
+	"publishIn",
 ] as const;
 /** the presses on one rule: a rule's id after the tag */
 const WITH_ID = ["edit", "delete", "toggle"] as const;
@@ -666,7 +836,12 @@ async function reloaded(
 
 /** The list again (the rule page closed), with the rules read again. */
 const backToList = (guildId: string, state: State, more: Partial<State> = {}) =>
-	reloaded(guildId, state, { draft: undefined, other: undefined, ...more });
+	reloaded(guildId, state, {
+		draft: undefined,
+		other: undefined,
+		publish: undefined,
+		...more,
+	});
 
 /** The list again, and a warning that the rule is gone. */
 async function ruleGone(
@@ -679,7 +854,7 @@ async function ruleGone(
 	};
 }
 
-/** Edit: the rule page, or the page that can only delete it. */
+/** Edit: the rule page, the publishing page, or the page that can only delete it. */
 async function editRule(
 	ctx: GuildCtx,
 	state: State,
@@ -688,6 +863,8 @@ async function editRule(
 	const rules = await loadRules(ctx.guild.id);
 	const r = rules.find((x) => x.id === id);
 	if (!r) return await ruleGone(ctx.guild.id, state);
+	if (r.type === "publish")
+		return { state: { ...state, rules, publish: true } };
 	const draft = draftOf(r);
 	return {
 		state: draft
@@ -930,6 +1107,12 @@ export const autodeletePanel = element<State, Msg, InServer>({
 				return d ? setPrefixes(ctx, state, d) : {};
 			case "custom":
 				return d ? setCustomTime(ctx, state, d) : {};
+			case "publish":
+				return {
+					state: await backToList(guildId, state, { publish: true }),
+				};
+			case "publishIn":
+				return state.publish ? await setPublished(ctx, state) : {};
 			case "save":
 				return d && !everything(d)
 					? await saveDraft(ctx, state, d)
@@ -989,8 +1172,27 @@ async function autodeletePage(ctx: GuildCtx): Promise<Response> {
 }
 
 async function autodeleteSummary(ctx: GuildCtx): Promise<string> {
-	const n = (await loadRules(ctx.guild.id)).length;
-	return n ? `${n} ${plural(n, "rule")}` : "No rules yet.";
+	return rulesSummary(ctx, await loadRules(ctx.guild.id));
+}
+
+/**
+ * How many rules, how many are paused somewhere (pause.ts), and how many others can't
+ * work (their cards are orange).
+ */
+function rulesSummary(ctx: GuildCtx, rules: AutodeleteRule[]): string {
+	const n = rules.length;
+	if (!n) return "No rules yet.";
+	const paused = rules.filter(
+		(r) => r.type === "delete" && !r.disabled && r.pausedIn.length,
+	);
+	const failing = rules.filter(
+		(r) => !paused.includes(r) && ruleProblem(ctx, r),
+	).length;
+	return [
+		`${n} ${plural(n, "rule")}`,
+		...(paused.length ? [`⏸️ ${paused.length} paused`] : []),
+		...(failing ? [`⚠️ ${failing} ${failing === 1 ? "needs" : "need"} fixing`] : []),
+	].join(" · ");
 }
 
 /** Its part of /settings. */

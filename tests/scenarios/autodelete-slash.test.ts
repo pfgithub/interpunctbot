@@ -715,7 +715,7 @@ describe("/autodelete", () => {
 			expect(shows(session)).toMatchInlineSnapshot(`
 				"inter·punct (only owner, edited, owner used /autodelete):
 				  ## 🗑️ Autodelete
-				  -# 1 rule
+				  -# 1 rule · ⚠️ 1 needs fixing
 				  #auto · after 1 minute
 				  -# Every message
 				  ⚠️ I can't delete messages in #auto: give @inter·punct **Manage Messages** there
@@ -740,7 +740,7 @@ describe("/autodelete", () => {
 			expect(shows(session)).toMatchInlineSnapshot(`
 				"inter·punct (only owner, edited, owner used /autodelete):
 				  ## 🗑️ Autodelete
-				  -# 1 rule
+				  -# 1 rule · ⚠️ 1 needs fixing
 				  Every channel · after 1 minute
 				  -# Every message from @mod
 				  ⚠️ I can't delete messages in most channels: give @inter·punct **Manage Messages**

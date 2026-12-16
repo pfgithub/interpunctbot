@@ -158,5 +158,7 @@
 	"/errors/quickrank/emoji-already-used": "/errors/quickrank/",
 	"/arg/role/multiple-found-fuzzy": "/arg/role/multiple-found/",
 	"/arg/backtick": "/arg/",
-	"/arg/backtick/*": "/arg/"
+	"/arg/backtick/*": "/arg/",
+	"/help/autopublish/add": "/help/autodelete/autopublish/",
+	"/help/autopublish": "/help/autodelete/autopublish/"
 }

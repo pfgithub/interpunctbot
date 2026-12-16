@@ -3,7 +3,7 @@
 // hook (src/bot/framework/events.ts) that the running bot's parts are given to
 // (applyingRules, src/bot/features/list.ts).
 
-import { callOf, raw, slashGroup, type Feature } from "../../framework";
+import { callOf, raw, type Feature } from "../../framework";
 import type { DiscordRest } from "../../../transport/discord-rest";
 import type { TimedEvents } from "../../../jobs/timed-events";
 import type { UsageCounts } from "../../../observability/command-usage";
@@ -15,7 +15,7 @@ import {
 	autodeleteArea,
 	autodeleteListCommand,
 } from "./panel";
-import { autopublishAdd } from "./autopublish";
+import { autopublishCommand } from "./autopublish";
 import { removedCommands } from "./removed";
 import { setautodeletelimit } from "./owner";
 import { docsPages } from "./docs";
@@ -27,17 +27,11 @@ export const autodeleteCommands: Feature = {
 	settingsArea: autodeleteArea,
 	commands: [
 		autodeleteCommand,
-		autopublishAdd,
+		autopublishCommand,
 		autodeleteListCommand,
 		...removedCommands,
 		// the owner's
 		setautodeletelimit,
-	],
-	slashGroups: [
-		slashGroup(
-			"autopublish",
-			"Publish new messages in an announcement channel automatically.",
-		),
 	],
 	elements: [autodeletePanel],
 	docsPages,

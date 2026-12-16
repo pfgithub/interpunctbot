@@ -1,45 +1,30 @@
-// /autopublish add: a rule, stored with the autodelete rules, that publishes every new
-// message in an announcement channel to the servers that follow it. It shows, and is
-// deleted, in the autodelete panel.
+// /autopublish: the autodelete panel's publishing page (panel.ts), private: a menu of the
+// announcement channels whose new messages are published to the servers that follow them.
+// The rules are stored with the autodelete rules.
 
-import { ChannelType } from "discord-api-types/v10";
-import { arg, callOf, command, fail, raw, reply } from "../../framework";
-import { autodeleteCommand } from "./panel";
-import { addRule, ruleLimitText } from "./storage";
+import { command, type Command } from "../../framework";
+import { autodeletePanel } from "./panel";
+import { loadRules } from "./storage";
 
-export const autopublishAdd = command({
-	name: "autopublish add",
+export const autopublishCommand: Command = command({
+	name: "autopublish",
 	text: false,
 	docs: {
+		path: "/help/autodelete/autopublish",
 		description:
-			"Publish every new message in an announcement channel automatically. {Interpunct} publishes each new message in the channel to the servers that follow it; messages someone already published are skipped. The rule shows in the {Command|autodelete} panel; stop it there with **Edit**.",
+			"Publish every new message in announcement channels to the servers that follow them. The page has a menu of the announcement channels: choose some, and each new message there is published the moment it's sent. Messages someone already published are skipped. The page is also in the {Command|autodelete} panel, as **Publish announcements**.",
 		extendedDescription: `{Heading|Who can use it}
-Manage Server and Manage Messages. {Interpunct} needs Manage Messages in that channel.`,
+Manage Server and Manage Messages. {Interpunct} needs Manage Messages in the channels; the page says where it's missing.`,
 		examples: [],
+		noExamples: "The page is interactive: see the description above.",
 	},
-	args: {
-		channel: arg.channel({
-			description: "The announcement channel to publish messages from",
-			types: [ChannelType.GuildAnnouncement],
-		}),
-	},
-	requires: {
-		guild: true,
-		runner: ["manage_server", "manage_messages"],
-		bot: { in: "channel", perms: ["manage_messages"] },
-	},
-	async run(ctx, { channel }) {
-		const added = await addRule(ctx.guild.id, {
-			type: "publish",
-			channel: channel.id,
-			disabled: false,
-		});
-		if ("limit" in added) return fail(raw(ruleLimitText(added.limit)));
-		return reply(
-			raw(
-				"These types of messages will be automatically published.\n" +
-					`> To remove it, use ${(await callOf(ctx, autodeleteCommand)).markdown}`,
-			),
+	args: {},
+	requires: { guild: true, runner: ["manage_server", "manage_messages"] },
+	async run(ctx) {
+		return autodeletePanel.create(
+			ctx,
+			{ rules: await loadRules(ctx.guild.id), page: 0, publish: true },
+			{ visibility: "private" },
 		);
 	},
 });

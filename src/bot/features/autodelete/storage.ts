@@ -76,7 +76,7 @@ export const DELETE_PARTS = {
 
 export const RULE = oneOf(
 	object({ type: literal("delete"), id: number, ...DELETE_PARTS }),
-	// publishes every new message in an announcement channel (/autopublish add)
+	// publishes every new message in an announcement channel (/autopublish)
 	object({
 		type: literal("publish"),
 		id: number,
