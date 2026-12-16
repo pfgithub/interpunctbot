@@ -1,13 +1,9 @@
 // What features import. The wiring to the running bot is in runtime.ts, which features
 // never import (so they and their tests don't start a bot).
 
-export {
-	arg,
-	type ChannelArg,
-	type EmojiArg,
-	type RoleArg,
-	type UserArg,
-} from "./args";
+export { arg } from "./args";
+export type { ChannelArg, EmojiArg, UserArg } from "./args/entities";
+export type { RoleArg } from "./args/roles";
 export type { Choice } from "./args/core";
 export {
 	askedBy,
