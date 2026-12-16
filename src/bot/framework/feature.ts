@@ -129,6 +129,17 @@ export class FeatureRegistry {
 	/** the settings areas, in the hub's order */
 	readonly settingsAreas: readonly SettingsArea[];
 
+	/** A feature's elements, and the kinds it retired (no kind can be both). */
+	private addElements(f: Feature): void {
+		for (const e of f.elements ?? [])
+			add(this.elements, e.kind, e, "elements");
+		for (const r of f.retiredElements ?? []) {
+			if (this.elements.has(r.kind))
+				throw new Error(`the element ${r.kind} is retired and in use`);
+			add(this.retiredElements, r.kind, r.now, "retired elements");
+		}
+	}
+
 	constructor(features: readonly Feature[]) {
 		for (const f of features) {
 			for (const c of f.commands ?? []) {
@@ -144,10 +155,7 @@ export class FeatureRegistry {
 					g.description,
 					"slash groups",
 				);
-			for (const e of f.elements ?? [])
-				add(this.elements, e.kind, e, "elements");
-			for (const r of f.retiredElements ?? [])
-				add(this.retiredElements, r.kind, r.now, "retired elements");
+			this.addElements(f);
 			for (const r of f.routes ?? []) {
 				if (
 					r.prefix === ELEMENT_PREFIX ||
@@ -165,9 +173,6 @@ export class FeatureRegistry {
 			for (const p of f.docsPages ?? [])
 				add(this.docsPages, p.path, p, "docs pages");
 		}
-		for (const kind of this.retiredElements.keys())
-			if (this.elements.has(kind))
-				throw new Error(`the element ${kind} is retired and in use`);
 		this.settingsAreas = settingsAreasOf(features);
 		const areaIds = new Map<string, SettingsArea>();
 		const areaTags = new Map<string, SettingsArea>();

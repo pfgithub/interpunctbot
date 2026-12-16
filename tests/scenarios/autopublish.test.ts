@@ -6,12 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { lastMessage, panelSession, play } from "../harness/features/panels";
-import {
-	ALL_PERMISSIONS,
-	Perm,
-	type FakeChannel,
-	type FakeUser,
-} from "../../sim/fake-discord";
+import { Perm } from "../../sim/fake-discord";
 import {
 	storedDeleteRule,
 	storedRules as storedAutodeleteRules,
@@ -20,7 +15,6 @@ import {
 import { sleep } from "../../src/lib/sleep";
 import { ROUTES } from "../../sim/fake-discord/route-names";
 
-const EPHEMERAL = 1 << 6;
 /** a guild whose autodelete limit is 1 (seeded) */
 const LIMITED = "300000000000000003";
 
@@ -90,7 +84,9 @@ describe("/autopublish", () => {
 		user = "owner",
 	): Promise<{ session: ReturnType<typeof panelSession>; page: string }> {
 		const session = panelSession(t.discord, s.guild);
-		await play(session, [{ as: user, in: "general", slash: "autopublish" }]);
+		await play(session, [
+			{ as: user, in: "general", slash: "autopublish" },
+		]);
 		return { session, page: lastMessage(session, "general", user) };
 	}
 	/** Chooses `channels` in the page's menu (the menu's whole value), as the owner. */
@@ -148,7 +144,9 @@ describe("/autopublish", () => {
 				c.route === "POST /applications/:app/commands" &&
 				c.body.name === "autopublish",
 		);
-		expect(posted?.body.description).toMatchInlineSnapshot(`"Publish every new message in announcement channels to the servers that follow them."`);
+		expect(posted?.body.description).toMatchInlineSnapshot(
+			`"Publish every new message in announcement channels to the servers that follow them."`,
+		);
 		expect(posted?.body.options ?? []).toEqual([]);
 		expect(posted?.body.default_member_permissions).toBe("8224");
 	});
@@ -164,7 +162,8 @@ describe("/autopublish", () => {
 			  [‹ Back]
 			  ⟨select: Choose announcement channels⟩"
 		`);
-		expect(await choose(session, ["news", "updates"])).toMatchInlineSnapshot(`
+		expect(await choose(session, ["news", "updates"]))
+			.toMatchInlineSnapshot(`
 			"inter·punct (only owner, edited, owner used /autopublish):
 			  ## 📣 Publish announcements
 			  -# Every new message in these announcement channels is published to the servers that follow them, the moment it's sent. Messages someone published already are skipped.
@@ -323,7 +322,8 @@ describe("/autopublish", () => {
 	it("choosing more channels than the server's limit adds what fits and says why", async () => {
 		const s = setup({ id: LIMITED });
 		const { session } = await open(s);
-		expect(await choose(session, ["news", "updates"])).toMatchInlineSnapshot(`
+		expect(await choose(session, ["news", "updates"]))
+			.toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
 			  :warning: A server can have 1 rule: delete the ones you don't use, or ask on the support server: <https://interpunct.info/support>"
 		`);

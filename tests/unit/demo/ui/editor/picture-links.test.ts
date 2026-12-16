@@ -5,7 +5,10 @@ import {
 	rememberPictureLinks,
 	signedLinksIn,
 } from "../../../../../demo/ui/editor/page/picture-links";
-import { renderComponents, setPictureLinks } from "../../../../../demo/ui/render";
+import {
+	renderComponents,
+	setPictureLinks,
+} from "../../../../../demo/ui/render";
 import { viewMessage } from "../../../helpers/view-message";
 
 const FILE = "https://media.discordapp.net/attachments/1/2/map.webp";
@@ -44,7 +47,10 @@ it("finds the signed links that haven't run out, anywhere in a document", () => 
 it("remembers a pasted link, so the same design from Discord, unsigned, still shows its picture", () => {
 	const storage = memory();
 	const link = signed(Date.now() + 3_600_000);
-	rememberPictureLinks({ components: [{ type: 11, media: { url: link } }] }, storage);
+	rememberPictureLinks(
+		{ components: [{ type: 11, media: { url: link } }] },
+		storage,
+	);
 	// the design comes back without the signature, and the page is opened again
 	rememberPictureLinks(null, storage);
 	const components = [{ type: 12, items: [{ media: { url: FILE } }] }];

@@ -42,7 +42,9 @@
 		},
 		{
 			"in": "welcome",
-			"expect": { "last": { "from": "bot", "contains": "Welcome @newbie!" } }
+			"expect": {
+				"last": { "from": "bot", "contains": "Welcome @newbie!" }
+			}
 		},
 		{
 			"note": "Someone tidies #welcome's permissions, and takes Send Messages from inter·punct by mistake.",
@@ -61,7 +63,9 @@
 		{ "in": "welcome", "join": "sam" },
 		{
 			"in": "welcome",
-			"expect": { "last": { "from": "bot", "contains": "Welcome @newbie!" } }
+			"expect": {
+				"last": { "from": "bot", "contains": "Welcome @newbie!" }
+			}
 		},
 		{
 			"note": "The admin checks the bot's settings.",
@@ -110,7 +114,9 @@
 		},
 		{
 			"in": "welcome",
-			"expect": { "last": { "from": "bot", "contains": "Welcome @robin!" } }
+			"expect": {
+				"last": { "from": "bot", "contains": "Welcome @robin!" }
+			}
 		},
 		{
 			"note": "The note is gone once a welcome is posted.",
@@ -119,7 +125,10 @@
 				{ "as": "admin", "in": "general", "slash": "msgs setup" },
 				{
 					"expect": {
-						"last": { "from": "bot", "contains": "Welcome · #welcome" }
+						"last": {
+							"from": "bot",
+							"contains": "Welcome · #welcome"
+						}
 					}
 				}
 			]

@@ -127,7 +127,8 @@ export function discordFile(
 		return undefined;
 	const ex = u.searchParams.get("ex");
 	for (const k of ["ex", "is", "hm"]) u.searchParams.delete(k);
-	const expires = ex && /^[0-9a-f]+$/i.test(ex) ? parseInt(ex, 16) * 1000 : undefined;
+	const expires =
+		ex && /^[0-9a-f]+$/i.test(ex) ? parseInt(ex, 16) * 1000 : undefined;
 	return { unsigned: u.toString(), ...(expires ? { expires } : {}) };
 }
 
@@ -142,8 +143,15 @@ export function setPictureLinks(
 }
 
 /** The box a picture that can't load here is drawn as: what it is and where it shows. */
-function pictureNote(cls: string, url: string, alt: string, why: string): string {
-	const name = decodeURIComponent(new URL(url).pathname.split("/").pop() ?? "");
+function pictureNote(
+	cls: string,
+	url: string,
+	alt: string,
+	why: string,
+): string {
+	const name = decodeURIComponent(
+		new URL(url).pathname.split("/").pop() ?? "",
+	);
 	return (
 		`<div class="${cls} picture-note" role="img" aria-label="${escapeHtml(alt || name)}" title="${escapeHtml(why)}">` +
 		`<span class="picture-note-icon">🖼️</span>` +

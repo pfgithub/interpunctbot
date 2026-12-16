@@ -38,9 +38,12 @@ export async function run(
 	if (target.kind === "retired") {
 		runtime.usage.event("element_stale", "retired", i.guild_id);
 		await send(
-			reply(markup`These buttons have a new home. ${await target.now(ctx)}`, {
-				visibility: "private",
-			}),
+			reply(
+				markup`These buttons have a new home. ${await target.now(ctx)}`,
+				{
+					visibility: "private",
+				},
+			),
 		);
 		return "ok";
 	}

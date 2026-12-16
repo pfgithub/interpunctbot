@@ -5,6 +5,7 @@
 // same design comes back from Discord (Edit message's link) without it. Kept in localStorage.
 
 import { discordFile, setPictureLinks } from "../../render.ts";
+import { ownGet } from "../../../../src/lib/safekeys.ts";
 
 const STORE = "editor-picture-links";
 
@@ -42,9 +43,8 @@ export function rememberPictureLinks(doc: unknown, storage: Storage): void {
 	const now = Date.now();
 	const known: Known = { ...read(storage), ...signedLinksIn(doc, now) };
 	for (const [unsigned, signed] of Object.entries(known))
-		if (!((discordFile(signed)?.expires ?? 0) > now)) delete known[unsigned];
+		if (!((discordFile(signed)?.expires ?? 0) > now))
+			delete known[unsigned];
 	storage.setItem(STORE, JSON.stringify(known));
-	setPictureLinks((unsigned) =>
-		Object.hasOwn(known, unsigned) ? known[unsigned] : undefined,
-	);
+	setPictureLinks((unsigned) => ownGet(known, unsigned));
 }

@@ -254,9 +254,7 @@ function cantDeleteWarning(
 	const bot = ctx.guilds.botUserId ? `<@${ctx.guilds.botUserId}>` : "me";
 	const cantNow = (c: ChannelId) => !botCanDeleteIn(ctx.guilds, c);
 	const lines: string[] = [];
-	const cant = (where ?? []).filter(
-		(c) => cantNow(c) && !paused.includes(c),
-	);
+	const cant = (where ?? []).filter((c) => cantNow(c) && !paused.includes(c));
 	if (cant.length)
 		lines.push(
 			`⚠️ I can't delete messages in ${mentionList(cant, "#")}: give ${bot} **Manage Messages** there`,
@@ -1191,7 +1189,9 @@ function rulesSummary(ctx: GuildCtx, rules: AutodeleteRule[]): string {
 	return [
 		`${n} ${plural(n, "rule")}`,
 		...(paused.length ? [`⏸️ ${paused.length} paused`] : []),
-		...(failing ? [`⚠️ ${failing} ${failing === 1 ? "needs" : "need"} fixing`] : []),
+		...(failing
+			? [`⚠️ ${failing} ${failing === 1 ? "needs" : "need"} fixing`]
+			: []),
 	].join(" · ");
 }
 

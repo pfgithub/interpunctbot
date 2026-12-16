@@ -116,7 +116,10 @@
 				},
 				{
 					"expect": {
-						"last": { "from": "bot", "contains": "Published: #updates" }
+						"last": {
+							"from": "bot",
+							"contains": "Published: #updates"
+						}
 					}
 				}
 			]

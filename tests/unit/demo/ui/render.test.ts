@@ -492,8 +492,7 @@ describe("components", () => {
 describe("pictures posted in Discord", () => {
 	const draw = (components: Component[]) =>
 		renderComponents(components, message({ components }), ctx);
-	const FILE =
-		"https://cdn.discordapp.com/attachments/1/2/cat%20photo.png";
+	const FILE = "https://cdn.discordapp.com/attachments/1/2/cat%20photo.png";
 	// a signature that runs out in a day, and one that ran out in 2001
 	const later = Math.floor(Date.now() / 1000 + 86_400).toString(16);
 	const signed = `${FILE}?ex=${later}&is=0&hm=ab`;
@@ -536,7 +535,9 @@ describe("pictures posted in Discord", () => {
 
 	it("a signed link shows the picture, and says until when", () => {
 		const html = draw(gallery(signed));
-		expect(html).toContain(`<img class="gallery-img" src="${escapeHtml(signed)}"`);
+		expect(html).toContain(
+			`<img class="gallery-img" src="${escapeHtml(signed)}"`,
+		);
 		expect(html).toContain("Shows here until");
 	});
 

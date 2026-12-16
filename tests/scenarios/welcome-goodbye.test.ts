@@ -547,7 +547,7 @@ describe("welcome / goodbye messages", () => {
 		t.discord.userSends(s.config, s.owner, "ip!settings");
 		await t.discord.waitForBotMessage(s.config, { after: start });
 		expect(
-			t.discord.redact(textOf(t.discord.botMessagesIn(s.config).at(-1)!)),
+			t.discord.redact(textOf(t.discord.botMessagesIn(s.config).at(-1))),
 		).toContain("Welcome: <#<channel:welcome>> ⚠️ not posted");
 
 		// the permission is back
