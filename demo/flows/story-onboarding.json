@@ -1,0 +1,139 @@
+{
+	"name": "Story: adding inter·punct",
+	"description": "The owner of a book club server adds inter·punct and wants to know where to start, then checks it can work in #general. A member wants it for their own server. Before, nothing is posted when the bot is added, so the owner has to know to type /help; /test only says it's online; ip!invite is a bare link. After, the bot posts a welcome in the server's system channel with Open settings and Getting started; /test lists what it lacks in the channel; invite has an Add inter·punct button.",
+	"world": {
+		"guild": "Book club",
+		"botPermissions": [
+			"ViewChannel",
+			"SendMessages",
+			"EmbedLinks",
+			"AttachFiles",
+			"ReadMessageHistory",
+			"UseExternalEmojis",
+			"AddReactions"
+		],
+		"channels": [
+			{
+				"name": "general"
+			}
+		],
+		"systemChannel": "general",
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "member"
+			}
+		]
+	},
+	"steps": [
+		{
+			"note": "The owner has just added inter·punct. What does the server see?",
+			"before": {
+				"as": "owner",
+				"in": "general",
+				"expect": {
+					"channel": "general"
+				},
+				"note": "Nothing: #general is empty, and the owner has to know where to start."
+			},
+			"after": {
+				"as": "owner",
+				"in": "general",
+				"expect": {
+					"last": {
+						"from": "bot",
+						"contains": "Thanks for adding inter·punct",
+						"buttons": [
+							"⚙️ Open settings",
+							"📖 Getting started",
+							"Support server"
+						]
+					}
+				},
+				"note": "A welcome in the system channel: where to start, with buttons."
+			}
+		},
+		{
+			"note": "Find where to set it up.",
+			"before": {
+				"as": "owner",
+				"in": "general",
+				"slash": "help",
+				"note": "The owner has to know /help, then read its list."
+			},
+			"after": {
+				"as": "owner",
+				"in": "general",
+				"click": "Open settings",
+				"note": "Every part in one panel, only for the owner."
+			}
+		},
+		{
+			"note": "A member presses Open settings too.",
+			"before": {
+				"as": "member",
+				"in": "general",
+				"nothing": "There's no button to press."
+			},
+			"after": {
+				"as": "member",
+				"in": "general",
+				"click": "Open settings",
+				"note": "Only people with Manage Server can change settings: the member is told so, privately."
+			}
+		},
+		{
+			"note": "Can inter·punct do everything here?",
+			"before": {
+				"as": "owner",
+				"in": "general",
+				"slash": "test",
+				"note": "It says it's online, nothing more."
+			},
+			"after": [
+				{
+					"as": "owner",
+					"in": "general",
+					"slash": "test",
+					"note": "It's online, and lacks Manage Messages here: autodelete and purge won't work."
+				},
+				{
+					"expect": {
+						"last": {
+							"from": "bot",
+							"contains": "Manage Messages"
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "A member wants inter·punct on their own server.",
+			"before": {
+				"as": "member",
+				"in": "general",
+				"send": "ip!invite",
+				"note": "A bare link."
+			},
+			"after": [
+				{
+					"as": "member",
+					"in": "general",
+					"send": "ip!invite"
+				},
+				{
+					"expect": {
+						"last": {
+							"from": "bot",
+							"buttons": ["Add inter·punct", "Support server"]
+						}
+					},
+					"note": "An Add inter·punct button, and the support server."
+				}
+			]
+		}
+	]
+}

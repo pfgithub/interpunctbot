@@ -28,6 +28,8 @@ export const helpPages: DocsPage[] = [
 {Heading|Add inter·punct}
 Add {Interpunct} with the invite link: {Link|https://interpunct.info/invite}. You need Manage Server on the server you add it to.
 
+{Interpunct} then posts where to start in the server's system channel (the channel where Discord says who joined), with an Open settings button. It posts nothing when the server has no system channel, when {Interpunct} can't post there, or when {Interpunct} was on the server before.
+
 The invite only asks to see channels and send messages. Some features need more. When you set up a feature, give {Interpunct} its permissions in Server Settings → Roles, or in a channel's permissions:
 - Autodelete and {Command|purge}: Manage Messages in the channel.
 - Tickets: Manage Channels, plus Add Reactions and Manage Messages in the channel with the invitation message.
