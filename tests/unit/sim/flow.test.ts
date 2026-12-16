@@ -30,10 +30,10 @@ import {
 	buttonText,
 	type Component,
 	type Names,
-	type ViewMessage,
 } from "../../../sim/flow/view";
 import { FakeDiscord } from "../../../sim/fake-discord";
 import { layoutText } from "../../harness/layout";
+import { viewMessage } from "../helpers/view-message";
 
 describe("modal answers", () => {
 	it("a required field left empty fails, as Discord won't submit it", () => {
@@ -482,25 +482,6 @@ const names: Names = {
 	"100000000000000002": { kind: "channel", name: "general" },
 	"100000000000000003": { kind: "role", name: "Admin" },
 };
-function message(over: Partial<ViewMessage>): ViewMessage {
-	return {
-		id: "1",
-		channelId: "2",
-		author: { id: "9", name: "inter·punct", bot: true },
-		content: "",
-		embeds: [],
-		components: [],
-		attachments: [],
-		flags: 0,
-		reactions: [],
-		edited: false,
-		timestamp: "2026-01-01T00:00:00.000Z",
-		type: 0,
-		pings: { users: [], everyone: false },
-		...over,
-	};
-}
-
 describe("message text", () => {
 	it("mentions, custom emoji, timestamps and command mentions as text", () => {
 		expect(
@@ -514,7 +495,7 @@ describe("message text", () => {
 	});
 
 	it("finds buttons by label, emoji or custom_id, and selects by placeholder", () => {
-		const m = message({
+		const m = viewMessage({
 			components: [
 				{
 					type: 1,
@@ -584,14 +565,14 @@ describe("message text", () => {
 			"[Site](<https://example.com/>)",
 			"[Off](off)",
 		];
-		expect(controlsText(message({ components }))).toEqual(lines);
+		expect(controlsText(viewMessage({ components }))).toEqual(lines);
 		expect(layoutText({ components }).split("\n").slice(2)).toEqual(lines);
 	});
 
 	it("a transcript shows who sees it, embeds, layouts, files, polls and reactions", () => {
 		expect(
 			messageTranscript(
-				message({
+				viewMessage({
 					content: "Hi <@100000000000000001>",
 					ephemeralFor: "100000000000000001",
 					edited: true,
@@ -653,7 +634,7 @@ describe("message text", () => {
 	});
 
 	it("a deferred reply shows as thinking", () => {
-		expect(messageTranscript(message({ flags: 1 << 7 }), names)).toBe(
+		expect(messageTranscript(viewMessage({ flags: 1 << 7 }), names)).toBe(
 			"inter·punct:\n  (thinking…)",
 		);
 	});

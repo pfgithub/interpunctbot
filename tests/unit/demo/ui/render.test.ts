@@ -8,6 +8,7 @@ import {
 	type Component,
 	type ViewMessage,
 } from "../../../../sim/flow/view";
+import { viewMessage } from "../../helpers/view-message";
 import {
 	emojiUrl,
 	escapeHtml,
@@ -37,24 +38,13 @@ const ctx: RenderContext = {
 };
 const md = (s: string) => renderMarkdown(s, ctx);
 
-function message(over: Partial<ViewMessage> = {}): ViewMessage {
-	return {
+const message = (over: Partial<ViewMessage> = {}) =>
+	viewMessage({
 		id: "m1",
 		channelId: "100000000000000002",
-		author: { id: "9", name: "inter·punct", bot: true },
-		content: "",
-		embeds: [],
-		components: [],
-		attachments: [],
-		flags: 0,
-		reactions: [],
-		edited: false,
-		pings: { users: [], everyone: false },
 		timestamp: "2026-01-01T12:00:00.000Z",
-		type: 0,
 		...over,
-	};
-}
+	});
 
 describe("emoji pictures", () => {
 	it("the bot's own emojis come from the repo, others from Discord's CDN", () => {

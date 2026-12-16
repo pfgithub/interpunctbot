@@ -7,14 +7,7 @@ import {
 	InteractionTracker,
 	interactionKind,
 } from "../../../src/edge/interactions.ts";
-import { render } from "../../../src/edge/edge-metrics";
-
-function value(series: string): number {
-	const line = render()
-		.split("\n")
-		.find((l) => l.startsWith(series + " "));
-	return line ? Number(line.slice(series.length + 1)) : 0;
-}
+import { metricValue } from "../helpers/edge-metrics";
 
 describe("interaction tracker", () => {
 	it("labels interactions by type", () => {
@@ -33,9 +26,9 @@ describe("interaction tracker", () => {
 		const tracker = new InteractionTracker(() => now);
 		const okSeries = `interpunct_edge_interactions_total{type="component",result="ok"}`;
 		const lateSeries = `interpunct_edge_interactions_total{type="modal",result="unanswered"}`;
-		const ok0 = value(okSeries);
-		const late0 = value(lateSeries);
-		const count0 = value(
+		const ok0 = metricValue(okSeries);
+		const late0 = metricValue(lateSeries);
+		const count0 = metricValue(
 			`interpunct_edge_interaction_response_seconds_count{type="component",response="deferred_message_update"}`,
 		);
 
@@ -54,31 +47,31 @@ describe("interaction tracker", () => {
 			status: 200,
 			code: undefined,
 		});
-		expect(value(okSeries) - ok0).toBe(1);
+		expect(metricValue(okSeries) - ok0).toBe(1);
 		expect(
-			value(
+			metricValue(
 				`interpunct_edge_interaction_response_seconds_count{type="component",response="deferred_message_update"}`,
 			) - count0,
 		).toBe(1);
 		expect(
-			value(
+			metricValue(
 				`interpunct_edge_interaction_response_seconds_bucket{type="component",response="deferred_message_update",le="1"}`,
 			),
 		).toBe(0);
 
 		now = 14 * 60_000;
 		tracker.sweep();
-		expect(value(lateSeries) - late0).toBe(0);
+		expect(metricValue(lateSeries) - late0).toBe(0);
 		now = 16 * 60_000;
 		tracker.sweep();
-		expect(value(lateSeries) - late0).toBe(1);
+		expect(metricValue(lateSeries) - late0).toBe(1);
 		// forgotten
 		tracker.responded("2", {
 			callbackType: 4,
 			status: 200,
 			code: undefined,
 		});
-		expect(value(lateSeries) - late0).toBe(1);
+		expect(metricValue(lateSeries) - late0).toBe(1);
 	});
 
 	it("knows each interaction token's channel for 15 minutes", () => {
@@ -121,13 +114,13 @@ describe("interaction tracker", () => {
 		const tracker = new InteractionTracker(() => now);
 		const refusedSeries = `interpunct_edge_interactions_total{type="slash",result="refused"}`;
 		const lateSeries = `interpunct_edge_interactions_total{type="slash",result="unanswered"}`;
-		const refused0 = value(refusedSeries);
-		const late0 = value(lateSeries);
+		const refused0 = metricValue(refusedSeries);
+		const late0 = metricValue(lateSeries);
 		tracker.received({ id: "9", type: 2, data: { type: 1 } });
 		tracker.refused("9");
 		now += 16 * 60_000;
 		tracker.sweep();
-		expect(value(refusedSeries) - refused0).toBe(1);
-		expect(value(lateSeries) - late0).toBe(0);
+		expect(metricValue(refusedSeries) - refused0).toBe(1);
+		expect(metricValue(lateSeries) - late0).toBe(0);
 	});
 });
