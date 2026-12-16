@@ -46,6 +46,15 @@ import {
 	type Names,
 	type ViewMessage,
 } from "./view.ts";
+import {
+	entityId,
+	findCommand,
+	optionType,
+	selectKind,
+	selectValues,
+	slashOptions,
+	type EntityKind,
+} from "./entities.ts";
 import { messageNames, viewMessage } from "./message-view.ts";
 import {
 	addChannel,
@@ -54,38 +63,9 @@ import {
 	toOverwrites,
 } from "./world.ts";
 import { modalAnswers } from "./modal-answers.ts";
-import {
-	buildSlashOptions,
-	COMMAND,
-	OPTION,
-	type SlashCommandDef,
-} from "./slash.ts";
+import { COMMAND, type SlashCommandDef } from "./slash.ts";
 import { sleep } from "../../src/lib/sleep.ts";
 import { waitForBot, type WaitOptions } from "../fake-discord/waiting.ts";
-
-type EntityKind = "user" | "channel" | "role" | "mentionable";
-
-const OPTION_KINDS = new Map<number, EntityKind>([
-	[OPTION.CHANNEL, "channel"],
-	[OPTION.ROLE, "role"],
-	[OPTION.MENTIONABLE, "mentionable"],
-]);
-
-/** What a slash option of this type (user, channel, role, mentionable) names. */
-export function optionKind(type: number): EntityKind {
-	return OPTION_KINDS.get(type) ?? "user";
-}
-
-const SELECT_KINDS = new Map<number, EntityKind>([
-	[COMPONENT.CHANNEL_SELECT, "channel"],
-	[COMPONENT.ROLE_SELECT, "role"],
-	[COMPONENT.MENTIONABLE_SELECT, "mentionable"],
-]);
-
-/** What an entity select of this component type chooses. */
-function selectKind(type: number): EntityKind {
-	return SELECT_KINDS.get(type) ?? "user";
-}
 
 export type StepResult = {
 	step: Step;
@@ -435,7 +415,7 @@ export class FlowSession {
 			return;
 		}
 		// what Enter would send must be sendable: a slash command's options are checked now
-		if (kind === "slash") this.slashOptions(s.slash, s.options);
+		if (kind === "slash") slashOptions(this, s.slash, s.options);
 		const { draft: _draft, ...rest } = s;
 		this.chatDrafts.set(as, { step: rest, in: where });
 	}
@@ -462,7 +442,11 @@ export class FlowSession {
 				);
 				return {};
 			case "slash": {
-				const { name, options } = this.slashOptions(s.slash, s.options);
+				const { name, options } = slashOptions(
+					this,
+					s.slash,
+					s.options,
+				);
 				return {
 					interaction: d.slashCommand(
 						at.channel,
@@ -552,7 +536,7 @@ export class FlowSession {
 			"a select menu",
 		);
 		const sel = findSelect(this.view(source), s.placeholder)!; // pick checked it
-		const { values, resolved } = this.selectValues(sel, s.select);
+		const { values, resolved } = selectValues(this, sel, s.select);
 		return {
 			interaction: this.discord.chooseInSelect(
 				source,
@@ -591,7 +575,7 @@ export class FlowSession {
 			},
 			entity: (type, name) => {
 				const id = this.entity(selectKind(type), name);
-				chosen.push({ type: this.optionType(id), value: id });
+				chosen.push({ type: optionType(this, id), value: id });
 				return id;
 			},
 		});
@@ -681,21 +665,6 @@ export class FlowSession {
 		});
 	}
 
-	/** A slash step's command name and the options Discord sends ("ticket set" → ticket, [set]). */
-	private slashOptions(
-		slash: string,
-		options: Record<string, string | number | boolean> = {},
-	) {
-		const [name = "", ...path] = slash.replace(/^\//, "").split(/\s+/);
-		const cmd = this.command(name, COMMAND.SLASH);
-		return {
-			name,
-			options: buildSlashOptions(cmd, path, options, (type, value) =>
-				this.entity(optionKind(type), value),
-			),
-		};
-	}
-
 	/** The user closed their form without submitting it. */
 	dismiss(user: string): void {
 		this.modals.delete(user);
@@ -713,61 +682,12 @@ export class FlowSession {
 
 	/** A registered application command: a slash command, or a message command (Apps). */
 	command(name: string, type: number): SlashCommandDef {
-		const commands = [
-			...this.discord.registeredCommands.values(),
-		] as SlashCommandDef[];
-		const cmd = commands.find(
-			(c) => c.name === name && (c.type ?? COMMAND.SLASH) === type,
-		);
-		if (!cmd)
-			throw new Error(
-				`the bot registered no ${type === COMMAND.MESSAGE ? "message command" : "slash command"} "${name}"`,
-			);
-		return cmd;
+		return findCommand(this, name, type);
 	}
 
 	/** An id for an option or select value naming a user, channel or role. */
 	entity(kind: EntityKind, value: string): string {
-		if (/^\d{17,20}$/.test(value)) return value;
-		const name = value.replace(/^[@#]/, "");
-		if (kind === "channel") return this.channel(name).id;
-		if (kind === "role") return this.role(name).id;
-		if (kind === "mentionable")
-			return this.users.has(name)
-				? this.user(name).id
-				: this.role(name).id;
-		return this.user(name).id;
-	}
-
-	/** The values and `resolved` Discord sends for a select. */
-	private selectValues(sel: Component, chosen: string[]) {
-		if (sel.type === COMPONENT.STRING_SELECT) {
-			const values = chosen.map((c) => {
-				const o = (sel.options ?? []).find(
-					(x) => x.label === c || x.value === c,
-				);
-				if (!o)
-					throw new Error(
-						`no option "${c}" (there are ${(sel.options ?? []).map((x) => x.label).join(", ")})`,
-					);
-				return o.value;
-			});
-			return { values, resolved: undefined };
-		}
-		const values = chosen.map((c) => this.entity(selectKind(sel.type), c));
-		// Discord's `resolved` has the same shape as for slash command options
-		const resolved = this.discord.resolvedFor(
-			this.guild,
-			values.map((v) => ({ type: this.optionType(v), value: v })),
-		);
-		return { values, resolved };
-	}
-
-	/** The slash option type (user, channel or role) of an id, for `resolved`. */
-	private optionType(id: string): number {
-		if (this.discord.channels.has(id)) return OPTION.CHANNEL;
-		if (this.guild.roles.some((r) => r.id === id)) return OPTION.ROLE;
-		return OPTION.USER;
+		return entityId(this, kind, value);
 	}
 
 	private check(e: Expectation, channel: FakeChannel, user: FakeUser) {
