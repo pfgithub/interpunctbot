@@ -28,7 +28,7 @@ it("element kinds, route prefixes and timed-event kinds, by feature", () => {
 		  "debug": "route boo_btn, route boo_pick, route TESTSAFEMODE",
 		  "emoji": "",
 		  "fun": "timer send_pm",
-		  "games": "element TTT, element CG, element PS2, element CALC, element UTTT, element C4, element CHK, element ITTT, element BTTL, element BSG, element BSB, element GOI, element RPS, element PLAY, route GAME, route fancylib",
+		  "games": "element TTT, element CG, element PS2, element CALC, element UTTT, element C4, element CHK, element ITTT, element BTTL, element BSG, element BSB, element GOI, element RPS, element PLAY, route GAME, route fancylib, route TRIVIA",
 		  "help": "element HELP",
 		  "logging": "",
 		  "msgtools": "route SENDMSG, route EDITMSG",

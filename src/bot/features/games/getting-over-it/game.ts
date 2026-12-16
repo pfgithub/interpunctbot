@@ -3,11 +3,19 @@
 
 import { GAME_KINDS } from "../shared/kinds";
 import fs from "node:fs";
-import { element, emoji, hasEmoji } from "../../../framework";
+import {
+	element,
+	emoji,
+	hasEmoji,
+	markup,
+	onlyFor,
+	slashMention,
+} from "../../../framework";
 import { appPath } from "../../../../paths";
 import { nullProto, ownGet } from "../../../../lib/safekeys";
 import {
 	GAME_USAGE_KEY,
+	GAME_OPENED_BY,
 	buttonNameCodec,
 	refuse,
 	type Game,
@@ -174,9 +182,10 @@ function build(
 		: `Level \`${state.level}\` doesn't exist.`;
 	return {
 		content:
-			"**Getting Over It with Bennett Foddy**\n" +
-			scene +
-			state.events.map((e) => `\n${e}`).join(""),
+			"### Getting Over It\n" +
+			scene.trimEnd() +
+			state.events.map((e) => `\n-# ${e}`).join("") +
+			`\n-# <@${state.player}> climbs: press an arrow to move.`,
 		rows: [
 			DIRECTIONS.map(([dir, label]): BoardButton<GettingOverItState> => ({
 				label,
@@ -186,7 +195,11 @@ function build(
 				press(ctx) {
 					if (ctx.user.id !== state.player)
 						return refuse(
-							"Only the player who started this game can press its buttons.",
+							onlyFor(
+								state.player,
+								"play this game",
+								markup`To start your own, use ${slashMention("play")}.`,
+							).markdown,
 						);
 					const outcomes = level?.[dir];
 					if (!outcomes) return refuse("This level doesn't exist.");
@@ -201,6 +214,7 @@ function build(
 export const gettingOverIt: Game<GettingOverItState> = element({
 	kind: GAME_KINDS.goi,
 	usageKey: GAME_USAGE_KEY,
+	openedBy: GAME_OPENED_BY,
 	...buttonNameCodec,
 	...declarativeBoard(build),
 });

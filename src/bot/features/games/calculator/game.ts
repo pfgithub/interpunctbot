@@ -8,9 +8,10 @@ import {
 	type Infer,
 } from "../../../../db/stored-json";
 import { GAME_KINDS } from "../shared/kinds";
-import { element } from "../../../framework";
+import { element, markup, onlyFor, slashMention } from "../../../framework";
 import {
 	GAME_USAGE_KEY,
+	GAME_OPENED_BY,
 	buttonNameCodec,
 	gameMessage,
 	refuse,
@@ -120,6 +121,7 @@ function display(state: CalculatorState): string {
 export const calculator = element<CalculatorState, string>({
 	kind: GAME_KINDS.calculator,
 	usageKey: GAME_USAGE_KEY,
+	openedBy: GAME_OPENED_BY,
 	...buttonNameCodec,
 	// the framework reads every stored state through it
 	state: STATE,
@@ -160,7 +162,11 @@ export const calculator = element<CalculatorState, string>({
 		const state = { ...stored };
 		if (state.player !== undefined && ctx.user.id !== state.player)
 			return refuse(
-				"Only the member who posted this calculator can press its buttons.",
+				onlyFor(
+					state.player,
+					"press this calculator's buttons",
+					markup`To get your own, use ${slashMention("play")}.`,
+				).markdown,
 			);
 		const input = valueOf(name, INPUT);
 		if (input !== undefined) {

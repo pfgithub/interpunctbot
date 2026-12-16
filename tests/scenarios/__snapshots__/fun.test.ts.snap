@@ -369,7 +369,7 @@ Fun commands and games are on by default. To turn them off for the whole server\
 - \`ip!members [role]\` — Count the members of this server, or the members who have a role.
 - \`ip!userinfo <user>\` — Show when someone joined Discord and when they joined this server.
 - \`ip!time\` — Show the current date and time, in each reader\\'s own time zone.
-- \`ip!calculator\` — Post a calculator you use with buttons. It does + - × ÷ and powers \\(xʸ\\); ± changes the sign, ⌫ deletes a digit and AC clears. Only you can press its buttons.
+- \`ip!calculator\` — Open a calculator you use with buttons. It does + - × ÷ and powers \\(xʸ\\); ± changes the sign, ⌫ deletes a digit and AC clears. From </play:<id>>, only you see it; the text command posts it in the channel, and only you can press its buttons.
 - \`ip!stats\` — Show how many servers inter·punct is in, how long it has been running and how fast it answered.
 
 ### Messages

@@ -41,4 +41,6 @@ export const ROUTE_PREFIXES = {
 	oldGame: "GAME",
 	/** rock paper scissors buttons from before it was stored; all expired */
 	expiredRockPaperScissors: "fancylib",
+	/** `TRIVIA|<question>|<answer>`: a trivia question's answer, while it takes answers */
+	triviaAnswer: "TRIVIA",
 } as const;

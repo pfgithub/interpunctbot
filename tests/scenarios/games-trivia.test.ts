@@ -1,13 +1,17 @@
-// Games played with reactions: trivia (opentdb.com, stubbed): answers are reactions,
-// scored when the time runs out.
+// Trivia (opentdb.com, stubbed): the channel answers with buttons, each pick only the
+// presser sees, and the question shows the answer and who got it when the time runs out.
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { ALL_PERMISSIONS, Perm } from "../../sim/fake-discord";
 import { sleep } from "../../src/lib/sleep";
 import { ROUTES } from "../../sim/fake-discord/route-names";
+import { type FakeUser } from "../../sim/fake-discord";
+import { buttonsOf, idOf, labelRows, textOf } from "../harness/layout";
 
-describe("reaction games", () => {
+const EPHEMERAL = 1 << 6;
+
+describe("trivia", () => {
 	// bot timers 10× faster: trivia's 20 s answer window is 2 s
 	const t = useBot({ timerScale: 10 });
 
@@ -57,136 +61,99 @@ describe("reaction games", () => {
 				},
 			);
 
-		it("full game: question, answers, winners in answer order", async () => {
-			const s = setup();
-			stubQuestion();
+		/** ip!trivia: the question's message once posted, and its body. */
+		async function ask(s: ReturnType<typeof setup>) {
 			const start = t.discord.mark();
 			t.discord.userSends(s.general, s.alice, "ip!trivia");
 			const post = await t.discord.waitForBotMessage(s.general, {
 				after: start,
 			});
-			expect(t.discord.redact(post.body.content)).toMatchInlineSnapshot(`
-				"Trivia questions from <https://opentdb.com/>
-				**Category**: Science & Nature
-				**Difficulty**: easy
-				> When the question appears, react with the correct answer before the time runs out."
-			`);
 			const game = t.discord.botMessagesIn(s.general).at(-1)!;
+			return { start, post, game };
+		}
+		const at = (text: string) => text.replace(/<t:\d+:R>/, "<t:…:R>");
 
-			// answers sorted: Air Salt Water Wine; two start with W, so A/B/C/D letters are used
-			const firstEdit = await t.discord.waitForCall(
-				(c) =>
-					c.route === ROUTES.editMessage &&
-					c.params.message === game.id,
-				{ after: start },
-			);
-			expect(game.reactions.map((r) => r.emoji)).toEqual([
-				"🇦",
-				"🇧",
-				"🇨",
-				"🇩",
-			]);
-			expect(
-				firstEdit.body.content.replace(
-					/\*\*Time Left\*\*: \d+s/,
-					"**Time Left**: Ns",
-				),
-			).toMatchInlineSnapshot(`
-				"Trivia questions from <https://opentdb.com/>
-				**Category**: Science & Nature
-				**Difficulty**: easy
-				**Question**: What is H\\<sub\\>2\\</sub\\>O commonly called?
-				**Answers**:
-				> 🇦 - Air
-				> 🇧 - Salt
-				> 🇨 - Water
-				> 🇩 - Wine
-				**Time Left**: Ns"
+		it("full game: the question, private picks, then the answer and who got it, fastest first", async () => {
+			const s = setup();
+			stubQuestion();
+			const { start, post, game } = await ask(s);
+			expect(at(t.discord.redact(textOf(post.body))))
+				.toMatchInlineSnapshot(`
+				"### Trivia
+				-# Science & Nature · easy · from <https://opentdb.com/>
+				**What is H\\<sub\\>2\\</sub\\>O commonly called?**
+				Answers close <t:…:R>.
+				-# Press an answer. Only you see what you picked, and you can change it until the time is up."
 			`);
+			// answers sorted: Air Salt Water Wine, lettered in that order
+			expect(labelRows(post.body)).toMatchInlineSnapshot(`
+				[
+				  "Air | Salt | Water | Wine",
+				]
+			`);
+			// nothing to react with
+			expect(game.reactions).toEqual([]);
 
-			// carol: wrong. bob: changes A → C (correct). alice: C (correct, after bob's first pick).
-			// dave: a reaction that isn't an answer is removed.
-			const mark = t.discord.mark();
-			t.discord.userReacts(game, s.carol, "🇧");
-			t.discord.userReacts(game, s.bob, "🇦");
-			await sleep(50);
-			t.discord.userReacts(game, s.bob, "🇨");
-			await sleep(50);
-			t.discord.userReacts(game, s.alice, "🇨");
-			t.discord.userReacts(game, s.dave, "🍕");
-			await t.discord.waitForCall(
-				(c) => c.method === "DELETE" && c.params.user === s.dave.id,
-				{ after: mark },
+			// carol: wrong. bob: changes A → C (correct). alice: C (correct, after bob's
+			// change)
+			const press = async (user: FakeUser, label: string) =>
+				await t.discord.waitForInteractionResponse(
+					t.discord.clickButton(game, user, idOf(post.body, label)),
+				);
+			const carol = await press(s.carol, "Salt");
+			expect(carol.data.flags).toBe(EPHEMERAL);
+			expect(carol.data.content).toBe(
+				"You picked 🇧 Salt. You can change it until the time is up.",
 			);
-			await t.discord.waitForCall(
-				(c) => c.method === "DELETE" && c.params.user === s.bob.id,
-				{ after: mark },
+			await press(s.bob, "Air");
+			await sleep(50);
+			const changed = await press(s.bob, "Water");
+			expect(changed.data.content).toBe(
+				"You changed your pick to 🇨 Water.",
 			);
-			expect(
-				t.discord
-					.callsSince(mark, (c) => c.method === "DELETE")
-					.map((c) =>
-						t.discord.redact(
-							`${decodeURIComponent(c.params.emoji!)} ${c.params.user}`,
-						),
-					)
-					.sort(),
-			).toEqual(["🇦 <user:bob>", "🍕 <user:dave>"]);
+			await sleep(50);
+			await press(s.alice, "Water");
 
 			// answering closes after 20 (bot) seconds
 			const final = await t.discord.waitForCall(
 				(c) =>
 					c.route === ROUTES.editMessage &&
 					c.params.message === game.id &&
-					/Winners/.test(c.body.content),
-				{ after: mark, timeout: 5_000 },
+					/got it right/.test(textOf(c.body)),
+				{ after: start, timeout: 5_000 },
 			);
-			expect(t.discord.redact(final.body.content)).toMatchInlineSnapshot(`
-				"Trivia questions from <https://opentdb.com/>
-				**Category**: Science & Nature
-				**Difficulty**: easy
-				**Question**: What is H\\<sub\\>2\\</sub\\>O commonly called?
-				**Answers**:
-				> 🇦 - Air
-				> 🇧 - Salt
-				> 🇨 - Water
-				> 🇩 - Wine
-				**Correct Answer**: 🇨 - Water
-				**Winners**: <@<user:bob>> and <@<user:alice>>"
-			`);
+			expect(t.discord.redact(textOf(final.body))).toBe(
+				[
+					"### Trivia",
+					"-# Science & Nature · easy · from <https://opentdb.com/>",
+					"**What is H\\<sub\\>2\\</sub\\>O commonly called?**",
+					"▫️ 🇦 Air · 0",
+					"▫️ 🇧 Salt · 1",
+					"✅ 🇨 Water · 2",
+					"▫️ 🇩 Wine · 0",
+					"🏆 <@<user:bob>> and <@<user:alice>> got it right.",
+					"-# For another question, use </play:<id>>.",
+				].join("\n"),
+			);
+			expect(buttonsOf(final.body)).toEqual([]);
 		});
 
-		it("the 20 seconds start once the answer reactions are there", async () => {
+		it("a press after the question closed says so", async () => {
 			const s = setup();
 			stubQuestion();
-			// each of the four reactions takes 0.6 s: longer than the 2 s window together
-			t.discord.slowRoutes.set(
-				"PUT /channels/:channel/messages/:message/reactions/:emoji/@me",
-				600,
-			);
-			const start = t.discord.mark();
-			t.discord.userSends(s.general, s.alice, "ip!trivia");
-			await t.discord.waitForBotMessage(s.general, { after: start });
-			const game = t.discord.botMessagesIn(s.general).at(-1)!;
-			// the first edit, once the reactions are there, shows the question
-			const firstEdit = await t.discord.waitForCall(
+			const { start, post, game } = await ask(s);
+			const drawn = t.discord.olderRender(game);
+			await t.discord.waitForCall(
 				(c) =>
 					c.route === ROUTES.editMessage &&
 					c.params.message === game.id,
 				{ after: start, timeout: 5_000 },
 			);
-			// alice answers right away, and is right
-			t.discord.userReacts(game, s.alice, "🇨");
-			const final = await t.discord.waitForCall(
-				(c) =>
-					c.route === ROUTES.editMessage &&
-					c.params.message === game.id &&
-					/Winners/.test(c.body.content),
-				{ after: start, timeout: 5_000 },
+			const late = await t.discord.waitForInteractionResponse(
+				t.discord.clickButton(drawn, s.bob, idOf(post.body, "Water")),
 			);
-			expect(firstEdit.body.content).toMatch(/\*\*Time Left\*\*: 20s$/);
-			expect(t.discord.redact(final.body.content)).toMatch(
-				/\*\*Winners\*\*: <@<user:alice>>$/,
+			expect(t.discord.redact(late.data.content)).toBe(
+				"<:error:0> This question has closed. For another one, use </play:<id>>.",
 			);
 		});
 
@@ -207,68 +174,32 @@ describe("reaction games", () => {
 					},
 				],
 			});
-			const start = t.discord.mark();
-			t.discord.userSends(s.general, s.alice, "ip!trivia");
-			await t.discord.waitForBotMessage(s.general, { after: start });
-			const game = t.discord.botMessagesIn(s.general).at(-1)!;
-			const firstEdit = await t.discord.waitForCall(
-				(c) =>
-					c.route === ROUTES.editMessage &&
-					c.params.message === game.id,
-				{ after: start },
-			);
-			expect(
-				firstEdit.body.content.replace(
-					/\*\*Time Left\*\*: \d+s/,
-					"**Time Left**: Ns",
-				),
-			).toMatchInlineSnapshot(`
-				"Trivia questions from <https://opentdb.com/>
-				**Category**: General Knowledge
-				**Difficulty**: medium
-				**Question**: When\\'s \\"tea time\\"?
-				**Answers**:
-				> 🇦 - 100
-				> 🇧 - 1000
-				> 🇨 - 10\\:30
-				> 🇩 - 2 o\\'clock
-				**Time Left**: Ns"
+			const { post } = await ask(s);
+			expect(at(textOf(post.body))).toMatchInlineSnapshot(`
+				"### Trivia
+				-# General Knowledge · medium · from <https://opentdb.com/>
+				**When\\'s \\"tea time\\"?**
+				Answers close <t:…:R>.
+				-# Press an answer. Only you see what you picked, and you can change it until the time is up."
+			`);
+			expect(labelRows(post.body)).toMatchInlineSnapshot(`
+				[
+				  "100 | 1000 | 10:30 | 2 o'clock",
+				]
 			`);
 		});
 
-		it("needs Add Reactions and Manage Messages", async () => {
+		it("needs neither Add Reactions nor Manage Messages", async () => {
 			const s = setup({
 				botPermissions:
 					ALL_PERMISSIONS &
 					~Perm.Administrator &
-					~Perm.ManageMessages,
+					~Perm.ManageMessages &
+					~Perm.AddReactions,
 			});
 			stubQuestion();
-			let start = t.discord.mark();
-			t.discord.userSends(s.general, s.alice, "ip!trivia");
-			let call = await t.discord.waitForBotMessage(s.general, {
-				after: start,
-			});
-			expect(t.discord.redact(call.body.content)).toMatchInlineSnapshot(
-				`"<@<user:alice>>, <:error:0> I need the **Manage Messages** permission in this channel to remove people's reactions in trivia. Give it to my role in the channel's permissions, then try again."`,
-			);
-
-			const s2 = setup({
-				botPermissions:
-					ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.AddReactions,
-			});
-			s2.guild.setRolePermissions(
-				s2.guild.everyone,
-				s2.guild.everyone.permissions & ~Perm.AddReactions,
-			);
-			start = t.discord.mark();
-			t.discord.userSends(s2.general, s2.alice, "ip!trivia");
-			call = await t.discord.waitForBotMessage(s2.general, {
-				after: start,
-			});
-			expect(t.discord.redact(call.body.content)).toMatchInlineSnapshot(
-				`"<@<user:alice>>, <:error:0> I need the **Add Reactions** permission in this channel to play trivia. Give it to my role in the channel's permissions, then try again."`,
-			);
+			const { post } = await ask(s);
+			expect(textOf(post.body)).toContain("### Trivia");
 		});
 
 		it("a non-zero opentdb response code (e.g. 5, rate limited) is a user-facing error, not logged", async () => {

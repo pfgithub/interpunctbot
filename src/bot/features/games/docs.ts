@@ -15,8 +15,8 @@ export const docsPages: DocsPage[] = [
 {Heading|How to play}
 1. Use {SlashMention|play}. Pick a game, and who to play against if you want someone in particular, then press Start.
 2. {Interpunct} posts the game in the channel with Join and Cancel buttons (and Rules for most games). If you picked someone, only they can join, and they get a ping.
-3. Take turns pressing the buttons on the board. Only the player whose turn it is can move, but either player can give up at any time.
-4. When the game is over, either player can press Rematch to challenge the other again.
+3. Take turns pressing the buttons on the board. The game says whose turn it is, and in small print what a press does. Only the player whose turn it is can move, but either player can give up at any time.
+4. When the game is over, it says who won and why. Either player can press Rematch to challenge the other again.
 
 Before anyone joins, the member who started the game (or the member they picked) can press Cancel. To try a game alone, pick yourself as the opponent.
 
@@ -33,10 +33,11 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 {Heading|Common problems}
 - A button only redraws the game: the game had moved on since its buttons were drawn. Check the game, then press again.
 - "These buttons stopped working because nobody used them for 90 days." or "This message is out of date" → Start a new game.
-- "It's not your turn." → Wait for the other player to move.
+- "It's @member's turn." → Wait for the other player to move.
+- "Only @member and @member can play this game." → The game is theirs. Start your own with {SlashMention|play}.
 - "… challenged …, so only they can join." → The game is for someone else. Start your own with {SlashMention|play}.
 - "Fun commands and games are turned off on this server." → Ask an admin to turn games on in {Command|settings} → General.
-- Trivia needs Add Reactions and Manage Messages in the channel, and goi needs Use External Emojis.`,
+- Goi needs Use External Emojis in the channel.`,
 		more: `{Heading|Two-player games}
 {CmdSummary|tictactoe}
 {CmdSummary|connect4}

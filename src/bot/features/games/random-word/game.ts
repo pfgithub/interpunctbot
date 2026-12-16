@@ -1,17 +1,22 @@
-// Randomword: the bot posts a picture of a word, and the first to type it in the next 10
-// seconds wins a trophy. Trophies are kept in memory, per process, until a restart; five
-// of them buy a custom word (slash only).
+// Randomword: the bot posts a picture of a word in a box, and the first to type it in the
+// next 10 seconds wins a trophy; the result is a reply to the picture. Trophies are kept in
+// memory, per process, until a restart; five of them buy a custom word (slash only).
 
 import fs from "node:fs";
 import {
 	answerFirst,
-	slashMention,
+	container,
+	escapeNoPings as safe,
+	gallery,
+	layout,
 	noAnswer,
 	raw,
 	reply,
+	textBlock,
 	type Ctx,
 	type Response,
 } from "../../../framework";
+import type { MessageId } from "../../../../lib/snowflake";
 import { appPath } from "../../../../paths";
 import { gameEnded, gameStarted } from "../../../../observability/bot-metrics";
 
@@ -62,8 +67,6 @@ export async function randomWord(
 	custom: string | undefined,
 	trophies: Trophies,
 ): Promise<Response> {
-	const say = (text: string) =>
-		ctx.discord.send(ctx.channelId, { text: raw(text) });
 	let answer: Response = noAnswer;
 	if (custom !== undefined) {
 		const have = trophies.members.get(ctx.user.id) ?? 0;
@@ -75,23 +78,20 @@ export async function randomWord(
 				},
 			);
 		trophies.members.set(ctx.user.id, have - CUSTOM_WORD_COST);
-		answer = reply("Sending your custom word", { visibility: "private" });
+		answer = reply(
+			`Your word is on its way. It costs ${CUSTOM_WORD_COST} trophies.`,
+			{ visibility: "private" },
+		);
 	} else if (ctx.surface !== "text")
 		answer = reply("✓", { visibility: "private" });
-	return answerFirst(answer, () => play(ctx, say, custom, trophies));
+	return answerFirst(answer, () => play(ctx, custom, trophies));
 }
 
 async function play(
 	ctx: Ctx,
-	say: (text: string) => Promise<unknown>,
 	custom: string | undefined,
 	trophies: Trophies,
 ): Promise<void> {
-	if (custom !== undefined)
-		await say(
-			`<@${ctx.user.id}> used ${slashMention("play").markdown} with a custom word`,
-		);
-
 	const word = custom ?? pickWord(ctx.random());
 	let image: Uint8Array;
 	try {
@@ -102,12 +102,38 @@ async function play(
 			addTrophies(trophies, ctx.user.id, CUSTOM_WORD_COST);
 		throw e;
 	}
-	await ctx.discord.send(ctx.channelId, {
-		text: raw("Quick, type the word!"),
-		files: [{ name: "type.png", data: image, contentType: "image/png" }],
-	});
-	gameStarted("randomword");
 	const start = ctx.now();
+	const by =
+		custom === undefined
+			? ""
+			: `\n-# <@${ctx.user.id}> picked this word for ${CUSTOM_WORD_COST} trophies.`;
+	const prompt = await ctx.discord.send(
+		ctx.channelId,
+		layout(
+			[
+				container({}, [
+					textBlock(
+						raw(
+							`### Random Word\nQuick, type the word in the picture! The first to type it gets a trophy.\nTime's up <t:${Math.ceil((start + GUESS_MS) / 1000)}:R>.${by}`,
+						),
+					),
+					gallery(["attachment://type.png"]),
+				]),
+			],
+			{
+				files: [
+					{
+						name: "type.png",
+						data: image,
+						contentType: "image/png",
+						description: "The word to type",
+					},
+				],
+			},
+		),
+	);
+	const say = (text: string) => answerTo(ctx, prompt.id, text);
+	gameStarted("randomword");
 	// guesses are matched on the messages' text (Message Content intent)
 	ctx.count("message_content", "word_game");
 	let guessed = false;
@@ -123,9 +149,9 @@ async function play(
 			const time = ctx.now() - start;
 			const n = addTrophies(trophies, msg.author.id, 1);
 			await say(
-				`<@${msg.author.id}> typed it first, in ${time}ms, and gets a trophy.` +
+				`🏆 <@${msg.author.id}> typed **${safe(word)}** first, in ${(time / 1000).toFixed(1)} seconds, and gets a trophy.` +
 					(n > 1
-						? "\nTheir trophies since I restarted: " + shown(n)
+						? "\n-# Their trophies since I restarted: " + shown(n)
 						: ""),
 			);
 			await ctx.discord.react(ctx.channelId, msg.id, "🏆");
@@ -134,9 +160,8 @@ async function play(
 			if (guessed) return;
 			gameEnded("randomword", "nobody");
 			const n = ++trophies.bot;
-			await say(word);
 			await say(
-				"Nobody typed it in time, so I get the trophy.\nMy trophies since I restarted: " +
+				`Time's up: the word was **${safe(word)}**. Nobody typed it in time, so I get the trophy.\n-# My trophies since I restarted: ` +
 					shown(n),
 			);
 		},
@@ -144,4 +169,15 @@ async function play(
 	// only now that the collector listens: a guess that arrives while this request is in
 	// flight isn't missed
 	await ctx.discord.typing(ctx.channelId);
+}
+
+/** The result, as a reply to the picture (a plain message if the picture is gone). */
+async function answerTo(
+	ctx: Ctx,
+	prompt: MessageId,
+	text: string,
+): Promise<void> {
+	await ctx.discord
+		.send(ctx.channelId, { text: raw(text), replyTo: prompt })
+		.catch(() => ctx.discord.send(ctx.channelId, { text: raw(text) }));
 }

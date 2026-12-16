@@ -298,9 +298,8 @@ inter·punct (only alice, edited, alice used /play):
   ### Play a game
   Started Connect 4 in this channel.
 inter·punct (edited):
-  **Connect 4**
-  @bob won! (Other player gave up)
-  ==============
+  ### Connect 4
+  🏆 @bob won: @alice gave up.
   :number1::number2::number3::number4::number5::number6::number7:
   :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
   :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
@@ -308,15 +307,14 @@ inter·punct (edited):
   :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
   :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
   :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
-  ==============
-  Try to get 4 in a row in any direction, including diagonal.
+  -# :e_r: @alice vs :e_y: @bob
+  -# A rematch was posted below.
   [:rules: Rules]
 inter·punct (only cara, cara used a component):
   :error: @alice challenged @bob, so only they can join.
 inter·punct (edited):
-  **Connect 4**
-  @bob's turn (:e_r:)
-  ==============
+  ### Connect 4
+  It's @bob's turn (:e_r:).
   :number1::number2::number3::number4::number5::number6::number7:
   :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
   :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
@@ -324,8 +322,8 @@ inter·punct (edited):
   :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
   :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
   :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
-  ==============
-  Try to get 4 in a row in any direction, including diagonal.
+  -# :e_r: @bob vs :e_y: @alice
+  -# Press a column's number to drop your piece into it.
   [1] [2] [3] [4]
   [5] [6] [7]
   [:rules: Rules] [Give Up]"
@@ -339,8 +337,8 @@ inter·punct (only owner, edited, owner used /help):
   ### How to play
   1. Use /play. Pick a game, and who to play against if you want someone in particular, then press Start.
   2. @inter·punct posts the game in the channel with Join and Cancel buttons \\(and Rules for most games\\). If you picked someone, only they can join, and they get a ping.
-  3. Take turns pressing the buttons on the board. Only the player whose turn it is can move, but either player can give up at any time.
-  4. When the game is over, either player can press Rematch to challenge the other again.
+  3. Take turns pressing the buttons on the board. The game says whose turn it is, and in small print what a press does. Only the player whose turn it is can move, but either player can give up at any time.
+  4. When the game is over, it says who won and why. Either player can press Rematch to challenge the other again.
   Before anyone joins, the member who started the game \\(or the member they picked\\) can press Cancel. To try a game alone, pick yourself as the opponent.
   A game keeps working for 90 days after its last button press. After that, its buttons say they stopped working.
   ### The games and their text commands
@@ -352,10 +350,11 @@ inter·punct (only owner, edited, owner used /help):
   ### Common problems
   - A button only redraws the game\\: the game had moved on since its buttons were drawn. Check the game, then press again.
   - \\"These buttons stopped working because nobody used them for 90 days.\\" or \\"This message is out of date\\" → Start a new game.
-  - \\"It\\'s not your turn.\\" → Wait for the other player to move.
+  - \\"It\\'s @member\\'s turn.\\" → Wait for the other player to move.
+  - \\"Only @member and @member can play this game.\\" → The game is theirs. Start your own with /play.
   - \\"… challenged …, so only they can join.\\" → The game is for someone else. Start your own with /play.
   - \\"Fun commands and games are turned off on this server.\\" → Ask an admin to turn games on in \`/settings\` → General.
-  - Trivia needs Add Reactions and Manage Messages in the channel, and goi needs Use External Emojis.
+  - Goi needs Use External Emojis in the channel.
   [More on the website](<https://interpunct.info/help/games#more>)
   ⟨select: Jump to a topic⟩
   [‹ Back] [📣 Share]
@@ -394,8 +393,8 @@ inter·punct (owner used a component):
   ### How to play
   1. Use /play. Pick a game, and who to play against if you want someone in particular, then press Start.
   2. @inter·punct posts the game in the channel with Join and Cancel buttons \\(and Rules for most games\\). If you picked someone, only they can join, and they get a ping.
-  3. Take turns pressing the buttons on the board. Only the player whose turn it is can move, but either player can give up at any time.
-  4. When the game is over, either player can press Rematch to challenge the other again.
+  3. Take turns pressing the buttons on the board. The game says whose turn it is, and in small print what a press does. Only the player whose turn it is can move, but either player can give up at any time.
+  4. When the game is over, it says who won and why. Either player can press Rematch to challenge the other again.
   Before anyone joins, the member who started the game \\(or the member they picked\\) can press Cancel. To try a game alone, pick yourself as the opponent.
   A game keeps working for 90 days after its last button press. After that, its buttons say they stopped working.
   ### The games and their text commands
@@ -407,10 +406,11 @@ inter·punct (owner used a component):
   ### Common problems
   - A button only redraws the game\\: the game had moved on since its buttons were drawn. Check the game, then press again.
   - \\"These buttons stopped working because nobody used them for 90 days.\\" or \\"This message is out of date\\" → Start a new game.
-  - \\"It\\'s not your turn.\\" → Wait for the other player to move.
+  - \\"It\\'s @member\\'s turn.\\" → Wait for the other player to move.
+  - \\"Only @member and @member can play this game.\\" → The game is theirs. Start your own with /play.
   - \\"… challenged …, so only they can join.\\" → The game is for someone else. Start your own with /play.
   - \\"Fun commands and games are turned off on this server.\\" → Ask an admin to turn games on in \`/settings\` → General.
-  - Trivia needs Add Reactions and Manage Messages in the channel, and goi needs Use External Emojis.
+  - Goi needs Use External Emojis in the channel.
   -# Shared by @owner from /help
   [More on the website](<https://interpunct.info/help/games#more>)
 inter·punct (only member, member used /help):
