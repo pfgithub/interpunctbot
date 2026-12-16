@@ -10,7 +10,7 @@ website/src/content/generated/
 website/src/generated/
 website/dist/
 website/.astro/
-tests/unit/framework/__snapshots__/
+tests/unit/bot/framework/__snapshots__/
 # agent sessions' git worktrees: each is a checkout of its own
 .claude/worktrees/
 # Discord's fonts, copied by npm run demo -- --fonts

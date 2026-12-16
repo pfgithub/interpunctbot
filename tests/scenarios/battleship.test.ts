@@ -298,7 +298,7 @@ describe("battleship", () => {
 			),
 		]);
 		// (one process takes them one at a time: the race itself is in
-		// tests/unit/games/battleship-race.test.ts)
+		// tests/unit/bot/features/games/battleship-race.test.ts)
 		expect(answers.map((r) => r.type)).toEqual([7, 7]);
 		expect(t.discord.redact(textOf(game)).split("\n")[2]).toBe(
 			"Both players are ready.",

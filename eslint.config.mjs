@@ -14,7 +14,7 @@ export default tseslint.config(
 			"website/.astro/**",
 			"website/node_modules/**",
 			".claude/worktrees/**",
-			// deliberately breaks local/no-proto-key-lookup (tests/unit/eslint-proto-key.test.ts)
+			// deliberately breaks local/no-proto-key-lookup (tests/unit/eslint-rules/no-proto-key-lookup.test.ts)
 			"tests/fixtures/proto-key-lookup.ts",
 		],
 	},

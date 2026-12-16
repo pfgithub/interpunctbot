@@ -721,7 +721,7 @@ export class FakeDiscord extends EventEmitter {
 	/**
 	 * Answers a route of the bot's route table (src/lib/discord-routes.ts), so the fake
 	 * can't answer a route the bot may not call. A test checks it answers every one
-	 * (tests/unit/fake-discord/fake-routes.test.ts).
+	 * (tests/unit/sim/fake-discord/fake-routes.test.ts).
 	 */
 	route<K extends RouteKey>(
 		key: K,

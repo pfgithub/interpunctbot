@@ -1,7 +1,7 @@
 // What the demo UI draws: messages (content, embeds, attachments, polls, reactions),
 // components (buttons, selects, components v2 layouts) and modals, as HTML strings.
 // Interactive parts carry data-act attributes that app.ts handles. Plain functions
-// (tests/unit/demo/render.test.ts).
+// (tests/unit/demo/ui/render.test.ts).
 
 import {
 	allComponents,

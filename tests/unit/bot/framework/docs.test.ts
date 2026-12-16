@@ -1,0 +1,165 @@
+// src/bot/framework/docs.ts docsError: an /errors/… page's summary as the answer;
+// docsUsage: a command page's usage line; hidden pages (CommandDocs.hidden).
+
+import { describe, expect, it } from "vitest";
+import { arg, ArgError } from "../../../../src/bot/framework/args";
+import { command } from "../../../../src/bot/framework/command";
+import {
+	docsError,
+	docsUsage,
+	commandPage,
+	usageErrorText,
+} from "../../../../src/bot/framework/docs";
+import { reply } from "../../../../src/bot/framework/response";
+import { fakeDocs, testCtx } from "../../helpers/test-ctx";
+
+const docs = fakeDocs({
+	page: (path: string) =>
+		path === "/errors/thing-broke"
+			? { title: "", usage: "", description: "Try {Command|thing}." }
+			: path === "/help/thing"
+				? {
+						title: "thing",
+						usage: "{Command|thing} <what>",
+						description: "",
+					}
+				: undefined,
+	toDiscord: (dg: string, opts: { slash: boolean; prefix: string }) =>
+		dg.replace(
+			/\{Command\|(.*?)\}/g,
+			(_m, c: string) => (opts.slash ? "/" : opts.prefix) + c,
+		),
+});
+
+describe("docsError", () => {
+	it("renders the page for the surface, with the server's prefix and a link", async () => {
+		const text = await docsError(
+			testCtx({
+				surface: "text",
+				docs,
+				settings: { loadPrefix: async () => "$" },
+			}),
+			"/errors/thing-broke",
+		);
+		expect(text.kind === "error" && text.error.text.markdown).toBe(
+			"Try $thing.\n\n> More Info: <https://interpunct.info/errors/thing-broke>",
+		);
+		const slash = await docsError(
+			testCtx({ surface: "slash", docs }),
+			"/errors/thing-broke",
+		);
+		expect(slash.kind === "error" && slash.error.text.markdown).toMatch(
+			/^Try \/thing\./,
+		);
+	});
+
+	it("a missing page is a programming error", async () => {
+		await expect(docsError(testCtx({ docs }), "/nope")).rejects.toThrow(
+			"no docs page /nope",
+		);
+	});
+});
+
+describe("docsUsage", () => {
+	it("the page's usage for the surface, with a link", async () => {
+		const text = await docsUsage(
+			testCtx({
+				surface: "text",
+				docs,
+				settings: { loadPrefix: async () => "$" },
+			}),
+			"/help/thing",
+		);
+		expect(text.kind === "error" && text.error.text.markdown).toBe(
+			"Usage: $thing <what> (<https://interpunct.info/help/thing>)",
+		);
+	});
+});
+
+describe("hidden pages", () => {
+	const removed = command({
+		name: "vote",
+		docs: {
+			path: "/help/removed/vote",
+			description: "removed",
+			examples: [],
+			hidden: true,
+		},
+		args: { n: arg.number({ description: "A number" }) },
+		run: () => reply("ok"),
+	});
+	const hiddenDocs = {
+		...docs,
+		page: (path: string) =>
+			path === "/help/removed/vote"
+				? {
+						title: "vote",
+						usage: "{Command|vote}",
+						description: "",
+						hidden: true,
+					}
+				: docs.page(path),
+	};
+
+	it("a hidden command's help page says so", () => {
+		expect(commandPage(removed)?.docs.hidden).toBe(true);
+		expect(
+			commandPage({
+				...removed,
+				docs: { ...removed.docs, hidden: undefined },
+			})?.docs.hidden,
+		).toBeUndefined();
+	});
+
+	it("a usage error doesn't link a hidden page (it isn't on the website)", () => {
+		const text = usageErrorText(removed, undefined, hiddenDocs, {
+			slash: false,
+			prefix: "ip!",
+		});
+		expect(text).toBe(
+			"There's more after the last option than I can use.\nUsage: ip!vote",
+		);
+		expect(text).not.toContain("interpunct.info");
+	});
+});
+
+describe("usage errors", () => {
+	const vote = command({
+		name: "vote",
+		docs: {
+			path: "/help/vote",
+			description: "Vote.",
+			examples: [],
+			hidden: true,
+		},
+		args: {},
+		run: () => reply("ok"),
+	});
+	const voteDocs = {
+		...docs,
+		page: (path: string) =>
+			path === "/help/vote"
+				? {
+						title: "vote",
+						usage: "vote",
+						description: "",
+						hidden: true,
+					}
+				: docs.page(path),
+	};
+
+	it("an argument error with a reason in words shows that reason", () => {
+		const text = usageErrorText(
+			vote,
+			ArgError.because(
+				"I could not find the message you linked in <#1>.",
+				"message not found",
+			),
+			voteDocs,
+			{ slash: false, prefix: "ip!" },
+		);
+		expect(text).toBe(
+			"I could not find the message you linked in <#1>.\nUsage: vote",
+		);
+	});
+});

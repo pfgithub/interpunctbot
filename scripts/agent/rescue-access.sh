@@ -11,7 +11,7 @@
 # /root/.ssh/authorized_keys.
 #
 # It runs alone on the rescue system, so it can't read nix/agent-access.json: its three values
-# are copied here (tests/unit/agent-access.test.ts checks they match).
+# are copied here (tests/unit/nix/agent-access.test.ts checks they match).
 set -euo pipefail
 DOMAIN=${1:?usage: bash rescue-access.sh DOMAIN}
 PORT=8091
