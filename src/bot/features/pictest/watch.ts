@@ -5,7 +5,8 @@
 import { GatewayDispatchEvents } from "discord-api-types/v10";
 import { durationFormat } from "../../../lib/duration-format";
 import { logger } from "../../../observability/log";
-import type { Bot } from "../../app";
+import type { DiscordRest } from "../../../transport/discord-rest";
+import type { Core } from "../../../transport/core";
 import { describePictures } from "./message-pictures";
 
 const log = logger("picture tests");
@@ -37,7 +38,7 @@ export type Watches = {
 
 /** a report in the channel: plain text, no pings, no link previews (links in <>) */
 async function say(
-	rest: Bot["rest"],
+	rest: DiscordRest,
 	channelId: string,
 	text: string,
 ): Promise<void> {
@@ -64,7 +65,7 @@ function chunks(text: string, size: number): string[] {
 }
 
 /** The watch state, with Message Create and Update handlers on the bot's gateway events. */
-export function createWatches(core: Bot["core"], rest: Bot["rest"]): Watches {
+export function createWatches(core: Core, rest: DiscordRest): Watches {
 	const watchedMessages = new Map<string, Watch>();
 	const watchedChannels = new Map<string, number>();
 	/** Forgets the watches that have ended (on each new one, so the maps stay small). */

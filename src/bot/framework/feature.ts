@@ -87,6 +87,11 @@ export type Feature = {
 		ctx: Ctx,
 		message: FetchedMessage,
 	): Promise<Response | undefined>;
+	/**
+	 * Told the stored elements (any feature's) that retention is about to delete because
+	 * nobody used them (src/jobs/retention.ts): the games count the unfinished ones.
+	 */
+	elementsPurged?(rows: readonly { kind: string; state: string }[]): void;
 };
 
 function add<T>(map: Map<string, T>, key: string, value: T, what: string) {

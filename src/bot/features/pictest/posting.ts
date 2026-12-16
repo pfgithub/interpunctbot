@@ -4,7 +4,7 @@
 import { durationFormat } from "../../../lib/duration-format";
 import { sleep } from "../../../lib/sleep";
 import { ComponentType, MessageFlags } from "discord-api-types/v10";
-import type { Bot } from "../../app";
+import type { DiscordRest } from "../../../transport/discord-rest";
 import { signature } from "./links";
 import { describePictures } from "./message-pictures";
 import type { Watches } from "./watch";
@@ -17,7 +17,7 @@ const LOAD_WAIT_MS = 4000;
 
 /** a components v2 message: a line of text and a gallery of one picture */
 export async function postPicture(
-	rest: Bot["rest"],
+	rest: DiscordRest,
 	channelId: string,
 	label: string,
 	url: string,
@@ -53,7 +53,7 @@ export async function postPicture(
  * watches it for Message Updates.
  */
 export async function postAndReport(
-	rest: Bot["rest"],
+	rest: DiscordRest,
 	watches: Watches,
 	channelId: string,
 	posts: (() => Promise<Sent>)[],
@@ -82,7 +82,7 @@ export async function postAndReport(
 
 /** Discord's refreshed links for `urls` (POST /attachments/refresh-urls), as report lines */
 export async function refreshLinks(
-	rest: Bot["rest"],
+	rest: DiscordRest,
 	urls: string[],
 ): Promise<string[]> {
 	try {

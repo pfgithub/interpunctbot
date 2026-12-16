@@ -3,7 +3,7 @@
 // picture posted three ways (its link as given, without the signature, uploaded again).
 
 import type { APIAttachment } from "discord-api-types/v10";
-import type { Bot } from "../../app";
+import type { DiscordRest } from "../../../transport/discord-rest";
 import { asError } from "../../../lib/as-error";
 import { fetchBytes } from "../../../lib/fetch-bytes";
 import {
@@ -55,7 +55,7 @@ async function download(
 
 /** the report on the form's file: what it is, its link refreshed, and posted three ways */
 async function reportUpload(
-	rest: Bot["rest"],
+	rest: DiscordRest,
 	watches: Watches,
 	channelId: string,
 	a: APIAttachment,
@@ -98,7 +98,7 @@ async function reportUpload(
 
 /** The upload command, and the routes of its button and form. Its report names `link` and `refresh`. */
 export function uploadTest(
-	rest: Bot["rest"],
+	rest: DiscordRest,
 	watches: Watches,
 	{ link, refresh }: { link: Command; refresh: Command },
 ): Required<Pick<Feature, "commands" | "routes">> {

@@ -19,7 +19,7 @@ import { createPlay } from "./play";
 import { createTrophies } from "./random-word/game";
 import { textCommand } from "./shared/game-command";
 import { expiredRockPaperScissors, oldGameIds } from "./old-buttons";
-import { counted, registerGameMetrics } from "./game-metrics";
+import { countAbandoned, counted, registerGameMetrics } from "./game-metrics";
 
 import { rockPaperScissors } from "./rock-paper-scissors/game";
 import { ticTacToe } from "./tic-tac-toe/game";
@@ -54,8 +54,7 @@ export function games(): Feature {
 		],
 		routes: [oldGameIds, expiredRockPaperScissors],
 		docsPages: [gamesPage],
+		// the purged games that never ended
+		elementsPurged: countAbandoned,
 	};
 }
-
-/** The purged games that never ended, for the retention job (src/bot/app.ts). */
-export { countAbandoned } from "./game-metrics";

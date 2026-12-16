@@ -1,7 +1,7 @@
 // The picture tests' commands that take a link: posting a picture by its web address,
 // refreshing a signed link, reporting a linked message's pictures, and watching a channel.
 
-import type { Bot } from "../../app";
+import type { DiscordRest } from "../../../transport/discord-rest";
 import {
 	arg,
 	command,
@@ -26,7 +26,7 @@ export const ownerDocs = (name: string, description: string) =>
 		description,
 	);
 
-export function linkCommand(rest: Bot["rest"], watches: Watches): Command {
+export function linkCommand(rest: DiscordRest, watches: Watches): Command {
 	return command({
 		name: "pictest link",
 		docs: ownerDocs(
@@ -62,7 +62,7 @@ export function linkCommand(rest: Bot["rest"], watches: Watches): Command {
 	});
 }
 
-export function refreshCommand(rest: Bot["rest"]): Command {
+export function refreshCommand(rest: DiscordRest): Command {
 	return command({
 		name: "pictest refresh",
 		docs: ownerDocs(
@@ -105,7 +105,7 @@ function messageLinkIds(
 	};
 }
 
-export function flagsCommand(rest: Bot["rest"], watches: Watches): Command {
+export function flagsCommand(rest: DiscordRest, watches: Watches): Command {
 	return command({
 		name: "pictest flags",
 		docs: {

@@ -22,7 +22,6 @@ import type { Framework } from "./framework/framework";
 import type { SensitivePictures } from "./framework/sensitive";
 import type { Feature } from "./framework/feature";
 import { featureList } from "./features/list";
-import { countAbandoned } from "./features/games";
 import { updateActivity } from "./activity";
 import GuildRow from "../db/guild-row";
 import { createGuildDeletions } from "../db/guild-deletion";
@@ -200,7 +199,9 @@ function onReady(bot: Bot, guildDeletions: GuildDeletions): { stop(): void } {
 
 		// on the first ready only: the gateway is ready again after each reconnect
 		if (isFirstProcess() && !retention) {
-			retention = startRetention(countAbandoned);
+			retention = startRetention((rows) =>
+				bot.framework.elementsPurged(rows),
+			);
 			guildDeletions.startSweep();
 		}
 	});

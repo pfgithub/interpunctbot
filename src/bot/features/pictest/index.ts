@@ -12,7 +12,8 @@
 // watch.ts reports on watched messages and channels, posting.ts posts pictures and
 // refreshes links, commands.ts and upload.ts are the commands.
 
-import type { Bot } from "../../app";
+import type { DiscordRest } from "../../../transport/discord-rest";
+import type { Core } from "../../../transport/core";
 import { slashGroup, type Feature } from "../../framework";
 import {
 	flagsCommand,
@@ -24,7 +25,7 @@ import { uploadTest } from "./upload";
 import { createWatches } from "./watch";
 
 /** The picture tests, on the bot's own REST client and gateway events. */
-export function pictureTests(core: Bot["core"], rest: Bot["rest"]): Feature {
+export function pictureTests(core: Core, rest: DiscordRest): Feature {
 	const watches = createWatches(core, rest);
 	const link = linkCommand(rest, watches);
 	const refresh = refreshCommand(rest);
