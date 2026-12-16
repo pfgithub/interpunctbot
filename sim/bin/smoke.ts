@@ -7,22 +7,17 @@
 // Start the bot with DISCORD_API_URL=http://127.0.0.1:<port>/api and the token from the
 // file. Exits 0 when the bot answered, 1 on timeout.
 
-import fs from "node:fs";
-import { FakeDiscord } from "../fake-discord.ts";
+import { startFake } from "./start-fake.ts";
 
-const [port, tokenFile, timeoutS = "120"] = process.argv.slice(2);
-if (!port || !tokenFile) {
-	console.error("usage: smoke.ts <port> <token-file> [timeout-s]");
-	process.exit(2);
-}
-
+const { discord, rest } = await startFake(
+	"smoke.ts <port> <token-file> [timeout-s]",
+);
+const [timeoutS = "120"] = rest;
 const timer = setTimeout(() => {
 	console.error(`smoke: no answer within ${timeoutS}s`);
 	process.exit(1);
 }, +timeoutS * 1000);
 
-const discord = await FakeDiscord.start(+port);
-fs.writeFileSync(tokenFile, discord.token + "\n");
 console.log(
 	`smoke: fake Discord on ${discord.apiUrl}, waiting for the bot to identify`,
 );

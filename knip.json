@@ -9,7 +9,8 @@
 		"demo/ui/editor/page.ts",
 		"demo/features/*/index.ts",
 		"tests/**/*.test.ts",
-		"sim/bin/*.ts",
+		"sim/bin/smoke.ts",
+		"sim/bin/serve.ts",
 		"src/bot/framework/index.ts"
 	],
 	"project": [

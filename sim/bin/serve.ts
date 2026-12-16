@@ -4,17 +4,9 @@
 //
 //   node --experimental-transform-types sim/bin/serve.ts <port> <token-file>
 
-import fs from "node:fs";
-import { FakeDiscord } from "../fake-discord.ts";
+import { startFake } from "./start-fake.ts";
 
-const [port, tokenFile] = process.argv.slice(2);
-if (!port || !tokenFile) {
-	console.error("usage: fake-discord-serve.ts <port> <token-file>");
-	process.exit(2);
-}
-const discord = await FakeDiscord.start(+port);
-fs.writeFileSync(tokenFile + ".tmp", discord.token + "\n");
-fs.renameSync(tokenFile + ".tmp", tokenFile);
+const { discord } = await startFake("serve.ts <port> <token-file>");
 console.log(`fake Discord on ${discord.apiUrl}`);
 discord.on("identify", (d) =>
 	console.log("identify, shard", JSON.stringify(d.shard ?? null)),
