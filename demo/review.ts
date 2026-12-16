@@ -11,7 +11,6 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { readRecorded, type Recorded } from "../scripts/strings/contexts.mts";
 import { type Entry, readCatalog } from "../scripts/strings/catalog.mts";
-import { placesOf } from "../scripts/strings/marked-build.mts";
 import { approve, readLedger, status } from "../scripts/strings/ledger.mts";
 import { formatFiles, rewrite } from "../scripts/strings/rewrite.mts";
 import type {
@@ -50,21 +49,9 @@ export class Review {
 	state(): ReviewState {
 		const { pending } = status(this.catalog, readLedger(this.root));
 		const waiting = new Map(pending.map((p) => [p.id, p]));
-		const recordedPlaces = this.recorded
-			? placesOf(this.recorded.catalog)
-			: [];
-		const markStrings: (string | null)[] = recordedPlaces.map(() => null);
 		const strings = this.catalog.map((e): ReviewString => {
 			const p = waiting.get(e.id);
 			const r = this.recordedOf(e);
-			const marks: number[] = [];
-			if (r)
-				recordedPlaces.forEach((place, i) => {
-					if (place.id === r.id) {
-						marks.push(i);
-						markStrings[i] = e.id;
-					}
-				});
 			return {
 				id: e.id,
 				text: e.text,
@@ -78,14 +65,12 @@ export class Review {
 					line: l.line,
 				})),
 				...(r && r.text !== e.text ? { recordedAs: r.text } : {}),
-				marks,
 				contexts: r ? (this.recorded?.byString.get(r.id) ?? []) : [],
 			};
 		});
 		return {
 			strings,
 			contexts: this.recorded?.contexts ?? [],
-			markStrings,
 			...(this.recorded ? { recordedAt: this.recorded.at } : {}),
 		};
 	}

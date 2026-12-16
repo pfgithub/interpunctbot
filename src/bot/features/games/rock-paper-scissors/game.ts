@@ -43,7 +43,6 @@ import {
 	type Lobby,
 } from "../shared/lobby";
 import { drawn } from "../shared/text";
-import { plainOf } from "../../../framework";
 
 type Choice = "rock" | "paper" | "scissors";
 type Player = { id: string; choice: Choice | null };
@@ -189,13 +188,13 @@ function render(state: RockPaperScissorsState, ctx: Ctx) {
 			CHOICES[p1.choice].beats === p2.choice ? [p1, p2] : [p2, p1];
 		const result =
 			p1.choice === p2.choice
-				? r.tie(plainOf(r.choices[p1.choice].name))
+				? r.tie(r.choices[p1.choice].name)
 				: resultLine(
 						t,
 						winner.id,
 						r.beats(
-							plainOf(r.choices[winner.choice].name),
-							plainOf(r.choices[loser.choice].name),
+							r.choices[winner.choice].name,
+							r.choices[loser.choice].name,
 						),
 					);
 		return layout<string>([
@@ -304,7 +303,7 @@ export const rockPaperScissors: Element<RockPaperScissorsState, string> =
 			if (me) {
 				if (me.choice)
 					return privately(
-						r.alreadyPicked(plainOf(r.choices[me.choice].name)),
+						r.alreadyPicked(r.choices[me.choice].name),
 					);
 				// the stored player who pressed: their pick is all that changes
 				const mine = state.p1.id === by ? "p1" : "p2";

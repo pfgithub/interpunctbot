@@ -166,6 +166,7 @@ export {
 	localize,
 	plainOf,
 	plainText,
+	renderedPlain,
 	textOf,
 	userMarkdown,
 	userPlain,

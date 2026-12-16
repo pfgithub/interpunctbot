@@ -11,7 +11,7 @@ import { snowflakeTime } from "../../lib/snowflake";
 import { interactionErrorText } from "../framework/errors";
 import type { Responder } from "../framework/interactions/send";
 import { catalogFor } from "../catalogs";
-import { markdownOf } from "../framework";
+import { markdownField } from "../framework/wire-text";
 
 const log = logger("interactions");
 
@@ -282,7 +282,8 @@ export class InteractionResponder implements Responder {
 					await this.rest.call("POST /webhooks/:app/:token", {
 						params: webhook,
 						body: {
-							content: markdownOf(
+							...markdownField(
+								"content",
 								interactionErrorText(
 									this.catalog().framework.errors.tooSlow,
 								),

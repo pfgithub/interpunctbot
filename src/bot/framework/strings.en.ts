@@ -254,7 +254,8 @@ export const en = defineCatalog({
 		serverOnly:
 			"This only works in a server. Use it in a server channel where I am.",
 		/** someone else's press: "Only @a can change this panel." */
-		onlyFor: (who: Text, what: string) => md`Only ${who} can ${what}.`,
+		onlyFor: (who: Text, what: Plain | string) =>
+			md`Only ${who} can ${what}.`,
 	},
 	/** the message menu (Apps → inter·punct, menu.ts) */
 	menu: {
@@ -277,7 +278,8 @@ export const en = defineCatalog({
 		/** someone else's press: "Only @a can answer this." */
 		answerThis: "answer this",
 		/** after it: how to do it yourself ("delete messages", "use /purge") */
-		yourself: (does: string, use: Text) => md`To ${does} yourself, ${use}.`,
+		yourself: (does: Plain | string, use: Text) =>
+			md`To ${does} yourself, ${use}.`,
 		/** an expired confirmation: how long it lasted, what it didn't do, how to ask again */
 		expired: (duration: Plain, nothing: Plain | string, use: Text) =>
 			md`This confirmation expired after ${duration}, so ${nothing}. To try again, ${use}.`,
@@ -292,10 +294,11 @@ export const en = defineCatalog({
 	/** a settings panel's draft (drafts.ts) */
 	drafts: {
 		/** the item a press was for is gone: "That rule was deleted already." */
-		deletedAlready: (what: string) => md`That ${what} was deleted already.`,
+		deletedAlready: (what: Plain | string) =>
+			md`That ${what} was deleted already.`,
 		/** the time menu's last option, which opens a form */
 		customTime: "Custom…",
-		customTimeHint: (example: string): Plain =>
+		customTimeHint: (example: Plain | string): Plain =>
 			plain`Type a time, like ${example}`,
 	},
 	/** a message too long to post with {Mention} and {Name} filled in (fill-member.ts) */
@@ -344,7 +347,7 @@ export const en = defineCatalog({
 		brokenCode:
 			"That design code is cut short or changed: copy it from the website again.",
 		/** a block of the bot's that the message has no part for */
-		strayBlock: (block: string) =>
+		strayBlock: (block: Plain | string) =>
 			md`The **${block}** block in that design isn't part of this message: take it out in the editor.`,
 		/** the editor link's words in the hint */
 		openInEditor: "open it in the editor on the website",

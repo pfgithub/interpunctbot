@@ -6,7 +6,6 @@
 import { GatewayOpcodes as Op } from "discord-api-types/v10";
 import type { WebSocket } from "ws";
 import type { FakeDiscord } from "../fake-discord.ts";
-import { stripMarks } from "../string-marks.ts";
 import { memberToApi, shardOf } from "./world.ts";
 import type { EventHandling, MessageHandling } from "./waiting.ts";
 
@@ -107,8 +106,7 @@ export class Gateway {
 		send({ op: Op.Hello, d: { heartbeat_interval: 41250 } });
 		ws.on("message", (raw) => {
 			// text frames arrive as one Buffer
-			// without the string review's marks (sim/string-marks.ts), as REST takes them out
-			const msg = stripMarks(JSON.parse((raw as Buffer).toString()));
+			const msg = JSON.parse((raw as Buffer).toString());
 			switch (msg.op) {
 				case Op.Heartbeat:
 					send({ op: Op.HeartbeatAck, d: null });

@@ -1,72 +1,118 @@
-// demo/ui/review/preview.ts: a recorded payload with one marked string rewritten, and the
-// marks drawn as elements.
+// demo/ui/review/preview.ts: a recorded text's tree rendered again with one string written
+// otherwise, its strings marked, and the marks drawn as elements.
 import { expect, test } from "vitest";
 import {
+	editOptions,
 	liftMarks,
+	markedText,
 	marksToHtml,
-	replaceString,
 	splitSlots,
+	withTrees,
 } from "../../../demo/ui/review/preview.ts";
-import { marked as m, stripMarks } from "../../../sim/string-marks.ts";
+import { marked as m, stripMarks } from "../../../demo/ui/review/marks.ts";
+import type { TextNode } from "../../../src/bot/framework/text-tree.ts";
+
+const places = ["isNow", "duration", "cancel"];
+const placeOf = (id: string) => places.indexOf(id);
+const slowmode: TextNode = {
+	k: "entry",
+	key: "isNow",
+	node: {
+		k: "piece",
+		id: "isNow",
+		strings: ["Slowmode for ", " is ", " now."],
+		values: [
+			{ k: "str", s: "<#123>" },
+			{
+				k: "piece",
+				id: "duration",
+				strings: ["", " minutes"],
+				values: [{ k: "str", s: "5" }],
+			},
+		],
+	},
+};
+
+test("each string is marked at its place, a value's inside its own", () => {
+	expect(markedText(slowmode, {}, placeOf)).toBe(
+		m(0, `Slowmode for <#123> is ${m(1, "5 minutes")} now.`),
+	);
+});
 
 test("the values sent stay where the new text names them", () => {
-	const sent = {
-		content: m(1, `Slowmode for <#123> is ${m(2, "5 minutes")} now.`),
-		custom_id: "x",
+	const o = editOptions({
+		id: "isNow",
+		recorded: "Slowmode for ${channel} is ${duration} now.",
+		text: "A slowmode of ${duration} is on in ${channel}.",
+	});
+	expect(stripMarks(markedText(slowmode, o, placeOf))).toBe(
+		"A slowmode of 5 minutes is on in <#123>.",
+	);
+});
+
+test("a string inside another's value is written there", () => {
+	const o = editOptions({
+		id: "duration",
+		recorded: "${n} minutes",
+		text: "${n} min",
+	});
+	expect(stripMarks(markedText(slowmode, o, placeOf))).toBe(
+		"Slowmode for <#123> is 5 min now.",
+	);
+});
+
+test("a text without the same values, or unchanged, renders as recorded", () => {
+	const recorded = "Slowmode for <#123> is 5 minutes now.";
+	for (const text of [
+		"Slowmode is ${duration}.",
+		"Slowmode for ${channel} is ${duration} now.",
+	])
+		expect(
+			stripMarks(
+				markedText(
+					slowmode,
+					editOptions({
+						id: "isNow",
+						recorded: "Slowmode for ${channel} is ${duration} now.",
+						text,
+					}),
+					placeOf,
+				),
+			),
+		).toBe(recorded);
+});
+
+test("a string with no values is written as typed", () => {
+	const o = editOptions({ id: "cancel", recorded: "Cancel", text: "Stop" });
+	expect(
+		markedText({ k: "str", s: "Cancel", id: "cancel" }, o, placeOf),
+	).toBe(m(2, "Stop"));
+});
+
+test("withTrees renders the text at each tree's path, and leaves the rest", () => {
+	const payload = {
+		content: "Slowmode for <#123> is 5 minutes now.",
+		components: [{ label: "Cancel", custom_id: "x" }],
 	};
-	const { payload, found } = replaceString(
-		sent,
-		new Set([1]),
-		"Slowmode for <#${id}> is ${duration} now.",
-		"A slowmode of ${duration} is on in <#${id}>.",
+	const out = withTrees(
+		payload,
+		[
+			{ path: ["content"], tree: slowmode },
+			{
+				path: ["components", 0, "label"],
+				tree: { k: "str", s: "Cancel", id: "cancel" },
+			},
+			{ path: ["__proto__", "x"], tree: { k: "str", s: "no" } },
+		],
+		{},
+		placeOf,
 	);
-	expect(found).toBe(true);
-	expect(payload.content).toBe(
-		m(1, `A slowmode of ${m(2, "5 minutes")} is on in <#123>.`),
-	);
-	expect(payload.custom_id).toBe("x");
-});
-
-test("a string inside another's value is rewritten there", () => {
-	const { payload } = replaceString(
-		m(1, `Rule: ${m(2, "every message")}.`),
-		new Set([2]),
-		"every message",
-		"all messages",
-	);
-	expect(stripMarks(payload)).toBe("Rule: all messages.");
-});
-
-test("a sent text that doesn't fit the string (changed by the code) is left as sent", () => {
-	expect(
-		stripMarks(
-			replaceString(m(1, "SLOWMODE"), new Set([1]), "Slowmode", "Slow")
-				.payload,
-		),
-	).toBe("SLOWMODE");
-	expect(
-		stripMarks(
-			replaceString(
-				m(1, "Hi Bob."),
-				new Set([1]),
-				"Hi ${name}.",
-				"Hello.",
-			).payload,
-		),
-	).toBe("Hi Bob.");
-});
-
-test("help references and escaped punctuation in help pages still fit", () => {
-	expect(
-		stripMarks(
-			replaceString(
-				m(1, "Remove it with </emoji:1>\\: it\\'s quick."),
-				new Set([1]),
-				"Remove it with {Command|emoji}: it's quick.",
-				"It's quick.",
-			).payload,
-		),
-	).toBe("It's quick.");
+	expect(out.components[0]).toEqual({
+		label: m(2, "Cancel"),
+		custom_id: "x",
+	});
+	expect(stripMarks(out.content)).toBe(payload.content);
+	expect(payload.components[0]!.label).toBe("Cancel");
 });
 
 test("marks at a line's start move after its markdown", () => {
@@ -92,25 +138,4 @@ test("a text's values are read by name, in any order, each once", () => {
 	expect(splitSlots("${s.who} ${s}", ["s", "s.who"]).order).toEqual([1, 0]);
 	expect(() => splitSlots("${c}", ["a"])).toThrow(/\$\{c\} isn't one/);
 	expect(() => splitSlots("x", ["a"])).toThrow(/\$\{a\} is missing/);
-});
-
-test("a help reference keeps what it was written out as; an unchanged text stays as sent", () => {
-	const sent = m(1, "### Set it up\nUse </autodelete:1>\\: it's quick.");
-	const recorded =
-		"{Heading|Set it up}\nUse {Command|autodelete}: it's quick.";
-	expect(
-		stripMarks(
-			replaceString(
-				sent,
-				new Set([1]),
-				recorded,
-				"{Heading|Set it up}\nIt's quick: use {Command|autodelete}, or {Command|autopublish}.",
-			).payload,
-		),
-	).toBe(
-		"### Set it up\nIt's quick: use </autodelete:1>, or {Command|autopublish}.",
-	);
-	expect(replaceString(sent, new Set([1]), recorded, recorded).payload).toBe(
-		sent,
-	);
 });

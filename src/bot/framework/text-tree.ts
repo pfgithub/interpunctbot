@@ -34,6 +34,11 @@ export type TextNode =
 			readonly node: TextNode;
 			readonly mark?: string;
 	  }
+	/**
+	 * text made from `node` by a function the tree doesn't know (the docs markup's
+	 * renderers): `s`, the strings in `node` its source
+	 */
+	| { readonly k: "rendered"; readonly node: TextNode; readonly s: string }
 	/** the `n`th of the parts of at most `max` characters it is split into at newlines (splitParts) */
 	| {
 			readonly k: "part";
@@ -136,6 +141,20 @@ function walk(
 			out.push(...cutSegments(parts, node.max, node.mark ?? "…"));
 			return;
 		}
+		case "rendered": {
+			// the function changed nothing: the text is its source's, part by part
+			if (render(node.node) === node.s) {
+				walk(node.node, owners, o, out);
+				return;
+			}
+			const inner = [...owners, node];
+			const ids = idsIn(node.node);
+			out.push({
+				text: node.s,
+				owners: ids.length === 1 ? [...inner, ids[0]!] : inner,
+			});
+			return;
+		}
 		case "part": {
 			const parts: Segment[] = [];
 			walk(node.node, owners, o, parts);
@@ -145,6 +164,20 @@ function walk(
 				out.push(...sliceSegments(parts, range.start, range.end));
 			return;
 		}
+	}
+}
+
+/** The pieces and strs in `node` with an id (the catalog strings the review found in it). */
+function idsIn(node: TextNode): TextNode[] {
+	switch (node.k) {
+		case "str":
+			return node.id ? [node] : [];
+		case "piece":
+			return [...(node.id ? [node] : []), ...node.values.flatMap(idsIn)];
+		case "seq":
+			return node.nodes.flatMap(idsIn);
+		default:
+			return idsIn(node.node);
 	}
 }
 

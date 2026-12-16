@@ -2,6 +2,7 @@
 
 import {
 	defineCatalog,
+	joinPlain,
 	md,
 	plain,
 	pluralsOf,
@@ -82,19 +83,19 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 			word: "Random word only: your own word instead of a random one, for 5 trophies",
 		},
 		/** a two-player game you can't play against yourself, with you as the opponent */
-		forTwo: (game: string) =>
+		forTwo: (game: Plain | string) =>
 			plain`${game} is for two: pick someone else, or leave opponent out so anyone can join.`,
 		/** an opponent for a game played alone */
-		forOne: (game: string) =>
+		forOne: (game: Plain | string) =>
 			plain`${game} is for one player, so leave opponent out.`,
 		/** an opponent for a game the whole channel plays */
-		forChannel: (game: string) =>
+		forChannel: (game: Plain | string) =>
 			plain`${game} is for everyone in the channel, so leave opponent out.`,
 		onlyRandomWordTakesWord: "Only the random word game takes a word.",
 		// prettier-ignore
 		picker: md`### Play a game\nPick a game. For a two-player game, pick who to play against, or leave that empty so anyone can join.`,
 		/** the picker once its game is posted */
-		started: (game: string) =>
+		started: (game: Plain | string) =>
 			md`### Play a game\nStarted ${game} in this channel.`,
 		pickGame: "Pick a game",
 		anyoneCanJoin: "Anyone can join",
@@ -135,8 +136,8 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 			md`${host} wants to play. Anyone can join.`,
 		challenges: (host: Text, invited: Text) =>
 			md`${host} challenges ${invited}.`,
-		canceled: (title: string) => md`### ${title}\nCanceled.`,
-		canceledBy: (title: string, by: Text) =>
+		canceled: (title: Plain | string) => md`### ${title}\nCanceled.`,
+		canceledBy: (title: Plain | string, by: Text) =>
 			md`### ${title}\nCanceled by ${by}.`,
 		onlyHostCancels: (host: Text) => md`Only ${host} can cancel.`,
 		onlyEitherCancels: (host: Text, invited: Text) =>
@@ -337,9 +338,9 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 			md`${player} fired at ${square}: miss.`,
 		hit: (player: Text, square: string) =>
 			md`${player} fired at ${square}: hit!`,
-		sank: (player: Text, square: string, ship: string) =>
+		sank: (player: Text, square: string, ship: Plain | string) =>
 			md`${player} fired at ${square}: hit and sank the ${ship}!`,
-		sankLast: (player: Text, square: string, ship: string) =>
+		sankLast: (player: Text, square: string, ship: Plain | string) =>
 			md`${player} fired at ${square}: hit and sank the ${ship}, the last ship!`,
 		// a player's own board
 		// prettier-ignore
@@ -354,8 +355,8 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		waitingToPlace: (opponent: Text) =>
 			md`Ready. Waiting for ${opponent} to place their ships.`,
 		/** the ships still to place, by name */
-		placeShips: (left: readonly string[]) =>
-			md`Place your ships: pick a letter and a number, then Place Ship. Left: ${left.join(", ")}`,
+		placeShips: (left: readonly (Plain | string)[]) =>
+			md`Place your ships: pick a letter and a number, then Place Ship. Left: ${joinPlain(left, ", ")}`,
 		// prettier-ignore
 		allPlaced: md`Every ship is placed: press Ready.`,
 		waitingToFire: (opponent: Text) => md`Waiting for ${opponent} to fire.`,
@@ -408,13 +409,15 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		// prettier-ignore
 		nobodyYet: md`Player 2: nobody yet. Pick to join.`,
 		invited: (player: Text) => md`Player 2: ${player}, pick to join.`,
-		tie: (choice: string) => md`It's a tie: you both picked ${choice}.`,
+		tie: (choice: Plain | string) =>
+			md`It's a tie: you both picked ${choice}.`,
 		/** why the winner won, after the colon of the result */
-		beats: (winner: string, loser: string) => md`${winner} beats ${loser}`,
+		beats: (winner: Plain | string, loser: Plain | string) =>
+			md`${winner} beats ${loser}`,
 		// prettier-ignore
 		hidden: md`-# Picks stay hidden until both players have picked.`,
 		alreadyJoined: "Someone already joined this game.",
-		alreadyPicked: (choice: string) =>
+		alreadyPicked: (choice: Plain | string) =>
 			md`You already picked ${choice}. Picks can't be changed.`,
 		docs: {
 			description:

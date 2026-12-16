@@ -39,6 +39,7 @@ import {
 	runTimedEvent,
 	type BackgroundCtx,
 } from "./timers";
+import type { PlainLike } from "./i18n";
 
 const log = logger("features");
 
@@ -198,7 +199,9 @@ export class Framework {
 		return handleInteraction(this.runtime, i, target, responder);
 	}
 
-	slashCommands(describe: (dg: string) => string): Map<string, SlashPayload> {
+	slashCommands(
+		describe: (dg: PlainLike) => PlainLike,
+	): Map<string, SlashPayload> {
 		return slashPayloads(
 			this.registry,
 			this.runtime.catalog(undefined),

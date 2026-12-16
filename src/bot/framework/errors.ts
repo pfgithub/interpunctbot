@@ -10,7 +10,7 @@ import { discordErrorCode } from "../../lib/discord-errors";
 import { Text } from "./markup";
 import type { Catalog, TextLike } from "./i18n";
 import { emoji } from "./app-emojis";
-import { markdownOf } from "./markup";
+import { concatText, markdownOf } from "./markup";
 import { textOf } from "./i18n";
 
 export class UserError extends Error {
@@ -40,7 +40,7 @@ export const MARKERS = {
 
 /** An error on an interaction: the error marker, then the text. */
 export function interactionErrorText(text: Text): Text {
-	return new Text(MARKERS.error[0] + " " + markdownOf(text), text.pings);
+	return concatText(new Text(MARKERS.error[0] + " "), text);
 }
 
 /** A random code shown to the user and stored with the report, so one finds the other. */

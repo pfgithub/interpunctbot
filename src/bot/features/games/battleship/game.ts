@@ -83,7 +83,6 @@ import {
 import { buttonName, numberOf, pairOf, valueOf } from "../shared/button-names";
 import { drawn } from "../shared/text";
 import { markdownOf } from "../../../framework";
-import { plainOf } from "../../../framework";
 
 // the buttons with values in their names (shared/button-names.ts)
 /** a ship to place: "ship,<1 to 5>" */
@@ -387,7 +386,7 @@ function status(t: Catalog, s: BattleshipPlayerBoardState): Text {
 		if (v.ready[0]) return bt.waitingToPlace(opponent);
 		const left = FLEET.filter((ship) => !placed(v.mine).has(ship));
 		return left.length
-			? bt.placeShips(left.map((ship) => plainOf(bt.ships[ship])))
+			? bt.placeShips(left.map((ship) => bt.ships[ship]))
 			: bt.allPlaced;
 	}
 	if (!v.myTurn) return bt.waitingToFire(opponent);
@@ -589,12 +588,10 @@ function fireAt(ctx: Ctx, game: Started, s: BattleshipPlayerBoardState): Move {
 	else if (shot.result === "hit")
 		game.last = markdownOf(said.hit(by, square));
 	else if (shot.result === "sunk")
-		game.last = markdownOf(
-			said.sank(by, square, plainOf(said.ships[shot.ship])),
-		);
+		game.last = markdownOf(said.sank(by, square, said.ships[shot.ship]));
 	else {
 		game.last = markdownOf(
-			said.sankLast(by, square, plainOf(said.ships[shot.ship])),
+			said.sankLast(by, square, said.ships[shot.ship]),
 		);
 		game.phase = "over";
 		game.winner = { seat, reason: "Sank every ship" };

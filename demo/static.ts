@@ -39,6 +39,7 @@ const STATIC = new Map([
 	// the string review (demo/review.ts)
 	["/review", "ui/review/index.html"],
 	["/ui/review/page.ts", "ui/review/page.ts"],
+	["/ui/review/marks.ts", "ui/review/marks.ts"],
 	["/ui/review/preview.ts", "ui/review/preview.ts"],
 	["/ui/review/review.css", "ui/review/review.css"],
 	["/ui/share.ts", "ui/share.ts"],
@@ -52,7 +53,7 @@ const STATIC = new Map([
 	["/sim/flow/view.ts", "../sim/flow/view.ts"],
 	["/sim/flow/format.ts", "../sim/flow/format.ts"],
 	["/sim/flow/slash.ts", "../sim/flow/slash.ts"],
-	["/sim/string-marks.ts", "../sim/string-marks.ts"],
+	["/src/bot/framework/text-tree.ts", "../src/bot/framework/text-tree.ts"],
 ]);
 const TYPES = new Map([
 	[".html", "text/html; charset=utf-8"],

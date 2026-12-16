@@ -29,7 +29,6 @@ import {
 	type Theme,
 } from "./minesweeper-board";
 import { markdownOf } from "../../framework";
-import { plainOf } from "../../framework";
 
 /** The difficulties: the share of squares that are mines. */
 const DIFFICULTIES = {
@@ -173,7 +172,7 @@ export const minesweeper: Command = command({
 		const kind =
 			o.difficulty === "custom"
 				? t.custom(percent)
-				: t.named(plainOf(t.difficulties[o.difficulty]), percent);
+				: t.named(t.difficulties[o.difficulty], percent);
 		// flag and group are the options' names, as typed
 		const extras = [
 			...(o.theme === "emojis" ? [] : [t.theme(o.theme)]),

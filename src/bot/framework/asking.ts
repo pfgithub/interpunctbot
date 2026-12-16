@@ -22,7 +22,6 @@ import { type Text } from "./markup";
 import type { Catalog, PlainLike, TextLike } from "./i18n";
 import { reply, update, type Response } from "./response";
 import { MINUTE } from "../../lib/time-units";
-import { plainOf } from "./i18n";
 import { textOf } from "./i18n";
 
 /** How long a confirmation can be answered. */
@@ -128,7 +127,7 @@ export function checkAnswer(
 				ctx.t,
 				asked.user,
 				asking.answerThis,
-				asking.yourself(plainOf(o.does), o.use),
+				asking.yourself(o.does, o.use),
 			),
 			{ visibility: "private" },
 		);

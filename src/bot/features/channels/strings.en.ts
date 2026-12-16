@@ -1,6 +1,12 @@
 // The channels feature's text in English (plans/framework.md, "Text and locales").
 
-import { defineCatalog, md, plain, pluralsOf } from "../../framework/i18n";
+import {
+	defineCatalog,
+	type Plain,
+	md,
+	plain,
+	pluralsOf,
+} from "../../framework/i18n";
 import type { Text } from "../../framework/markup";
 
 const plural = pluralsOf("en");
@@ -112,11 +118,11 @@ Right-click (or tap and hold) a message, then Apps → interpunct:
 		textOnly: "Slowmode can only be set on text channels.",
 		tooLong: "Slowmode can be at most 6 hours.",
 		isOff: (channel: Text) => md`Slowmode in ${channel} is off now.`,
-		isNow: (channel: Text, duration: string) =>
+		isNow: (channel: Text, duration: Plain | string) =>
 			md`Slowmode in ${channel} is ${duration} now.`,
 		undo: "Undo",
 		/** after Undo; `duration` is "off" or a time */
-		isBack: (channel: Text, duration: string) =>
+		isBack: (channel: Text, duration: Plain | string) =>
 			md`Slowmode in ${channel} is back to ${duration}.`,
 		/** `slowmode set` */
 		moved: (slowmode: Text) =>

@@ -1,10 +1,17 @@
 // The string review's drawing of a recorded message, form or command list (demo/review.ts,
-// page.ts). What was recorded has a mark around each of the bot's strings
-// (sim/string-marks.ts): the string being edited has its text replaced by the text being
-// written, and each string becomes an element the page can mark and click. Plain functions
-// (tests/unit/strings/preview.test.ts); scripts/strings/contexts.mts uses mapShown.
+// page.ts). Each text in it was recorded as its tree (src/bot/framework/text-tree.ts), with
+// the catalog string each part is (scripts/strings/trees.mts): the page renders the trees
+// again, the string being edited written as the text being typed, with a mark around each
+// string (marks.ts), and each marked string becomes an element the page can mark and click.
+// Plain functions (tests/unit/strings/preview.test.ts); scripts/strings/contexts.mts uses
+// mapShown.
 
-import { END, readPlace, SEP, START } from "../../../sim/string-marks.ts";
+import {
+	segments,
+	type RenderOptions,
+	type TextNode,
+} from "../../../src/bot/framework/text-tree.ts";
+import { END, openMark, readPlace, SEP, START } from "./marks.ts";
 
 /** Keys whose strings never show: ids, urls, file names, select values. */
 const NOT_SHOWN = new Set([
@@ -38,19 +45,6 @@ export function mapShown(
 		);
 	return v;
 }
-
-/** A piece of a string's text as a pattern: punctuation may be escaped where it's sent. */
-function literal(s: string): string {
-	return [...s]
-		.map((c) => {
-			const e = c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-			return /[!-/:-@[-`{-~]/.test(c) ? `\\\\?${e}` : e;
-		})
-		.join("");
-}
-
-/** A value (`${name}`), or a help reference the bot writes out (`{Command|ticket}`). */
-const SLOT = /(\$\{[^}]*\}|\{[A-Z][^{}\n]*\})/;
 
 /** The names of a string's values (`${name}`), in the order of its text. */
 export function slotsOf(text: string): string[] {
@@ -106,125 +100,84 @@ export function splitSlots(
 	return { pieces, order };
 }
 
-/**
- * `text` (with `${name}` for its values) as a pattern for all of a marked string's text:
- * each value and each help reference a group that takes what was sent in its place.
- */
-function stringPattern(text: string): RegExp {
-	const body = text
-		.split(SLOT)
-		.map((p, i) => (i % 2 === 0 ? literal(p) : String.raw`([\s\S]*?)`))
-		.join("");
-	return new RegExp(`^${body}$`, "u");
-}
+/** A string being written: its id, its text as recorded and the text typed. */
+export type Edit = { id: string; recorded: string; text: string };
 
-/** Where the marked string starting at `at` (a START) ends: its END, or the text's end. */
-function closing(s: string, from: number): number {
-	let depth = 1;
-	for (let i = from; i < s.length; i++) {
-		if (s[i] === START) depth++;
-		else if (s[i] === END && --depth === 0) return i;
+/**
+ * How to render a tree with `edit`'s string written as typed: its values stay, where the
+ * typed text has them. A text that doesn't have the same values renders as recorded.
+ */
+export function editOptions(edit: Edit | undefined): RenderOptions {
+	if (!edit || edit.text === edit.recorded) return {};
+	let split: ReturnType<typeof splitSlots> | undefined;
+	try {
+		split = splitSlots(edit.text, slotsOf(edit.recorded));
+	} catch {
+		return {};
 	}
-	return s.length;
+	const { pieces, order } = split;
+	return {
+		piece: (p) =>
+			p.id === edit.id && p.values.length === order.length
+				? { strings: pieces, values: order.map((i) => p.values[i]!) }
+				: undefined,
+		str: (n) => (n.id === edit.id && !order.length ? edit.text : undefined),
+	};
 }
 
 /**
- * `s` (a marked text) with the strings at `places`, sent as `recorded`, written as `text`:
- * the values sent stay, where `text` has them. Where the sent text doesn't fit `recorded`
- * (the code changed it) or `text` doesn't have the same values, it is left as sent. `found`: whether the
- * string is in `s`.
+ * `tree` rendered with `o`, with a mark (marks.ts) around each catalog string in it, at the
+ * place `placeOf` gives its id.
  */
-function replaceIn(
-	s: string,
-	places: ReadonlySet<number>,
-	recorded: string,
-	text: string,
-): { out: string; found: boolean } {
+export function markedText(
+	tree: TextNode,
+	o: RenderOptions,
+	placeOf: (id: string) => number,
+): string {
 	let out = "";
-	let found = false;
-	let i = 0;
-	while (i < s.length) {
-		const at = s.indexOf(START, i);
-		if (at < 0) break;
-		const p = readPlace(s, at + 1);
-		if (!p) {
-			out += s.slice(i, at + 1);
-			i = at + 1;
-			continue;
-		}
-		const end = closing(s, p.next);
-		const inner = s.slice(p.next, end);
-		let now: string;
-		if (places.has(p.place)) {
-			found = true;
-			now = rewritten(inner, recorded, text) ?? inner;
-		} else {
-			// a string's values can hold strings too
-			const r = replaceIn(inner, places, recorded, text);
-			found ||= r.found;
-			now = r.out;
-		}
-		out += s.slice(i, p.next) + now + (end < s.length ? END : "");
-		i = end + 1;
-	}
-	return { out: out + s.slice(i), found };
-}
-
-/**
- * A marked string's sent text written as `text`, or undefined if it can't be (`text`
- * doesn't have the same values): each value and each help reference takes what was sent
- * for the same one in `recorded` (a help reference new in `text` shows as written).
- */
-function rewritten(
-	inner: string,
-	recorded: string,
-	text: string,
-): string | undefined {
-	if (text === recorded) return inner;
-	const m = stringPattern(recorded).exec(inner);
-	if (!m) return undefined;
-	// what was sent for each value and reference, by how it is written, in order
-	const sent = new Map<string, string[]>();
-	recorded
-		.split(SLOT)
-		.filter((_, i) => i % 2 === 1)
-		.forEach((slot, i) =>
-			sent.set(slot, [...(sent.get(slot) ?? []), m[i + 1] ?? ""]),
+	let open: string[] = [];
+	for (const seg of segments(tree, o)) {
+		const ids = seg.owners.flatMap((n) =>
+			(n.k === "piece" || n.k === "str") && n.id ? [n.id] : [],
 		);
-	let out = "";
-	for (const [i, part] of text.split(SLOT).entries()) {
-		if (i % 2 === 0) {
-			out += part;
-			continue;
-		}
-		const was = sent.get(part)?.shift();
-		if (was !== undefined) out += was;
-		else if (part.startsWith("$")) return undefined;
-		else out += part;
+		let same = 0;
+		while (same < open.length && open[same] === ids[same]) same++;
+		out += END.repeat(open.length - same);
+		out += ids
+			.slice(same)
+			.map((id) => openMark(placeOf(id)))
+			.join("");
+		open = ids;
+		out += seg.text;
 	}
-	// a text without one of its values can't be saved: show what was sent
-	for (const [slot, left] of sent)
-		if (slot.startsWith("$") && left.length) return undefined;
-	return out;
+	return out + END.repeat(open.length);
 }
 
-/**
- * `payload` with the string at `places`, sent as `recorded`, written as `text` (in every
- * marked place it is); `found`: whether it is there.
- */
-export function replaceString<T>(
+/** `payload` with the text at each path of `trees` rendered again, marked (markedText). */
+export function withTrees<T>(
 	payload: T,
-	places: ReadonlySet<number>,
-	recorded: string,
-	text: string,
-): { payload: T; found: boolean } {
-	let found = false;
-	const out = mapShown(payload, (s) => {
-		const r = replaceIn(s, places, recorded, text);
-		found ||= r.found;
-		return r.out;
-	}) as T;
-	return { payload: out, found };
+	trees: readonly { path: readonly (string | number)[]; tree: TextNode }[],
+	o: RenderOptions,
+	placeOf: (id: string) => number,
+): T {
+	const out = structuredClone(payload) as unknown;
+	/** `v`'s own field `key` (a recorded path: never Object.prototype's) */
+	const step = (v: unknown, key: string | number): unknown =>
+		typeof v === "object" && v != null && Object.hasOwn(v, key)
+			? // eslint-disable-next-line local/no-proto-key-lookup -- checked with Object.hasOwn
+				(v as Record<string | number, unknown>)[key]
+			: undefined;
+	for (const { path, tree } of trees) {
+		const at = path.slice(0, -1).reduce(step, out);
+		const last = path.at(-1);
+		if (last !== undefined && typeof step(at, last) === "string")
+			(at as Record<string | number, unknown>)[last] = markedText(
+				tree,
+				o,
+				placeOf,
+			);
+	}
+	return out as T;
 }
 
 const MARKS = "[\\uE010-\\uE012\\uE020-\\uE029]*";

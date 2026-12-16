@@ -20,6 +20,7 @@ import {
 	type RouteKey,
 } from "../edge-protocol/discord-routes";
 import { ownGet } from "../lib/safekeys";
+import { recordTrees } from "./text-trees";
 
 type IO<K extends RouteKey> = NonNullable<(typeof DISCORD_ROUTES)[K]["io"]>;
 type Template<K extends RouteKey> = K extends `${string} ${infer T}`
@@ -78,6 +79,7 @@ export class DiscordRest {
 			body: req.body,
 			files: req.files,
 			reason: req.reason,
+			headers: recordTrees(req.body),
 			query:
 				req.query === undefined
 					? undefined

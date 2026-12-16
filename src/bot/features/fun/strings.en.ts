@@ -116,7 +116,7 @@ ${awardPad}**${award}**
 				: plain`${n.toLocaleString("en-US")} on this shard (id ${shard})`,
 		/** every process's servers and users, if known */
 		servers: (
-			here: string,
+			here: Plain | string,
 			all: { servers: number; users: number } | undefined,
 		): Plain =>
 			all
@@ -141,7 +141,7 @@ ${awardPad}**${award}**
 > **Uptime**: ${written(uptime)}${shards}
 > **Handled in**: ${ms}ms.`,
 		/** then how long Discord took to show it */
-		took: (stats: Text, duration: string) =>
+		took: (stats: Text, duration: Plain | string) =>
 			md`${stats}\n> **Took**: ${duration} to send this message.`,
 	},
 	inspirobot: {
@@ -365,7 +365,7 @@ In the slash form, the options are suggested as you type them.
 			ultra: "ultra",
 		},
 		custom: (percent: number): Plain => plain`${percent}% mines`,
-		named: (difficulty: string, percent: number): Plain =>
+		named: (difficulty: Plain | string, percent: number): Plain =>
 			plain`${difficulty} (${percent}% mines)`,
 		theme: (theme: string): Plain => plain`${theme} theme`,
 		/** the board's heading: its size, difficulty, mines and options */

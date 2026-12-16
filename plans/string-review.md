@@ -44,29 +44,41 @@ npm run strings:record   # once, and again after the bot's messages change much
 npm run strings:review   # then open http://127.0.0.1:4323/
 ```
 
-`strings:record` builds the bot with each catalog string marked
-(`scripts/strings/marked-build.mts`): a compiler transform wraps every string literal and
-template of the catalogs in invisible characters that carry its number
-(`sim/string-marks.ts`). A template's marks go inside its text, so a string used in another's
-value is marked inside it. It runs the scenario tests against that build. The fake Discord
-takes the marks out of what it is sent, so the tests see plain text, and records what it was
-sent with them (`sim/fake-discord/record.ts`) to `built/strings-recorded/`, with the strings
-as they were then. Then it builds the bot again without them.
-`scripts/strings/contexts.mts` keeps each distinct thing sent once, and the marks say
-exactly which string each part of it is.
+`strings:record` runs the scenario tests with `STRINGS_RECORD_DIR` set, which makes the bot
+keep each text it sends as its tree. A Text or a Plain stays a tree until the framework
+puts it into what it sends Discord (`src/bot/framework/text-tree.ts`): a catalog's text keeps
+its key (an `entry`), each template its own text and its values (a `piece`). Where a field
+of a request is rendered (`plainField`, `markdownField` in `wire-text.ts`), its tree goes
+beside it, out of the JSON; the REST client writes the trees of each request to
+`trees-<pid>.jsonl` and names them in a header (`src/transport/text-trees.ts`), and the fake
+Discord records what it was sent with that name (`sim/fake-discord/record.ts`), all to
+`built/strings-recorded/` with the strings as they were then. Nothing is sent differently,
+so the tests pass as they do without it.
 
-A few tests fail against the marked build, and that's expected: their snapshots of command
-registrations and help pages differ, and text near Discord's length limits is cut sooner.
-Code that changes a string (cuts it, changes its case) can lose its end mark; the string then
-runs to the end of the text, and `strings:record` says how many.
+`scripts/strings/contexts.mts` keeps each distinct thing sent once, with the tree of each
+text in it (for a message, from the send or edit that last sent that field).
+`scripts/strings/trees.mts` gives each piece its string: the one of its entry's key (or a
+function or value of that area's strings file) whose text is the template's own text. So
+the trees say exactly which string each part of a text is, a value's too.
+
+`strings:record` lists words it sent that no string gave: users' text, and text the code
+built without a catalog, which the review can't show. Those known now:
+
+- durations' units (`src/lib/duration-format.ts`), which are not in a catalog;
+- texts kept in a panel's state as strings (`said` of an answered question, a settings
+  area's summary), shown again later as text with no tree;
+- the help pages and command docs (`src/bot/framework/docs/`), which render docs markup to
+  strings: only slash descriptions keep their source (a `rendered` node). To do: keep the
+  docs' trees through their rendering.
 
 The review page (`demo/review.ts`, `demo/ui/review/`) lists every string on the left, by
 area, in the catalogs' order: the waiting ones, all of them, or the ones no test made the
 bot send, with a search of texts and keys. Pick one to edit it. Above the editor are its
 key, where it is, the catalog's comments on it and its values. Below are the recorded
 messages, forms and command lists that show it, drawn as the demo draws them, with the
-string marked and the text being written in its place as you type. The values sent stay
-where the text names them. The other strings in them are underlined (yellow: waiting,
+string marked and the text being written in its place as you type: the page renders each
+recorded tree again with the string written as typed (`demo/ui/review/preview.ts`), so the
+values sent stay where the text names them, wherever the string is. The other strings in them are underlined (yellow: waiting,
 green: approved): click one to edit it, with that message shown first, to go through a
 message's strings one after another. A string no test sends shows the code around it
 instead.
@@ -79,6 +91,6 @@ instead.
 
 A template's text keeps each of its values once, as `${name}`, in any order. A string
 changed since the recording is found in it by its key; the editor shows the text it had
-then.
+then, and a text without the same values shows the message as recorded.
 
 Commit the catalogs and `strings/approved.txt` together.

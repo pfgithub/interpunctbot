@@ -334,7 +334,7 @@ function card(ctx: GuildCtx, r: AutodeleteRule, edit = true) {
 	} else {
 		head = words.deleteHead(
 			channelList(t, r.channels),
-			plainOf(t.framework.format.duration(r.afterMs)),
+			t.framework.format.duration(r.afterMs),
 		);
 		sub = r.onlyRoles.length
 			? words.onlyRoles
@@ -386,7 +386,7 @@ function renderList(state: State, ctx: GuildCtx) {
 	const words = ctx.t.autodelete.panel;
 	const summary = state.filter
 		? words.filtered(rules.length, n, channelMention(state.filter))
-		: words.summaryText(plainOf(rulesSummary(ctx, state.rules)));
+		: words.summaryText(rulesSummary(ctx, state.rules));
 	return layout<Msg>([
 		...areaHeader<Msg>(ctx.t, autodeleteArea, { t: "settings" }, summary),
 		...(n >= 3 || state.filter
@@ -1208,9 +1208,9 @@ function rulesSummary(ctx: GuildCtx, rules: AutodeleteRule[]): Plain {
 		(r) => !paused.includes(r) && ruleProblem(ctx, r),
 	).length;
 	return words.joined([
-		plainOf(words.rules(n)),
-		...(paused.length ? [plainOf(words.paused(paused.length))] : []),
-		...(failing ? [plainOf(words.failing(failing))] : []),
+		words.rules(n),
+		...(paused.length ? [words.paused(paused.length)] : []),
+		...(failing ? [words.failing(failing)] : []),
 	]);
 }
 

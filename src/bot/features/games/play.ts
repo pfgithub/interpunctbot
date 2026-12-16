@@ -254,8 +254,8 @@ async function launchChecked(
 	if (start.opponent !== undefined && entry.players !== "two")
 		return fail(
 			entry.players === "one"
-				? ctx.t.games.play.forOne(plainOf(entry.name(ctx.t)))
-				: ctx.t.games.play.forChannel(plainOf(entry.name(ctx.t))),
+				? ctx.t.games.play.forOne(entry.name(ctx.t))
+				: ctx.t.games.play.forChannel(entry.name(ctx.t)),
 		);
 	return await entry.launch(ctx, start, state);
 }
@@ -283,7 +283,7 @@ function renderPicker(s: State, ctx: Ctx) {
 			container({}, [
 				textBlock(
 					t.games.play.started(
-						plainOf(entryOf(s.started)?.name(t) ?? s.started),
+						entryOf(s.started)?.name(t) ?? s.started,
 					),
 				),
 			]),

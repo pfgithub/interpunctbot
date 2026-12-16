@@ -118,8 +118,8 @@ export function canceledView<S>(
 		container({}, [
 			textBlock(
 				by === undefined
-					? t.games.lobby.canceled(plainOf(l.title(t)))
-					: t.games.lobby.canceledBy(plainOf(l.title(t)), at(by)),
+					? t.games.lobby.canceled(l.title(t))
+					: t.games.lobby.canceledBy(l.title(t), at(by)),
 			),
 		]),
 	]);

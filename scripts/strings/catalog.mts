@@ -190,6 +190,20 @@ function propertyName(p: ts.PropertyName): string | undefined {
 	return undefined;
 }
 
+/** The object literal of `en = keyedCatalog({ … } satisfies Catalog)`, or of `en = { … }`. */
+function objectIn(e: ts.Expression): ts.ObjectLiteralExpression | undefined {
+	if (ts.isObjectLiteralExpression(e)) return e;
+	if (ts.isCallExpression(e) && e.arguments[0])
+		return objectIn(e.arguments[0]);
+	if (
+		ts.isSatisfiesExpression(e) ||
+		ts.isAsExpression(e) ||
+		ts.isParenthesizedExpression(e)
+	)
+		return objectIn(e.expression);
+	return undefined;
+}
+
 /** The areas of the catalog (CATALOGS): each one's name and strings file, in order. */
 function areasOf(
 	root: string,
@@ -217,17 +231,15 @@ function areasOf(
 		}
 		if (ts.isVariableStatement(s))
 			for (const d of s.declarationList.declarations)
-				if (
-					ts.isIdentifier(d.name) &&
-					d.name.text === "en" &&
-					d.initializer &&
-					ts.isObjectLiteralExpression(d.initializer)
-				)
-					order = d.initializer.properties.flatMap((p) =>
-						ts.isShorthandPropertyAssignment(p)
-							? [p.name.text]
-							: [],
-					);
+				if (ts.isIdentifier(d.name) && d.name.text === "en") {
+					const areas = d.initializer && objectIn(d.initializer);
+					if (areas)
+						order = areas.properties.flatMap((p) =>
+							ts.isShorthandPropertyAssignment(p)
+								? [p.name.text]
+								: [],
+						);
+				}
 	}
 	const dir = path.posix.dirname(CATALOGS);
 	return order.flatMap((area) => {

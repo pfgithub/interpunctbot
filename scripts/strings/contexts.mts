@@ -1,16 +1,15 @@
 // Where each string shows, for the string review: the messages, forms, autocomplete
 // choices and slash commands the bot sent while the scenario tests ran
-// (`npm run strings:record`, sim/fake-discord/record.ts), each kept once, with the strings
-// in it, read from the marks the recording build puts around each string
-// (sim/string-marks.ts, marked-build.mts).
+// (`npm run strings:record`, sim/fake-discord/record.ts), each kept once, with the trees
+// of its texts (src/transport/text-trees.ts), which say exactly which string each part of
+// a text is (trees.mts).
 
 import fs from "node:fs";
 import path from "node:path";
 import type { Sent } from "../../sim/fake-discord/record.ts";
 import type { Entry } from "./catalog.mts";
-import { mapShown } from "../../demo/ui/review/preview.ts";
-import { readMarks } from "../../sim/string-marks.ts";
-import { placesOf } from "./marked-build.mts";
+import type { TextNode } from "../../src/bot/framework/text-tree.ts";
+import { StringIds } from "./trees.mts";
 
 export const RECORD_DIR = "built/strings-recorded";
 /** The strings as they were when the tests were recorded (npm run strings:record). */
@@ -18,8 +17,11 @@ export const RECORDED_CATALOG = `${RECORD_DIR}/catalog.json`;
 
 type Names = Record<string, { kind: string; name: string }>;
 
-/** Something the bot sent, as the review page draws it. */
-export type Context = { label: string; names: Names } & (
+/** A text's tree at its place in what the page draws: `["content"]`, `["components", 0, …]`. */
+export type PlacedTree = { path: (string | number)[]; tree: TextNode };
+
+/** Something the bot sent, as the review page draws it, with its texts' trees. */
+export type Context = { label: string; names: Names; trees: PlacedTree[] } & (
 	| {
 			kind: "message";
 			message: {
@@ -57,13 +59,30 @@ function messageOf(m: Obj): Extract<Context, { kind: "message" }>["message"] {
 	};
 }
 
-/** What a recorded send shows, or undefined (a deferral, a deletion). */
-export function contextOf(s: Sent): Context | undefined {
+/** The trees under `prefix`, with their paths from there. */
+function under(trees: readonly PlacedTree[], prefix: (string | number)[]) {
+	return trees
+		.filter((t) => prefix.every((p, i) => t.path[i] === p))
+		.map((t) => ({ ...t, path: t.path.slice(prefix.length) }));
+}
+
+/**
+ * What a recorded send shows, or undefined (a deferral, a deletion). `layers`: the trees
+ * of what it sent, and for a message those of each send and edit of it before, with the
+ * fields each sent; `index`: its place in a bulk command registration.
+ */
+export function contextOf(
+	s: Sent,
+	layers: { trees: PlacedTree[]; keys: string[] }[] = [],
+	index?: number,
+): Context | undefined {
+	const sent = layers.at(-1)?.trees ?? [];
 	const base = { label: s.label, names: s.names };
 	const body = isObj(s.body) ? s.body : {};
 	if (s.route.includes("/commands"))
 		return {
 			...base,
+			trees: index === undefined ? sent : under(sent, [index]),
 			kind: "command",
 			command: {
 				name: str(body.name),
@@ -73,17 +92,20 @@ export function contextOf(s: Sent): Context | undefined {
 		};
 	if (s.route.endsWith("/callback")) {
 		const data = isObj(body.data) ? body.data : {};
+		const trees = under(sent, ["data"]);
 		switch (body.type) {
 			case 4: // a message
 			case 7: // the message the component was on, updated
 				return {
 					...base,
+					trees,
 					kind: "message",
 					message: messageOf(data),
 				};
 			case 8: // autocomplete
 				return {
 					...base,
+					trees: under(sent, ["data", "choices"]),
 					kind: "choices",
 					choices: Array.isArray(data.choices)
 						? (data.choices as { name: string }[])
@@ -92,6 +114,7 @@ export function contextOf(s: Sent): Context | undefined {
 			case 9: // a modal
 				return {
 					...base,
+					trees,
 					kind: "modal",
 					modal: {
 						title: str(data.title),
@@ -104,18 +127,20 @@ export function contextOf(s: Sent): Context | undefined {
 				return undefined;
 		}
 	}
-	// a message sent or edited: the message as it is after
-	return { ...base, kind: "message", message: messageOf(s.message ?? body) };
-}
-
-/** The texts a context shows, each as its own string. */
-function textsOf(c: Context): string[] {
-	const out: string[] = [];
-	mapShown(payloadOf(c), (t) => {
-		out.push(t);
-		return t;
-	});
-	return out;
+	// a message sent or edited: the message as it is after, each field's tree from the
+	// last send or edit that sent it
+	let trees: PlacedTree[] = [];
+	for (const layer of layers)
+		trees = [
+			...trees.filter((t) => !layer.keys.includes(String(t.path[0]))),
+			...layer.trees,
+		];
+	return {
+		...base,
+		trees,
+		kind: "message",
+		message: messageOf(s.message ?? body),
+	};
 }
 
 /** The part of a context the page draws. */
@@ -132,20 +157,72 @@ function payloadOf(c: Context): unknown {
 	}
 }
 
-/** The places (sim/string-marks.ts) of the strings a context shows, and how many marks are cut. */
-export function placesIn(c: Context): { places: number[]; broken: number } {
-	const places = new Set<number>();
-	let broken = 0;
-	for (const t of textsOf(c)) {
-		const r = readMarks(t);
-		broken += r.broken;
-		for (const sp of r.spans) places.add(sp.place);
-	}
-	return { places: [...places], broken };
+/** The strings (their ids) in a context's trees. */
+export function stringsIn(c: Context): Set<string> {
+	const ids = new Set<string>();
+	const walk = (n: TextNode): void => {
+		if ((n.k === "piece" || n.k === "str") && n.id) ids.add(n.id);
+		if (n.k === "piece") n.values.forEach(walk);
+		else if (n.k === "seq") n.nodes.forEach(walk);
+		else if (n.k !== "str") walk(n.node);
+	};
+	for (const t of c.trees) walk(t.tree);
+	return ids;
 }
+
+/**
+ * The words a context shows that no catalog string gave: users' text, numbers' units,
+ * or text the bot built some other way (a gap in the recording).
+ */
+export function untraced(c: Context): string[] {
+	const trees = new Map(c.trees.map((t) => [JSON.stringify(t.path), t.tree]));
+	const out: string[] = [];
+	const words = (s: string) => {
+		if (/\p{L}{2}/u.test(s)) out.push(s);
+	};
+	const walk = (v: unknown, at: (string | number)[], key: string) => {
+		if (NOT_TEXT.has(key)) return;
+		if (typeof v === "string") {
+			const tree = trees.get(JSON.stringify(at));
+			if (!tree) return words(v);
+			// the text of each piece and str that is no string: a value's (a user's text,
+			// a number) or text the bot built some other way
+			const own = (n: TextNode): void => {
+				if (n.k === "str") {
+					if (n.id === undefined) words(n.s);
+				} else if (n.k === "piece") {
+					if (n.id === undefined) words(n.strings.join(""));
+					n.values.forEach(own);
+				} else if (n.k === "seq") n.nodes.forEach(own);
+				else own(n.node);
+			};
+			own(tree);
+		} else if (Array.isArray(v))
+			v.forEach((x, i) => walk(x, [...at, i], key));
+		else if (isObj(v))
+			for (const [k, x] of Object.entries(v)) walk(x, [...at, k], k);
+	};
+	walk(payloadOf(c), [], "");
+	return out;
+}
+
+/** Fields that hold no text: ids, links, the names of commands and options. */
+const NOT_TEXT = new Set([
+	"custom_id",
+	"id",
+	"url",
+	"proxy_url",
+	"filename",
+	"value",
+	"emoji",
+	"name",
+	"timestamp",
+	"type",
+]);
 
 /** A context without what differs between two sends of the same thing (ids, the test). */
 function sameness(c: Context): string {
+	// the trees too: the same text can be made of other strings
 	const { label: _l, names: _n, ...rest } = c;
 	return JSON.stringify(rest).replace(/\b\d{15,21}\b/g, "#");
 }
@@ -158,9 +235,26 @@ export type Recorded = {
 	catalog: Entry[];
 	/** recorded string id → the contexts it is in (indexes into `contexts`) */
 	byString: Map<string, number[]>;
-	/** strings whose end mark is missing where they were sent (cut by the code) */
-	broken: number;
 };
+
+/** The trees the bot wrote while recording (src/transport/text-trees.ts), by id. */
+function readTrees(dir: string): Map<string, PlacedTree[]> {
+	const out = new Map<string, PlacedTree[]>();
+	for (const f of fs
+		.readdirSync(dir)
+		.filter((n) => /^trees-.*\.jsonl$/.test(n)))
+		for (const line of fs
+			.readFileSync(path.join(dir, f), "utf8")
+			.split("\n")) {
+			if (!line) continue;
+			const { id, trees } = JSON.parse(line) as {
+				id: string;
+				trees: PlacedTree[];
+			};
+			out.set(id, trees);
+		}
+	return out;
+}
 
 /** What `npm run strings:record` recorded, or undefined if it hasn't run. */
 export function readRecorded(root: string): Recorded | undefined {
@@ -168,23 +262,35 @@ export function readRecorded(root: string): Recorded | undefined {
 	const catalogFile = path.join(root, RECORDED_CATALOG);
 	if (!fs.existsSync(catalogFile)) return undefined;
 	const catalog = JSON.parse(fs.readFileSync(catalogFile, "utf8")) as Entry[];
+	const ids = new StringIds(catalog);
+	const written = readTrees(dir);
+	const treesOf = (id: string) =>
+		(written.get(id) ?? []).map((t) => ({
+			...t,
+			tree: ids.identify(t.tree),
+		}));
 	const seen = new Set<string>();
 	const contexts: Context[] = [];
 	for (const f of fs
 		.readdirSync(dir)
-		.filter((name) => name.endsWith(".jsonl"))
+		.filter((name) => /^\d+\.jsonl$/.test(name))
 		.sort())
 		for (const line of fs
 			.readFileSync(path.join(dir, f), "utf8")
 			.split("\n")) {
 			if (!line) continue;
 			const sent = JSON.parse(line) as Sent;
+			const layers = (sent.trees ?? []).map((l) => ({
+				trees: treesOf(l.id),
+				keys: l.keys,
+			}));
 			// a bulk command registration sends every command at once
 			const each = Array.isArray(sent.body)
-				? sent.body.map((body: unknown) => ({ ...sent, body }))
-				: [sent];
-			for (const one of each) {
-				const c = contextOf(one);
+				? sent.body.map((body: unknown, i) =>
+						contextOf({ ...sent, body }, layers, i),
+					)
+				: [contextOf(sent, layers)];
+			for (const c of each) {
 				if (!c) continue;
 				const key = sameness(c);
 				if (seen.has(key)) continue;
@@ -192,20 +298,15 @@ export function readRecorded(root: string): Recorded | undefined {
 				contexts.push(c);
 			}
 		}
-	const places = placesOf(catalog);
 	const byString = new Map<string, number[]>();
-	let broken = 0;
 	contexts.forEach((c, i) => {
-		const found = placesIn(c);
-		broken += found.broken;
-		for (const id of new Set(found.places.map((p) => places[p]?.id)))
-			if (id) byString.set(id, [...(byString.get(id) ?? []), i]);
+		for (const id of stringsIn(c))
+			byString.set(id, [...(byString.get(id) ?? []), i]);
 	});
 	return {
 		at: fs.statSync(catalogFile).mtimeMs,
 		contexts,
 		catalog,
 		byString,
-		broken,
 	};
 }

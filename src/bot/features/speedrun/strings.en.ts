@@ -7,18 +7,19 @@ export const en = defineCatalog({
 	/** a run's card, a leaderboard's list and a category's rules (render.ts) */
 	cards: {
 		/** a name linked to its speedrun.com page */
-		link: (name: string, url: Text) => md`[${name}](${url})`,
+		link: (name: Plain | string, url: Text) => md`[${name}](${url})`,
 		/** a runner and their country's flag */
 		withFlag: (runner: Text, flag: string) => md`${runner} ${flag}`,
 		// prettier-ignore
 		unknownRunner: md`an unknown runner`,
 		/** a card's first line: the place and the linked category */
-		place: (ordinal: string, category: Text) =>
+		place: (ordinal: Plain | string, category: Text) =>
 			md`-# ${ordinal} place · ${category}`,
 		/** a card's heading: the run's time, linked to the run */
 		time: (time: Text) => md`## ${time}`,
 		by: (runner: Text) => md`by ${runner}`,
-		trophy: (ordinal: string): Plain => plain`${ordinal} place trophy`,
+		trophy: (ordinal: Plain | string): Plain =>
+			plain`${ordinal} place trophy`,
 		/** a run on a leaderboard's list: its place, time (linked) and runner */
 		listed: (place: number, time: Text, runner: Text) =>
 			md`${place}. ${time} ${runner}`,
@@ -48,7 +49,7 @@ export const en = defineCatalog({
 			md`The game has no category called ${name}. Its categories are: ${categories.join(", ")}.`,
 		noRun: (runner: Text, category: Text) =>
 			md`${runner} has no run in ${category}. Give their speedrun.com username.`,
-		nobodyInPlace: (ordinal: string, category: Text) =>
+		nobodyInPlace: (ordinal: Plain | string, category: Text) =>
 			md`Nobody is in ${ordinal} place in ${category}.`,
 		notAPlace: (example: Text) =>
 			md`A place is a whole number from 1, like ${example}.`,

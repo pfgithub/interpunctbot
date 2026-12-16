@@ -144,12 +144,8 @@ async function initialState(
 				plainOf(
 					ctx.t.quickrank.give.alsoGives(
 						name(x.role),
-						plainOf(
-							ctx.t.framework.format.list(
-								x.gives.map(name),
-								"and",
-							),
-						),
+
+						ctx.t.framework.format.list(x.gives.map(name), "and"),
 					),
 				),
 			),

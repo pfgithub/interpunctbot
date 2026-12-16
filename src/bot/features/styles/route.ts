@@ -14,7 +14,6 @@ import {
 } from "../../framework";
 import { samplesRequire } from "./topic";
 import { ERRORS, errorSample, type ErrorKind } from "./errors";
-import { plainOf } from "../../framework";
 
 /** The sample selects' kinds, as their custom_ids carry them. */
 const SELECT_KINDS = [
@@ -87,7 +86,7 @@ export const sampleRoute = route({
 				return reply(
 					ctx.t.styles.route.chose(
 						choices(ctx, p.values, p.select),
-						plainOf(ctx.t.styles.route.selectKinds[p.select]),
+						ctx.t.styles.route.selectKinds[p.select],
 					),
 					{ visibility: "private" },
 				);

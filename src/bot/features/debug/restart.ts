@@ -6,7 +6,6 @@
 import { promises as fs } from "fs";
 import { statePath } from "../../../paths";
 import { emoji, userMarkdown, type Catalog, type Text } from "../../framework";
-import { plainOf } from "../../framework";
 
 /** Where the restarting process leaves the marker. */
 export const restartMarkerPath = (): string => statePath(".restarting");
@@ -63,7 +62,7 @@ export async function reportRestart(
 		t.debug.restart.restarted(
 			// the bot's own emoji, as markdown
 			userMarkdown(emoji("success")),
-			plainOf(t.framework.format.duration(now - marker.atMs)),
+			t.framework.format.duration(now - marker.atMs),
 		),
 	);
 }

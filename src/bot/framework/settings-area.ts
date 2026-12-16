@@ -8,10 +8,10 @@ import { button } from "./message";
 import { concatText, raw, type Text } from "./markup";
 import {
 	localize,
+	textOf,
 	type Catalog,
 	type LocalizedPlain,
 	type PlainLike,
-	plainOf,
 } from "./i18n";
 import { row, textBlock, type InnerBlock } from "./layout";
 import type { Requires } from "./requires";
@@ -55,13 +55,16 @@ export function areaHeading(
 	area: SettingsArea,
 	about?: Text,
 ): InnerBlock<never> {
-	const heading = `## ${area.icon} ${plainOf(localize(area.name, t))}`;
 	/* eslint-disable local/no-unlocalized-text -- markdown around the area's icon and its name
 	   from the catalog */
+	const heading = concatText(
+		raw(`## ${area.icon} `),
+		textOf(localize(area.name, t)),
+	);
 	return textBlock(
 		about === undefined
-			? raw(heading)
-			: concatText(raw(`${heading}\n-# `), about),
+			? heading
+			: concatText(concatText(heading, raw("\n-# ")), about),
 	);
 	/* eslint-enable local/no-unlocalized-text */
 }

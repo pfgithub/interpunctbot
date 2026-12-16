@@ -6,6 +6,7 @@ import type { Framework } from "./framework/framework";
 import { slashPlainText } from "./framework/docs/markup/plain";
 import type { DocsRegistry } from "./framework/docs/registry";
 import { MAX_SLASH_COMMANDS } from "./framework/limits";
+import { renderedPlain, fixedText } from "./framework";
 
 export type UnsubmittedAPIApplicationCommand = Omit<
 	d.APIApplicationCommand,
@@ -28,7 +29,12 @@ export function slashCommandList(
 	docs: DocsRegistry,
 ): SlashCommandList {
 	const list = new Map<string, NamelessAPIApplicationCommand>([
-		...framework.slashCommands((dg) => slashPlainText(docs, dg)),
+		...framework.slashCommands((dg) =>
+			// docs markup, as plain text; Unlocalized (tests) is docs markup too
+			typeof dg === "string"
+				? fixedText(slashPlainText(docs, dg))
+				: renderedPlain(dg, (s) => slashPlainText(docs, s)),
+		),
 		...framework.messageCommands(),
 	]);
 	if (list.size > MAX_SLASH_COMMANDS)

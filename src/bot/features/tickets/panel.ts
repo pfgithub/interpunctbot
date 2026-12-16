@@ -280,7 +280,7 @@ function closingBlocks(t: Catalog, config: State) {
 						default: close === undefined,
 					},
 					...closeTimes.map((ms) => ({
-						label: said.after(plainOf(duration(ms))),
+						label: said.after(duration(ms)),
 						value: String(ms),
 						default: ms === close,
 					})),
@@ -293,7 +293,7 @@ function closingBlocks(t: Catalog, config: State) {
 			select<Msg>({
 				placeholder: said.deleteAfterMinute,
 				options: deleteTimes.map((ms) => ({
-					label: said.deleteAfter(plainOf(duration(ms))),
+					label: said.deleteAfter(duration(ms)),
 					value: String(ms),
 					default: ms === deleteAfter,
 				})),

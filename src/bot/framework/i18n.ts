@@ -50,6 +50,14 @@ export function plainOf(p: Plain | string): string {
 	return typeof p === "string" ? p : renderNode(p.node);
 }
 
+/**
+ * `p` made into other text by `fn` (the docs markup's renderers): the result keeps `p`'s
+ * tree as its source, for the string review.
+ */
+export function renderedPlain(p: Plain, fn: (s: string) => string): Plain {
+	return new Plain({ k: "rendered", node: p.node, s: fn(plainOf(p)) });
+}
+
 /** `p` as markdown that shows it as it is (escaped). */
 export function plainText(p: Plain): Text {
 	return escapedText(p.node);
@@ -209,6 +217,20 @@ export function plain(
 		values: values.map((v) =>
 			v instanceof Plain ? v.node : str(String(v)),
 		),
+	});
+}
+
+/** `parts` one after another with `separator` between them: "a · b · c". */
+export function joinPlain(
+	parts: readonly (Plain | string)[],
+	separator: string,
+): Plain {
+	return new Plain({
+		k: "seq",
+		nodes: parts.flatMap((p, i) => [
+			...(i ? [str(separator)] : []),
+			p instanceof Plain ? p.node : str(p),
+		]),
 	});
 }
 

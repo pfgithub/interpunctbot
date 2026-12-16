@@ -32,7 +32,6 @@ import { boardList, rulesCard, runCard, type Runner } from "./render";
 import { loadDefault } from "./storage";
 import { notACategory, sameCategory } from "./categories";
 import { speedrunCommand } from "./panel";
-import { plainOf } from "../../framework";
 
 /** How many runs the leaderboard lists. */
 const TOP = 10;
@@ -155,7 +154,7 @@ async function showRun(
 				)
 			: fail(
 					ctx.t.speedrun.commands.nobodyInPlace(
-						plainOf(ctx.t.framework.format.ordinal(which.place)),
+						ctx.t.framework.format.ordinal(which.place),
 						noPings(category.name),
 					),
 				);

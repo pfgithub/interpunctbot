@@ -5,10 +5,9 @@ import * as d from "discord-api-types/v10";
 import type { Command } from "./command";
 import { permissionBit } from "./requires";
 import type { FeatureRegistry } from "./feature";
-import { truncate } from "../../lib/text";
 import { MAX_SLASH_DESCRIPTION } from "./limits";
-import { localize, type Catalog } from "./i18n";
-import { plainOf } from "./i18n";
+import { fixedText, localize, type Catalog, type PlainLike } from "./i18n";
+import { plainField } from "./wire-text";
 
 export type SlashPayload = {
 	type: d.ApplicationCommandType.ChatInput;
@@ -70,14 +69,14 @@ function groupDescription(
 	registry: FeatureRegistry,
 	t: Catalog,
 	group: string,
-): string {
+): PlainLike {
 	const description = registry.slashGroups.get(group);
-	return description === undefined ? "" : plainOf(localize(description, t));
+	return description === undefined ? fixedText("") : localize(description, t);
 }
 
-/** A slash description: plain text, cut to Discord's limit. */
-function clamp(text: string): string {
-	return truncate(text, MAX_SLASH_DESCRIPTION);
+/** A slash description: `{ description }`, plain text cut to Discord's limit. */
+function clamp(text: PlainLike): { description: string } {
+	return plainField("description", text, MAX_SLASH_DESCRIPTION);
 }
 
 function argOptions(
@@ -104,7 +103,7 @@ function argOptions(
 export function slashPayloads(
 	registry: FeatureRegistry,
 	t: Catalog,
-	describe: (dg: string) => string,
+	describe: (dg: PlainLike) => PlainLike,
 ): Map<string, SlashPayload> {
 	const top = new Map<string, SlashPayload>();
 	/** each top-level command's commands (itself, or its subcommands) */
@@ -118,20 +117,18 @@ export function slashPayloads(
 		if ("notice" in cmd.docs) throw new Error(`/${path}: a notice`);
 		const description = clamp(
 			describe(
-				plainOf(
-					localize(
-						("slashDescription" in cmd.docs &&
-							cmd.docs.slashDescription) ||
-							cmd.docs.description,
-						t,
-					),
+				localize(
+					("slashDescription" in cmd.docs &&
+						cmd.docs.slashDescription) ||
+						cmd.docs.description,
+					t,
 				),
 			),
 		);
 		if (words.length === 1) {
 			top.set(first, {
 				type: d.ApplicationCommandType.ChatInput,
-				description,
+				...description,
 				default_member_permissions: null,
 				options: argOptions(cmd, t),
 				...installFields(cmd),
@@ -143,7 +140,7 @@ export function slashPayloads(
 			type: d.ApplicationCommandOptionType.Subcommand,
 			// the last word: words isn't empty
 			name: words[words.length - 1]!,
-			description,
+			...description,
 			options: argOptions(cmd, t),
 		});
 	}
@@ -170,7 +167,7 @@ function parentOf(
 			first,
 			(parent = {
 				type: d.ApplicationCommandType.ChatInput,
-				description: clamp(groupDescription(registry, t, first)),
+				...clamp(groupDescription(registry, t, first)),
 				default_member_permissions: null,
 				options: [],
 				...install,
@@ -209,9 +206,7 @@ function subcommandsIn(
 		group = {
 			type: d.ApplicationCommandOptionType.SubcommandGroup,
 			name: second,
-			description: clamp(
-				groupDescription(registry, t, words[0] + " " + second),
-			),
+			...clamp(groupDescription(registry, t, words[0] + " " + second)),
 			options: [],
 		};
 		parent.options.push(group);

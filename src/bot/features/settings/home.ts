@@ -84,9 +84,7 @@ async function areaDenial(d: SettingsArea, ctx: GuildCtx) {
 	if (!d.requires) return undefined;
 	const denied = await checkRequires(d.requires, ctx, {
 		ownerIds: globalConfig.owners,
-		action: ctx.t.settings.home.openAction(
-			plainOf(localize(d.name, ctx.t)),
-		),
+		action: ctx.t.settings.home.openAction(localize(d.name, ctx.t)),
 	});
 	return denied
 		? reply(denied, { visibility: "private", tone: "warning" })
@@ -202,7 +200,7 @@ export const openAreaButton = route({
 /** The button that opens an area's page: "Open Tickets". */
 export function areaButton(d: SettingsArea, t: Catalog): Button<never> {
 	return button({
-		label: t.settings.home.openArea(plainOf(localize(d.name, t))),
+		label: t.settings.home.openArea(localize(d.name, t)),
 		emoji: d.icon,
 		style: "secondary",
 		customId: openAreaButton.id(d.tag),

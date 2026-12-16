@@ -2,6 +2,7 @@
 
 import {
 	defineCatalog,
+	joinPlain,
 	md,
 	plain,
 	pluralsOf,
@@ -182,7 +183,7 @@ Manage Server and Manage Messages. {Interpunct} needs Manage Messages in the cha
 		// prettier-ignore
 		inertSub: md`A kind of rule inter·punct doesn't run: delete it`,
 		/** where (channel mentions, none: every channel) and after how long */
-		deleteHead: (channels: Text | undefined, after: string) =>
+		deleteHead: (channels: Text | undefined, after: Plain | string) =>
 			channels
 				? md`${channels} · after ${after}`
 				: md`Every channel · after ${after}`,
@@ -200,7 +201,7 @@ Manage Server and Manage Messages. {Interpunct} needs Manage Messages in the cha
 		filtered: (shown: number, of: number, channel: Text) =>
 			md`${shown} of ${of} rules delete in ${channel}`,
 		/** the rules' summary (as the area's summary) under the heading */
-		summaryText: (summary: string) => md`${summary}`,
+		summaryText: (summary: Plain | string) => md`${summary}`,
 		filterPlaceholder: "Show the rules for one channel",
 		add: "Add a rule",
 		publish: "Publish announcements",
@@ -304,7 +305,7 @@ Manage Server and Manage Messages. {Interpunct} needs Manage Messages in the cha
 				other: plain`⚠️ ${n} need fixing`,
 			}),
 		/** the parts, one after another */
-		joined: (parts: readonly string[]) => plain`${parts.join(" · ")}`,
+		joined: (parts: readonly (Plain | string)[]) => joinPlain(parts, " · "),
 	},
 });
 

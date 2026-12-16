@@ -135,7 +135,7 @@ function card(ctx: GuildCtx, w: Which, s: Side) {
 			[
 				ctx.t.welcome.panel.card(
 					ICON[w],
-					plainOf(words.title),
+					words.title,
 					status,
 					s.message
 						? s.design

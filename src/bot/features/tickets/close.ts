@@ -204,7 +204,7 @@ async function close(
 		t,
 		unwritten === undefined
 			? said.closedBy(closedBy)
-			: said.closedUnwritten(plainOf(unwritten)),
+			: said.closedUnwritten(unwritten),
 		ctx.now() + deleteAfter,
 	);
 	const scheduleDelete = () =>
@@ -242,10 +242,7 @@ async function close(
 		config,
 		unwritten === undefined
 			? t.tickets.logs.closedBy(whoseTicket(t, owner), closedBy)
-			: t.tickets.logs.closedUnwritten(
-					whoseTicket(t, owner),
-					plainOf(unwritten),
-				),
+			: t.tickets.logs.closedUnwritten(whoseTicket(t, owner), unwritten),
 	);
 	if (owner && config.dmOnClose) {
 		const name = ctx.guilds.guildName(ctx.guild.id);

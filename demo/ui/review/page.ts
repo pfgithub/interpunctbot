@@ -8,7 +8,6 @@ import {
 	type ViewMessage,
 } from "../../../sim/flow/view.ts";
 import { escapeHtml } from "../markdown.ts";
-import { closeMarks } from "../../../sim/string-marks.ts";
 import { renderMessage, renderModal, type RenderContext } from "../render.ts";
 import type {
 	Context,
@@ -18,10 +17,11 @@ import type {
 	SourceSnippet,
 } from "../../review-api.ts";
 import {
+	editOptions,
 	liftMarks,
 	mapShown,
 	marksToHtml,
-	replaceString,
+	withTrees,
 	slotsOf,
 	splitSlots,
 } from "./preview.ts";
@@ -41,7 +41,13 @@ const textArea = $<HTMLTextAreaElement>("text");
 const contextsEl = $("contexts");
 const note = $("note");
 
-let state: ReviewState = { strings: [], contexts: [], markStrings: [] };
+let state: ReviewState = { strings: [], contexts: [] };
+/** the strings marked in the drawn contexts (their ids), by their place in the marks */
+const places: string[] = [];
+const placeOf = (id: string): number => {
+	const at = places.indexOf(id);
+	return at >= 0 ? at : places.push(id) - 1;
+};
 let current: ReviewString | undefined;
 let showAll = false;
 /** the context the current string was reached from (by clicking it there): shown first */
@@ -211,21 +217,31 @@ function contextsFor(s: ReviewString): number[] {
 
 /** A recorded context drawn with string `s` written as `text`, its strings as elements. */
 function drawMarked(c: Context, s: ReviewString, text: string): string {
-	const marks = new Set(s.marks);
-	const { payload } = replaceString(c, marks, s.recordedAs ?? s.text, text);
+	const o = editOptions({ id: s.id, recorded: s.recordedAs ?? s.text, text });
+	const drawn = withTrees(c, treesOf(c), o, placeOf);
 	return marksToHtml(
-		drawContext(
-			mapShown(payload, (t) => liftMarks(closeMarks(t))) as Context,
-		),
-		marks,
+		drawContext(mapShown(drawn, liftMarks) as Context),
+		new Set([placeOf(s.id)]),
 	);
+}
+
+/** A context's trees, at their paths in what drawContext draws. */
+function treesOf(c: Context): Context["trees"] {
+	// a command list draws the command (Context["command"]); the rest draw what they say
+	const field = {
+		message: "message",
+		modal: "modal",
+		choices: "choices",
+		command: "command",
+	}[c.kind];
+	return c.trees.map((t) => ({ ...t, path: [field, ...t.path] }));
 }
 
 /** The strings drawn in the contexts, by how they stand: waiting or approved. */
 function tagStrings(): void {
 	const byId = new Map(state.strings.map((s) => [s.id, s]));
 	for (const el of contextsEl.querySelectorAll<HTMLElement>(".str")) {
-		const id = state.markStrings[Number(el.dataset.place)];
+		const id = places[Number(el.dataset.place)];
 		const s = id ? byId.get(id) : undefined;
 		el.classList.add(s ? s.status : "gone");
 		el.title = s
@@ -399,7 +415,7 @@ contextsEl.addEventListener("click", (e) => {
 	if (target.closest("a, button, form")) e.preventDefault();
 	// another string in the message: edit it, with this message first
 	const str = target.closest<HTMLElement>(".str");
-	const id = str ? state.markStrings[Number(str.dataset.place)] : undefined;
+	const id = str ? places[Number(str.dataset.place)] : undefined;
 	if (!id || id === current?.id) return;
 	const from = Number(
 		target.closest<HTMLElement>(".context")?.dataset.context,
@@ -426,4 +442,4 @@ document.addEventListener("keydown", (e) => {
 });
 
 await load();
-select(location.hash.slice(1) || shown()[0]?.id);
+select(decodeURIComponent(location.hash.slice(1)) || shown()[0]?.id);

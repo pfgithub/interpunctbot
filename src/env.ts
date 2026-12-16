@@ -217,10 +217,18 @@ export const env = {
 	},
 	/**
 	 * INTERPUNCT_TEST_PSEUDO_LOCALE (NODE_ENV=test only): every locale is the tests'
-	 * pseudo-locale, each text of the catalog in ⟦ ⟧ (src/bot/pseudo-locale.ts), so a test
-	 * can find words that don't come from a catalog. Off when unset.
+	 * pseudo-locale, each text of the catalog in ⟦ ⟧ (src/bot/catalogs.ts), so a test can
+	 * find words that don't come from a catalog. Off when unset.
 	 */
 	get testPseudoLocale(): boolean {
 		return this.test && set("INTERPUNCT_TEST_PSEUDO_LOCALE");
+	},
+	/**
+	 * STRINGS_RECORD_DIR (NODE_ENV=test only): where `npm run strings:record` records what
+	 * the bot sends; the bot writes there the tree of each text it sends
+	 * (src/transport/text-trees.ts). Off when unset.
+	 */
+	get stringsRecordDir(): string | undefined {
+		return this.test ? text("STRINGS_RECORD_DIR") : undefined;
 	},
 };

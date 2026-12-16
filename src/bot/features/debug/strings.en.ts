@@ -1,6 +1,6 @@
 // The debug feature's text in English (plans/framework.md, "Text and locales").
 
-import { defineCatalog, md } from "../../framework/i18n";
+import { defineCatalog, type Plain, md } from "../../framework/i18n";
 import type { Text } from "../../framework/markup";
 
 export const en = defineCatalog({
@@ -82,7 +82,7 @@ export const en = defineCatalog({
 		/** the bot owner's restart message, with the loading emoji */
 		restarting: (loading: Text) => md`${loading} Restarting...`,
 		/** the same message once a bot process is ready again */
-		restarted: (success: Text, duration: string) =>
+		restarted: (success: Text, duration: Plain | string) =>
 			md`${success} Bot restarted in ${duration}.`,
 	},
 	diagnose: {

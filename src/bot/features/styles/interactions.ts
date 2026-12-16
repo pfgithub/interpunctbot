@@ -229,22 +229,21 @@ function shown(ctx: Ctx, key: string, f: Field): Text {
 	const i = ctx.t.styles.interactions;
 	switch (f.kind) {
 		case "text":
-			return i.field(key, plainOf(f.value || i.empty));
+			return i.field(key, f.value || i.empty);
 		case "select":
 		case "checkboxes":
-			return i.field(key, plainOf(i.values(f.values) || i.none));
+			return i.field(key, i.values(f.values) || i.none);
 		case "files":
 			return i.field(
 				key,
-				plainOf(
-					i.values(ctx.input!.files(key).map((a) => a.filename)) ||
-						i.none,
-				),
+
+				i.values(ctx.input!.files(key).map((a) => a.filename)) ||
+					i.none,
 			);
 		case "radio":
-			return i.field(key, plainOf(f.value ?? i.none));
+			return i.field(key, f.value ?? i.none);
 		case "checkbox":
-			return i.field(key, plainOf(f.value ? i.checked : i.notChecked));
+			return i.field(key, f.value ? i.checked : i.notChecked);
 	}
 }
 

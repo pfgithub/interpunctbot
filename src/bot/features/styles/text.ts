@@ -16,7 +16,6 @@ import { rulesEmoji } from "../games/shared/buttons";
 import { loadingEmoji, markers } from "./images";
 import { sampleLabel, postSample, someRole, type Topic } from "./topic";
 import { markdownOf } from "../../framework";
-import { plainOf } from "../../framework";
 
 /** A message of the label and then the sample. */
 const sample = (head: Text, body: Text) =>
@@ -96,11 +95,7 @@ export const mentionsTopic: Topic = {
 				[
 					sampleLabel(t, "mentions", 3, m.timestampsLabel),
 					...FORMATS.map((f) =>
-						m.timestamp(
-							f,
-							plainOf(m.formats[f]),
-							timestamp(now, f),
-						),
+						m.timestamp(f, m.formats[f], timestamp(now, f)),
 					),
 					m.noFormat(timestamp(now)),
 					m.relative(

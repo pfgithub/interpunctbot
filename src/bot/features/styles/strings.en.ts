@@ -1,6 +1,12 @@
 // The styles feature's text in English (plans/framework.md, "Text and locales").
 
-import { defineCatalog, md, plain, pluralsOf } from "../../framework/i18n";
+import {
+	defineCatalog,
+	type Plain,
+	md,
+	plain,
+	pluralsOf,
+} from "../../framework/i18n";
 import type { Text } from "../../framework/markup";
 
 const plural = pluralsOf("en");
@@ -37,17 +43,18 @@ export const en = defineCatalog({
 		/** the first line of the list of topics */
 		listHeading: md`**Message styles**: one sample of every kind of message I send, to compare with the demo. Send one of these to post its samples here:`,
 		/** a topic in the list: the command that posts it, and what it has */
-		listLine: (call: Text, summary: string) => md`- ${call}: ${summary}`,
+		listLine: (call: Text, summary: Plain | string) =>
+			md`- ${call}: ${summary}`,
 	},
 	/** The subtext line that says which sample a message is: `-# styles embeds · 2. …`. */
-	sampleLabel: (topic: string, n: number, what: string) =>
+	sampleLabel: (topic: string, n: number, what: Plain | string) =>
 		md`-# styles ${topic} · ${String(n)}. ${what}`,
 	/** the private answers to the samples' buttons and selects (route.ts) */
 	route: {
 		/** `name`: what the button's custom_id says it is */
 		pressed: (name: string) =>
 			md`You pressed ${name}. Only you can see this answer.`,
-		chose: (choices: Text, select: string) =>
+		chose: (choices: Text, select: Plain | string) =>
 			md`You chose ${choices} in the ${select} select menu.`,
 		/** what was chosen, one after another */
 		choiceList: (choices: readonly Text[]): Text =>
@@ -214,7 +221,7 @@ A command without a known id shows as code: ${c.styles}`,
 			R: "relative",
 		},
 		/** a format's letter and name, then `stamp`: a timestamp in it */
-		timestamp: (format: string, name: string, stamp: Text) =>
+		timestamp: (format: string, name: Plain | string, stamp: Text) =>
 			md`\`<t:…:${format}>\` ${name}: ${stamp}`,
 		noFormat: (stamp: Text) => md`\`<t:…>\` no format: ${stamp}`,
 		relative: (hourAgo: Text, inThreeDays: Text) =>
@@ -440,7 +447,7 @@ Updated in place ${String(n.updates)} ${plural(n.updates, { one: "time", other: 
 		/** the answer to a form: what was sent */
 		sent: md`You sent this form. Only you can see this answer:`,
 		/** a field of the form and its value */
-		field: (key: string, value: string) => md`- ${key}: ${value}`,
+		field: (key: string, value: Plain | string) => md`- ${key}: ${value}`,
 		/** a field's values, one after another */
 		values: (values: readonly string[]) => plain`${values.join(", ")}`,
 		empty: "(empty)",

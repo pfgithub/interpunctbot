@@ -131,7 +131,7 @@ export const en = defineCatalog({
 			md`🎫 ${creator} opened a ticket: ${channel}.`,
 		closedBy: (whose: Text, closer: Text) =>
 			md`🔒 ${whose} was closed by ${closer}.`,
-		closedUnwritten: (whose: Text, duration: string) =>
+		closedUnwritten: (whose: Text, duration: Plain | string) =>
 			md`🔒 ${whose} closed: nothing was written in it for ${duration}.`,
 		reopened: (whose: Text, by: Text) =>
 			md`🔓 ${whose} was reopened by ${by}.`,
@@ -150,7 +150,7 @@ export const en = defineCatalog({
 		notice: (why: Text, when: Text) =>
 			md`🔒 ${why} This channel is deleted ${when}.`,
 		closedBy: (closer: Text) => md`Closed by ${closer}.`,
-		closedUnwritten: (duration: string) =>
+		closedUnwritten: (duration: Plain | string) =>
 			md`Closed because nothing was written in it for ${duration}.`,
 		reopen: "Reopen",
 		creatorCantClose:
@@ -240,7 +240,7 @@ export const en = defineCatalog({
 	/** what a stored ticket text may ping, when it's set (stored-text.ts) */
 	storedText: {
 		/** `what` is welcomeMessage or staffPing */
-		everyone: (what: string) =>
+		everyone: (what: Plain | string) =>
 			md`To include @everyone or @here in ${what}, you need the **Mention Everyone** permission.`,
 		unpinged: (roles: readonly Text[]) =>
 			plural(roles.length, {
@@ -363,11 +363,11 @@ export const en = defineCatalog({
 		// prettier-ignore
 		autocloseHeading: md`**Close tickets nobody wrote in**\n-# When the member never writes.`,
 		never: "Never",
-		after: (duration: string): Plain => plain`After ${duration}`,
+		after: (duration: Plain | string): Plain => plain`After ${duration}`,
 		// prettier-ignore
 		closingHeading: md`**When a ticket closes**\n-# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.`,
 		deleteAfterMinute: "Delete it after a minute",
-		deleteAfter: (duration: string): Plain =>
+		deleteAfter: (duration: Plain | string): Plain =>
 			plain`Delete it after ${duration}`,
 		closingNone: "Only staff close tickets, nobody is told",
 		creatorCloses: "Members can close their own ticket",

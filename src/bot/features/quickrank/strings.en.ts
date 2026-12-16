@@ -182,7 +182,7 @@ export const en = defineCatalog({
 		// prettier-ignore
 		noText: md`> *(no text)*`,
 		/** a note under the ranks: "SUB-10 also gives SUB-15 and SUB-20" */
-		alsoGives: (rank: string, gives: string): Plain =>
+		alsoGives: (rank: string, gives: Plain | string): Plain =>
 			plain`${rank} also gives ${gives}`,
 		cantReadTime: (typed: Text) =>
 			md`I can't read ${typed} as a time: try something like \`9:41\` or \`12m 5s\`.`,
@@ -279,7 +279,7 @@ export const en = defineCatalog({
 				"Set up ranks: roles your moderators can give quickly, and who can give them.",
 		},
 		/** a rank's time on its card and in its sentence */
-		under: (duration: string) => md`under ${duration}`,
+		under: (duration: Plain | string) => md`under ${duration}`,
 		/** a rank's card: its role, then its emoji, names and time */
 		card: (role: Text, ways: readonly Text[]) =>
 			ways.length ? md`${role} · ${joinWith(ways, " · ")}` : role,
@@ -326,7 +326,8 @@ export const en = defineCatalog({
 		// prettier-ignore
 		timeHeading: md`**Time**\n-# For timed ranks: a time under this gives the rank.`,
 		noTime: "No time",
-		underOption: (duration: string): Plain => plain`Under ${duration}`,
+		underOption: (duration: Plain | string): Plain =>
+			plain`Under ${duration}`,
 		/** the Custom… time option's example */
 		customExample: "7m 30s",
 		cancel: "‹ Cancel",

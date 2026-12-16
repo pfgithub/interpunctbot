@@ -98,7 +98,7 @@ export const slowmode: Command = command({
 				? ctx.t.channels.slowmode.isOff(channelMention(channel.id))
 				: ctx.t.channels.slowmode.isNow(
 						channelMention(channel.id),
-						plainOf(shown(ctx, seconds)),
+						shown(ctx, seconds),
 					);
 		return reply(
 			before === undefined || before === seconds
@@ -149,7 +149,7 @@ export const undoRoute = route<
 			message(
 				ctx.t.channels.slowmode.isBack(
 					channelMention(channel),
-					plainOf(shown(ctx, seconds)),
+					shown(ctx, seconds),
 				),
 				[],
 			),

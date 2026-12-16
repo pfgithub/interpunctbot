@@ -22,17 +22,14 @@ export type ReviewString = {
 	places: { file: string; line: number }[];
 	/** its text when the tests were recorded, where it was recorded and has changed since */
 	recordedAs?: string;
-	/** the marks (sim/string-marks.ts) it has in what was recorded */
-	marks: number[];
 	/** the recorded contexts it is in (indexes into ReviewState.contexts) */
 	contexts: number[];
 };
 
 export type ReviewState = {
 	strings: ReviewString[];
+	/** with the trees of their texts, which name the strings in them (by id) */
 	contexts: Context[];
-	/** each recorded mark's string now (its id), or null if it's gone */
-	markStrings: (string | null)[];
 	/** when the tests were recorded (ms), or undefined if they haven't been */
 	recordedAt?: number;
 };

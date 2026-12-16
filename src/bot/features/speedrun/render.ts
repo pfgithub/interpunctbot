@@ -20,7 +20,6 @@ import {
 	type Text,
 } from "../../framework";
 import { truncate } from "../../../lib/text";
-import { plainOf } from "../../framework";
 
 /** The most of a category's rules a message shows (escaping can double it); the rest is on speedrun.com. */
 const MAX_RULES = 1900;
@@ -67,10 +66,7 @@ function runnerText(t: Catalog, r: Runner | undefined): Text {
 
 /** A run's time, linked to the run. */
 const timeLink = (t: Catalog, seconds: number, url: string) =>
-	t.speedrun.cards.link(
-		plainOf(t.framework.format.runTime(seconds)),
-		address(url),
-	);
+	t.speedrun.cards.link(t.framework.format.runTime(seconds), address(url));
 
 export function runCard(
 	t: Catalog,
@@ -81,7 +77,7 @@ export function runCard(
 	const ordinal = t.framework.format.ordinal(card.place);
 	const head = [
 		c.place(
-			plainOf(ordinal),
+			ordinal,
 			c.link(card.category.name, address(card.category.url)),
 		),
 		c.time(timeLink(t, card.seconds, card.url)),
@@ -94,7 +90,7 @@ export function runCard(
 				? section(
 						head,
 						thumbnail(card.trophy, {
-							description: c.trophy(plainOf(ordinal)),
+							description: c.trophy(ordinal),
 						}),
 					)
 				: textBlock(joinText(head, "\n")),

@@ -15,7 +15,6 @@ import {
 	type Text,
 	type View,
 } from "../../framework";
-import { plainOf } from "../../framework";
 
 /** What each topic's buttons and posts need: in a server, fun on, as for every fun command. */
 export const samplesRequire: InServer = { ...funOn, guild: true };
@@ -34,7 +33,7 @@ export function sampleLabel(
 	n: number,
 	what: Plain,
 ): Text {
-	return t.styles.sampleLabel(topic, n, plainOf(what));
+	return t.styles.sampleLabel(topic, n, what);
 }
 
 /** Posts a sample in the command's channel (not a reply: no mention before it). */

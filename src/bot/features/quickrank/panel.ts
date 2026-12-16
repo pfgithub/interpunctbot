@@ -158,7 +158,7 @@ const emojiText = (id: string, emojis: readonly Emoji[] = []) =>
 		),
 	);
 const under = (t: Catalog, ms: number) =>
-	t.quickrank.panel.under(plainOf(t.framework.format.duration(ms)));
+	t.quickrank.panel.under(t.framework.format.duration(ms));
 
 /** What can't work about a rank: inter·punct can't give its role, or a role it gives. */
 function rankProblem(ctx: GuildCtx, r: Rank): Text | undefined {
@@ -347,7 +347,7 @@ function timePart(t: Catalog, d: Draft) {
 					},
 					...times.map((ms) => ({
 						label: said.underOption(
-							plainOf(t.framework.format.duration(ms)),
+							t.framework.format.duration(ms),
 						),
 						value: String(ms),
 						default: ms === d.time,

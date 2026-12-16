@@ -115,7 +115,7 @@ A new member sees, for example, "Welcome {Atmention|newbie} (newbie)!" in {Chann
 		/** {Name} in a preview when the presser's name isn't known */
 		you: "you",
 		/** a message's card: its icon, name and channel (or Off), then the start of its text */
-		card: (icon: string, title: string, status: Text, line: Text) =>
+		card: (icon: string, title: Plain | string, status: Text, line: Text) =>
 			md`${icon} ${title} · ${status}\n-# ${line}`,
 		// prettier-ignore
 		off: md`Off`,

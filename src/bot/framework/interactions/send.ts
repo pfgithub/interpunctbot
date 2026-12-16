@@ -6,7 +6,8 @@ import { MAX_CONTENT } from "../limits";
 import type { Surface } from "../context";
 import { MARKERS, interactionErrorText } from "../errors";
 import { message, wireFiles, wireMessage, type WireFile } from "../message";
-import { raw, splitText } from "../markup";
+import { raw, splitText, type Text } from "../markup";
+import { markdownField } from "../wire-text";
 import { wireModal } from "../modal";
 import { handlerResponse, reply, type Response } from "../response";
 import { isLayout, prefixView, wireView, type View } from "../view";
@@ -23,11 +24,11 @@ export interface Responder {
 	finish(): Promise<void>;
 }
 
-export function ephemeral(content: string): d.APIInteractionResponse {
+export function ephemeral(content: Text): d.APIInteractionResponse {
 	return {
 		type: d.InteractionResponseType.ChannelMessageWithSource,
 		data: {
-			content,
+			...markdownField("content", content),
 			flags: d.MessageFlags.Ephemeral,
 			allowed_mentions: { parse: [] },
 		},

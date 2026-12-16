@@ -19,7 +19,7 @@ import {
 	isDesignCode,
 	readDesignCode,
 } from "./code";
-import { plainOf, Plain, plainText } from "../i18n";
+import { Plain, plainText } from "../i18n";
 
 /** What a message box in a form starts with: the design's code, or the text. */
 export function boxValue(text: string, design: Design | undefined): string {
@@ -65,7 +65,7 @@ export function readBox(
 	if (stray)
 		return {
 			problem: t.framework.design.strayBlock(
-				plainOf(t.framework.design.blocks[stray]),
+				t.framework.design.blocks[stray],
 			),
 		};
 	const design = mapDesignTexts(read, vet);

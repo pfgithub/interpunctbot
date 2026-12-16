@@ -19,6 +19,7 @@ import { route } from "../../../../src/bot/framework/routes";
 import { slashPayloads } from "../../../../src/bot/framework/slash";
 import { usageName } from "../../../../src/bot/framework/usage";
 import { en } from "../../../../src/bot/catalogs";
+import { plainOf } from "../../../../src/bot/framework";
 
 const docs = { usage: "x", description: "Does {Bold|x}.", examples: [] };
 const run = () => reply("ok");
@@ -177,7 +178,7 @@ describe("slash registrations", () => {
 
 	it("nest commands into groups, with plain descriptions", () => {
 		const payloads = slashPayloads(registry, en, (dg) =>
-			dg.replace(/\{Bold\|(.*?)\}/g, "$1"),
+			plainOf(dg).replace(/\{Bold\|(.*?)\}/g, "$1"),
 		);
 		expect([...payloads.keys()]).toEqual(["autodelete"]);
 		expect(payloads.get("autodelete")).toEqual({
