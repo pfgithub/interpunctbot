@@ -4,7 +4,7 @@
 // message model can't change what existing commands, routes and elements send.
 
 import { compactJson } from "../../harness/wire";
-import { allComponents, type Component } from "../../../demo/flow/view";
+import { allComponents, type Component } from "../../../sim/flow/view";
 import { fakeRuntime } from "./framework-harness";
 import * as d from "discord-api-types/v10";
 import { describe, expect, it, vi } from "vitest";

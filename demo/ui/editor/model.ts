@@ -10,7 +10,7 @@ import {
 	FLAG,
 	type Component,
 	type Embed,
-} from "../../flow/view.ts";
+} from "../../../sim/flow/view.ts";
 import {
 	MAX_GALLERY_ITEMS,
 	MAX_ROW_BUTTONS,

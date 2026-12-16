@@ -31,7 +31,7 @@ import { EventEmitter } from "node:events";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { WebSocketServer } from "ws";
-import { Latency } from "./latency.ts";
+import { Latency } from "./fake-discord/latency.ts";
 import {
 	ALL_PERMISSIONS,
 	FakeGuild,
@@ -74,7 +74,7 @@ import type {
 	APIAllowedMentions,
 	GatewayIdentifyData,
 } from "discord-api-types/v10";
-import type { RouteKey } from "../../src/lib/discord-routes";
+import type { RouteKey } from "../src/lib/discord-routes";
 
 /** A slash command the bot registered, as the fake stores it (the bot's JSON, read loosely). */
 type RegisteredCommand = SentJson;
@@ -671,7 +671,7 @@ export class FakeDiscord extends EventEmitter {
 		return this.calls.slice(after).filter(filter);
 	}
 
-	/** The bot finished handling a message (its messageHandled event, tests/harness/start-bot.ts). */
+	/** The bot finished handling a message (its messageHandled event, sim/start-bot.ts). */
 	messageHandled(channelId: string, messageId: string): void {
 		this.handling.handled(channelId, messageId);
 	}

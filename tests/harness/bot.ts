@@ -5,8 +5,12 @@
 // its own guild (discord.createGuild) instead of resetting state.
 
 import { afterAll, afterEach, beforeAll, beforeEach, expect } from "vitest";
-import { FakeDiscord } from "./fake-discord";
-import { startBot, type BotOptions, type BotProcess } from "./start-bot";
+import { FakeDiscord } from "../../sim/fake-discord";
+import {
+	startBot,
+	type BotOptions,
+	type BotProcess,
+} from "../../sim/start-bot";
 
 export {
 	dbJson,
@@ -15,7 +19,7 @@ export {
 	startBot,
 	type BotOptions,
 	type BotProcess,
-} from "./start-bot";
+} from "../../sim/start-bot";
 
 /**
  * Standard setup for a scenario file: one fake Discord + one bot for the file.

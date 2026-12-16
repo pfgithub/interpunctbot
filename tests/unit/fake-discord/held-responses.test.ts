@@ -2,7 +2,7 @@
 // it's released, and clearing releases what is still waiting.
 
 import { describe, expect, it } from "vitest";
-import { HeldResponses } from "../../harness/fake-discord";
+import { HeldResponses } from "../../../sim/fake-discord";
 import { sleep } from "../../../src/lib/sleep";
 
 const settled = async (p: Promise<void>) => {

@@ -2,7 +2,7 @@
 // lists, bold, italics, underline, strikethrough, spoilers, links, mentions, custom emoji,
 // timestamps and command mentions. Plain functions (tests/unit/demo/render.test.ts).
 
-import { nameOf, type Names } from "../flow/view.ts";
+import { nameOf, type Names } from "../../sim/flow/view.ts";
 
 export type MdContext = {
 	names: Names;

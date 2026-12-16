@@ -12,14 +12,14 @@ Needs Node 24 or newer.
 
 The scenario tests don't mock the bot's Discord libraries. They run the **real bot** (`built/src/bot/main.js`,
 compiled by `tests/harness/global-setup.ts`) as a child process against a **fake
-Discord** (`tests/harness/fake-discord.ts`). The fake speaks the actual REST API and
+Discord** (`sim/fake-discord.ts`). The fake speaks the actual REST API and
 the gateway protocol. Tests:
 
 1. build a world: `discord.createGuild()`, `guild.addChannel()`, `guild.addRole()`, `guild.addMember()`, then `discord.deliverGuild(guild)`
 2. make things happen: `discord.userSends(channel, user, "ip!test")`, `webhookSends`, `userPins`, `userDeletes`, …
 3. assert on what the bot did over REST: `discord.waitForBotMessage(channel, { after })`, `discord.waitForCall(pred)`, `discord.callsSince(mark)`
 
-The fake's parts are in `tests/harness/fake-discord/`; `FakeDiscord` in `fake-discord.ts`
+The fake's parts are in `sim/fake-discord/`; `FakeDiscord` in `fake-discord.ts`
 is what tests use, and hands each kind of work to one of them:
 
 | File                                  | Has                                                                                                    |
@@ -59,7 +59,7 @@ set up have their own file (`panels.ts`, `tickets.ts`, `autodelete.ts`, `quickra
   etc.), the same as real Discord. A second `GUILD_CREATE` replaces the bot's state of that guild (it isn't a join).
 - **Snapshots:** pass bot output through `discord.redact()`, which replaces snowflakes with
   stable names like `<user:member>` and `<channel:auto>`.
-- **No network:** `tests/harness/no-network.cjs` is preloaded into the bot and refuses
+- **No network:** `sim/start-bot/no-network.cjs` is preloaded into the bot and refuses
   any non-localhost connection.
 - **Third-party HTTP:** the bot's `fetch()` requests to the hosts listed in `no-network.cjs`
   go to the fake instead. Register responses with
@@ -85,7 +85,7 @@ set up have their own file (`panels.ts`, `tickets.ts`, `autodelete.ts`, `quickra
   `allowPings`, `storeInteractionReplies`, `interactionDeadlineMs`, `latency`, `external` stubs)
   is reset after each test (`discord.resetBetweenTests()`, called by `useBot`), so there's no
   need for try/finally around them.
-- **Latency:** `discord.latency.set({ restMs, gatewayMs, routes })` (`tests/harness/latency.ts`)
+- **Latency:** `discord.latency.set({ restMs, gatewayMs, routes })` (`sim/fake-discord/latency.ts`)
   delays every REST call and gateway event; none by default. The demo uses `DEMO_LATENCY`.
   `discord.inflight` counts REST requests not answered yet.
 - **Interaction replies as messages:** with `discord.storeInteractionReplies = true` a reply,
@@ -99,7 +99,7 @@ set up have their own file (`panels.ts`, `tickets.ts`, `autodelete.ts`, `quickra
   command can set, insert its `guilds` row with `bot.query(...)` before `deliverGuild()`; the bot
   caches settings after the first read.
 - **Long timers:** `useBot({ timerScale: 60 })` makes every timer of 1 s or more that the bot's own
-  code sets 60× shorter (`tests/harness/fast-timers.cjs`),
+  code sets 60× shorter (`sim/start-bot/fast-timers.cjs`),
   so a 60 s timeout takes 1 s. Libraries' safety timeouts (database pool, REST requests, gateway)
   keep their length. `Date.now()` isn't scaled. It applies to the whole file, so keep such tests in their own file (`long-timers.test.ts`).
 - **Database:** `bot.query(sql, bindings)` reads the bot's database (SQLite, or Postgres with `TEST_PG_URL`). For example, the
@@ -182,7 +182,7 @@ what to fix; the website build runs the same check.
 
 Production uses Postgres; the suite defaults to SQLite. To run it against a
 Postgres server (each bot, and each unit test of the database, gets its own throwaway
-database, dropped afterwards: `tests/harness/test-db.ts`):
+database, dropped afterwards: `sim/test-db.ts`):
 
 ```
 TEST_PG_URL=postgres://postgres@127.0.0.1:5432/postgres npm test
@@ -201,7 +201,7 @@ npm run coverage
 ```
 
 runs the whole suite with coverage of both the code the tests import directly (vitest's v8
-provider) and the bot and edge processes they start: `tests/harness/start-bot.ts` gives those
+provider) and the bot and edge processes they start: `sim/start-bot.ts` gives those
 `NODE_V8_COVERAGE` when `BOT_COVERAGE_DIR` is set and keeps the part about `built/` when the
 bot stops. `tools/coverage-report/report.ts` maps that back to the TypeScript through tsc's inline
 source maps, merges the two, and writes `coverage/index.html` and `coverage/summary.md` (lines

@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { ROUTES } from "../harness/route-names";
-import type { FakeChannel, FakeUser } from "../harness/fake-discord";
+import type { FakeChannel, FakeUser } from "../../sim/fake-discord";
 
 describe("random word", () => {
 	// bot timers 5× faster: the 10 s window is 2 s

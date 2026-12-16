@@ -11,8 +11,8 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { Knex } from "knex";
 import type { FakeDiscord } from "./fake-discord.ts";
-import { ownGet } from "../../src/lib/safekeys.ts";
-import type { TestEvent } from "../../src/observability/test-events.ts";
+import { ownGet } from "../src/lib/safekeys.ts";
+import type { TestEvent } from "../src/observability/test-events.ts";
 import { botFlags, edgeFlags } from "./node-flags.ts";
 import {
 	createTestDb,
@@ -31,9 +31,13 @@ type EventMatch<E extends TestEvent["event"]> =
 	| ({ event: E } & Partial<Extract<TestEvent, { event: E }>>)
 	| ((e: ReceivedEvent) => boolean);
 
-const HARNESS = path.dirname(fileURLToPath(import.meta.url));
+/** The node preloads the bot and edge run with (no-network.cjs, fast-timers.cjs). */
+const PRELOADS = path.join(
+	path.dirname(fileURLToPath(import.meta.url)),
+	"start-bot",
+);
 
-const ROOT = path.resolve(HARNESS, "../..");
+const ROOT = path.resolve(PRELOADS, "../..");
 const require_ = createRequire(path.join(ROOT, "package.json"));
 
 /**
@@ -123,7 +127,7 @@ async function migrate(db: TestDb, root: string): Promise<void> {
 		// the build's runner: it knows the migrations squashed into the baseline
 		const { migrateLatest } = require_(
 			path.join(root, "built/src/db/migrations.js"),
-		) as typeof import("../../src/db/migrations.ts");
+		) as typeof import("../src/db/migrations.ts");
 		await migrateLatest(knex, path.join(root, "migrations"));
 	} finally {
 		await knex.destroy();
@@ -383,7 +387,7 @@ async function startEdge(o: {
 		[
 			...edgeFlags,
 			"-r",
-			path.join(HARNESS, "no-network.cjs"),
+			path.join(PRELOADS, "no-network.cjs"),
 			path.join(o.root, "built", "src", "edge", "main.js"),
 		],
 		{
@@ -440,9 +444,9 @@ function botArgs(o: {
 		// defence in depth (plans/security.md), as in production; no eval() on Postgres only
 		...botFlags(Boolean(PG_URL)),
 		"-r",
-		path.join(HARNESS, "no-network.cjs"),
+		path.join(PRELOADS, "no-network.cjs"),
 		...(o.opts.timerScale
-			? ["-r", path.join(HARNESS, "fast-timers.cjs")]
+			? ["-r", path.join(PRELOADS, "fast-timers.cjs")]
 			: []),
 		o.opts.botProcesses
 			? path.join(o.root, "built", "src", "launcher.js")

@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import type { Step } from "../../demo/flow/format";
+import type { Step } from "../../sim/flow/format";
 import {
 	OPEN_GENERAL,
 	playSettings,

@@ -10,7 +10,7 @@ import {
 	type FakeChannel,
 	type FakeMessage,
 	type FakeUser,
-} from "../harness/fake-discord";
+} from "../../sim/fake-discord";
 
 type Row = {
 	type: 1;

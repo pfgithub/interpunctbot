@@ -4,8 +4,8 @@
 
 import { describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
-import { parseFlow, type Step } from "../../demo/flow/format";
-import { runFlow } from "../../demo/flow/runner";
+import { parseFlow, type Step } from "../../sim/flow/format";
+import { runFlow } from "../../sim/flow/runner";
 import { lastMessage, panelSession, play as playOn } from "../harness/panels";
 import { idOf, textOf } from "../harness/layout";
 

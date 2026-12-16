@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COMPONENT as C, FLAG } from "../../../demo/flow/view";
+import { COMPONENT as C, FLAG } from "../../../sim/flow/view";
 import { compactText } from "../../../demo/ui/editor/compact";
 
 describe("compactText", () => {

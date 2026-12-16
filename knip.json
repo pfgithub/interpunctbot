@@ -9,13 +9,13 @@
 		"demo/ui/editor/page.ts",
 		"demo/features/*/index.ts",
 		"tests/**/*.test.ts",
-		"tests/harness/fake-discord-serve.ts",
-		"tests/harness/smoke.ts",
+		"sim/bin/*.ts",
 		"src/bot/framework/index.ts"
 	],
 	"project": [
 		"demo/**/*.ts",
 		"demo/**/*.tsx",
+		"sim/**/*.ts",
 		"src/**/*.ts",
 		"tests/**/*.ts",
 		"tools/**/*.ts"

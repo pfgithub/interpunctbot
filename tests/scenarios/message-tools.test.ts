@@ -9,7 +9,7 @@ import {
 	type FakeGuild,
 	type FakeMessage,
 	type FakeUser,
-} from "../harness/fake-discord";
+} from "../../sim/fake-discord";
 import { postsAnswering } from "../harness/conversation";
 import { stringOption, subcommand } from "../harness/slash-options";
 import { ROUTES } from "../harness/route-names";

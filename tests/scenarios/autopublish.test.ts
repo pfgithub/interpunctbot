@@ -10,7 +10,7 @@ import {
 	Perm,
 	type FakeChannel,
 	type FakeUser,
-} from "../harness/fake-discord";
+} from "../../sim/fake-discord";
 import {
 	storedDeleteRule,
 	storedRules as storedAutodeleteRules,

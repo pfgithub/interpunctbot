@@ -3,11 +3,7 @@
 // They return HTML strings, so they are checked without a browser.
 
 import { describe, expect, it } from "vitest";
-import {
-	FLAG,
-	type Component,
-	type ViewMessage,
-} from "../../../demo/flow/view";
+import { FLAG, type Component, type ViewMessage } from "../../../sim/flow/view";
 import {
 	emojiUrl,
 	escapeHtml,

@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { botFlags } from "./node-flags";
+import { botFlags } from "../../sim/node-flags";
 
 const ROOT = path.join(__dirname, "..", "..");
 
@@ -49,7 +49,7 @@ export function dumpDocs(): DocsDump {
 			[
 				...botFlags(false),
 				"-r",
-				path.join(ROOT, "tests", "harness", "no-network.cjs"),
+				path.join(ROOT, "sim", "start-bot", "no-network.cjs"),
 				"-r",
 				path.join(ROOT, "tests", "harness", "dump-docs.cjs"),
 				path.join(ROOT, "built", "src", "bot", "main.js"),

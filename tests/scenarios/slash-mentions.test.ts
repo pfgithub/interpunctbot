@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import type { FakeDiscord } from "../harness/fake-discord";
+import type { FakeDiscord } from "../../sim/fake-discord";
 import { subcommand } from "../harness/slash-options";
 
 function idOf(discord: FakeDiscord, name: string): string {

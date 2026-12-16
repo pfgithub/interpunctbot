@@ -2,13 +2,13 @@
 // and nix/tests/local-smoke.sh). Starts the fake Discord on a fixed port, writes its token
 // to a file, then waits for a bot to connect and checks that it answers `ip!help`.
 //
-//   node --experimental-transform-types tests/harness/smoke.ts <port> <token-file> [timeout-s]
+//   node --experimental-transform-types sim/bin/smoke.ts <port> <token-file> [timeout-s]
 //
 // Start the bot with DISCORD_API_URL=http://127.0.0.1:<port>/api and the token from the
 // file. Exits 0 when the bot answered, 1 on timeout.
 
 import fs from "node:fs";
-import { FakeDiscord } from "./fake-discord.ts";
+import { FakeDiscord } from "../fake-discord.ts";
 
 const [port, tokenFile, timeoutS = "120"] = process.argv.slice(2);
 if (!port || !tokenFile) {

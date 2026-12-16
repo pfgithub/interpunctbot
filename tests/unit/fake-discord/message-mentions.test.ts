@@ -4,7 +4,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import { AllowedMentionsTypes } from "discord-api-types/v10";
-import { FakeDiscord } from "../../harness/fake-discord";
+import { FakeDiscord } from "../../../sim/fake-discord";
 
 let discord: FakeDiscord | undefined;
 afterEach(async () => {

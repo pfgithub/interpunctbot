@@ -2,7 +2,11 @@
 // in. For pasting into a chat with someone (or a model) who wants the layout, not the raw JSON:
 // it's a fraction of the JSON's length, and only goes one way (it isn't read back).
 
-import { COMPONENT as C, FLAG, type Component } from "../../flow/view.ts";
+import {
+	COMPONENT as C,
+	FLAG,
+	type Component,
+} from "../../../sim/flow/view.ts";
 import { isModal, type Doc } from "./model.ts";
 
 const STYLES = [

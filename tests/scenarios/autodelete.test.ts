@@ -14,7 +14,7 @@ import {
 	ALL_PERMISSIONS,
 	Perm,
 	type FakeMessage,
-} from "../harness/fake-discord";
+} from "../../sim/fake-discord";
 import { lastMessage, panelSession, play } from "../harness/panels";
 import { sleep } from "../../src/lib/sleep";
 

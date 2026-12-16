@@ -17,7 +17,7 @@ import {
 	ALL_PERMISSIONS,
 	Perm,
 	type FakeMessage,
-} from "../harness/fake-discord";
+} from "../../sim/fake-discord";
 import { lastMessage, panelSession, play } from "../harness/panels";
 
 /** a guild whose autodelete limit is 1 (seeded) */

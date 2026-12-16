@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
-import { shardOf, snowflake } from "../harness/fake-discord";
+import { shardOf, snowflake } from "../../sim/fake-discord";
 import { ROUTES } from "../harness/route-names";
 
 // Data deletion (src/db/guild-deletion.ts) with the production layout: two bot processes behind

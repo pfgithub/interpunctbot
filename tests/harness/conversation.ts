@@ -7,7 +7,7 @@ import type {
 	FakeMessage,
 	FakeUser,
 	RecordedCall,
-} from "./fake-discord";
+} from "../../sim/fake-discord";
 import { textOf } from "./layout";
 import { ROUTES } from "./route-names";
 

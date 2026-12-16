@@ -2,7 +2,7 @@
 // deliver a gateway event. Tests run with no latency (the default); the demo (demo/) uses
 // DEMO_LATENCY so the bot feels the way it does against real Discord.
 
-import type { FakeRoute } from "./fake-discord/protocol.ts";
+import type { FakeRoute } from "./protocol.ts";
 
 /** About what a bot sees from real Discord: a REST round trip and a gateway event's delay. */
 export const DEMO_LATENCY = { restMs: 150, gatewayMs: 50 } as const;

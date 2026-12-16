@@ -1,7 +1,7 @@
 // Waiting for the bot in a fake Discord: until it has answered what happened and gone
 // quiet, the way a flow step (runner.ts) and the tests decide a step is done.
 
-import type { FakeDiscord } from "../../tests/harness/fake-discord.ts";
+import type { FakeDiscord } from "../fake-discord.ts";
 import { sleep } from "../../src/lib/sleep.ts";
 
 /** How long a wait gives up after, unless the options say otherwise. */

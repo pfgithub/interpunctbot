@@ -29,9 +29,9 @@ const STATIC = new Map([
 		"/src/bot/framework/design-code.ts",
 		"../src/bot/framework/design-code.ts",
 	],
-	["/flow/view.ts", "flow/view.ts"],
-	["/flow/format.ts", "flow/format.ts"],
-	["/flow/slash.ts", "flow/slash.ts"],
+	["/sim/flow/view.ts", "../sim/flow/view.ts"],
+	["/sim/flow/format.ts", "../sim/flow/format.ts"],
+	["/sim/flow/slash.ts", "../sim/flow/slash.ts"],
 ]);
 const TYPES = new Map([
 	[".html", "text/html; charset=utf-8"],

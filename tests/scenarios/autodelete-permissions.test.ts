@@ -18,7 +18,7 @@ import {
 	type FakeChannel,
 	type FakeGuild,
 	type FakeUser,
-} from "../harness/fake-discord";
+} from "../../sim/fake-discord";
 import { lastMessage, panelSession, play } from "../harness/panels";
 import { sleep } from "../../src/lib/sleep";
 

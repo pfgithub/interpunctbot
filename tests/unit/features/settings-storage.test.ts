@@ -14,7 +14,7 @@ import {
 	dropTestDb,
 	openTestDb,
 	testDb,
-} from "../../harness/test-db";
+} from "../../../sim/test-db";
 import { asChannelId, asRoleId } from "../ids";
 import {
 	type ChannelId,

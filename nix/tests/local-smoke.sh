@@ -2,7 +2,7 @@
 # Runs the built package the way nix/module.nix does, without a VM (for machines without
 # KVM): a throwaway Postgres 17 with peer auth over a unix socket, migrations, then the edge
 # (with the token) and the launcher behind it with the module's node flags and state dir,
-# against the fake Discord (tests/harness/smoke.ts). Both run as the same user here; the
+# against the fake Discord (sim/bin/smoke.ts). Both run as the same user here; the
 # module gives the edge its own. Must run as root (it switches to an
 # unprivileged user, because Postgres refuses to run as root and peer auth needs a
 # matching Unix user).
@@ -94,7 +94,7 @@ echo "== migrations again (no-op)"
 
 echo "== fake Discord"
 NODE_PATH="$app/node_modules" "$node" --experimental-transform-types --no-warnings \
-  "$repo/tests/harness/smoke.ts" "$port" "$work/creds/token" 90 &
+  "$repo/sim/bin/smoke.ts" "$port" "$work/creds/token" 90 &
 smoke=$!
 for _ in $(seq 50); do [ -s "$work/creds/token" ] && break; sleep 0.2; done
 chown -R root "$work/creds"; chmod 755 "$work/creds"; chmod 644 "$work/creds/token"

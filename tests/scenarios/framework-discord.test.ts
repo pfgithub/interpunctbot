@@ -8,8 +8,8 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { idOf } from "../harness/layout";
-import type { FakeMessage } from "../harness/fake-discord";
-import { allComponents, type Component } from "../../demo/flow/view";
+import type { FakeMessage } from "../../sim/fake-discord";
+import { allComponents, type Component } from "../../sim/flow/view";
 
 const V2 = 1 << 15;
 const INTERNAL_ERROR = "<:error:0> Something went wrong on my side";

@@ -8,7 +8,7 @@ import {
 	type FakeMessage,
 	type FakeRole,
 	type FakeUser,
-} from "../harness/fake-discord";
+} from "../../sim/fake-discord";
 import { idNamed, textOf } from "../harness/layout";
 
 // Pins the fixes for the security audit's findings (plans/security.md).

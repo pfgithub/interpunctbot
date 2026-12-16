@@ -11,7 +11,7 @@ import {
 	Perm,
 	type FakeChannel,
 	type FakeUser,
-} from "../harness/fake-discord";
+} from "../../sim/fake-discord";
 import { Panel, untimed, waitForBotText } from "../harness/panels";
 import {
 	postTicketButton,

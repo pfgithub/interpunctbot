@@ -21,8 +21,8 @@ import {
 	type FakeName,
 	type FakeRole,
 	type FakeUser,
-} from "../../tests/harness/fake-discord.ts";
-import type { RecordedCall } from "../../tests/harness/fake-discord/protocol.ts";
+} from "../fake-discord.ts";
+import type { RecordedCall } from "../fake-discord/protocol.ts";
 import {
 	describeStep,
 	stepKind,

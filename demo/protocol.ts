@@ -3,10 +3,10 @@
 // actions. A user's action is a flow step (format.ts), so it can be mirrored to both sides of
 // a before/after comparison and recorded as a flow.
 
-import type { Step, StepKind, World } from "./flow/format.ts";
-import type { UserDrafts } from "./flow/runner.ts";
-import type { SlashCommandDef } from "./flow/slash.ts";
-import type { Component, Names, ViewMessage } from "./flow/view.ts";
+import type { Step, StepKind, World } from "../sim/flow/format.ts";
+import type { UserDrafts } from "../sim/flow/runner.ts";
+import type { SlashCommandDef } from "../sim/flow/slash.ts";
+import type { Component, Names, ViewMessage } from "../sim/flow/view.ts";
 
 export type LogEntry = {
 	at: number;

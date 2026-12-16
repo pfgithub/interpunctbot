@@ -5,7 +5,7 @@ import {
 	type FakeChannel,
 	type FakeMessage,
 	type FakeUser,
-} from "../harness/fake-discord";
+} from "../../sim/fake-discord";
 import { idByLabelOrName, textOf } from "../harness/layout";
 
 describe("text commands", () => {

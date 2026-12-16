@@ -11,7 +11,7 @@ import {
 	type FakeUser,
 	shardOf,
 	snowflake,
-} from "../harness/fake-discord";
+} from "../../sim/fake-discord";
 
 type Button = { custom_id?: string; label?: string; disabled?: boolean };
 

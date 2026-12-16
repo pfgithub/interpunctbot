@@ -5,9 +5,9 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { FlowSession } from "../../demo/flow/runner";
-import { messageTranscript, type ViewMessage } from "../../demo/flow/view";
-import type { Step } from "../../demo/flow/format";
+import { FlowSession } from "../../sim/flow/runner";
+import { messageTranscript, type ViewMessage } from "../../sim/flow/view";
+import type { Step } from "../../sim/flow/format";
 
 describe("help panel", () => {
 	const t = useBot();

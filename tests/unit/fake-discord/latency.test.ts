@@ -1,11 +1,11 @@
-// The fake Discord's latency model (tests/harness/latency.ts): REST calls and gateway events
+// The fake Discord's latency model (sim/fake-discord/latency.ts): REST calls and gateway events
 // are delayed as configured, per-route delays replace the default, and gateway events keep
 // their order.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WebSocket } from "ws";
-import { FakeDiscord } from "../../harness/fake-discord";
-import { Latency } from "../../harness/latency";
+import { FakeDiscord } from "../../../sim/fake-discord";
+import { Latency } from "../../../sim/fake-discord/latency";
 import { sleep } from "../../../src/lib/sleep";
 
 let discord: FakeDiscord | undefined;

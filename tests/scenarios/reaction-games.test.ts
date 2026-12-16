@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { ALL_PERMISSIONS, Perm } from "../harness/fake-discord";
+import { ALL_PERMISSIONS, Perm } from "../../sim/fake-discord";
 import { sleep } from "../../src/lib/sleep";
 import { ROUTES } from "../harness/route-names";
 

@@ -1,6 +1,6 @@
 // The REST routes scenario tests most often look for in `discord.calls`, by a short name.
 
-import type { FakeRoute } from "./fake-discord";
+import type { FakeRoute } from "../../sim/fake-discord";
 
 export const ROUTES = {
 	postMessage: "POST /channels/:channel/messages",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { Perm, type FakeGuild } from "../harness/fake-discord";
+import { Perm, type FakeGuild } from "../../sim/fake-discord";
 import {
 	addTicketCategory,
 	pressTicketButton,

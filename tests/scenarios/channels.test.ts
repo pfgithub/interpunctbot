@@ -11,7 +11,7 @@ import {
 	type FakeChannel,
 	type FakeMessage,
 	type FakeUser,
-} from "../harness/fake-discord";
+} from "../../sim/fake-discord";
 import { postsAnswering } from "../harness/conversation";
 import { ROUTES } from "../harness/route-names";
 

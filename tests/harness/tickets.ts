@@ -3,7 +3,7 @@
 // with the invitation's reaction, and the stored ticket settings.
 
 import { ChannelType } from "discord-api-types/v10";
-import { findButton, type Component } from "../../demo/flow/view";
+import { findButton, type Component } from "../../sim/flow/view";
 import { dbJson, type BotProcess } from "./bot";
 import {
 	Perm,
@@ -14,7 +14,7 @@ import {
 	type FakeOverwrite,
 	type FakeUser,
 	type RecordedCall,
-} from "./fake-discord";
+} from "../../sim/fake-discord";
 import { Panel } from "./panels";
 import { ROUTES } from "./route-names";
 import { textOf } from "./layout";

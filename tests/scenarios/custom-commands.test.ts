@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
-import { Perm, type FakeChannel, type FakeUser } from "../harness/fake-discord";
+import { Perm, type FakeChannel, type FakeUser } from "../../sim/fake-discord";
 import { postsAnswering } from "../harness/conversation";
 
 const QUOTES = [

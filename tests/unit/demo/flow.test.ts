@@ -1,4 +1,4 @@
-// The flow runner's parts that don't need a bot (demo/flow/): the flow format, slash
+// The flow runner's parts that don't need a bot (sim/flow/): the flow format, slash
 // option trees, modal answers, message text, and waiting for the bot to go quiet.
 
 import { afterEach, describe, expect, it } from "vitest";
@@ -9,16 +9,16 @@ import {
 	setupFor,
 	stepKind,
 	stepsFor,
-} from "../../../demo/flow/format";
-import { modalAnswers } from "../../../demo/flow/modal-answers";
-import { FlowSession } from "../../../demo/flow/runner";
-import { waitForBot } from "../../../demo/flow/wait";
+} from "../../../sim/flow/format";
+import { modalAnswers } from "../../../sim/flow/modal-answers";
+import { FlowSession } from "../../../sim/flow/runner";
+import { waitForBot } from "../../../sim/flow/wait";
 import {
 	buildSlashOptions,
 	mentionSigil,
 	OPTION,
 	type SlashCommandDef,
-} from "../../../demo/flow/slash";
+} from "../../../sim/flow/slash";
 import {
 	controlsText,
 	findButton,
@@ -31,8 +31,8 @@ import {
 	type Component,
 	type Names,
 	type ViewMessage,
-} from "../../../demo/flow/view";
-import { FakeDiscord } from "../../harness/fake-discord";
+} from "../../../sim/flow/view";
+import { FakeDiscord } from "../../../sim/fake-discord";
 import { layoutText } from "../../harness/layout";
 
 describe("modal answers", () => {

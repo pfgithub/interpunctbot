@@ -1,5 +1,5 @@
 // Driving the bot's panels (components v2 messages with buttons and menus) from a test.
-// panelSession/play/lastMessage play the demo's flow steps (demo/flow) on a guild the test
+// panelSession/play/lastMessage play the demo's flow steps (sim/flow) on a guild the test
 // built itself. Panel presses a posted panel's buttons, chooses in its selects and fills in
 // the forms they open, waiting each time until the bot has gone quiet.
 
@@ -9,10 +9,10 @@ import {
 	InteractionType,
 } from "discord-api-types/v10";
 import { expect } from "vitest";
-import type { Step } from "../../demo/flow/format";
-import { modalAnswers } from "../../demo/flow/modal-answers";
-import { FlowSession } from "../../demo/flow/runner";
-import { waitForBot } from "../../demo/flow/wait";
+import type { Step } from "../../sim/flow/format";
+import { modalAnswers } from "../../sim/flow/modal-answers";
+import { FlowSession } from "../../sim/flow/runner";
+import { waitForBot } from "../../sim/flow/wait";
 import {
 	allComponents,
 	COMPONENT,
@@ -20,15 +20,15 @@ import {
 	findSelect,
 	messageTranscript,
 	type Component,
-} from "../../demo/flow/view";
+} from "../../sim/flow/view";
 import type {
 	FakeChannel,
 	FakeDiscord,
 	FakeGuild,
 	FakeMessage,
 	FakeUser,
-} from "./fake-discord";
-import { textDisplays } from "./fake-discord/text";
+} from "../../sim/fake-discord";
+import { textDisplays } from "../../sim/fake-discord/text";
 import { textOf } from "./layout";
 import { ROUTES } from "./route-names";
 

@@ -2,7 +2,7 @@
 // and in the text displays of a components v2 layout, by the same allowed_mentions rules.
 
 import { describe, expect, it } from "vitest";
-import { effectivePings } from "../../harness/fake-discord";
+import { effectivePings } from "../../../sim/fake-discord";
 
 const v2 = (text: string) => [
 	{ type: 17, components: [{ type: 10, content: text }] },

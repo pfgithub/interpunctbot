@@ -10,7 +10,7 @@ import {
 	subcommand,
 } from "../harness/slash-options";
 import { sleep } from "../../src/lib/sleep";
-import { Perm, type FakeChannel, type FakeUser } from "../harness/fake-discord";
+import { Perm, type FakeChannel, type FakeUser } from "../../sim/fake-discord";
 import { idByLabelOrName, textOf } from "../harness/layout";
 
 const EPHEMERAL = 1 << 6;

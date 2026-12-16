@@ -15,7 +15,7 @@ import {
 	openTestDb,
 	PG_URL,
 	testDb,
-} from "../harness/test-db";
+} from "../../sim/test-db";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ipbot-schema-"));
 const db = testDb(dir, "ipbot_schema_" + String(process.pid));

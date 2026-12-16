@@ -1,10 +1,6 @@
 // Reading a message body's text in the fake Discord.
 
-import {
-	allComponents,
-	COMPONENT,
-	type Component,
-} from "../../../demo/flow/view.ts";
+import { allComponents, COMPONENT, type Component } from "../flow/view.ts";
 
 /**
  * What a message body (a REST send or edit, an interaction response's data or a stored

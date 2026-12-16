@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { textOf } from "../harness/layout";
-import { Perm } from "../harness/fake-discord";
+import { Perm } from "../../sim/fake-discord";
 import {
 	addTicketCategory,
 	pressTicketButton,

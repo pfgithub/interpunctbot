@@ -14,7 +14,7 @@ import {
 	type Names,
 	type Poll,
 	type ViewMessage,
-} from "../flow/view.ts";
+} from "../../sim/flow/view.ts";
 import {
 	emojiUrl,
 	escapeHtml,

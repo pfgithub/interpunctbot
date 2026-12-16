@@ -11,10 +11,10 @@ import {
 	type FakeChannel,
 	type FakeGuild,
 	type FakeUser,
-} from "../harness/fake-discord";
-import { FlowSession } from "../../demo/flow/runner";
-import type { Step } from "../../demo/flow/format";
-import { allComponents, type Component } from "../../demo/flow/view";
+} from "../../sim/fake-discord";
+import { FlowSession } from "../../sim/flow/runner";
+import type { Step } from "../../sim/flow/format";
+import { allComponents, type Component } from "../../sim/flow/view";
 import { sleep } from "../../src/lib/sleep";
 import { ROUTES } from "../harness/route-names";
 

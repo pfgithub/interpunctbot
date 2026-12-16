@@ -5,7 +5,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { DEMO_LATENCY } from "../tests/harness/latency.ts";
+import { DEMO_LATENCY } from "../sim/fake-discord/latency.ts";
 import { copyFonts } from "./fonts.ts";
 import { serveEditor } from "./editor-server.ts";
 import { Demo, listFlows, PLAYGROUND, type SideOptions } from "./server.ts";

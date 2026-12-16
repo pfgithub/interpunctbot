@@ -19,7 +19,7 @@ import type {
 	FakeDiscord,
 	FakeRoute,
 	RecordedCall,
-} from "./fake-discord";
+} from "../../sim/fake-discord";
 
 const WIRE_ROUTES: ReadonlySet<CallRoute> = new Set<FakeRoute>([
 	"POST /channels/:channel/messages",

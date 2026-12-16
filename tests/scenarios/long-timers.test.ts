@@ -1,11 +1,11 @@
 // Features with minute-long timers, run with the bot's timers sped up 60×
-// (useBot({ timerScale }), see tests/harness/fast-timers.cjs): one bot-minute
+// (useBot({ timerScale }), see sim/start-bot/fast-timers.cjs): one bot-minute
 // is one real second.
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { quickrankSettings } from "../harness/quickrank";
-import { type FakeGuild, type FakeUser } from "../harness/fake-discord";
+import { type FakeGuild, type FakeUser } from "../../sim/fake-discord";
 import { sleep } from "../../src/lib/sleep";
 import { ROUTES } from "../harness/route-names";
 

@@ -2,7 +2,7 @@
 // each raw send allows to ping, and the joke commands' fixed answers.
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import type { FakeChannel, FakeUser } from "../harness/fake-discord";
+import type { FakeChannel, FakeUser } from "../../sim/fake-discord";
 import { postsAnswering } from "../harness/conversation";
 import { stringOption } from "../harness/slash-options";
 import { textOf } from "../harness/layout";

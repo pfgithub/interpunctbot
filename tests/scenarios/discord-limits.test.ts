@@ -7,7 +7,7 @@ import { useBot } from "../harness/bot";
 import { postsAnswering } from "../harness/conversation";
 import { ROUTES } from "../harness/route-names";
 import { buttonsOf, idNamed, textOf } from "../harness/layout";
-import type { FakeChannel, FakeUser } from "../harness/fake-discord";
+import type { FakeChannel, FakeUser } from "../../sim/fake-discord";
 
 const CALLBACK = ROUTES.callback;
 

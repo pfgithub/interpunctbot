@@ -3,9 +3,9 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { FlowSession } from "../../demo/flow/runner";
-import { messageTranscript } from "../../demo/flow/view";
-import type { Step, World } from "../../demo/flow/format";
+import { FlowSession } from "../../sim/flow/runner";
+import { messageTranscript } from "../../sim/flow/view";
+import type { Step, World } from "../../sim/flow/format";
 
 const WORLD: World = {
 	botRoleOnTop: true,

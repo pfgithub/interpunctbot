@@ -8,10 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Knex } from "knex";
 
-const ROOT = path.resolve(
-	path.dirname(fileURLToPath(import.meta.url)),
-	"../..",
-);
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const require_ = createRequire(path.join(ROOT, "package.json"));
 
 /** The Postgres server the suite runs on, or undefined for SQLite. */

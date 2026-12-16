@@ -13,7 +13,7 @@ import {
 	namePattern,
 	typed,
 	type ViewMessage,
-} from "../flow/view.ts";
+} from "../../sim/flow/view.ts";
 import {
 	roleOf,
 	stepKind,
@@ -21,14 +21,14 @@ import {
 	type Step,
 	type StepKind,
 	type StepOf,
-} from "../flow/format.ts";
+} from "../../sim/flow/format.ts";
 import {
 	COMMAND,
 	mentionSigil,
 	optionsAt,
 	OPTION,
 	type OptionDef,
-} from "../flow/slash.ts";
+} from "../../sim/flow/slash.ts";
 import type {
 	ClientMessage,
 	DemoState,

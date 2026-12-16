@@ -9,9 +9,9 @@ import {
 	Perm,
 	type FakeChannel,
 	type FakeUser,
-} from "../harness/fake-discord";
-import { parseFlow, type Step, type World } from "../../demo/flow/format";
-import { runFlow } from "../../demo/flow/runner";
+} from "../../sim/fake-discord";
+import { parseFlow, type Step, type World } from "../../sim/flow/format";
+import { runFlow } from "../../sim/flow/runner";
 import { Panel } from "../harness/panels";
 import { replyTo } from "../harness/conversation";
 import { sleep } from "../../src/lib/sleep";

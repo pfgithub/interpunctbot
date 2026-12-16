@@ -5,10 +5,10 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
-import type { FakeUser } from "../harness/fake-discord";
-import { FlowSession } from "../../demo/flow/runner";
-import { messageTranscript } from "../../demo/flow/view";
-import type { Step, World } from "../../demo/flow/format";
+import type { FakeUser } from "../../sim/fake-discord";
+import { FlowSession } from "../../sim/flow/runner";
+import { messageTranscript } from "../../sim/flow/view";
+import type { Step, World } from "../../sim/flow/format";
 import { stringOption } from "../harness/slash-options";
 import { ROUTES } from "../harness/route-names";
 

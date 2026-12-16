@@ -17,7 +17,7 @@ import {
 	type Component,
 	type Names,
 	type ViewMessage,
-} from "../../flow/view.ts";
+} from "../../../sim/flow/view.ts";
 import {
 	mountCanvas,
 	type MountedCanvas,

@@ -2,7 +2,7 @@
 // a message or modal, or show differently.
 
 import { describe, expect, it } from "vitest";
-import { COMPONENT as C, FLAG, type Component } from "../../../demo/flow/view";
+import { COMPONENT as C, FLAG, type Component } from "../../../sim/flow/view";
 import { issues } from "../../../demo/ui/editor/checks";
 
 const button = (over: Partial<Component> = {}): Component => ({

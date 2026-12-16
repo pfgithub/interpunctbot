@@ -3,7 +3,7 @@
 // (FakeDiscord.routeOutsideTable).
 
 import { describe, expect, it } from "vitest";
-import { FakeDiscord } from "../../harness/fake-discord";
+import { FakeDiscord } from "../../../sim/fake-discord";
 import { DISCORD_ROUTES } from "../../../src/lib/discord-routes";
 
 describe("the fake Discord's routes", () => {

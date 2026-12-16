@@ -8,7 +8,7 @@ import {
 	Perm,
 	type FakeChannel,
 	type FakeUser,
-} from "../harness/fake-discord";
+} from "../../sim/fake-discord";
 import { ROUTES } from "../harness/route-names";
 
 const API = "www.speedrun.com/api/v1";

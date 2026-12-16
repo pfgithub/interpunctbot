@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { replyTo } from "../harness/conversation";
-import type { FakeChannel, FakeUser } from "../harness/fake-discord";
-import type { Step, World } from "../../demo/flow/format";
+import type { FakeChannel, FakeUser } from "../../sim/fake-discord";
+import type { Step, World } from "../../sim/flow/format";
 import {
 	OPEN_GENERAL,
 	playSettings,

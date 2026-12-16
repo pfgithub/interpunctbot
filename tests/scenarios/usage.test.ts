@@ -9,7 +9,7 @@ import { buttonsOf } from "../harness/layout";
 import { describe, expect, it } from "vitest";
 import { storedDeleteRule } from "../harness/autodelete";
 import { useBot } from "../harness/bot";
-import { type FakeChannel, type FakeUser } from "../harness/fake-discord";
+import { type FakeChannel, type FakeUser } from "../../sim/fake-discord";
 import { ownGet } from "../../src/lib/safekeys";
 import { replyTo } from "../harness/conversation";
 import { sleep } from "../../src/lib/sleep";

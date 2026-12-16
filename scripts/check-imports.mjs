@@ -6,9 +6,10 @@
 //   3. A feature (src/bot/features/<name>/) uses another feature only through that
 //      feature's index.ts or one of the modules PUBLIC lists below (SEES_INTERNALS: the
 //      features that may import any).
-//   4. The demo runs under plain Node (npm run demo), which needs a file's extension: every
-//      module it loads from demo/main.ts names the files it loads with theirs. Vitest and
-//      tsc resolve a path without one, so only this catches a missing one.
+//   4. The demo (npm run demo) and the fake Discord's own entry points (sim/bin/, which the
+//      NixOS tests run) run under plain Node, which needs a file's extension: every module
+//      they load names the files it loads with theirs. Vitest and tsc resolve a path
+//      without one, so only this catches a missing one.
 // Prints each problem and exits 1 if there is any. Reads the code with the TypeScript
 // compiler the project already has.
 import fs from "node:fs";
@@ -207,17 +208,20 @@ for (const [file, { all }] of imports) {
 	}
 }
 
-// 4. what the demo loads under plain Node
+// 4. what plain Node loads
 {
-	const entry = path.join(root, "demo", "main.ts");
-	const seen = new Set([entry]);
-	const queue = [entry];
+	const entries = [
+		path.join(root, "demo", "main.ts"),
+		...walk(path.join(root, "sim", "bin")),
+	];
+	const seen = new Set(entries);
+	const queue = [...entries];
 	while (queue.length) {
 		const file = /** @type {string} */ (queue.shift());
 		for (const { spec, target } of importsOf(file).loads) {
 			if (!/\.[cm]?[jt]s$|\.json$/.test(spec))
 				problems.push(
-					`${path.relative(root, file)} imports "${spec}" without its extension: npm run demo loads it with plain Node`,
+					`${path.relative(root, file)} imports "${spec}" without its extension: plain Node loads it (npm run demo, sim/bin/)`,
 				);
 			if (!seen.has(target)) {
 				seen.add(target);

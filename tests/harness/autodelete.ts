@@ -4,9 +4,9 @@
 // for its deletes.
 
 import { expect } from "vitest";
-import type { Step } from "../../demo/flow/format";
+import type { Step } from "../../sim/flow/format";
 import { dbJson, type BotProcess } from "./bot";
-import type { FakeDiscord, FakeMessage } from "./fake-discord";
+import type { FakeDiscord, FakeMessage } from "../../sim/fake-discord";
 import { sleep } from "../../src/lib/sleep";
 import { ROUTES } from "./route-names";
 

@@ -7,16 +7,12 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocketServer, type WebSocket } from "ws";
-import {
-	FakeDiscord,
-	Perm,
-	type RecordedCall,
-} from "../tests/harness/fake-discord.ts";
+import { FakeDiscord, Perm, type RecordedCall } from "../sim/fake-discord.ts";
 import {
 	startBot,
 	type BotProcess,
 	type ExtraFeatures,
-} from "../tests/harness/start-bot.ts";
+} from "../sim/start-bot.ts";
 import {
 	describeStep,
 	parseFlow,
@@ -27,15 +23,15 @@ import {
 	type Role,
 	type Row,
 	type Step,
-} from "./flow/format.ts";
+} from "../sim/flow/format.ts";
 import {
 	DEFAULT_WORLD,
 	FlowSession,
 	optionKind,
 	type StepResult,
-} from "./flow/runner.ts";
-import { buildSlashOptions, COMMAND } from "./flow/slash.ts";
-import { MAX_WAIT_MS } from "./flow/wait.ts";
+} from "../sim/flow/runner.ts";
+import { buildSlashOptions, COMMAND } from "../sim/flow/slash.ts";
+import { MAX_WAIT_MS } from "../sim/flow/wait.ts";
 import { serveStatic } from "./static.ts";
 import type {
 	ClientMessage,
@@ -59,7 +55,7 @@ export type SideOptions = {
 	ref: string;
 	/** the checkout to run (built) */
 	root: string;
-	/** features this side's bot loads beside its own (tests/harness/start-bot.ts) */
+	/** features this side's bot loads beside its own (sim/start-bot.ts) */
 	extraFeatures?: ExtraFeatures[];
 };
 

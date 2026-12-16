@@ -10,7 +10,7 @@ import type {
 	StepOf,
 	WorldChannel,
 	WorldOverwrite,
-} from "../flow/format.ts";
+} from "../../sim/flow/format.ts";
 import {
 	allComponents,
 	BOT_NAME,
@@ -21,7 +21,7 @@ import {
 	typed,
 	type Names,
 	type ViewMessage,
-} from "../flow/view.ts";
+} from "../../sim/flow/view.ts";
 import { escapeHtml } from "./markdown.ts";
 
 /** What the animation needs to know about the side it plays on. */

@@ -12,7 +12,7 @@ import {
 	type FakeChannel,
 	type FakeMessage,
 	type FakeUser,
-} from "../harness/fake-discord";
+} from "../../sim/fake-discord";
 import { sleep } from "../../src/lib/sleep";
 
 describe("welcome / goodbye messages", () => {

@@ -60,7 +60,7 @@ export function waitForBotMessage(
 /**
  * Each channel's delivered messages the bot hasn't finished handling yet: the gateway adds
  * one when it delivers a MESSAGE_CREATE, the bot's messageHandled event
- * (tests/harness/start-bot.ts) removes it, and barrier() waits for none to be left.
+ * (sim/start-bot.ts) removes it, and barrier() waits for none to be left.
  */
 export class MessageHandling {
 	private readonly unhandled = new Map<string, Set<string>>();
@@ -117,7 +117,7 @@ export class MessageHandling {
 /**
  * Gateway events other than MESSAGE_CREATE delivered to the bot and not yet handled, by
  * sequence number: the gateway adds one when it delivers it, the bot's gatewayEventHandled
- * event (tests/harness/start-bot.ts) removes it, and eventsHandled() waits for none to be
+ * event (sim/start-bot.ts) removes it, and eventsHandled() waits for none to be
  * left.
  */
 export class EventHandling {

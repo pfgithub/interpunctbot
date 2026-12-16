@@ -10,7 +10,7 @@ import {
 	type FakeMessage,
 	type FakeRole,
 	type FakeUser,
-} from "../harness/fake-discord";
+} from "../../sim/fake-discord";
 import { sleep } from "../../src/lib/sleep";
 import { ROUTES } from "../harness/route-names";
 

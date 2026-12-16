@@ -24,7 +24,7 @@ import {
 	InteractionType,
 	MessageFlags,
 } from "discord-api-types/v10";
-import { allComponents, type Component } from "../../../demo/flow/view.ts";
+import { allComponents, type Component } from "../flow/view.ts";
 
 export class Interactions {
 	constructor(private readonly fake: FakeDiscord) {}

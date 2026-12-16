@@ -6,9 +6,9 @@
 
 import { describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
-import { Perm, type FakeChannel } from "../harness/fake-discord";
-import { FlowSession } from "../../demo/flow/runner";
-import type { Step, World } from "../../demo/flow/format";
+import { Perm, type FakeChannel } from "../../sim/fake-discord";
+import { FlowSession } from "../../sim/flow/runner";
+import type { Step, World } from "../../sim/flow/format";
 import { sleep } from "../../src/lib/sleep";
 import { ROUTES } from "../harness/route-names";
 

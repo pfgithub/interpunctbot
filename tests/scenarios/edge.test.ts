@@ -7,7 +7,7 @@ import http from "node:http";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { freePort, useBot } from "../harness/bot";
-import type { ReceivedEvent } from "../harness/start-bot";
+import type { ReceivedEvent } from "../../sim/start-bot";
 import { edgeSocketPath } from "../../src/edge/socket-path";
 import { REFUSED_HEADER } from "../../src/edge/protocol";
 

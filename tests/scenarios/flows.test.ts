@@ -9,8 +9,8 @@ import path from "node:path";
 import { ChannelType } from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { parseFlow, type Role } from "../../demo/flow/format";
-import { runFlow } from "../../demo/flow/runner";
+import { parseFlow, type Role } from "../../sim/flow/format";
+import { runFlow } from "../../sim/flow/runner";
 
 const DIR = path.join(__dirname, "../../demo/flows");
 const files = fs

@@ -3,9 +3,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { useBot } from "../harness/bot";
 import { layoutText } from "../harness/layout";
-import { FlowSession } from "../../demo/flow/runner";
-import { messageTranscript } from "../../demo/flow/view";
-import type { Step } from "../../demo/flow/format";
+import { FlowSession } from "../../sim/flow/runner";
+import { messageTranscript } from "../../sim/flow/view";
+import type { Step } from "../../sim/flow/format";
 import { postsAnswering } from "../harness/conversation";
 import { sleep } from "../../src/lib/sleep";
 

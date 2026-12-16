@@ -10,14 +10,14 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { idOf, textOf } from "../harness/layout";
-import { allComponents, type Component } from "../../demo/flow/view";
+import { allComponents, type Component } from "../../sim/flow/view";
 import {
 	type FakeChannel,
 	type FakeMessage,
 	type FakeUser,
 	shardOf,
 	snowflake,
-} from "../harness/fake-discord";
+} from "../../sim/fake-discord";
 
 /** Every component of a message, however deep. */
 const componentsOf = (m: { components?: unknown[] }) =>

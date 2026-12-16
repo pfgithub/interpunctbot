@@ -3,7 +3,7 @@
 // a followup.
 
 import { afterEach, describe, expect, it } from "vitest";
-import { FakeDiscord } from "../../harness/fake-discord";
+import { FakeDiscord } from "../../../sim/fake-discord";
 
 let discord: FakeDiscord | undefined;
 afterEach(async () => {

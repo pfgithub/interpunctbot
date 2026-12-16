@@ -1,8 +1,8 @@
-// The fake's stubbed third-party HTTP (discord.external, tests/harness/no-network.cjs): a
+// The fake's stubbed third-party HTTP (discord.external, sim/start-bot/no-network.cjs): a
 // registered stub answers, an unregistered URL is a 404 and recorded as unhandled.
 
 import { afterEach, describe, expect, it } from "vitest";
-import { FakeDiscord } from "../../harness/fake-discord";
+import { FakeDiscord } from "../../../sim/fake-discord";
 
 let discord: FakeDiscord | undefined;
 afterEach(async () => {

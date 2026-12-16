@@ -10,7 +10,7 @@ import {
 	COMPONENT,
 	controlText,
 	type Component,
-} from "../../demo/flow/view";
+} from "../../sim/flow/view";
 
 // a REST body, an interaction response's data or a stored FakeMessage
 type Body = { content?: string | null; components?: unknown[] } | undefined;
@@ -18,7 +18,7 @@ type Body = { content?: string | null; components?: unknown[] } | undefined;
 /** A legacy action row as the tests know it. */
 export type FlatRow = { type: 1; components: any[] };
 
-export { textOf } from "./fake-discord/text";
+export { textOf } from "../../sim/fake-discord/text";
 
 /** The custom_id of a message body's (or its rows') first component labelled `label`. */
 export function idOf(from: Body | readonly FlatRow[], label: string): string {

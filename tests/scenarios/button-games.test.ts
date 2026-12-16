@@ -19,7 +19,7 @@ import {
 	type FakeChannel,
 	type FakeMessage,
 	type FakeUser,
-} from "../harness/fake-discord";
+} from "../../sim/fake-discord";
 
 const EPHEMERAL = 1 << 6;
 

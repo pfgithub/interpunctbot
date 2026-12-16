@@ -4,7 +4,7 @@
 import { ComponentType } from "discord-api-types/v10";
 import type { FakeMessage } from "./world.ts";
 import { DiscordError, type SentJson } from "./protocol.ts";
-import { allComponents } from "../../../demo/flow/view.ts";
+import { allComponents } from "../flow/view.ts";
 
 /**
  * Discord's rules for a message body (resources/message.mdx, components/reference.mdx):

@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { pressComponent } from "../harness/conversation";
-import { Perm, type FakeMessage, type FakeUser } from "../harness/fake-discord";
+import { Perm, type FakeMessage, type FakeUser } from "../../sim/fake-discord";
 import { compactSnapshots, wireSince } from "../harness/wire";
 
 // one line per component: reviewable wire snapshots (harness/wire.ts compactJson)

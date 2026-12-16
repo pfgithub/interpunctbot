@@ -3,7 +3,7 @@
 // generated website (`--gen-docs`). The snapshot holds a hash of each, so any change to
 // the renderers' output shows here; the test prints the outputs that changed.
 
-import { botFlags } from "../harness/node-flags";
+import { botFlags } from "../../sim/node-flags";
 import { spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -43,7 +43,7 @@ describe("docs output", () => {
 				[
 					...botFlags(false),
 					"-r",
-					path.join(ROOT, "tests", "harness", "no-network.cjs"),
+					path.join(ROOT, "sim", "start-bot", "no-network.cjs"),
 					"-r",
 					path.join(ROOT, "tests", "harness", "dump-renders.cjs"),
 					path.join(ROOT, "built", "src", "bot", "main.js"),

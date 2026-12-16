@@ -15,7 +15,7 @@ import {
 	openTestDb,
 	testDb,
 	type TestDb,
-} from "../harness/test-db";
+} from "../../sim/test-db";
 
 const MIGRATIONS = path.join(__dirname, "../../migrations");
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ipbot-migrations-"));

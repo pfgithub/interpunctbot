@@ -4,7 +4,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 import { textOf } from "../harness/layout";
-import { shardOf, snowflake } from "../harness/fake-discord";
+import { shardOf, snowflake } from "../../sim/fake-discord";
 import { untimed, waitForBotText } from "../harness/panels";
 import { addTicketCategory, postTicketButton } from "../harness/tickets";
 import { sleep } from "../../src/lib/sleep";

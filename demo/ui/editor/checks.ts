@@ -5,7 +5,7 @@ import {
 	allComponents,
 	COMPONENT as C,
 	type Component,
-} from "../../flow/view.ts";
+} from "../../../sim/flow/view.ts";
 import {
 	isModal,
 	isV2,

@@ -9,7 +9,7 @@ import {
 	type FakeChannel,
 	type FakeMessage,
 	type FakeUser,
-} from "../harness/fake-discord";
+} from "../../sim/fake-discord";
 import { rowsOf } from "../harness/layout";
 import { wireSince, compactSnapshots } from "../harness/wire";
 
