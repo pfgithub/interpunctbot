@@ -183,15 +183,20 @@ export default tseslint.config(
 	{
 		// Long or branchy functions (plans/unclean.md More #3), at limits today's code meets:
 		// lower them as functions are split. Not tests (a describe block is a list of tests).
-		// The framework, the docs and the bot's own files have longer ones still; they join
-		// once those are split.
+		// The website generator and the bot's own files have longer ones still; they join once
+		// those are split. discord-facade.ts is one object of ctx.discord's methods, each a
+		// few lines, over the REST client they share.
 		files: [
 			"src/**/*.ts",
 			"demo/**/*.ts",
 			"demo/**/*.tsx",
 			"sim/flow/**/*.ts",
 		],
-		ignores: ["src/bot/framework/**", "src/bot/site/**", "src/bot/*.ts"],
+		ignores: [
+			"src/bot/framework/discord-facade.ts",
+			"src/bot/site/**",
+			"src/bot/*.ts",
+		],
 		rules: {
 			"max-lines-per-function": [
 				"error",
