@@ -16,7 +16,7 @@ export function keys(path: string): Key[] {
 		: [];
 }
 
-export function child(o: unknown, k: Key): unknown {
+function child(o: unknown, k: Key): unknown {
 	if (o == null || typeof o !== "object" || !Object.hasOwn(o, k))
 		return undefined;
 	// eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn)

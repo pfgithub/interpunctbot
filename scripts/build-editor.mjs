@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
-import { EDITOR_STYLES, editorBuild } from "../demo/editor-build.ts";
+import { EDITOR_STYLES, editorBuild } from "../demo/editor-build.mts";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ui = path.join(root, "demo", "ui");

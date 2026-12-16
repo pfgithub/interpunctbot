@@ -8,6 +8,8 @@
 		"allowJs": true,
 		"checkJs": true,
 		"noEmit": true,
+		// scripts/build-editor.mjs imports demo/editor-build.mts, which Node runs as it is
+		"allowImportingTsExtensions": true,
 		"strict": true,
 		"noImplicitAny": false,
 		"target": "es2024",

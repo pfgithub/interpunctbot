@@ -8,7 +8,7 @@ import { stripTypeScriptTypes } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
-import { EDITOR_STYLES, editorBuild } from "./editor-build.ts";
+import { EDITOR_STYLES, editorBuild } from "./editor-build.mts";
 
 const DEMO = path.dirname(fileURLToPath(import.meta.url));
 

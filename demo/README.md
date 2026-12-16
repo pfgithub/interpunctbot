@@ -254,7 +254,7 @@ The modals hold, between them, every input in `discord-api-types` 0.38.62 (the l
 | `server.ts`                     | the sides (a fake Discord and a bot each), the HTTP and WebSocket server, flows on every side  |
 | `socket-messages.ts`            | what the server and the page send each other over the WebSocket                                |
 | `static.ts`, `editor-server.ts` | the page's files (types stripped); `--editor`: the editor without the demo                     |
-| `editor-build.ts`               | the editor's esbuild options and stylesheets, for `static.ts` and `scripts/build-editor.mjs`   |
+| `editor-build.mts`              | the editor's esbuild options and stylesheets, for `static.ts` and `scripts/build-editor.mjs`   |
 | `fonts.ts`                      | `--fonts`: Discord's fonts from a page you saved, for the page only                            |
 | `features/ux-samples/`          | the UX style guide's samples, given to a side's bot with `--ux-samples`                        |
 | `ui/`                           | the page: TypeScript without a build step (the server strips the types)                        |
