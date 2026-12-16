@@ -16,6 +16,7 @@ import type { DiscordRest } from "../../transport/discord-rest";
 import { appPath } from "../../paths";
 import { logger } from "../../observability/log";
 import { sleep } from "../../lib/sleep";
+import { MINUTE } from "../../lib/time-units";
 
 const log = logger("app emojis");
 
@@ -89,7 +90,7 @@ async function list(
 }
 
 /** How long a process that doesn't sync waits for the one that does to upload them all. */
-const WAIT_MS = 10 * 60_000;
+const WAIT_MS = 10 * MINUTE;
 /** how often it looks again while it waits */
 const POLL_MS = 10_000;
 /** tries at reading the emojis, and the wait between them */

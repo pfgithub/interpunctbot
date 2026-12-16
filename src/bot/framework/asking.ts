@@ -21,9 +21,10 @@ import {
 import { button, type Action, type Button } from "./message";
 import { markup, raw, toText, type Text } from "./markup";
 import { reply, update, type Response } from "./response";
+import { MINUTE } from "../../lib/time-units";
 
 /** How long a confirmation can be answered. */
-const CONFIRM_FOR_MS = 5 * 60 * 1000;
+const CONFIRM_FOR_MS = 5 * MINUTE;
 
 /**
  * A button that does `action`. The one cast: a spread Action<M> (a union over M) doesn't

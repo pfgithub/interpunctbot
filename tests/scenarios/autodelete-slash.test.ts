@@ -594,17 +594,17 @@ describe("/autodelete", () => {
 		const session = s.deliver();
 		await play(session, [open()]);
 		expect(shows(session)).toContain(
-			"[‹ Previous](off) [Page 1 of 2](off) [Next ›]",
+			"[◀️ Previous](off) [Page 1 of 2](off) [▶️ Next]",
 		);
 		expect(shows(session)).toContain("#auto · after 5 seconds");
 		expect(shows(session)).not.toContain("#auto · after 6 seconds");
-		await play(session, [{ click: "Next ›" }]);
+		await play(session, [{ click: "Next" }]);
 		expect(shows(session)).toContain(
-			"[‹ Previous] [Page 2 of 2](off) [Next ›](off)",
+			"[◀️ Previous] [Page 2 of 2](off) [▶️ Next](off)",
 		);
 		expect(shows(session)).toContain("#auto · after 6 seconds");
 		await play(session, [
-			{ click: "‹ Previous" },
+			{ click: "Previous" },
 			...addRuleSteps({ in: ["general"], after: "1m" }),
 		]);
 		expect(shows(session)).toContain("[Page 2 of 2](off)");

@@ -8,11 +8,12 @@ import { logger } from "../../../observability/log";
 import type { DiscordRest } from "../../../transport/discord-rest";
 import type { Core } from "../../../transport/core";
 import { describePictures } from "./message-pictures";
+import { MINUTE } from "../../../lib/time-units";
 
 const log = logger("picture tests");
 
 /** how long a message or channel is watched for updates */
-export const WATCH_MS = 15 * 60_000;
+export const WATCH_MS = 15 * MINUTE;
 /** WATCH_MS in words, for the replies */
 export const WATCH_FOR = durationFormat(WATCH_MS);
 

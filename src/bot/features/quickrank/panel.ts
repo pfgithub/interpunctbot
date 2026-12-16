@@ -71,6 +71,7 @@ import {
 	type Infer,
 } from "../../../db/stored-json";
 import { everyoneRole, type RoleId } from "../../../lib/snowflake";
+import { MINUTE } from "../../../lib/time-units";
 
 // The panel's stored state (its elements row), read through STATE: the list of ranks, or
 // a rank's page, whose draft is a new rank or a change to one (`editing`, the rank it
@@ -132,7 +133,6 @@ type PanelPress =
 	| { t: "custom" }
 	| { t: "many" };
 
-const MINUTE = 60_000;
 const TIMES = [5, 10, 15, 20, 30, 60].map((m) => m * MINUTE);
 const CUSTOM = "custom";
 

@@ -42,6 +42,7 @@ import { ReadyTime } from "./framework/ready-time";
 import { env } from "../env";
 import { logUnhandledRejections, onShutdown } from "../lib/shutdown";
 import { testEvent } from "../observability/test-events";
+import { MINUTE } from "../lib/time-units";
 
 const log = logger("bot");
 const guildLog = logger("guilds");
@@ -214,7 +215,7 @@ function onReady(bot: Bot, guildDeletions: GuildDeletions): { stop(): void } {
 }
 
 /** How often the bot's status and the listings' server counts are updated. */
-const ACTIVITY_EVERY_MS = 30 * 60 * 1000;
+const ACTIVITY_EVERY_MS = 30 * MINUTE;
 /** How often the heartbeat files are touched. */
 const HEARTBEAT_EVERY_MS = 30_000;
 

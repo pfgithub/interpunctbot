@@ -35,6 +35,7 @@ import { logNotice } from "./logs";
 import { loadTicketConfig, type TicketConfig } from "./storage";
 import type { ChannelId, RoleId, UserId } from "../../../lib/snowflake";
 import { auditReason } from "../../../lib/text";
+import { MINUTE } from "../../../lib/time-units";
 
 const log = logger("tickets");
 
@@ -53,7 +54,7 @@ export type TicketCtx = Pick<
 type Closer = { id: UserId; name?: string; roles: readonly RoleId[] };
 
 /** How long a closed ticket's channel stays when the server hasn't said. */
-export const DEFAULT_DELETE_AFTER_MS = 60 * 1000;
+export const DEFAULT_DELETE_AFTER_MS = MINUTE;
 
 /** How long a closed ticket's channel stays on this server. */
 export const deleteAfterMs = (config: TicketConfig): number =>

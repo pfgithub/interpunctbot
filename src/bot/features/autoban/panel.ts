@@ -6,6 +6,8 @@
 
 import { openSettings } from "../settings";
 import {
+	elementPageButtons,
+	pageOf,
 	areaHeader,
 	type SettingsArea,
 	button,
@@ -72,10 +74,13 @@ function listText(words: string[], listed: string[]): string {
 
 function render(state: State, ctx: GuildCtx) {
 	const { words } = state;
-	const pages = Math.max(1, Math.ceil(words.length / MAX_SELECT_OPTIONS));
-	const page = Math.min(state.page ?? 0, pages - 1);
-	const first = page * MAX_SELECT_OPTIONS;
-	const listed = words.slice(first, first + MAX_SELECT_OPTIONS);
+	// the state counts pages from 0
+	const {
+		items: listed,
+		page,
+		pages,
+		first,
+	} = pageOf(words, (state.page ?? 0) + 1, MAX_SELECT_OPTIONS);
 	const cantBan =
 		words.length > 0 && botCanBan(ctx.guilds, ctx.guild.id) === false;
 	return layout<Msg>([
@@ -114,29 +119,12 @@ function render(state: State, ctx: GuildCtx) {
 								on: { t: "remove", values: [] },
 							}),
 						),
-						...(pages > 1
-							? [
-									row<Msg>(
-										button({
-											label: "Previous",
-											emoji: "◀️",
-											disabled: page === 0,
-											on: { t: "page", page: page - 1 },
-										}),
-										button({
-											label: `Words ${first + 1}–${first + listed.length} of ${words.length}`,
-											disabled: true,
-											on: { t: "page", page },
-										}),
-										button({
-											label: "Next",
-											emoji: "▶️",
-											disabled: page === pages - 1,
-											on: { t: "page", page: page + 1 },
-										}),
-									),
-								]
-							: []),
+						...elementPageButtons<Msg>(
+							page,
+							pages,
+							(n) => ({ t: "page", page: n - 1 }),
+							`Words ${first + 1}–${first + listed.length} of ${words.length}`,
+						),
 					]
 				: []),
 		]),

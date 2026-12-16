@@ -26,11 +26,12 @@ import { logger } from "../../../observability/log";
 import * as metrics from "../../../observability/bot-metrics";
 import { testEvent } from "../../../observability/test-events";
 import type { ChannelId } from "../../../lib/snowflake";
+import { MINUTE } from "../../../lib/time-units";
 
 const log = logger("autodelete");
 
 const PAUSE_AFTER_DENIALS = 5;
-const PAUSE_AFTER_MS = 5 * 60 * 1000;
+const PAUSE_AFTER_MS = 5 * MINUTE;
 const MAX_TRACKED = 10_000;
 
 type Denials = {

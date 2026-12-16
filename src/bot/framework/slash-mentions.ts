@@ -8,13 +8,14 @@
 // both use it.
 
 import { ApplicationCommandType } from "discord-api-types/v10";
+import { MINUTE } from "../../lib/time-units";
 
 /** top-level command name → its id, for this application */
 const ids = new Map<string, string>();
 let refresh: (() => Promise<void>) | undefined;
 let lastRefresh = 0;
 /** at most one refresh for a missing id per this long */
-const REFRESH_EVERY_MS = 5 * 60 * 1000;
+const REFRESH_EVERY_MS = 5 * MINUTE;
 
 /** a command path: up to three words, with or without the leading `/` */
 const PATH = /^\/?([a-z0-9_-]+(?: [a-z0-9_-]+){0,2})$/;

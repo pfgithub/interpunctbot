@@ -10,6 +10,7 @@ import { isTicketChannel, topicMark } from "./channel";
 import { loadTicketConfig } from "./storage";
 import { closeTicket, countdown, type TicketCtx } from "./close";
 import type { ChannelId, UserId } from "../../../lib/snowflake";
+import { HOUR, MINUTE } from "../../../lib/time-units";
 
 const PAYLOAD = object({
 	channel: snowflake.channel,
@@ -63,13 +64,12 @@ export const autocloseWarning = timedEvent<Payload>({
 	},
 });
 
-const HOUR_MS = 60 * 60 * 1000;
 /** An autoclose shorter than this has no warning. */
-const WARNED_FROM_MS = 4 * 60 * 1000;
+const WARNED_FROM_MS = 4 * MINUTE;
 
 /** How long before the autoclose the warning comes; 0 for none (a short autoclose). */
 function warnBeforeMs(afterMs: number): number {
-	return afterMs >= WARNED_FROM_MS ? Math.min(afterMs / 4, HOUR_MS) : 0;
+	return afterMs >= WARNED_FROM_MS ? Math.min(afterMs / 4, HOUR) : 0;
 }
 
 /** Schedules a new ticket's autoclose, and its warning. */

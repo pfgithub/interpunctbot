@@ -82,6 +82,7 @@ import {
 	wasRefused,
 	type Made,
 } from "./category";
+import { DAY, HOUR, MINUTE } from "../../../lib/time-units";
 
 type State = TicketConfig;
 
@@ -108,9 +109,6 @@ type PanelPress =
 	| { t: "test" }
 	| { t: "off" };
 
-const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
 const CLOSE_AFTER = [HOUR, 6 * HOUR, DAY, 3 * DAY, 7 * DAY];
 /** how long a closed ticket's channel stays: the first is the default */
 const DELETE_AFTER = [DEFAULT_DELETE_AFTER_MS, 5 * MINUTE, HOUR, DAY];

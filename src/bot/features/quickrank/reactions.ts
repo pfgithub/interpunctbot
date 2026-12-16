@@ -25,9 +25,10 @@ import {
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 import { shownName } from "../../../lib/shown-name";
 import type { RoleId, UserId } from "../../../lib/snowflake";
+import { MINUTE } from "../../../lib/time-units";
 
 const CONFIRM = "✅";
-const CONFIRM_WITHIN_MS = 60 * 1000;
+const CONFIRM_WITHIN_MS = MINUTE;
 
 /** The reaction hook: what it needs between reactions is its own, one per bot process. */
 export function createRankReactions(): (

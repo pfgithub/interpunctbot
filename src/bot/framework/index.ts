@@ -12,7 +12,7 @@ export {
 	finished,
 	readAsked,
 } from "./asking";
-export { pageButtons, pageOf } from "./paging";
+export { elementPageButtons, pageButtons, pageOf } from "./paging";
 export {
 	bareName,
 	MAX_MENU_EMOJIS,

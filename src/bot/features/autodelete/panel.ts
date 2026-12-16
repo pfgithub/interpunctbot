@@ -25,6 +25,8 @@ import {
 	whoText,
 } from "./format-rule";
 import {
+	elementPageButtons,
+	pageOf,
 	inlineCode,
 	areaHeader,
 	type SettingsArea,
@@ -79,6 +81,7 @@ import {
 	type Check,
 	type Infer,
 } from "../../../db/stored-json";
+import { DAY, HOUR, MINUTE, SECOND, WEEK } from "../../../lib/time-units";
 
 /** A rule on the rule page: a delete rule's parts, and its id once it is stored. */
 const DRAFT = object(DELETE_PARTS, { id: number });
@@ -144,18 +147,17 @@ type Msg =
 
 const PAGE = 5;
 
-const SECOND = 1000;
 const TIMES = [
 	5 * SECOND,
 	10 * SECOND,
 	30 * SECOND,
-	60 * SECOND,
-	5 * 60 * SECOND,
-	15 * 60 * SECOND,
-	60 * 60 * SECOND,
-	6 * 60 * 60 * SECOND,
-	24 * 60 * 60 * SECOND,
-	7 * 24 * 60 * 60 * SECOND,
+	MINUTE,
+	5 * MINUTE,
+	15 * MINUTE,
+	HOUR,
+	6 * HOUR,
+	DAY,
+	WEEK,
 ];
 const CUSTOM = "custom";
 
@@ -174,7 +176,7 @@ const blank = (): Draft => ({
 	users: [],
 	roles: [],
 	messages: { type: "all" },
-	afterMs: 60 * SECOND,
+	afterMs: MINUTE,
 	keepRoles: [],
 	onlyRoles: [],
 	disabled: false,
@@ -299,8 +301,8 @@ function shown(ctx: Ctx, state: State): AutodeleteRule[] {
 
 function renderList(state: State, ctx: GuildCtx) {
 	const rules = shown(ctx, state);
-	const pages = Math.max(1, Math.ceil(rules.length / PAGE));
-	const page = Math.min(state.page, pages - 1);
+	// the state counts pages from 0
+	const { items, page, pages } = pageOf(rules, state.page + 1, PAGE);
 	const n = state.rules.length;
 	const summary = state.filter
 		? `${rules.length} of ${n} rules delete in <#${state.filter}>`
@@ -327,30 +329,11 @@ function renderList(state: State, ctx: GuildCtx) {
 					),
 				]
 			: []),
-		...rules
-			.slice(page * PAGE, page * PAGE + PAGE)
-			.map((r) => card(ctx, r)),
-		...(pages > 1
-			? [
-					row<Msg>(
-						button({
-							label: "‹ Previous",
-							disabled: page === 0,
-							on: { t: "page", to: page - 1 },
-						}),
-						button({
-							label: `Page ${page + 1} of ${pages}`,
-							disabled: true,
-							on: { t: "page", to: page },
-						}),
-						button({
-							label: "Next ›",
-							disabled: page === pages - 1,
-							on: { t: "page", to: page + 1 },
-						}),
-					),
-				]
-			: []),
+		...items.map((r) => card(ctx, r)),
+		...elementPageButtons<Msg>(page, pages, (to) => ({
+			t: "page",
+			to: to - 1,
+		})),
 		// below the rules: a new rule is added to the end of them
 		row<Msg>(
 			button({
