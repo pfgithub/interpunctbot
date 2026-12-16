@@ -62,7 +62,7 @@ describe("misc commands", () => {
 			))
 				paths.add(m[1]!);
 		}
-		expect(paths.size).toBeGreaterThan(4);
+		expect(paths.size).toBeGreaterThan(3);
 		const s = setup();
 		for (const p of [...paths].sort()) {
 			const [reply] = await run(s.general, s.member, "ip!help " + p);
@@ -85,7 +85,8 @@ describe("misc commands", () => {
 		expect(await run(s.general, s.member, "ip!invite"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, Invite: <https://interpunct.info/invite>",
+				  "<@<user:member>>, Add inter·punct to a server where you have Manage Server. It posts where to start in the server's system channel.
+				[Add inter·punct](<https://interpunct.info/invite>) [Support server](<https://interpunct.info/support>)",
 				]
 			`);
 	});
@@ -412,7 +413,7 @@ describe("fun on and off", () => {
 		await step("owner", { slash: "settings" });
 		// General's →
 		await step("owner", {
-			click: 9,
+			click: 10,
 			on: { contains: "inter·punct settings" },
 		});
 		await step("owner", { click: "Turn off", on: general });

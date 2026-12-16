@@ -1,0 +1,505 @@
+{
+	"name": "Story: speedrun",
+	"description": "A Celeste community's admin sets the server's speedrun.com game, and members look up records. Before, the game and category are one typed command with the game's address, a typo means typing it again, and each lookup (the record, a place, the rules) is its own text command. After, /speedrun (also in /settings) has Choose a game (a form for the address) and a menu of the game's categories; /wr is a slash command that suggests the categories, and its answer has Leaderboard and Rules buttons that answer only whoever presses them.",
+	"world": {
+		"guild": "Celeste runners",
+		"channels": [
+			{
+				"name": "general"
+			}
+		],
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "member"
+			}
+		],
+		"external": {
+			"www.speedrun.com/api/v1/games?abbreviation=celeste&embed=categories": {
+				"data": [
+					{
+						"id": "game-celeste",
+						"names": {
+							"international": "Celeste"
+						},
+						"abbreviation": "celeste",
+						"weblink": "https://www.speedrun.com/celeste",
+						"assets": {
+							"trophy-1st": {
+								"uri": "https://www.speedrun.com/static/theme/trophy1.png"
+							}
+						},
+						"categories": {
+							"data": [
+								{
+									"id": "cat-any",
+									"name": "Any%",
+									"weblink": "https://www.speedrun.com/celeste#Any",
+									"type": "per-game",
+									"rules": "Timing starts when you select a file and ends when the credits start. Any difficulty and any assist settings but Assist Mode."
+								},
+								{
+									"id": "cat-red",
+									"name": "All Red Berries",
+									"weblink": "https://www.speedrun.com/celeste#All_Red_Berries",
+									"type": "per-game",
+									"rules": "Collect every red berry in chapters 1 to 7. Timing as for Any%."
+								},
+								{
+									"id": "cat-il",
+									"name": "Forsaken City",
+									"weblink": "https://www.speedrun.com/celeste#Any",
+									"type": "per-level",
+									"rules": "Timing starts when you select a file and ends when the credits start. Any difficulty and any assist settings but Assist Mode."
+								}
+							]
+						}
+					}
+				]
+			},
+			"www.speedrun.com/api/v1/games/game-celeste?embed=categories": {
+				"data": {
+					"id": "game-celeste",
+					"names": {
+						"international": "Celeste"
+					},
+					"abbreviation": "celeste",
+					"weblink": "https://www.speedrun.com/celeste",
+					"assets": {
+						"trophy-1st": {
+							"uri": "https://www.speedrun.com/static/theme/trophy1.png"
+						}
+					},
+					"categories": {
+						"data": [
+							{
+								"id": "cat-any",
+								"name": "Any%",
+								"weblink": "https://www.speedrun.com/celeste#Any",
+								"type": "per-game",
+								"rules": "Timing starts when you select a file and ends when the credits start. Any difficulty and any assist settings but Assist Mode."
+							},
+							{
+								"id": "cat-red",
+								"name": "All Red Berries",
+								"weblink": "https://www.speedrun.com/celeste#All_Red_Berries",
+								"type": "per-game",
+								"rules": "Collect every red berry in chapters 1 to 7. Timing as for Any%."
+							},
+							{
+								"id": "cat-il",
+								"name": "Forsaken City",
+								"weblink": "https://www.speedrun.com/celeste#Any",
+								"type": "per-level",
+								"rules": "Timing starts when you select a file and ends when the credits start. Any difficulty and any assist settings but Assist Mode."
+							}
+						]
+					}
+				}
+			},
+			"www.speedrun.com/api/v1/games/game-celeste/categories": {
+				"data": [
+					{
+						"id": "cat-any",
+						"name": "Any%",
+						"weblink": "https://www.speedrun.com/celeste#Any",
+						"type": "per-game",
+						"rules": "Timing starts when you select a file and ends when the credits start. Any difficulty and any assist settings but Assist Mode."
+					},
+					{
+						"id": "cat-red",
+						"name": "All Red Berries",
+						"weblink": "https://www.speedrun.com/celeste#All_Red_Berries",
+						"type": "per-game",
+						"rules": "Collect every red berry in chapters 1 to 7. Timing as for Any%."
+					},
+					{
+						"id": "cat-il",
+						"name": "Forsaken City",
+						"weblink": "https://www.speedrun.com/celeste#Any",
+						"type": "per-level",
+						"rules": "Timing starts when you select a file and ends when the credits start. Any difficulty and any assist settings but Assist Mode."
+					}
+				]
+			},
+			"www.speedrun.com/api/v1/categories/cat-any": {
+				"data": {
+					"id": "cat-any",
+					"name": "Any%",
+					"weblink": "https://www.speedrun.com/celeste#Any",
+					"type": "per-game",
+					"rules": "Timing starts when you select a file and ends when the credits start. Any difficulty and any assist settings but Assist Mode."
+				}
+			},
+			"www.speedrun.com/api/v1/categories/cat-red": {
+				"data": {
+					"id": "cat-red",
+					"name": "All Red Berries",
+					"weblink": "https://www.speedrun.com/celeste#All_Red_Berries",
+					"type": "per-game",
+					"rules": "Collect every red berry in chapters 1 to 7. Timing as for Any%."
+				}
+			},
+			"www.speedrun.com/api/v1/leaderboards/game-celeste/category/cat-any?embed=category,players,game": {
+				"data": {
+					"runs": [
+						{
+							"place": 1,
+							"run": {
+								"weblink": "https://www.speedrun.com/celeste/run/any1",
+								"comment": "Finally sub 27!",
+								"players": [
+									{
+										"rel": "user",
+										"id": "p1"
+									}
+								],
+								"times": {
+									"primary_t": 1605.43
+								}
+							}
+						},
+						{
+							"place": 2,
+							"run": {
+								"weblink": "https://www.speedrun.com/celeste/run/any2",
+								"comment": null,
+								"players": [
+									{
+										"rel": "user",
+										"id": "p2"
+									}
+								],
+								"times": {
+									"primary_t": 1612.9
+								}
+							}
+						},
+						{
+							"place": 3,
+							"run": {
+								"weblink": "https://www.speedrun.com/celeste/run/any3",
+								"comment": "pb",
+								"players": [
+									{
+										"rel": "user",
+										"id": "p3"
+									}
+								],
+								"times": {
+									"primary_t": 1650.0
+								}
+							}
+						}
+					],
+					"category": {
+						"data": {
+							"id": "cat-any",
+							"name": "Any%",
+							"weblink": "https://www.speedrun.com/celeste#Any",
+							"type": "per-game",
+							"rules": "Timing starts when you select a file and ends when the credits start. Any difficulty and any assist settings but Assist Mode."
+						}
+					},
+					"game": {
+						"data": {
+							"id": "game-celeste",
+							"names": {
+								"international": "Celeste"
+							},
+							"abbreviation": "celeste",
+							"weblink": "https://www.speedrun.com/celeste",
+							"assets": {
+								"trophy-1st": {
+									"uri": "https://www.speedrun.com/static/theme/trophy1.png"
+								}
+							}
+						}
+					},
+					"players": {
+						"data": [
+							{
+								"rel": "user",
+								"id": "p1",
+								"names": {
+									"international": "Lightning"
+								},
+								"weblink": "https://www.speedrun.com/users/Lightning",
+								"location": {
+									"country": {
+										"code": "ca"
+									}
+								}
+							},
+							{
+								"rel": "user",
+								"id": "p2",
+								"names": {
+									"international": "Strawberry"
+								},
+								"weblink": "https://www.speedrun.com/users/Strawberry",
+								"location": {
+									"country": {
+										"code": "se"
+									}
+								}
+							},
+							{
+								"rel": "user",
+								"id": "p3",
+								"names": {
+									"international": "Madeline"
+								},
+								"weblink": "https://www.speedrun.com/users/Madeline"
+							}
+						]
+					}
+				}
+			},
+			"www.speedrun.com/api/v1/leaderboards/game-celeste/category/cat-red?embed=category,players,game": {
+				"data": {
+					"runs": [
+						{
+							"place": 1,
+							"run": {
+								"weblink": "https://www.speedrun.com/celeste/run/red1",
+								"comment": "good run",
+								"players": [
+									{
+										"rel": "user",
+										"id": "p2"
+									}
+								],
+								"times": {
+									"primary_t": 2841.6
+								}
+							}
+						},
+						{
+							"place": 2,
+							"run": {
+								"weblink": "https://www.speedrun.com/celeste/run/red2",
+								"comment": null,
+								"players": [
+									{
+										"rel": "user",
+										"id": "p1"
+									}
+								],
+								"times": {
+									"primary_t": 2899.25
+								}
+							}
+						}
+					],
+					"category": {
+						"data": {
+							"id": "cat-red",
+							"name": "All Red Berries",
+							"weblink": "https://www.speedrun.com/celeste#All_Red_Berries",
+							"type": "per-game",
+							"rules": "Collect every red berry in chapters 1 to 7. Timing as for Any%."
+						}
+					},
+					"game": {
+						"data": {
+							"id": "game-celeste",
+							"names": {
+								"international": "Celeste"
+							},
+							"abbreviation": "celeste",
+							"weblink": "https://www.speedrun.com/celeste",
+							"assets": {
+								"trophy-1st": {
+									"uri": "https://www.speedrun.com/static/theme/trophy1.png"
+								}
+							}
+						}
+					},
+					"players": {
+						"data": [
+							{
+								"rel": "user",
+								"id": "p1",
+								"names": {
+									"international": "Lightning"
+								},
+								"weblink": "https://www.speedrun.com/users/Lightning",
+								"location": {
+									"country": {
+										"code": "ca"
+									}
+								}
+							},
+							{
+								"rel": "user",
+								"id": "p2",
+								"names": {
+									"international": "Strawberry"
+								},
+								"weblink": "https://www.speedrun.com/users/Strawberry",
+								"location": {
+									"country": {
+										"code": "se"
+									}
+								}
+							},
+							{
+								"rel": "user",
+								"id": "p3",
+								"names": {
+									"international": "Madeline"
+								},
+								"weblink": "https://www.speedrun.com/users/Madeline"
+							}
+						]
+					}
+				}
+			}
+		}
+	},
+	"steps": [
+		{
+			"note": "The admin sets the server's game.",
+			"before": {
+				"as": "owner",
+				"in": "general",
+				"send": "ip!speedrun set https://www.speedrun.com/celeste any%",
+				"note": "The address and the category, typed in one command."
+			},
+			"after": [
+				{
+					"as": "owner",
+					"in": "general",
+					"slash": "speedrun",
+					"note": "The speedrun page, only for the admin."
+				},
+				{
+					"click": "Choose a game"
+				},
+				{
+					"submit": {
+						"The game's speedrun.com page": "https://www.speedrun.com/celeste"
+					},
+					"note": "The game is set, with its first category as the default."
+				}
+			]
+		},
+		{
+			"note": "The community runs All Red Berries more: make it the default.",
+			"before": {
+				"as": "owner",
+				"in": "general",
+				"send": "ip!speedrun set https://www.speedrun.com/celeste all red berries",
+				"note": "The whole command again, address and all."
+			},
+			"after": {
+				"as": "owner",
+				"in": "general",
+				"select": ["All Red Berries"],
+				"placeholder": "Default category",
+				"note": "Picked from the game's categories."
+			}
+		},
+		{
+			"note": "A member asks for the world record.",
+			"before": {
+				"as": "member",
+				"in": "general",
+				"send": "ip!wr",
+				"note": "A text command members have to know."
+			},
+			"after": {
+				"as": "member",
+				"in": "general",
+				"slash": "wr",
+				"note": "In the slash command list; the card has Leaderboard and Rules."
+			}
+		},
+		{
+			"expect": {
+				"last": {
+					"from": "bot",
+					"contains": "Strawberry"
+				}
+			}
+		},
+		{
+			"note": "Who else is near the top?",
+			"before": {
+				"as": "member",
+				"in": "general",
+				"send": "ip!leaderboard 2",
+				"note": "One place at a time, posted for everyone."
+			},
+			"after": {
+				"as": "member",
+				"in": "general",
+				"click": "Leaderboard",
+				"note": "The top runs, only for the member."
+			}
+		},
+		{
+			"note": "What are the rules?",
+			"before": {
+				"as": "member",
+				"in": "general",
+				"send": "ip!speedrun rules",
+				"note": "Another command to know."
+			},
+			"after": {
+				"as": "member",
+				"in": "general",
+				"click": "Rules",
+				"note": "The rules, only for the member."
+			}
+		},
+		{
+			"note": "And the Any% record?",
+			"before": {
+				"as": "member",
+				"in": "general",
+				"send": "ip!wr any%",
+				"note": "The category's name typed, as speedrun.com spells it."
+			},
+			"after": {
+				"as": "member",
+				"in": "general",
+				"slash": "wr",
+				"options": {
+					"category": "Any%"
+				},
+				"note": "The slash command suggests the game's categories as you type."
+			}
+		},
+		{
+			"expect": {
+				"last": {
+					"from": "bot",
+					"contains": "Lightning"
+				}
+			}
+		},
+		{
+			"note": "The community moves on: turn the speedrun commands off.",
+			"before": {
+				"as": "owner",
+				"in": "general",
+				"send": "ip!speedrun disable"
+			},
+			"after": [
+				{
+					"as": "owner",
+					"in": "general",
+					"slash": "speedrun"
+				},
+				{
+					"click": "Turn off"
+				}
+			]
+		}
+	]
+}

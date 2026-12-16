@@ -10,8 +10,10 @@ export type Category = {
 	rules: string;
 };
 
-type Game = {
+export type Game = {
 	id: string;
+	names: { international: string };
+	weblink: string;
 	assets: { [key: string]: { uri: string } | undefined };
 };
 
@@ -62,6 +64,37 @@ export async function gameCategories(gameId: string): Promise<Category[]> {
 		data: Category[];
 	}>`https://www.speedrun.com/api/v1/games/${gameId}/categories`;
 	return fullGame(res.data);
+}
+
+/** How long category names are kept for /wr's suggestions (speedrun.com allows 100 requests a minute). */
+const CATEGORIES_KEPT_MS = 10 * 60 * 1000;
+/** The game's full-game categories as last read, by game id, for suggestions while typing. */
+const keptCategories = new Map<
+	string,
+	{ at: number; categories: Category[] }
+>();
+
+/** The game's full-game categories, read again at most every 10 minutes. */
+export async function recentCategories(
+	gameId: string,
+	now: number,
+): Promise<Category[]> {
+	const kept = keptCategories.get(gameId);
+	if (kept && now - kept.at < CATEGORIES_KEPT_MS) return kept.categories;
+	const categories = await gameCategories(gameId);
+	keptCategories.set(gameId, { at: now, categories });
+	return categories;
+}
+
+/** A game by its id, with its categories. */
+export async function game(
+	gameId: string,
+): Promise<Game & { categories: { data: Category[] } }> {
+	return (
+		await fetchJson<{
+			data: Game & { categories: { data: Category[] } };
+		}>`https://www.speedrun.com/api/v1/games/${gameId}?embed=categories`
+	).data;
 }
 
 /** The full-game categories of `categories`: the leaderboards the commands read. */
