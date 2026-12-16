@@ -1,0 +1,233 @@
+{
+	"name": "Story: give ranks every day",
+	"description": "The ranks are set up: SUB-10 and SUB-15, with the emojis :sub10: and :sub15:, and Verifiers may give them. A verifier ranks runs in #submissions all day: by name with /rank, by reacting with a rank's emoji, and once by mistake. Every way answers the same: who got what, for which run, from whom.",
+	"world": {
+		"guild": "Speedrun server",
+		"botRoleOnTop": true,
+		"roles": [
+			{
+				"name": "SUB-15"
+			},
+			{
+				"name": "SUB-10"
+			},
+			{
+				"name": "Verifiers"
+			},
+			{
+				"name": "Admin",
+				"permissions": ["Administrator"]
+			}
+		],
+		"channels": [
+			{
+				"name": "general"
+			},
+			{
+				"name": "submissions"
+			}
+		],
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "admin",
+				"roles": ["Admin"]
+			},
+			{
+				"name": "verifier",
+				"roles": ["Verifiers"]
+			},
+			{
+				"name": "runner"
+			},
+			{
+				"name": "speedy"
+			}
+		],
+		"emojis": ["sub10", "sub15"],
+		"setup": [
+			{
+				"note": "Two ranks, sub-10 and sub-15, each with its emoji; Verifiers may give them.",
+				"before": [
+					{
+						"as": "admin",
+						"in": "general",
+						"send": "ip!quickrank add named sub-10 {@SUB-10}"
+					},
+					{
+						"send": "ip!quickrank add named sub-15 {@SUB-15}"
+					},
+					{
+						"send": "ip!quickrank add reaction {:sub10:} {@SUB-10}"
+					},
+					{
+						"send": "ip!quickrank add reaction {:sub15:} {@SUB-15}"
+					},
+					{
+						"send": "ip!quickrank set role {@Verifiers}"
+					}
+				],
+				"after": [
+					{
+						"as": "admin",
+						"in": "general",
+						"slash": "quickrank"
+					},
+					{
+						"select": ["SUB-10", "SUB-15"],
+						"placeholder": "Choose roles"
+					},
+					{
+						"select": ["Verifiers"],
+						"placeholder": "Only members with Manage Roles"
+					}
+				]
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "runner",
+			"in": "submissions",
+			"send": "Any% in 14:20 https://youtu.be/dQw4w9WgXcQ",
+			"note": "A run to check."
+		},
+		{
+			"note": "The verifier gives a rank by name, and picks the wrong one: the run is over 10 minutes. Before, typed as `ip!rank` (the old /rank posted the same answer in the channel); after, /rank suggests the rank's name as it's typed.",
+			"before": [
+				{
+					"as": "verifier",
+					"in": "submissions",
+					"send": "ip!rank {runner} sub-10"
+				}
+			],
+			"after": [
+				{
+					"as": "verifier",
+					"in": "submissions",
+					"slash": "rank",
+					"options": {
+						"who": "runner",
+						"ranks": "sub-10"
+					}
+				}
+			]
+		},
+		{
+			"note": "What the channel is told.",
+			"before": {
+				"expect": {
+					"last": {
+						"contains": "You were given the role @SUB-10 by @verifier"
+					}
+				},
+				"note": "The old wording, unlike the reply the Apps menu posts; it pings the verifier too."
+			},
+			"after": {
+				"expect": {
+					"last": {
+						"contains": ["Gave @runner @SUB-10.", "Undo"]
+					}
+				},
+				"note": "The channel is told \"@runner got @SUB-10, from @verifier.\", as every way of giving a rank says it; the verifier gets what was given and an Undo, privately."
+			}
+		},
+		{
+			"note": "Taking the wrong rank back.",
+			"before": {
+				"giveUp": "There's no command to take a rank back: the role comes off by hand, in the member's profile."
+			},
+			"after": [
+				{
+					"click": "Undo",
+					"note": "The role is taken back, and the announcement says so."
+				},
+				{
+					"expect": {
+						"last": {
+							"contains": "Took @SUB-10 back"
+						}
+					}
+				}
+			]
+		},
+		{
+			"as": "speedy",
+			"in": "submissions",
+			"send": "Any% in 9:41 https://youtu.be/dQw4w9WgXcQ",
+			"note": "Another run."
+		},
+		{
+			"as": "verifier",
+			"in": "submissions",
+			"react": ":sub10:",
+			"on": {
+				"contains": "Any% in 9:41"
+			},
+			"note": "Ranking by reaction: the quickest way, and the same on both sides. I add ✅ to confirm."
+		},
+		{
+			"react": "✅",
+			"on": {
+				"contains": "Any% in 9:41"
+			}
+		},
+		{
+			"note": "What the channel is told.",
+			"before": {
+				"expect": {
+					"last": {
+						"from": "bot",
+						"contains": "@speedy, You were given the role @SUB-10 by @verifier"
+					}
+				},
+				"note": "A message of its own, in the old wording."
+			},
+			"after": {
+				"expect": {
+					"last": {
+						"from": "bot",
+						"contains": "@speedy got @SUB-10 for this, from @verifier."
+					}
+				},
+				"note": "A reply to the run, in the same words as /rank and the Apps menu: the channel sees which run got which rank."
+			}
+		},
+		{
+			"note": "A second verifier's reaction on the same run, by habit.",
+			"as": "verifier",
+			"react": ":sub10:",
+			"on": {
+				"contains": "Any% in 9:41",
+				"from": "speedy"
+			}
+		},
+		{
+			"react": "✅",
+			"on": {
+				"contains": "Any% in 9:41",
+				"from": "speedy"
+			}
+		},
+		{
+			"before": {
+				"expect": {
+					"last": {
+						"contains": "No roles were given. speedy already has @SUB-10"
+					}
+				}
+			},
+			"after": {
+				"expect": {
+					"last": {
+						"contains": "@verifier, @speedy has @SUB-10 already."
+					}
+				},
+				"note": "The same words the Apps menu uses, and it pings only the verifier."
+			}
+		}
+	]
+}

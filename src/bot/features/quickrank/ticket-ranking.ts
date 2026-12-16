@@ -1,5 +1,5 @@
 // The routes of a ticket's rank menu (ticket-menu.ts) and of the Rank button older tickets
-// carry: the ranks picked go to the ticket's member, with the checks of reaction ranking.
+// carry: the ranks picked go to the ticket's member, given and answered as /rank does.
 // The button shows the presser the ranks they may give, privately.
 
 import {
@@ -14,17 +14,8 @@ import {
 	type Response,
 } from "../../framework";
 import { ticketOwner } from "../tickets";
-import {
-	cantGive,
-	giveRoles,
-	giverOf,
-	rankAnnouncement,
-	loadRanker,
-	mayGive,
-	type Ranker,
-	rolesToGive,
-	splitByHas,
-} from "./grant";
+import { loadRanker, mayGive, type Ranker } from "./grant";
+import { giveFromCommand } from "./give";
 import { RANK_BUTTON_ID, RANK_PICK_ID, ticketRanks } from "./ticket-menu";
 import type { RoleId, UserId } from "../../../lib/snowflake";
 
@@ -59,37 +50,8 @@ export const rankPicker = route({
 	async handle(ctx, { roles: picked }) {
 		const r = await ranking(ctx);
 		if (!("member" in r)) return r;
-		const allowed = new Set(ranksFor(ctx, r).map((role) => role.id));
-		if (!picked.every((id) => allowed.has(id)))
-			return fail("One of those ranks can't be given any more.");
-		const member = await ctx.discord.member(r.guildId, r.member);
-		if (!member) return fail("The member of this ticket left the server.");
-		const ranked = rolesToGive(
-			ctx,
-			r.guildId,
-			r.config,
-			picked,
-			member.roles,
-		);
-		for (const role of ranked) {
-			if (role.deleted) return fail("One of those roles was deleted.");
-			if (role.has) continue;
-			const refused = await cantGive(ctx, role.id, r.isManager);
-			if (refused) return refused;
-		}
-		const roles = splitByHas(ranked);
-		await giveRoles(ctx, r.guildId, member, roles.give, giverOf(ctx));
-		return reply(
-			message(
-				rankAnnouncement(ctx, {
-					guildId: r.guildId,
-					giverId: ctx.user.id,
-					member,
-					roles,
-					explicit: picked,
-				}),
-			),
-		);
+		// answered as everywhere else: the channel is told, and the giver gets Undo
+		return await giveFromCommand(ctx, r.member, new Set(picked));
 	},
 });
 

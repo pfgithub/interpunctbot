@@ -38,10 +38,18 @@ type Choice = {
 	has: boolean;
 };
 
-export type State = {
+/**
+ * Who a rank is for, and where the channel is told: in `channel`, as a reply to the member's
+ * `message` when the rank is for one (the menu on their message, Give a rank, reacting), else
+ * on its own (/rank, a ticket's rank menu).
+ */
+export type Target = {
 	channel: ChannelId;
-	message: MessageId;
+	message?: MessageId;
 	member: UserId;
+};
+
+export type State = Target & {
 	snippet: string;
 	ranks: Choice[];
 	/** "SUB-10 also gives SUB-15 and SUB-20", one per rank that gives more */
@@ -80,7 +88,7 @@ export function renderGive(s: State) {
 					raw(
 						stage.t === "undone"
 							? `Took ${given} back from <@${s.member}>.`
-							: `Gave <@${s.member}> ${given}.\n-# ${stage.given.announcement ? "I posted it under their message." : "Discord didn't let me post it in that channel."}`,
+							: `Gave <@${s.member}> ${given}.\n-# ${stage.given.announcement ? (s.message === undefined ? "I posted it in the channel." : "I posted it under their message.") : "Discord didn't let me post it in that channel."}`,
 					),
 				),
 			]),

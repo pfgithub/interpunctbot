@@ -44,6 +44,8 @@ export type TextMessage = {
 	displayName?: string;
 	/** the whole message; "" and no attachments where a caller leaves them out */
 	content?: string;
+	/** the message it's a reply to, if it is one */
+	replyingTo?: MessageId;
 	attachments?: readonly Attachment[];
 	/** the command's name as it was typed: one of its aliases, if one was (lowercase) */
 	typedName?: string;
@@ -159,6 +161,7 @@ function textCtx(runtime: Runtime, msg: TextMessage): Ctx {
 			content: msg.content ?? "",
 			attachments: msg.attachments ?? [],
 			typedName: msg.typedName,
+			...(msg.replyingTo ? { replyingTo: msg.replyingTo } : {}),
 		},
 	});
 }
@@ -319,9 +322,15 @@ class TextReplies {
 	async send(r: Response): Promise<void> {
 		switch (r.kind) {
 			case "reply": {
-				const sent = r.tone
-					? await this.marked(r.tone, r.message)
-					: await this.reply("", r.message, this.msg.shouldAlert());
+				const sent = r.asIs
+					? await this.asIs(r.message)
+					: r.tone
+						? await this.marked(r.tone, r.message)
+						: await this.reply(
+								"",
+								r.message,
+								this.msg.shouldAlert(),
+							);
 				await r.onSent?.({
 					channelId: this.msg.channelId,
 					// reply always sends at least the `<@author>,` part
@@ -409,6 +418,36 @@ class TextReplies {
 				i === 0
 					? { ...m, text: new Text(part, pings) }
 					: { text: new Text(part, pings), silent: m.silent },
+			);
+			ids.push(sent.id);
+		}
+		return ids;
+	}
+
+	/**
+	 * The message as it is, without the author's mention: a reply to the command's message
+	 * that doesn't ping, unless the view replies to another. A long text is split at
+	 * newlines.
+	 */
+	private async asIs(m: View): Promise<MessageId[]> {
+		const replying = m.replyTo
+			? {}
+			: { replyTo: this.msg.id, replyPing: false };
+		if (isLayout(m)) {
+			const sent = await this.runtime.discord.send(this.msg.channelId, {
+				...m,
+				...replying,
+			});
+			return [sent.id];
+		}
+		const text = m.text ?? new Text("");
+		const ids: MessageId[] = [];
+		for (const [i, part] of splitAtNewlines(text.markdown).entries()) {
+			const sent = await this.runtime.discord.send(
+				this.msg.channelId,
+				i === 0
+					? { ...m, ...replying, text: new Text(part, text.pings) }
+					: { text: new Text(part, text.pings), silent: m.silent },
 			);
 			ids.push(sent.id);
 		}

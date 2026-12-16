@@ -111,6 +111,8 @@ export function buildWorld(s: Session): void {
 			s.expand(m.content),
 			m.components ? { components: m.components } : {},
 		);
+	for (const [url, body] of Object.entries(w.external ?? {}))
+		d.external.set(url, { status: 200, body });
 	s.current = {
 		as: users.find((u) => !u.owner)?.name ?? ownerSpec.name,
 		in: channels.find((c) => c.type !== "category")?.name ?? "",

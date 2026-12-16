@@ -282,7 +282,7 @@ inter·punct (only admin, admin used a component):
 #help
 inter·punct (only admin, edited, admin used /command):
   ## 💬 Saved replies
-  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.
+  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
   **\`ip!rules\`** ✨
   > ## 📜 Server rules
   > 1. Be kind to everyone
@@ -291,11 +291,10 @@ inter·punct (only admin, edited, admin used /command):
   > …
   [‹ All settings]
   [Edit]
-  [➕ Add a reply]
+  [➕ Add a reply] [📜 Add a quote list]
 member:
   ip!rules
 inter·punct:
-  @member,
   ## 📜 Server rules
   1. Be kind to everyone
   2. No spam or ads
@@ -663,7 +662,76 @@ inter·punct (edited):
 inter·punct (only verifier, edited, verifier used a component):
   Took @SUB-15 and @SUB-20 back from @runner.
 inter·punct:
-  @runner, You were given the roles @SUB-10, @SUB-15, and @SUB-20 by @verifier"
+  @runner got @SUB-10, @SUB-15, and @SUB-20 for this, from @verifier."
+`;
+
+exports[`demo flows > story-quickrank-giving.json (after) 1`] = `
+"#general
+inter·punct (only admin, edited, admin used /quickrank):
+  ## ⭐ Ranks
+  -# 2 ranks
+  @SUB-10 · :sub10: · \`SUB-10\`
+  @SUB-15 · :sub15: · \`SUB-15\`
+  **Who can give ranks**
+  -# Members with Manage Roles, the ranks below their highest role. Members with this role, every rank:
+  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.
+  **Add many ranks at once**
+  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
+  [‹ All settings]
+  [Edit]
+  [Edit]
+  ⟨select: Only members with Manage Roles⟩
+  [➕ Add a rank]
+  ⟨select: Choose roles⟩
+
+#submissions
+runner:
+  Any% in 14:20 https://youtu.be/dQw4w9WgXcQ
+inter·punct (edited):
+  ~~@runner got @SUB-10.~~ Taken back by @verifier.
+inter·punct (only verifier, edited, verifier used /rank):
+  Took @SUB-10 back from @runner.
+speedy:
+  Any% in 9:41 https://youtu.be/dQw4w9WgXcQ
+  :sub10: 1  ✅ 2
+inter·punct:
+  @speedy got @SUB-10 for this, from @verifier.
+inter·punct:
+  @verifier, @speedy has @SUB-10 already."
+`;
+
+exports[`demo flows > story-quote-lists.json (after) 1`] = `
+"#general
+inter·punct (only admin, edited, admin used /command):
+  ## 💬 Saved replies
+  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
+  -# None yet. Add one here, or save a good answer from its message: Apps → interpunct → Save as a saved reply.
+  [‹ All settings]
+  [➕ Add a reply] [📜 Add a quote list]
+
+#bot-commands
+member:
+  ip!motivation 2
+inter·punct:
+  *The only way to learn mathematics is to do mathematics.*
+  — Paul Halmos
+  -# 2/3 · \`ip!motivation\`
+member:
+  ip!motivation einstein
+inter·punct:
+  *Pure mathematics is, in its way, the poetry of logical ideas.*
+  — Albert Einstein
+  -# 1/1 · \`ip!motivation\`
+member:
+  ip!motivation 1
+inter·punct:
+  *Do or do not. There is no try.*
+  — Yoda
+  -# 1/2 · \`ip!motivation\`
+member:
+  ip!motivation
+inter·punct:
+  @member, :error: I don't know the command \`ip!motivation\`. To see the commands, use /help."
 `;
 
 exports[`demo flows > story-replies.json (after) 1`] = `
@@ -698,7 +766,7 @@ inter·punct (only mod, mod used a component):
   Answered.
 inter·punct (only mod, edited, mod used /command):
   ## 💬 Saved replies
-  -# Anyone can type one after the prefix, like \`ip!builder\`. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.
+  -# Anyone can type one after the prefix, like \`ip!builder\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
   **\`ip!builder\`**
   > To get the Builder role:
   > 1. Post a screenshot of something you built in #showcase
@@ -706,11 +774,11 @@ inter·punct (only mod, edited, mod used /command):
   > It takes about a week now.
   [‹ All settings]
   [Edit]
-  [➕ Add a reply]
+  [➕ Add a reply] [📜 Add a quote list]
 member:
   ip!builder
 inter·punct:
-  @member, To get the Builder role:
+  To get the Builder role:
   1. Post a screenshot of something you built in #showcase
   2. Wait for a mod to react with ✅
   It takes about a week now.
@@ -755,6 +823,35 @@ inter·punct (only admin, edited, admin used a component):
   ⟨select: Add role buttons⟩
   ⟨select: Post a copy in⟩
   [Save] [Post a copy]"
+`;
+
+exports[`demo flows > story-saved-reply-run.json (after) 1`] = `
+"#general
+inter·punct (only mod, edited, mod used /command):
+  ## 💬 Saved replies
+  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
+  **\`ip!rules\`**
+  > Be nice. No spam. Ask in #help.
+  [‹ All settings]
+  [Edit]
+  [➕ Add a reply] [📜 Add a quote list]
+
+#help
+newbie:
+  hi, what are the rules here?
+mod:
+  ip!rules
+inter·punct:
+  Be nice. No spam. Ask in #help.
+  -# Answered by @mod with \`ip!rules\`
+member:
+  ip!rules
+inter·punct:
+  Be nice. No spam. Ask in #help.
+member:
+  ip!rules @newbie
+inter·punct:
+  @member, :error: \`ip!rules\` takes nothing after its name. To answer someone with it, reply to their message with \`ip!rules\`."
 `;
 
 exports[`demo flows > story-settings.json (after) 1`] = `
@@ -856,7 +953,7 @@ inter·punct:
 inter·punct:
   @member's ticket: [@inter·punct]: @Staff
 inter·punct:
-  @member's ticket: [@inter·punct]: @member, You were given the role @Verified by @mod
+  @member's ticket: [@inter·punct]: @member got @Verified, from @mod.
 
 #ticket-<user:member>
 inter·punct:
@@ -870,8 +967,12 @@ inter·punct:
   > I'd like to get verified. I've read the rules and linked my account.
 inter·punct:
   @Staff
-inter·punct (mod used a component):
-  @member, You were given the role @Verified by @mod"
+inter·punct:
+  @member got @Verified, from @mod.
+inter·punct (only mod, mod used a component):
+  Gave @member @Verified.
+  -# I posted it in the channel.
+  [↩️ Undo]"
 `;
 
 exports[`demo flows > story-tickets-in-use.json (after) 1`] = `

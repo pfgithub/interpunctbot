@@ -2,14 +2,15 @@
 // downloaded each time it's used. Quotes are separated by blank lines (`single`: by line);
 // a quote ending in " - name" credits it.
 
-import { hasPermissions } from "../../../lib/permissions";
-import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
+	container,
 	defer,
-	embed,
 	fail,
+	inlineCode,
+	layout,
 	raw,
 	reply,
+	textBlock,
 	type Ctx,
 	type Response,
 } from "../../framework";
@@ -18,10 +19,30 @@ import { logger } from "../../../observability/log";
 
 const log = logger("custom commands");
 
+/** A paste's id on pastebin.com: eight letters or digits. */
+const PASTE_ID = /^[A-Za-z0-9]{8}$/;
+
+/**
+ * The paste's id from a pastebin.com link (`pastebin.com/<id>` or `/raw/<id>`, with or
+ * without https:// and Discord's <>), or a bare id; undefined for anything else.
+ */
+export function pasteIdOf(typed: string): string | undefined {
+	const text = typed.trim().replace(/^<(.*)>$/, "$1");
+	if (PASTE_ID.test(text)) return text;
+	const url = URL.parse(
+		/^https?:\/\//i.test(text) ? text : "https://" + text,
+	);
+	if (
+		url?.hostname !== "pastebin.com" &&
+		url?.hostname !== "www.pastebin.com"
+	)
+		return undefined;
+	const id = /^\/(?:raw\/)?([^/]+)\/?$/.exec(url.pathname)?.[1];
+	return id !== undefined && PASTE_ID.test(id) ? id : undefined;
+}
+
 /** How long a `quickread` reply stays. */
 const QUICKREAD_MS = 1000;
-/** The embed's side color: Discord's dark background, so the quote has no colored bar. */
-const QUOTE_COLOR = 0x2f3136;
 
 /**
  * `*`, `_`, `` ` ``, `~` and `\` escaped once, whatever the paste already escaped, so a
@@ -59,6 +80,7 @@ export function runQuoteList(
 	listName: string,
 	pasteId: string,
 	argText: string,
+	typed: string,
 ): Response {
 	if (!pasteId) return fail(raw(listTexts.noPaste(listName)));
 	const query = parseQuery(argText);
@@ -101,30 +123,23 @@ export function runQuoteList(
 		const position = `${index + 1}/${quotes.length}`;
 		const deleteAfterMs = query.quickread ? QUICKREAD_MS : undefined;
 
-		const perms = ctx.guilds.botPermissionsFor(ctx.channelId);
-		if (hasPermissions(perms, P.EmbedLinks) !== false)
-			return reply(
-				{
-					text: raw("​"),
-					embeds: [
-						embed({
-							description: raw(`*${quote}*`),
-							...(author ? { author } : { title: raw("Quote") }),
-							footer: position,
-							color: QUOTE_COLOR,
-						}),
-					],
-				},
-				{ deleteAfterMs },
-			);
+		// the quote as the list's own message: no "@member," before it
 		return reply(
-			raw(
-				`${author || "Quote"}\n${quote
-					.split("\n")
-					.map((l) => `> *${l}*`)
-					.join("\n")}\n${position}`,
-			),
-			{ deleteAfterMs },
+			layout([
+				container({}, [
+					textBlock(
+						raw(
+							`${quote
+								.split("\n")
+								.map((l) => (l.trim() ? `*${l}*` : l))
+								.join(
+									"\n",
+								)}\n${author ? `— ${author}\n` : ""}-# ${position} · ${inlineCode(typed)}`,
+						),
+					),
+				]),
+			]),
+			{ deleteAfterMs, asIs: true },
 		);
 	});
 }

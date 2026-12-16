@@ -1,0 +1,123 @@
+{
+	"name": "Story: answer with a saved reply by typing it",
+	"description": "#help has a saved reply, ip!rules. A newcomer asks about the rules; a mod answers by typing the saved reply, and later a member types it for themselves. Before, every answer started with the name of whoever typed it, so the newcomer who asked wasn't told. Now the reply is the server's text as written, and typed as a reply to the question it answers the question.",
+	"world": {
+		"guild": "Demo server",
+		"roles": [{ "name": "Mod", "permissions": ["ManageGuild"] }],
+		"channels": [{ "name": "general" }, { "name": "help" }],
+		"users": [
+			{ "name": "owner", "owner": true },
+			{ "name": "mod", "roles": ["Mod"] },
+			{ "name": "member" },
+			{ "name": "newbie" }
+		],
+		"setup": [
+			{
+				"note": "The saved reply ip!rules.",
+				"before": {
+					"as": "mod",
+					"in": "general",
+					"send": "ip!command add rules Be nice. No spam. Ask in #help."
+				},
+				"after": [
+					{ "as": "mod", "in": "general", "slash": "command" },
+					{ "click": "Add a reply" },
+					{
+						"submit": {
+							"Name": "rules",
+							"Reply": "Be nice. No spam. Ask in #help."
+						}
+					}
+				]
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "newbie",
+			"in": "help",
+			"send": "hi, what are the rules here?",
+			"note": "Someone asks."
+		},
+		{
+			"note": "A mod answers with the saved reply.",
+			"before": {
+				"as": "mod",
+				"in": "help",
+				"send": "ip!rules",
+				"note": "Typed on its own: the answer is addressed to the mod, and the newcomer isn't notified."
+			},
+			"after": {
+				"as": "mod",
+				"in": "help",
+				"send": "ip!rules",
+				"replyTo": { "contains": "what are the rules" },
+				"note": "Typed as a reply to the question (hold it, Reply): the answer is a reply to the question, so the newcomer is notified, as Apps → interpunct → Answer with a saved reply does."
+			}
+		},
+		{
+			"before": {
+				"expect": {
+					"last": {
+						"from": "bot",
+						"contains": ["@mod,", "Be nice. No spam."]
+					}
+				}
+			},
+			"after": {
+				"expect": {
+					"last": {
+						"from": "bot",
+						"contains": [
+							"Be nice. No spam.",
+							"Answered by @mod with `ip!rules`"
+						]
+					}
+				}
+			}
+		},
+		{
+			"as": "member",
+			"in": "help",
+			"send": "ip!rules",
+			"note": "A member types it for themselves."
+		},
+		{
+			"before": {
+				"expect": {
+					"last": {
+						"from": "bot",
+						"contains": ["@member,", "Be nice. No spam."]
+					}
+				},
+				"note": "The server's text, after the member's name."
+			},
+			"after": {
+				"expect": {
+					"last": { "from": "bot", "contains": "Be nice. No spam." }
+				},
+				"note": "The server's text as written, as a reply to the command that doesn't ping anyone."
+			}
+		},
+		{
+			"as": "member",
+			"in": "help",
+			"send": "ip!rules @newbie",
+			"note": "Something after the name."
+		},
+		{
+			"before": {
+				"expect": { "last": { "from": "bot", "contains": "No args." } }
+			},
+			"after": {
+				"expect": {
+					"last": {
+						"from": "bot",
+						"contains": "takes nothing after its name. To answer someone with it, reply to their message"
+					}
+				},
+				"note": "It says how to answer someone with it."
+			}
+		}
+	]
+}

@@ -220,6 +220,27 @@ describe("security audit", () => {
 					),
 				);
 			},
+			/** Add a quote list named `name` */
+			async addList(name: string) {
+				const form = await t.discord.waitForInteractionResponse(
+					t.discord.clickButton(page, s.owner, buttonOf(page, "l")),
+				);
+				return await answer(
+					t.discord.submitLabelledModal(
+						s.general,
+						s.owner,
+						form.data.custom_id,
+						{
+							name: { type: 4, value: name },
+							link: {
+								type: 4,
+								value: "https://pastebin.com/AbCd1234",
+							},
+						},
+						{ message: page },
+					),
+				);
+			},
 		};
 	}
 	/** The quickrank page (ip!quickrank): Add a rank for `role` with the name `name`. */
@@ -279,19 +300,10 @@ describe("security audit", () => {
 			expect(await replies.add(name)).toContain(
 				"can't be a command's name. Choose another.",
 			);
-		for (const [cmd, want] of [
-			[
-				"ip!lists add __proto__ https://pastebin.com/AbCd1234",
-				"List name must be safe",
-			],
-		] as [string, string][]) {
-			const start = t.discord.mark();
-			t.discord.userSends(s.general, s.owner, cmd);
-			const reply = await t.discord.waitForBotMessage(s.general, {
-				after: start,
-			});
-			expect(reply.body.content).toContain(want);
-		}
+		for (const name of ["__proto__", "constructor"])
+			expect(await replies.addList(name)).toContain(
+				"can't be a command's name. Choose another.",
+			);
 	});
 
 	// Every place user text becomes a lookup key, fed the classic prototype keys.
@@ -335,9 +347,7 @@ describe("security audit", () => {
 			r.command = await say(`ip!${key}`);
 			r.help = await say(`ip!help ${key}`);
 			r.customCommand = await replies.add(key);
-			r.list = await say(
-				`ip!lists add ${key} https://pastebin.com/AbCd1234`,
-			);
+			r.list = await replies.addList(key);
 			r.quickrankName = await ranks.add(roles.get(key)!, key);
 			r.rankName = await say(`ip!rank <@${s.member.id}> ${key}`);
 			r.duration = await say(`ip!remindme 5 ${key} hi`);
@@ -358,7 +368,7 @@ describe("security audit", () => {
 			    "customCommand": "<:warning:0> \`__proto__\` can't be a command's name. Choose another.",
 			    "duration": "<:error:0> I don\\'t know that unit. Use s, m, h, d, w, mo or y, like 10m.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
-			    "list": "<:error:0> List name must be safe",
+			    "list": "<:warning:0> \`__proto__\` can't be a command's name. Choose another.",
 			    "quickrankName": "<:warning:0> \`__proto__\` can't be a name. Choose another.",
 			    "rankName": "<:error:0> I don\\'t know that rank. See the rank names in \`ip!quickrank\`.",
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
@@ -368,7 +378,7 @@ describe("security audit", () => {
 			    "customCommand": "<:warning:0> \`constructor\` can't be a command's name. Choose another.",
 			    "duration": "<:error:0> I don\\'t know that unit. Use s, m, h, d, w, mo or y, like 10m.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
-			    "list": "<:error:0> That name is reserved. Pick a different name.",
+			    "list": "<:warning:0> \`constructor\` can't be a command's name. Choose another.",
 			    "quickrankName": "<:warning:0> \`constructor\` can't be a name. Choose another.",
 			    "rankName": "<:error:0> I don\\'t know that rank. See the rank names in \`ip!quickrank\`.",
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
@@ -378,9 +388,9 @@ describe("security audit", () => {
 			    "customCommand": "(saved)",
 			    "duration": "<:error:0> I don\\'t know that unit. Use s, m, h, d, w, mo or y, like 10m.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
-			    "list": "<:error:0> A command named hasownproperty already exists. Change it with \`ip!lists edit hasownproperty https://pastebin.com/AbCd1234\` or remove it with \`ip!command remove hasownproperty\`.",
+			    "list": "<:warning:0> There's already a command named \`hasownproperty\`: choose another name, or edit that one with </command:<id>>.",
 			    "quickrankName": "(saved)",
-			    "rankName": "<@<user:member>>, You were given the role <@&<role:gold hasOwnProperty>> by <@<user:owner>>",
+			    "rankName": "<@<user:member>> got <@&<role:gold hasOwnProperty>>, from <@<user:owner>>.",
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			  },
 			  "prototype": {
@@ -388,7 +398,7 @@ describe("security audit", () => {
 			    "customCommand": "<:warning:0> \`prototype\` can't be a command's name. Choose another.",
 			    "duration": "<:error:0> I don\\'t know that unit. Use s, m, h, d, w, mo or y, like 10m.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
-			    "list": "<:error:0> That name is reserved. Pick a different name.",
+			    "list": "<:warning:0> \`prototype\` can't be a command's name. Choose another.",
 			    "quickrankName": "<:warning:0> \`prototype\` can't be a name. Choose another.",
 			    "rankName": "<:error:0> I don\\'t know that rank. See the rank names in \`ip!quickrank\`.",
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
@@ -398,9 +408,9 @@ describe("security audit", () => {
 			    "customCommand": "(saved)",
 			    "duration": "<:error:0> I don\\'t know that unit. Use s, m, h, d, w, mo or y, like 10m.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
-			    "list": "<:error:0> A command named tostring already exists. Change it with \`ip!lists edit tostring https://pastebin.com/AbCd1234\` or remove it with \`ip!command remove tostring\`.",
+			    "list": "<:warning:0> There's already a command named \`tostring\`: choose another name, or edit that one with </command:<id>>.",
 			    "quickrankName": "(saved)",
-			    "rankName": "<@<user:member>>, You were given the role <@&<role:gold toString>> by <@<user:owner>>",
+			    "rankName": "<@<user:member>> got <@&<role:gold toString>>, from <@<user:owner>>.",
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			  },
 			}

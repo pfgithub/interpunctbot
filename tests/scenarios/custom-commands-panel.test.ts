@@ -117,12 +117,12 @@ describe("saved replies: /command and the message menu", () => {
 		expect(lastMessage(session, "help", "owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used /command):
 			  ## 💬 Saved replies
-			  -# Anyone can type one after the prefix, like \`pls rules\`. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.
+			  -# Anyone can type one after the prefix, like \`pls rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
 			  **\`pls rules\`**
 			  > Be nice
 			  [‹ All settings]
 			  [Edit]
-			  [➕ Add a reply]"
+			  [➕ Add a reply] [📜 Add a quote list]"
 		`);
 	});
 
@@ -164,17 +164,90 @@ describe("saved replies: /command and the message menu", () => {
 		expect(text.length).toBeLessThanOrEqual(4000);
 	});
 
-	it("/command names the quote lists and panels, and how to change them", async () => {
+	it("/command shows quote lists and panels' commands as cards, each with Edit", async () => {
 		const s = await seeded({
 			rules: { type: "reply", text: "Be nice" },
 			maths: { type: "quotes", pasteId: "AbCd1234" },
+			roles: { type: "panel", panelName: "rp" },
 		});
 		const ix = t.discord.slashCommand(s.channel, s.owner, "command");
 		const answer = await t.discord.waitForInteractionResponse(ix);
 		expect(textOf(answer.data)).toContain(
-			"-# Quote lists and panels: `ip!maths`. Change them with `ip!lists edit` and the panel editor.",
+			"**`ip!maths`** 📜 a quote list\n-# A random quote from <https://pastebin.com/AbCd1234>",
+		);
+		expect(textOf(answer.data)).toContain(
+			"**`ip!roles`** 🔘 a saved panel\n-# Posts the role buttons saved as `rp`.",
 		);
 	});
+
+	it("Add a quote list stores the paste's id; Edit changes the link and the name; an empty link deletes it", async () => {
+		const s = await play([
+			{ as: "mod", in: "help", slash: "command" },
+			{ click: "Add a quote list" },
+			{
+				submit: {
+					Name: "Maths",
+					"Pastebin link": "https://pastebin.com/AbCd1234",
+				},
+			},
+			{ expect: { last: { contains: "📜 a quote list" } } },
+		]);
+		expect(await stored(s.guild.id)).toEqual({
+			maths: { type: "quotes", pasteId: "AbCd1234" },
+		});
+		await s.run({ click: "Edit" });
+		await s.run({
+			submit: {
+				Name: "quotes",
+				"Pastebin link": "pastebin.com/raw/ZzZz9999",
+			},
+		});
+		expect(await stored(s.guild.id)).toEqual({
+			quotes: { type: "quotes", pasteId: "ZzZz9999" },
+		});
+		await s.run({ click: "Edit" });
+		await s.run({ submit: { "Pastebin link": "" } });
+		expect(await stored(s.guild.id)).toEqual({});
+	}, 60_000);
+
+	it("a quote list's link: a pastebin.com link or a bare id; anything else is refused", async () => {
+		const s = await play([{ as: "mod", in: "help", slash: "command" }]);
+		for (const [name, link] of [
+			["a", "https://pastebin.com/"],
+			["b", "https://pastebin.com/AbCd12345"],
+			["c", "https://example.com/AbCd1234"],
+			["d", "<https://pastebin.com/raw/AbCd1234>"],
+			["e", "pastebin.com/EfGh5678"],
+			["f", "IjKl9012"],
+		] as const) {
+			await s.run({ click: "Add a quote list" });
+			await s.run({ submit: { Name: name, "Pastebin link": link } });
+			if (name === "a")
+				expect(lastMessage(s, "help", "mod")).toContain(
+					"Give the paste's link on pastebin.com",
+				);
+		}
+		expect(await stored(s.guild.id)).toEqual({
+			d: { type: "quotes", pasteId: "AbCd1234" },
+			e: { type: "quotes", pasteId: "EfGh5678" },
+			f: { type: "quotes", pasteId: "IjKl9012" },
+		});
+	}, 60_000);
+
+	it("a panel's command: Edit renames it, and an empty name deletes it", async () => {
+		const s = await seeded({ roles: { type: "panel", panelName: "rp" } });
+		const session = panelSession(t.discord, s.guild);
+		await playOn(session, [
+			{ as: "owner", in: "help", slash: "command" },
+			{ click: "Edit" },
+			{ submit: { Name: "getroles" } },
+		]);
+		expect(await stored(s.guild.id)).toEqual({
+			getroles: { type: "panel", panelName: "rp" },
+		});
+		await playOn(session, [{ click: "Edit" }, { submit: { Name: "" } }]);
+		expect(await stored(s.guild.id)).toEqual({});
+	}, 60_000);
 
 	it("/command needs Manage Server", async () => {
 		await play([

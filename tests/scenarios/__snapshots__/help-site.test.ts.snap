@@ -159,18 +159,6 @@ inter·punct:
   @you, Color #ff8800: https://dummyimage.com/300x300/%23ff8800/fff&text=%23ff8800"
 `;
 
-exports[`help as the website shows it > example command-remove.json 1`] = `
-"you:
-  ip!lists add maths https://pastebin.com/AbCd1234
-inter·punct:
-  @you, :success: Added the list maths with <https://pastebin.com/AbCd1234>.
-  Try it with \`ip!maths\`.
-you:
-  ip!command remove maths
-inter·punct:
-  @you, :success: Removed the list maths."
-`;
-
 exports[`help as the website shows it > example connect4.json 1`] = `
 "alice:
   ip!connect4
@@ -357,43 +345,25 @@ inter·punct:
   @you, Invite: <https://interpunct.info/invite>"
 `;
 
-exports[`help as the website shows it > example lists-add.json 1`] = `
-"you:
-  ip!lists add maths https://pastebin.com/AbCd1234
-inter·punct:
-  @you, :success: Added the list maths with <https://pastebin.com/AbCd1234>.
-  Try it with \`ip!maths\`.
-you:
-  ip!lists add other notaurl
-inter·punct:
-  @you, :error: Give a pastebin link after the list name, like \`ip!lists add other https://pastebin.com/NFuKYjUN\`.
-  > More Info: <https://interpunct.info/lists>"
-`;
-
-exports[`help as the website shows it > example lists-edit.json 1`] = `
-"you:
-  ip!lists add maths https://pastebin.com/AbCd1234
-inter·punct:
-  @you, :success: Added the list maths with <https://pastebin.com/AbCd1234>.
-  Try it with \`ip!maths\`.
-you:
-  ip!lists edit maths https://pastebin.com/ZzZz9999
-inter·punct:
-  @you, :success: Changed the list maths to <https://pastebin.com/ZzZz9999>.
-  Try it with \`ip!maths\`."
-`;
-
 exports[`help as the website shows it > example lists-list.json 1`] = `
-"you:
-  ip!lists add maths https://pastebin.com/AbCd1234
-inter·punct:
-  @you, :success: Added the list maths with <https://pastebin.com/AbCd1234>.
-  Try it with \`ip!maths\`.
+"inter·punct (only you, edited, you used /command):
+  ## 💬 Saved replies
+  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
+  **\`ip!maths\`** 📜 a quote list
+  -# A random quote from <https://pastebin.com/AbCd1234>
+  **\`ip!rules\`**
+  > Be nice. No spam.
+  [‹ All settings]
+  [Edit]
+  [Edit]
+  [➕ Add a reply] [📜 Add a quote list]
 you:
   ip!lists list
 inter·punct:
-  @you, **Custom commands**
-  > maths: <https://pastebin.com/AbCd1234>"
+  @you, **This server's custom commands**
+  - \`ip!maths\`: a random quote from <https://pastebin.com/AbCd1234>
+  - \`ip!rules\`: Be nice. No spam.
+  -# They're added and changed in /command."
 `;
 
 exports[`help as the website shows it > example members.json 1`] = `
@@ -532,11 +502,11 @@ exports[`help as the website shows it > example rank.json 1`] = `
 "you:
   ip!rank @member gold pot
 inter·punct:
-  @you, @member, You were given the roles @SUB-20, @SUB-15, and @SUB-10 by @you
+  @member got @SUB-20, @SUB-15, and @SUB-10, from @you.
 you:
   ip!rank @member sub-10
 inter·punct:
-  @you, No roles were given. member already has @SUB-10"
+  @you, @member has @SUB-10 already."
 `;
 
 exports[`help as the website shows it > example rock-paper-scissors.json 1`] = `
