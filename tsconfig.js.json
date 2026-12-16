@@ -1,6 +1,7 @@
 {
 	// The plain JavaScript that nothing compiles: the knex migrations, eslint's config and
-	// rule, the scripts, the preloads the bot runs with in tests and the website's link check.
+	// rule, the scripts, the preloads the bot runs with in tests, and the website's link check
+	// and redirects (not its astro.config.mjs: it imports astro, which only website/ installs).
 	// Type-checked from their JSDoc and the types of what they import; implicit any is
 	// allowed (they have few annotations).
 	"compilerOptions": {
@@ -20,9 +21,10 @@
 		"migrations/*.js",
 		"eslint-rules/*.mjs",
 		"scripts/**/*.mjs",
-		"tests/harness/*.cjs",
+		"tests/harness/**/*.cjs",
 		"sim/**/*.cjs",
 		"eslint.config.mjs",
-		"website/scripts/*.mjs"
+		"website/scripts/*.mjs",
+		"website/redirects.mjs"
 	]
 }
