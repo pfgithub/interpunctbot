@@ -1,12 +1,11 @@
-// Preloaded (node -r) into a bot started with --gen-docs by tests/gen-docs/registration-order.test.ts.
-// Builds the bot the way main.js does (createBot(): nothing connects), writes what got
-// registered, in registration order, to REGISTRATION_OUT as JSON and exits before main.js
-// runs. The built modules are CommonJS, so `require` returns the instances createBot filled.
+// Preloaded (node -r) into the bot by genDocs("registration") (run.ts), for
+// tests/gen-docs/registration-order.test.ts. Builds the bot the way main.js does (createBot():
+// nothing connects), writes what got registered, in registration order, and exits before
+// main.js runs.
 "use strict";
-const fs = require("node:fs");
 const path = require("node:path");
+const { built, writeDump } = require("./preload-lib.cjs");
 
-const built = path.join(__dirname, "..", "..", "..", "built", "src");
 const bot = require(path.join(built, "bot", "app.js")).createBot();
 const docs = bot.docs;
 const registry = bot.framework.registry;
@@ -24,7 +23,5 @@ const out = {
 	// an array: snapshots sort object keys, and this order is the sync order
 	slash: [...bot.slashCommands],
 };
-const file = process.env.REGISTRATION_OUT;
-if (!file) throw new Error("REGISTRATION_OUT is not set");
-fs.writeFileSync(file, JSON.stringify(out));
+writeDump(out);
 process.exit(0);

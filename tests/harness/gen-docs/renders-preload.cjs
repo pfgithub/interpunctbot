@@ -1,39 +1,24 @@
-// Preloaded (node -r) into a bot started with --gen-docs by tests/gen-docs/docs-output.test.ts.
-// The site generator is given the bot's docs; once the website is generated and the process
-// exits, writes every docs page as each of the docs markup renderers shows it (Discord for
-// text and slash help, Markdown, plain text) to RENDERS_OUT as JSON. The built modules are
-// CommonJS, so `require` returns the bot's own instances.
+// Preloaded (node -r) into the bot by genDocs("renders") (run.ts), for
+// tests/gen-docs/docs-output.test.ts. The site generator is given the bot's docs; once the
+// website is generated and the process exits, writes every docs page as each of the docs
+// markup renderers shows it (Discord for text and slash help, Markdown, plain text).
 "use strict";
-const fs = require("node:fs");
 const path = require("node:path");
-/** Node's module loader, with the internals these hooks replace (not in its types). */
-const Module =
-	/** @type {{ _load: Function, _resolveFilename: (...args: unknown[]) => string }} */ (
-		/** @type {unknown} */ (require("node:module"))
-	);
-
-const built = path.join(__dirname, "..", "..", "..", "built", "src", "docs");
-const sitegen = path.join(built, "sitegen.js");
+const { built, onSitegen, writeDump } = require("./preload-lib.cjs");
 
 let docs;
-const load = Module._load;
-Module._load = function (request, parent, isMain) {
-	const exports = load.apply(this, arguments);
-	if (Module._resolveFilename(request, parent, isMain) !== sitegen)
-		return exports;
-	return {
-		...exports,
-		generateSite: (out, given, slashCommands) => {
-			docs = given;
-			return exports.generateSite(out, given, slashCommands);
-		},
-	};
-};
+onSitegen((exports) => ({
+	...exports,
+	generateSite: (out, given, slashCommands) => {
+		docs = given;
+		return exports.generateSite(out, given, slashCommands);
+	},
+}));
 
 process.on("exit", () => {
 	if (!docs) return;
-	const discord = require(path.join(built, "markup", "discord.js"));
-	const plain = require(path.join(built, "markup", "plain.js"));
+	const discord = require(path.join(built, "docs", "markup", "discord.js"));
+	const plain = require(path.join(built, "docs", "markup", "plain.js"));
 	const renders = {};
 	for (const page of docs.pages()) {
 		const docsPath = page.path;
@@ -79,7 +64,5 @@ process.on("exit", () => {
 		}
 		renders[docsPath] = out;
 	}
-	const file = process.env.RENDERS_OUT;
-	if (!file) throw new Error("RENDERS_OUT is not set");
-	fs.writeFileSync(file, JSON.stringify(renders));
+	writeDump(renders);
 });
