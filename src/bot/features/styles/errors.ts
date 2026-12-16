@@ -6,7 +6,6 @@ import {
 	denial,
 	fail,
 	internalErrorText,
-	markup,
 	createErrorCode,
 	raw,
 	reply,
@@ -21,8 +20,14 @@ export const ERRORS = ["failure", "permission", "internal"] as const;
 export type ErrorKind = (typeof ERRORS)[number];
 
 /** An error a command finds and reports itself (fail). */
-const failureText = (): Text =>
-	markup`I can't find rule 7. To see the rules and their numbers, use ${slashMention("autodelete list")}.`;
+const failureText = (ctx: Ctx): Text =>
+	ctx.t.styles.errors.failure(slashMention("autodelete list"));
+
+/** The framework's internal-error text, which is markdown, as the real one is sent. */
+function frameworkMarkdown(markdown: string): Text {
+	// eslint-disable-next-line local/no-unlocalized-text -- the framework's own text (internalErrorText), no words of this feature
+	return raw(markdown);
+}
 
 /**
  * The error, answered as the surface answers it: on a text command a reply with the
@@ -35,25 +40,26 @@ export async function errorSample(
 ): Promise<Response> {
 	switch (kind) {
 		case "failure":
-			return fail(failureText());
+			return fail(failureText(ctx));
 		case "permission": {
 			// the denial a member without Manage Server gets, whoever asked for the sample
 			const nobody = { ...ctx, user: { id: "0" as UserId, roles: [] } };
 			const text = await denial(
 				nobody,
 				{ runner: ["manage_server"] },
-				"change the bot's settings",
+				ctx.t.styles.errors.permissionAction,
 			);
 			return text
 				? fail(text)
-				: reply(
-						"Everyone in this server has Manage Server, so there is no permission error to show.",
-						{ visibility: "private" },
-					);
+				: reply(ctx.t.styles.errors.noPermissionError, {
+						visibility: "private",
+					});
 		}
 		case "internal":
 			// the internal-error text, the same on every surface, with a new code that no
 			// report has
-			return fail(raw(internalErrorText(createErrorCode())));
+			return fail(
+				frameworkMarkdown(internalErrorText(createErrorCode())),
+			);
 	}
 }

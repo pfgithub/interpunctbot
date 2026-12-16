@@ -8,108 +8,101 @@ import {
 	file,
 	gallery,
 	layout,
+	mention,
 	noAnswer,
-	raw,
 	row,
 	section,
 	select,
 	separator,
 	textBlock,
 	thumbnail,
+	type Catalog,
 	type GuildCtx,
 	type InnerBlock,
 	type Layout,
 	type Media,
+	type Upload,
 } from "../../framework";
 import { discordCdn, loadingEmoji, markers } from "./images";
 import { sampleLabel, postSample, type Topic } from "./topic";
 import { choice, press } from "./route";
+
+type Words = Catalog["styles"]["layouts"];
 
 const BLURPLE = 0x5865f2;
 /** Discord's red: the accent of a question before an act with no undo (plans/ux-style.md rule 10) */
 const RED = 0xda373c;
 
 /** Gallery items: Discord's default avatars, then the bot's emojis, with alt text. */
-const images = (): Media[] => [
+const images = (l: Words): Media[] => [
 	...[0, 1, 2, 3, 4, 5].map((n) => ({
 		url: discordCdn.avatar(n),
-		description: `Discord's default avatar number ${n + 1}`,
+		description: l.avatar(n + 1),
 	})),
 	{
 		url: discordCdn.emoji(markers.success, 256),
-		description: "The success marker, a green check",
+		description: l.successMarker,
 	},
 	{
 		url: discordCdn.emoji(markers.warning, 256),
-		description: "The warning marker",
+		description: l.warningMarker,
 	},
 	{
 		url: discordCdn.emoji(markers.error, 256),
-		description: "The error marker, a red cross",
+		description: l.errorMarker,
 	},
 	{
 		url: discordCdn.emoji(loadingEmoji(), 256),
-		description: "The animated loading emoji",
+		description: l.loadingEmoji,
 	},
 ];
 
-/** A text file made here, for a file component (a layout shows only the files it names). */
-const textFile = (name: string) => ({
-	name,
-	data: new TextEncoder().encode(
-		"A file component shows an uploaded file inside a components v2 message.\n",
-	),
-	contentType: "text/plain",
-	description: "A sample text file",
-});
-const FILES = [textFile("styles-sample.txt"), textFile("styles-spoiler.txt")];
+/** The sample files' names: a layout shows only the files it names. */
+const FILE_NAMES = ["styles-sample.txt", "styles-spoiler.txt"] as const;
+
+/** The text files made here, for file components. */
+const files = (l: Words): Upload[] =>
+	FILE_NAMES.map((name) => ({
+		name,
+		data: new TextEncoder().encode(l.fileText),
+		contentType: "text/plain",
+		description: l.fileDescription,
+	}));
 
 /** The text displays of sample 1: a heading, a body, subtext and the four separators. */
-function textAndSeparators(userId: string): InnerBlock<never>[] {
+function textAndSeparators(l: Words, userId: string): InnerBlock<never>[] {
 	return [
-		textBlock(raw("**A heading in bold** · 12 items")),
-		textBlock(
-			raw(
-				"A body paragraph in a text display. It can have **bold**, `code`, [a link](https://interpunct.info) and a mention: " +
-					`<@${userId}>.\n- a list\n- of two items`,
-			),
-		),
-		textBlock(raw("-# Subtext: a hint under the body.")),
+		textBlock(l.heading),
+		textBlock(l.body(mention({ user: userId, ping: false }))),
+		textBlock(l.subtext),
 		separator(),
-		textBlock("Above: a small separator with a divider (the default)."),
+		textBlock(l.smallDivider),
 		separator({ spacing: "large" }),
-		textBlock("Above: a large separator with a divider."),
+		textBlock(l.largeDivider),
 		separator({ divider: false }),
-		textBlock("Above: a small separator without a divider."),
+		textBlock(l.smallNoDivider),
 		separator({ divider: false, spacing: "large" }),
-		textBlock("Above: a large separator without a divider."),
+		textBlock(l.largeNoDivider),
 	];
 }
 
 /** The sections of sample 1: with a thumbnail, with a button, with three texts. */
-function sections(): InnerBlock<never>[] {
+function sections(l: Words): InnerBlock<never>[] {
 	return [
 		section(
-			[
-				raw("**A section with a thumbnail**"),
-				raw("The thumbnail sits beside up to three texts."),
-			],
+			[l.thumbnailSection, l.thumbnailBeside],
 			thumbnail(discordCdn.avatar(0), {
-				description: "Discord's default avatar",
+				description: l.defaultAvatar,
 			}),
 		),
 		section(
-			raw("**A section with a button**: an item and its action"),
-			button({ label: "Remove", customId: press("Remove") }),
+			l.buttonSection,
+			button({ label: l.remove, customId: press("Remove") }),
 		),
 		section(
-			[
-				raw("**A section with three texts**"),
-				raw("The second text."),
-				raw("-# The third text, as subtext."),
-			],
+			[l.threeTexts, l.secondText, l.thirdText],
 			button({
-				label: "Edit",
+				label: l.edit,
 				style: "primary",
 				customId: press("Edit"),
 			}),
@@ -118,140 +111,120 @@ function sections(): InnerBlock<never>[] {
 }
 
 function accentContainerSample(ctx: GuildCtx): Layout {
+	const t = ctx.guildT;
+	const l = t.styles.layouts;
 	return layout([
-		textBlock(
-			sampleLabel(
-				"layouts",
-				1,
-				"a container with an accent color: text, the four separators, sections, a row inside; then a row and text outside it",
-			),
-		),
+		textBlock(sampleLabel(t, "layouts", 1, l.accentLabel)),
 		container({ accent: BLURPLE }, [
-			...textAndSeparators(ctx.user.id),
-			...sections(),
+			...textAndSeparators(l, ctx.user.id),
+			...sections(l),
 			separator(),
-			textBlock(raw("-# Below: a row of buttons inside the container.")),
+			textBlock(l.rowBelow),
 			row(
 				button({
-					label: "Save",
+					label: l.save,
 					style: "primary",
 					customId: press("Save"),
 				}),
 				button({
-					label: "Preview",
+					label: l.preview,
 					customId: press("Preview"),
 				}),
-				button({ label: "Cancel", customId: press("Cancel") }),
+				button({ label: l.cancel, customId: press("Cancel") }),
 			),
 		]),
 		row(
-			button({ label: "Outside", customId: press("Outside") }),
+			button({ label: l.outside, customId: press("Outside") }),
 			button({
-				label: "Help",
+				label: l.help,
 				url: "https://interpunct.info/help",
 			}),
 		),
-		textBlock("A text display outside the container, after a row."),
+		textBlock(l.textOutside),
 	]);
 }
 
-function gallerySample(): Layout {
+function gallerySample(ctx: GuildCtx): Layout {
+	const t = ctx.guildT;
+	const l = t.styles.layouts;
 	return layout([
-		textBlock(
-			sampleLabel(
-				"layouts",
-				2,
-				"media galleries of 1, 2, 3, 4 and 5 items in a container without an accent color, then 10 outside it",
-			),
-		),
+		textBlock(sampleLabel(t, "layouts", 2, l.galleryLabel)),
 		container(
 			{},
 			[1, 2, 3, 4, 5].flatMap((n) => [
-				textBlock(`A gallery of ${n}:`),
-				gallery(images().slice(0, n)),
+				textBlock(l.galleryOf(n)),
+				gallery(images(l).slice(0, n)),
 			]),
 		),
-		textBlock("A gallery of 10, outside a container:"),
-		gallery(images()),
+		textBlock(l.galleryOfTen),
+		gallery(images(l)),
 	]);
 }
 
-function fileAndSpoilerSample(): Layout {
+function fileAndSpoilerSample(ctx: GuildCtx): Layout {
+	const t = ctx.guildT;
+	const l = t.styles.layouts;
 	return layout(
 		[
-			textBlock(
-				sampleLabel(
-					"layouts",
-					3,
-					"a file, spoilers (an image, a thumbnail, a file, a whole container) and a select menu in a container",
-				),
-			),
+			textBlock(sampleLabel(t, "layouts", 3, l.fileLabel)),
 			container({}, [
-				textBlock("A file component:"),
-				file(FILES[0]!.name),
-				textBlock("A spoilered image beside one that isn't:"),
-				gallery([{ ...images()[3]!, spoiler: true }, images()[4]!]),
+				textBlock(l.fileComponent),
+				file(FILE_NAMES[0]),
+				textBlock(l.spoileredImage),
+				gallery([{ ...images(l)[3]!, spoiler: true }, images(l)[4]!]),
 				section(
-					"A section with a spoilered thumbnail",
+					l.spoileredThumbnail,
 					thumbnail(discordCdn.avatar(5), {
-						description: "Discord's default avatar",
+						description: l.defaultAvatar,
 						spoiler: true,
 					}),
 				),
 				row(
 					select({
-						placeholder: "A select menu in a container",
+						placeholder: l.selectInContainer,
 						customId: choice("string"),
 						options: [
-							{ label: "One", value: "one" },
-							{ label: "Two", value: "two" },
+							{ label: l.one, value: "one" },
+							{ label: l.two, value: "two" },
 						],
 					}),
 				),
 			]),
 			container({ spoiler: true }, [
-				textBlock("A spoilered container: click to show it."),
-				file(FILES[1]!.name, { spoiler: true }),
+				textBlock(l.spoileredContainer),
+				file(FILE_NAMES[1], { spoiler: true }),
 			]),
 		],
-		{ files: FILES },
+		{ files: files(l) },
 	);
 }
 
-function noContainerSample(): Layout {
+function noContainerSample(ctx: GuildCtx): Layout {
+	const t = ctx.guildT;
+	const l = t.styles.layouts;
 	return layout([
-		textBlock(
-			sampleLabel(
-				"layouts",
-				4,
-				"no container: text displays and a row at the top level",
-			),
-		),
-		textBlock(raw("**A layout without a container**")),
-		textBlock("Text displays at the top level have no background."),
-		row(button({ label: "Next", customId: press("Next") })),
+		textBlock(sampleLabel(t, "layouts", 4, l.noContainerLabel)),
+		textBlock(l.noContainer),
+		textBlock(l.topLevel),
+		row(button({ label: l.next, customId: press("Next") })),
 	]);
 }
 
-function confirmationSample(): Layout {
+function confirmationSample(ctx: GuildCtx): Layout {
+	const t = ctx.guildT;
+	const l = t.styles.layouts;
 	return layout([
-		textBlock(
-			sampleLabel(
-				"layouts",
-				5,
-				"a destructive confirmation: the red accent (nothing is deleted)",
-			),
-		),
+		textBlock(sampleLabel(t, "layouts", 5, l.confirmationLabel)),
 		container({ accent: RED }, [
-			textBlock(raw("**Delete the last 25 messages in this channel?**")),
-			textBlock("Pinned messages are kept. You can't undo this."),
+			textBlock(l.deleteQuestion),
+			textBlock(l.noUndo),
 			row(
 				button({
-					label: "Delete 25 messages",
+					label: l.delete,
 					style: "danger",
 					customId: press("Delete 25 messages"),
 				}),
-				button({ label: "Cancel", customId: press("Cancel") }),
+				button({ label: l.cancel, customId: press("Cancel") }),
 			),
 		]),
 	]);
@@ -267,8 +240,7 @@ const SAMPLES: ((ctx: GuildCtx) => Layout)[] = [
 ];
 
 export const layoutsTopic: Topic = {
-	summary:
-		"components v2: containers with and without an accent color, text, separators, sections with a thumbnail or a button, galleries of 1 to 10, a file, rows, spoilers, a confirmation",
+	summary: (t) => t.styles.layouts.summary,
 	async post(ctx) {
 		for (const sample of SAMPLES) await postSample(ctx, sample(ctx));
 		return noAnswer;
