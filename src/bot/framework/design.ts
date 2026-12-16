@@ -33,8 +33,10 @@ export function slotRow(name: SlotName): Inner {
 	};
 }
 
-/** Which of the bot's parts the part is a block for, if it's one. */
-/** The part's name in a row's first component's custom_id, if that is one of the bot's slots (known to this version or not). */
+/**
+ * The part's name in a row's first component's custom_id, if that is one of the bot's
+ * slots (known to this version or not).
+ */
 export function slotIdIn(p: { components?: unknown }): string | undefined {
 	const first: unknown = Array.isArray(p.components)
 		? p.components[0]
@@ -43,6 +45,7 @@ export function slotIdIn(p: { components?: unknown }): string | undefined {
 	return id?.startsWith(SLOT_ID) ? id.slice(SLOT_ID.length) : undefined;
 }
 
+/** Which of the bot's parts the part is a block for, if it's one. */
 export function slotOf(p: {
 	type: number;
 	components?: unknown;
