@@ -10,6 +10,7 @@
 
 import { keysOf } from "../../../lib/safekeys";
 import {
+	code,
 	inlineCode,
 	areaHeader,
 	button,
@@ -24,7 +25,6 @@ import {
 	layout,
 	modal,
 	modalText,
-	raw,
 	reply,
 	route,
 	row,
@@ -42,8 +42,11 @@ import {
 	type Response,
 	manageServer,
 	typedCommand,
+	fixedText,
 	localize,
+	userMarkdown,
 	type Catalog,
+	type Plain,
 } from "../../framework";
 import { globalConfig } from "../../../config";
 import {
@@ -58,19 +61,28 @@ export const generalArea: SettingsArea = {
 	id: "general",
 	tag: "g",
 	icon: "⚙️",
-	name: "General",
-	about: "The prefix, who can change settings, error messages, fun.",
+	name: (t) => t.settings.general.name,
+	about: (t) => t.settings.general.about,
 	order: 90,
 	open: (ctx) => generalPage(ctx),
 	summary: (ctx) => generalSummary(ctx),
 };
+
+/** The server's name in the first page's heading, as text that pings nobody. */
+function serverName(ctx: GuildCtx) {
+	const name = ctx.guild && ctx.guilds.guildName(ctx.guild.id);
+	// escaped as the heading always was (escapeNoPings), so it's kept as markdown
+	return name === undefined
+		? ctx.t.settings.home.thisServer
+		: userMarkdown(escapeNoPings(name));
+}
 
 /** Why the presser can't open the area (besides Manage Server), if they can't. */
 async function areaDenial(d: SettingsArea, ctx: GuildCtx) {
 	if (!d.requires) return undefined;
 	const denied = await checkRequires(d.requires, ctx, {
 		ownerIds: globalConfig.owners,
-		action: `open ${localize(d.name, ctx.t)}`,
+		action: ctx.t.settings.home.openAction(localize(d.name, ctx.t)),
 	});
 	return denied
 		? reply(denied, { visibility: "private", tone: "warning" })
@@ -117,8 +129,12 @@ export const settingsHome = element<HomeState, HomeMsg, InServer>({
 	render: (state, ctx) =>
 		layout<HomeMsg>([
 			textBlock(
-				raw(
-					`## inter·punct settings\n-# For ${escapeNoPings((ctx.guild && ctx.guilds.guildName(ctx.guild.id)) ?? "this server")}. Each one's own command opens it too, like ${state.example ?? "`/quickrank`"}.`,
+				ctx.t.settings.home.heading(
+					serverName(ctx),
+					// stored markdown: the command as the reader typed it
+					state.example === undefined
+						? code("/quickrank")
+						: userMarkdown(state.example),
 				),
 			),
 			container<HomeMsg>(
@@ -131,12 +147,17 @@ export const settingsHome = element<HomeState, HomeMsg, InServer>({
 						...(d === generalArea ? [separator()] : []),
 						section<HomeMsg>(
 							[
-								raw(
-									`${d.icon} **${localize(d.name, ctx.t)}**\n-# ${line ?? localize(d.about, ctx.t)}`,
+								ctx.t.settings.home.area(
+									d.icon,
+									localize(d.name, ctx.t),
+									// an area's summary is markdown (code spans, channels)
+									line === undefined
+										? localize(d.about, ctx.t)
+										: userMarkdown(line),
 								),
 							],
 							button({
-								label: "→",
+								label: fixedText("→"),
 								on: { t: "open", tag: d.tag },
 							}),
 						),
@@ -176,7 +197,7 @@ export const openAreaButton = route({
 /** The button that opens an area's page: "Open Tickets". */
 export function areaButton(d: SettingsArea, t: Catalog): Button<never> {
 	return button({
-		label: "Open " + localize(d.name, t),
+		label: t.settings.home.openArea(localize(d.name, t)),
 		emoji: d.icon,
 		style: "secondary",
 		customId: openAreaButton.id(d.tag),
@@ -202,14 +223,26 @@ type GeneralMsg =
 	| { t: "fun" }
 	| { t: "errors" | "unknown"; values: string[] };
 
-const AUDIENCE: { value: Audience; label: string; description: string }[] = [
-	{ value: "always", label: "Everyone", description: "The default" },
+const AUDIENCE: {
+	value: Audience;
+	label: (t: Catalog) => Plain;
+	description: (t: Catalog) => Plain;
+}[] = [
+	{
+		value: "always",
+		label: (t) => t.settings.general.everyone,
+		description: (t) => t.settings.general.everyoneDescription,
+	},
 	{
 		value: "admins",
-		label: "Admins",
-		description: "Members with Manage Server",
+		label: (t) => t.settings.general.admins,
+		description: (t) => t.settings.general.adminsDescription,
 	},
-	{ value: "never", label: "Nobody", description: "Nothing is said" },
+	{
+		value: "never",
+		label: (t) => t.settings.general.nobody,
+		description: (t) => t.settings.general.nobodyDescription,
+	},
 ];
 
 async function generalState(ctx: GuildCtx): Promise<GeneralState> {
@@ -222,18 +255,23 @@ async function generalState(ctx: GuildCtx): Promise<GeneralState> {
 	};
 }
 
-async function generalSummary(ctx: GuildCtx): Promise<string> {
+async function generalSummary(ctx: GuildCtx): Promise<Plain> {
 	const g = await generalState(ctx);
-	return `Prefix ${inlineCode(g.prefix)} · fun ${g.fun ? "on" : "off"}`;
+	return ctx.t.settings.general.summary(inlineCode(g.prefix), g.fun);
 }
 
-function audienceSelect(on: GeneralMsg, current: Audience, what: string) {
+function audienceSelect(
+	t: Catalog,
+	on: GeneralMsg,
+	current: Audience,
+	what: Plain,
+) {
 	return select<GeneralMsg>({
 		placeholder: what,
 		options: AUDIENCE.map((o) => ({
-			label: `${what}: ${o.label}`,
+			label: t.settings.general.audienceOption(what, o.label(t)),
 			value: o.value,
-			description: o.description,
+			description: o.description(t),
 			default: o.value === current,
 		})),
 		on,
@@ -266,47 +304,43 @@ export const generalPanel = element<GeneralState, GeneralMsg, InServer>({
 			container<GeneralMsg>({}, [
 				section<GeneralMsg>(
 					[
-						raw(
-							`**Prefix:** ${inlineCode(s.prefix)}\n-# Typed before text commands, like ${inlineCode(typedCommand(s.prefix, "help"))}. Mentioning inter·punct always works too.`,
+						ctx.t.settings.general.prefix(
+							code(s.prefix),
+							code(typedCommand(s.prefix, "help")),
 						),
 					],
-					button({ label: "Change", on: { t: "prefix" } }),
+					button({
+						label: ctx.t.settings.general.change,
+						on: { t: "prefix" },
+					}),
 				),
 				separator(),
-				textBlock(
-					raw(
-						"**Who can change settings:** members with Manage Server.\n-# A server admin gives it to a role in Server Settings → Roles.",
-					),
-				),
+				textBlock(ctx.t.settings.general.whoCanChange),
 				separator(),
-				textBlock(
-					raw(
-						"**Text commands that go wrong**\n-# Who sees an error, and who is told a command doesn't exist. Slash commands always tell the person who used them.",
-					),
-				),
+				textBlock(ctx.t.settings.general.goneWrong),
 				row<GeneralMsg>(
 					audienceSelect(
+						ctx.t,
 						{ t: "errors", values: [] },
 						s.errors,
-						"Errors",
+						ctx.t.settings.general.errors,
 					),
 				),
 				row<GeneralMsg>(
 					audienceSelect(
+						ctx.t,
 						{ t: "unknown", values: [] },
 						s.unknown,
-						"Unknown commands",
+						ctx.t.settings.general.unknownCommands,
 					),
 				),
 				separator(),
 				section<GeneralMsg>(
-					[
-						raw(
-							`**Fun commands and games:** ${s.fun ? "on" : "off"}\n-# Games already posted keep working either way.`,
-						),
-					],
+					[ctx.t.settings.general.fun(s.fun)],
 					button({
-						label: s.fun ? "Turn off" : "Turn on",
+						label: s.fun
+							? ctx.t.settings.general.turnOff
+							: ctx.t.settings.general.turnOn,
 						on: { t: "fun" },
 					}),
 				),
@@ -321,23 +355,20 @@ export const generalPanel = element<GeneralState, GeneralMsg, InServer>({
 				if (!ctx.input?.fields.has("prefix"))
 					return {
 						modal: modal<GeneralMsg>({
-							title: "Prefix",
+							title: ctx.t.settings.general.prefixTitle,
 							items: [
 								labelled({
-									label: "Prefix for text commands",
+									label: ctx.t.settings.general.prefixLabel,
 									description:
-										"Like ! or ip! (the default). Spaces at the ends are removed.",
+										ctx.t.settings.general
+											.prefixDescription,
 									key: "prefix",
 									input: textInput({
 										value: state.prefix,
 										maxLength: 20,
 									}),
 								}),
-								modalText(
-									raw(
-										"-# If people forget it, mentioning inter·punct works as a prefix whatever it is.",
-									),
-								),
+								modalText(ctx.t.settings.general.prefixMention),
 							],
 							on: { t: "prefix" },
 						}),
@@ -345,7 +376,7 @@ export const generalPanel = element<GeneralState, GeneralMsg, InServer>({
 				const prefix = ctx.input.text("prefix").trim();
 				if (!prefix)
 					return {
-						response: reply(raw("The prefix can't be empty."), {
+						response: reply(ctx.t.settings.general.prefixEmpty, {
 							visibility: "private",
 							tone: "warning",
 						}),
@@ -379,10 +410,8 @@ export const settingsCommand: Command = command({
 	name: "settings",
 	docs: {
 		path: "/help/settings",
-		description:
-			"Everything inter·punct is set up with on this server, in one panel: welcome messages, tickets, ranks, autodelete, saved replies, role buttons, and the prefix and other general settings.",
-		slashDescription:
-			"Everything inter·punct does on this server, in one panel: welcome messages, tickets, ranks and more.",
+		description: (t) => t.settings.command.description,
+		slashDescription: (t) => t.settings.command.slashDescription,
 		examples: [],
 		noExamples: "The panel is interactive: see the guide above.",
 	},
