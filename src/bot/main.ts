@@ -35,7 +35,7 @@ async function main(): Promise<void> {
 	log.info("generating docs");
 	const arg = process.argv[process.argv.indexOf("--gen-docs") + 1];
 	const out = arg && !arg.startsWith("-") ? arg : "website";
-	const { generateSite } = await import("../docs/sitegen");
+	const { generateSite } = await import("./site/sitegen");
 	await generateSite(out, bot.docs, bot.slashCommands);
 	process.exit(0);
 }

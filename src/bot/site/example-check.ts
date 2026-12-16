@@ -1,4 +1,4 @@
-// The website build's "every command has an example" check (src/docs/sitegen.ts). Pure:
+// The website build's "every command has an example" check (src/bot/site/sitegen.ts). Pure:
 // it gets the docs as plain data, so tests/unit/docs-examples-check.test.ts can test it.
 
 export type ExampleCheckInput = {

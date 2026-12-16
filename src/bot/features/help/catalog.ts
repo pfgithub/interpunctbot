@@ -1,7 +1,7 @@
 // What help shows first: the topics, in categories. /help opens on these categories, each
 // category lists its topics (a docs page each, with its title and summary), and the
 // website's help page lists the same categories (helpHomePage below), so Discord and the
-// website can't list different topics. The drift check (src/docs/drift.ts) checks every
+// website can't list different topics. The drift check (src/bot/site/drift.ts) checks every
 // path and command here exists.
 
 import { docsPage, type RunnerPerm } from "../../framework";

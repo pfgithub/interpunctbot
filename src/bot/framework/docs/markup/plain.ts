@@ -1,10 +1,10 @@
 // Docs markup → plain text, for places that show no Markdown: slash command and option
 // descriptions, and examples in a code span.
 
-import { MAX_SLASH_DESCRIPTION } from "../../bot/framework/limits";
+import { MAX_SLASH_DESCRIPTION } from "../../limits";
 import type { DocsRegistry } from "../registry";
 import { slashFormText } from "../slash-forms";
-import { slashPathWords } from "../../bot/framework/slash-mentions";
+import { slashPathWords } from "../../slash-mentions";
 import { renderMarkup, type MarkupArg } from "./parse";
 import { callRenderer, type Renderers } from "./functions";
 

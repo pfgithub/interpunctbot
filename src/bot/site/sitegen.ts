@@ -9,19 +9,19 @@ import {
 	NOT_FOUND_PAGE,
 	type DocsRegistry,
 	type RegisteredPage,
-} from "./registry";
+} from "../framework/docs/registry";
 import type {
 	NamelessAPIApplicationCommand,
 	SlashCommandList,
-} from "../bot/slash-commands";
+} from "../slash-commands";
 import { helpDrift } from "./drift";
-import { markupToMarkdown } from "./markup/discord";
-import { logger } from "../observability/log";
-import { appPath } from "../paths";
-import { ownGet } from "../lib/safekeys";
-import { HelpIndex } from "./help-index";
-import { finishText, siteUrl } from "./site/html";
-import { SiteMarkup } from "./site/markup";
+import { markupToMarkdown } from "../framework/docs/markup/discord";
+import { logger } from "../../observability/log";
+import { appPath } from "../../paths";
+import { ownGet } from "../../lib/safekeys";
+import { HelpIndex } from "../framework/docs/help-index";
+import { finishText, siteUrl } from "./html";
+import { SiteMarkup } from "./markup";
 import {
 	slashReferencePage,
 	commandSitePage,
@@ -34,7 +34,7 @@ import {
 	tightLists,
 	type HelpSite,
 	type Page,
-} from "./site/pages";
+} from "./pages";
 
 const log = logger("docs");
 
@@ -47,7 +47,7 @@ export async function generateSite(
 	// what can fail fails before anything is written
 	docs.check();
 	checkSlashDescriptions(slashCommands);
-	// help in step with the code: entries, links, short parts, areas, examples (src/docs/drift.ts)
+	// help in step with the code: entries, links, short parts, areas, examples (src/bot/site/drift.ts)
 	const drift = helpDrift(docs, slashCommands);
 	if (drift.length)
 		throw new Error("sitegen: help is out of step:\n" + drift.join("\n"));
@@ -246,7 +246,7 @@ async function writeAssets(outDir: string, docs: DocsRegistry): Promise<void> {
 			recursive: true,
 		},
 	);
-	// the same index /help suggests from (src/docs/help-index.ts), for the website's search
+	// the same index /help suggests from (src/bot/framework/docs/help-index.ts), for the website's search
 	await fs.writeFile(
 		path.join(outDir, "public", "help-index.json"),
 		JSON.stringify(

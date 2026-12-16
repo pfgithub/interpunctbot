@@ -1,9 +1,9 @@
 // The website's HTML pieces: markers for placeholders and mentions that survive rendering,
 // escaping, command references with both forms, and Discord-style example messages.
 
-import type { DocsRegistry } from "../registry";
-import { slashParts, type SlashForm } from "../slash-forms";
-import type { DocsEmoji } from "../markup/functions";
+import type { DocsRegistry } from "../framework/docs/registry";
+import { slashParts, type SlashForm } from "../framework/docs/slash-forms";
+import type { DocsEmoji } from "../framework/docs/markup/functions";
 import { nullProto } from "../../lib/safekeys";
 
 // Markers that survive until the end, where they become HTML or plain text:

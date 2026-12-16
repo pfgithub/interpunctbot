@@ -2,7 +2,7 @@
 // the usage counter's names; `run` serves both forms.
 
 import type * as d from "discord-api-types/v10";
-import type { CommandText } from "../../docs/registry";
+import type { CommandText } from "./docs/registry";
 import { ArgError, resolveArgs, type AnyArg, type Arg } from "./args";
 import type { Ctx, CtxFor } from "./context";
 import type { Text } from "./markup";

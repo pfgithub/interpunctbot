@@ -1,4 +1,4 @@
-// The top.gg description (generated from the bot's /help page by src/docs/sitegen.ts).
+// The top.gg description (generated from the bot's /help page by src/bot/site/sitegen.ts).
 import topgg from "../generated/topgg.md?raw";
 
 export function GET(): Response {

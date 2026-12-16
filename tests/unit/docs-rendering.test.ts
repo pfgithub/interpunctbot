@@ -1,19 +1,19 @@
 // Docs rendering details the scenario snapshots don't single out: plain titles and
-// descriptions, links, emojis, ids, escaping and command names (src/docs/).
+// descriptions, links, emojis, ids, escaping and command names (src/bot/framework/docs/, src/bot/site/).
 
 import { describe, expect, it } from "vitest";
 import {
 	DocsRegistry,
 	topicDocsPage,
 	type DocsCommand,
-} from "../../src/docs/registry";
+} from "../../src/bot/framework/docs/registry";
 import {
 	markupToDiscord,
 	markupToMarkdown,
-} from "../../src/docs/markup/discord";
-import { renderMarkup } from "../../src/docs/markup/parse";
-import { slashPlainText } from "../../src/docs/markup/plain";
-import { SiteMarkup } from "../../src/docs/site/markup";
+} from "../../src/bot/framework/docs/markup/discord";
+import { renderMarkup } from "../../src/bot/framework/docs/markup/parse";
+import { slashPlainText } from "../../src/bot/framework/docs/markup/plain";
+import { SiteMarkup } from "../../src/bot/site/markup";
 import { escapeDocsText } from "../../src/bot/framework/markup";
 
 const docs = new DocsRegistry([], []);

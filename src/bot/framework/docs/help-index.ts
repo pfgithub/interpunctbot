@@ -1,6 +1,6 @@
 // The help index: every page help can show, with what to search it by. Built once from the
 // docs, the same in the bot (/help's suggestions as you type, DocsLookup.search) and on the
-// website (src/docs/sitegen.ts writes it as /help-index.json).
+// website (src/bot/site/sitegen.ts writes it as /help-index.json).
 
 import Fuse from "fuse.js";
 import { plainText } from "./markup/plain";

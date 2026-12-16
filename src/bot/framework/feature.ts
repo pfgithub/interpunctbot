@@ -14,11 +14,11 @@ import type { SetupCount } from "../../observability/db-stats";
 import type { Ctx, FetchedMessage, GuildCtx } from "./context";
 import type { Text } from "./markup";
 import type { Response } from "./response";
-import type { ErrorPageText } from "../../docs/registry";
+import type { ErrorPageText } from "./docs/registry";
 
 /**
  * A docs page that isn't a command's (in docs markup, DG): a guide or topic page, or
- * an error page whose overview is what the bot replies with (src/docs/registry.ts topicPage,
+ * an error page whose overview is what the bot replies with (src/bot/framework/docs/registry.ts topicPage,
  * errorDocsPage). Shown by help, on the website and in argument errors.
  *
  * A guide or topic page is a help entry, written once for both places: `short` is what
@@ -39,7 +39,7 @@ export type DocsPage =
 			 * in Discord, "In Discord: /settings → …" on the website
 			 */
 			panel?: string;
-			/** not on the website, as a command with CommandText.hidden (src/docs/registry.ts) */
+			/** not on the website, as a command with CommandText.hidden (src/bot/framework/docs/registry.ts) */
 			hidden?: true;
 	  }
 	| {

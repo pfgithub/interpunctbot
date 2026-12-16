@@ -4,7 +4,7 @@
 // differ), so each bot process learns them at startup from the registered commands
 // (src/bot/slash-sync.ts). Without an id a mention is the command in code style.
 //
-// No imports from the bot: the docs renderers (src/docs/markup/) and the framework's markup
+// No imports from the bot: the docs renderers (src/bot/framework/docs/markup/) and the framework's markup
 // both use it.
 
 import { ApplicationCommandType } from "discord-api-types/v10";

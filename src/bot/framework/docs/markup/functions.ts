@@ -3,8 +3,8 @@
 // calls anything else, so a page can't use a function one renderer doesn't know.
 
 import assert from "assert";
-import { slashPathWords } from "../../bot/framework/slash-mentions";
-import { ownGet } from "../../lib/safekeys";
+import { slashPathWords } from "../../slash-mentions";
+import { ownGet } from "../../../../lib/safekeys";
 import { renderMarkup, type MarkupArg } from "./parse";
 
 /** {Emoji|name}: the bot's own emojis, and sub10, a server's emoji in examples. */

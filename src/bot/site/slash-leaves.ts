@@ -3,7 +3,7 @@
 // (right-click) aren't commands.
 
 import * as d from "discord-api-types/v10";
-import type { SlashCommandList } from "../bot/slash-commands";
+import type { SlashCommandList } from "../slash-commands";
 
 export type SlashLeaf = {
 	/** ["ticket", "panel"] for /ticket panel */

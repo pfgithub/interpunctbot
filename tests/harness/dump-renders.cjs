@@ -12,8 +12,8 @@ const Module =
 		/** @type {unknown} */ (require("node:module"))
 	);
 
-const built = path.join(__dirname, "..", "..", "built", "src", "docs");
-const sitegen = path.join(built, "sitegen.js");
+const built = path.join(__dirname, "..", "..", "built", "src", "bot");
+const sitegen = path.join(built, "site", "sitegen.js");
 
 let docs;
 const load = Module._load;
@@ -32,8 +32,12 @@ Module._load = function (request, parent, isMain) {
 
 process.on("exit", () => {
 	if (!docs) return;
-	const discord = require(path.join(built, "markup", "discord.js"));
-	const plain = require(path.join(built, "markup", "plain.js"));
+	const discord = require(
+		path.join(built, "framework", "docs", "markup", "discord.js"),
+	);
+	const plain = require(
+		path.join(built, "framework", "docs", "markup", "plain.js"),
+	);
 	const renders = {};
 	for (const page of docs.pages()) {
 		const docsPath = page.path;

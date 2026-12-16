@@ -8,7 +8,10 @@ import {
 	slashGroup,
 } from "../../../src/bot/framework/command";
 import { testCtx } from "../test-ctx";
-import { commandPage, docsPath } from "../../../src/bot/framework/docs";
+import {
+	commandPage,
+	docsPath,
+} from "../../../src/bot/framework/docs/command-docs";
 import { element } from "../../../src/bot/framework/elements";
 import { FeatureRegistry } from "../../../src/bot/framework/feature";
 import { reply } from "../../../src/bot/framework/response";

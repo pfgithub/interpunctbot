@@ -1,6 +1,6 @@
 // Help drift: what keeps the help entries, the commands and the website in step. The tests
 // (tests/scenarios/help-drift.test.ts, through tests/harness/dump-docs.cjs) and the website
-// build (src/docs/sitegen.ts) both fail on any of these, so help can't fall behind the code:
+// build (src/bot/site/sitegen.ts) both fail on any of these, so help can't fall behind the code:
 // - every command, text or slash, has a help entry (a page, or a pageless one documented on one)
 // - every page's short part fits one help panel in Discord (SHORT_LIMIT)
 // - every settings area a page names exists
@@ -8,20 +8,20 @@
 // - /help's categories (src/bot/features/help/catalog.ts) list pages and commands that
 //   exist, fit help's jump menu (25 choices), and each fits a row of Open buttons
 // Links between pages and references to commands are checked when the docs are built
-// (src/docs/registry.ts DocsRegistry).
+// (src/bot/framework/docs/registry.ts DocsRegistry).
 
 import fs from "fs";
 import path from "path";
-import { markupToDiscord } from "./markup/discord";
-import { renderMarkup } from "./markup/parse";
-import { isRecord } from "../lib/is-record";
+import { markupToDiscord } from "../framework/docs/markup/discord";
+import { renderMarkup } from "../framework/docs/markup/parse";
+import { isRecord } from "../../lib/is-record";
 import { exampleProblems } from "./example-check";
-import type { DocsRegistry } from "./registry";
-import type { SlashCommandList } from "../bot/slash-commands";
+import type { DocsRegistry } from "../framework/docs/registry";
+import type { SlashCommandList } from "../slash-commands";
 import { slashLeaves } from "./slash-leaves";
-import { appPath } from "../paths";
-import { isArea } from "../bot/features/settings/home";
-import { HELP_CATEGORIES } from "../bot/features/help/catalog";
+import { appPath } from "../../paths";
+import { isArea } from "../features/settings/home";
+import { HELP_CATEGORIES } from "../features/help/catalog";
 
 /**
  * The most a page's short part may take in Discord, rendered: Discord allows 4000

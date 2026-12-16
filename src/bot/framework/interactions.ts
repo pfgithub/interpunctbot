@@ -7,7 +7,7 @@ import * as d from "discord-api-types/v10";
 import { ArgError } from "./args";
 import { runCommand, runsOutsideBotGuilds, type Command } from "./command";
 import { createCtx, type Ctx, type Runtime, type Surface } from "./context";
-import { usageErrorText } from "./docs";
+import { usageErrorText } from "./docs/command-docs";
 import {
 	parseCustomId,
 	pressElement,

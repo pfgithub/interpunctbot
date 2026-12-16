@@ -9,7 +9,7 @@ import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { comparePositions, type Positioned } from "../../lib/role-order";
 import { everyoneRole, type GuildId, type RoleId } from "../../lib/snowflake";
 import type { Ctx, GuildLookup } from "./context";
-import { docsError } from "./docs";
+import { docsError } from "./docs/command-docs";
 import type { Response } from "./response";
 
 /** Why a role can't be given: no Manage Roles, or the role isn't below the highest role. */

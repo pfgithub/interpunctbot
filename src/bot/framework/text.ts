@@ -19,7 +19,7 @@ import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { ArgError } from "./args";
 import { runCommand, type Command } from "./command";
 import { createCtx, type Attachment, type Ctx, type Runtime } from "./context";
-import { usageErrorText } from "./docs";
+import { usageErrorText } from "./docs/command-docs";
 import { MARKERS, createErrorCode, thrownErrorText } from "./errors";
 import { logger } from "../../observability/log";
 import { Text, raw } from "./markup";

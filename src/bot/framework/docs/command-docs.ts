@@ -1,21 +1,21 @@
 // Docs for commands: each command as the docs registry describes it (DocsCommand: its help
 // page, website entry and slash form), and the answers built from docs pages. The text is
-// docs markup (src/docs/markup/).
+// docs markup (src/bot/framework/docs/markup/).
 
-import type { Command } from "./command";
-import type { ArgError } from "./args";
-import type { Ctx, DocsLookup } from "./context";
-import { raw } from "./markup";
-import { loadCommandPrefix, typedCommand } from "./naming";
-import { ownGet } from "../../lib/safekeys";
-import { fail, type Response } from "./response";
+import type { Command } from "../command";
+import type { ArgError } from "../args";
+import type { Ctx, DocsLookup } from "../context";
+import { raw } from "../markup";
+import { loadCommandPrefix, typedCommand } from "../naming";
+import { ownGet } from "../../../lib/safekeys";
+import { fail, type Response } from "../response";
 import {
 	docsUrl,
 	type DocsArg,
 	type CommandPage,
 	type DocsCommand,
-} from "../../docs/registry";
-import { requirementsInWords } from "./requires";
+} from "./registry";
+import { requirementsInWords } from "../requires";
 
 /** The command's help page; undefined if it has none. */
 export function docsPath(cmd: Command): string | undefined {

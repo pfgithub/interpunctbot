@@ -16,7 +16,7 @@ import { listenForInteractions } from "./interactions/listen";
 import { slashCommandList, type SlashCommandList } from "./slash-commands";
 import { syncSlashCommands } from "./slash-sync";
 import { createFramework } from "./framework/runtime";
-import type { DocsRegistry } from "../docs/registry";
+import type { DocsRegistry } from "./framework/docs/registry";
 import { createCollectors, type Collectors } from "./framework/events";
 import type { Framework } from "./framework/framework";
 import type { SensitivePictures } from "./framework/sensitive";

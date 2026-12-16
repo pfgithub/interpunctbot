@@ -184,7 +184,7 @@ export default tseslint.config(
 		// The framework, the docs and the bot's own files have longer ones still; they join
 		// once those are split.
 		files: ["src/**/*.ts", "demo/**/*.ts", "demo/**/*.tsx"],
-		ignores: ["src/bot/framework/**", "src/docs/**", "src/bot/*.ts"],
+		ignores: ["src/bot/framework/**", "src/bot/site/**", "src/bot/*.ts"],
 		rules: {
 			"max-lines-per-function": [
 				"error",

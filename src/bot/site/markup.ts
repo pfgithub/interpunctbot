@@ -1,12 +1,16 @@
 // Docs markup → the website: SiteMarkup.toSite gives the page's Markdown, with markers that
 // become HTML at the end (html.ts).
 
-import type { DocsRegistry } from "../registry";
-import { slashPathWords } from "../../bot/framework/slash-mentions";
-import { slashCommandLink } from "../slash-forms";
-import { plainText } from "../markup/plain";
-import { renderMarkup, type MarkupArg } from "../markup/parse";
-import { callRenderer, isDocsEmoji, type Renderers } from "../markup/functions";
+import type { DocsRegistry } from "../framework/docs/registry";
+import { slashPathWords } from "../framework/slash-mentions";
+import { slashCommandLink } from "../framework/docs/slash-forms";
+import { plainText } from "../framework/docs/markup/plain";
+import { renderMarkup, type MarkupArg } from "../framework/docs/markup/parse";
+import {
+	callRenderer,
+	isDocsEmoji,
+	type Renderers,
+} from "../framework/docs/markup/functions";
 import {
 	EMOJI,
 	GT,

@@ -1,16 +1,13 @@
 // Docs markup → Discord (help in Discord: markupToDiscord) and → Markdown for the outside
 // world (markupToMarkdown: top.gg's text). The website has its own renderer (site/markup.ts).
 
-import { escapeDocsText as safe } from "../../bot/framework/markup";
-import { typedCommand } from "../../bot/framework/naming";
+import { escapeDocsText as safe } from "../../markup";
+import { typedCommand } from "../../naming";
 import { slashCommandLink, slashFormText } from "../slash-forms";
-import { nullProto } from "../../lib/safekeys";
+import { nullProto } from "../../../../lib/safekeys";
 import { docsUrl, type RegisteredPage, type DocsRegistry } from "../registry";
-import {
-	slashMentionMarkdown,
-	slashPathWords,
-} from "../../bot/framework/slash-mentions";
-import { emoji as botEmoji } from "../../bot/framework/app-emojis";
+import { slashMentionMarkdown, slashPathWords } from "../../slash-mentions";
+import { emoji as botEmoji } from "../../app-emojis";
 import { renderMarkup, type MarkupArg } from "./parse";
 import {
 	callRenderer,

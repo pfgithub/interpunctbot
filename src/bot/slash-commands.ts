@@ -3,8 +3,8 @@
 
 import type * as d from "discord-api-types/v10";
 import type { Framework } from "./framework/framework";
-import { slashPlainText } from "../docs/markup/plain";
-import type { DocsRegistry } from "../docs/registry";
+import { slashPlainText } from "./framework/docs/markup/plain";
+import type { DocsRegistry } from "./framework/docs/registry";
 
 export type UnsubmittedAPIApplicationCommand = Omit<
 	d.APIApplicationCommand,

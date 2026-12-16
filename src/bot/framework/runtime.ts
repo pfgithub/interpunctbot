@@ -1,5 +1,5 @@
 // The framework wired to the running bot: guild state, settings, REST (src/transport/discord-rest.ts),
-// the elements table, the timed events, the docs registry (src/docs/registry.ts) and the usage
+// the elements table, the timed events, the docs registry (src/bot/framework/docs/registry.ts) and the usage
 // counters. The bot (src/bot/app.ts) builds it once; features never import this file.
 
 import type { DiscordRest } from "../../transport/discord-rest";
@@ -16,13 +16,13 @@ import {
 	helpPage,
 	topicDocsPage,
 	type RegisteredPage,
-} from "../../docs/registry";
-import { markupToDiscord } from "../../docs/markup/discord";
-import { markupToPlain } from "../../docs/markup/plain";
-import { HelpIndex } from "../../docs/help-index";
+} from "./docs/registry";
+import { markupToDiscord } from "./docs/markup/discord";
+import { markupToPlain } from "./docs/markup/plain";
+import { HelpIndex } from "./docs/help-index";
 import { FeatureRegistry, type Feature } from "./feature";
 import type { Runtime } from "./context";
-import { docsCommand } from "./docs";
+import { docsCommand } from "./docs/command-docs";
 import { ElementStore } from "./elements";
 import { SensitivePictures } from "./sensitive";
 import { Framework } from "./framework";

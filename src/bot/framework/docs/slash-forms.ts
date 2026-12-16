@@ -1,6 +1,6 @@
 // A docs command reference ({Command|purge {Required|message count}}, an example's
-// `purge 5`) in its slash form, for help in Discord (src/docs/markup/discord.ts: /help shows
-// slash syntax) and the website (src/docs/site/). The reference's arguments are read with
+// `purge 5`) in its slash form, for help in Discord (src/bot/framework/docs/markup/discord.ts: /help shows
+// slash syntax) and the website (src/bot/site/). The reference's arguments are read with
 // the command's own argument list and given to its slash options by name.
 
 import {

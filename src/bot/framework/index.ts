@@ -37,7 +37,7 @@ export type {
 } from "./context";
 export { embed } from "./embed";
 export type { Embed } from "./embed";
-export { docsError, docsUrl, docsUsage, renderDocs } from "./docs";
+export { docsError, docsUrl, docsUsage, renderDocs } from "./docs/command-docs";
 export { hiddenDocs } from "./hidden-docs";
 export { code, loadCommandPrefix, nameCommand, typedCommand } from "./naming";
 export { usageFail } from "./usage-fail";

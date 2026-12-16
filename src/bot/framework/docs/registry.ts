@@ -1,9 +1,9 @@
 // The docs: every command's help page, the topic pages and the error pages (docs markup),
 // and the commands they describe. The framework builds it once from its commands and the
 // features' pages (src/bot/framework/runtime.ts createDocs) and passes it to what reads
-// it: help, argument errors, the slash descriptions and the website (src/docs/sitegen.ts).
+// it: help, argument errors, the slash descriptions and the website (src/bot/site/sitegen.ts).
 
-import { logger } from "../observability/log";
+import { logger } from "../../../observability/log";
 import { confirmMarkup } from "./markup/functions";
 import { renderMarkup } from "./markup/parse";
 
@@ -31,7 +31,7 @@ export type CommandText = {
 export type CommandPage = {
 	path: string;
 	docs: CommandText;
-	/** the usage line in docs markup (src/bot/framework/docs.ts usageOf) */
+	/** the usage line in docs markup (src/bot/framework/docs/command-docs.ts usageOf) */
 	usage: string;
 	perms: {
 		fun?: boolean;

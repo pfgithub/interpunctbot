@@ -26,7 +26,7 @@ type DocsPageInfo = {
 
 export type DocsDump = {
 	pages: DocsPageInfo[];
-	/** what's out of step between help and the code (src/docs/drift.ts) */
+	/** what's out of step between help and the code (src/bot/site/drift.ts) */
 	drift: string[];
 };
 

@@ -45,7 +45,7 @@ export function concatText(a: Text, b: Text): Text {
 	return new Text(a.markdown + b.markdown, mergePings(a.pings, b.pings));
 }
 
-/** The bot's original markdown escaping, for docs text (src/docs/markup/). */
+/** The bot's original markdown escaping, for docs text (src/bot/framework/docs/markup/). */
 export function escapeDocsText(text: string): string {
 	return text.replace(/(\*|_|`|~|\\|<|>|\[|\]|"|'|\(|\)|:)/g, "\\$1");
 }

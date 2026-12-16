@@ -1,5 +1,5 @@
 // src/bot/framework/slash-mentions.ts: slash command mentions from the registered commands' ids, code
-// style without an id; and the docs markup's {SlashMention|…} (src/docs/markup/).
+// style without an id; and the docs markup's {SlashMention|…} (src/bot/framework/docs/markup/).
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -13,10 +13,10 @@ import { slashMention } from "../../src/bot/framework/markup";
 import {
 	markupToDiscord,
 	markupToMarkdown,
-} from "../../src/docs/markup/discord";
-import { confirmMarkup } from "../../src/docs/markup/functions";
-import { markupToPlain } from "../../src/docs/markup/plain";
-import { DocsRegistry } from "../../src/docs/registry";
+} from "../../src/bot/framework/docs/markup/discord";
+import { confirmMarkup } from "../../src/bot/framework/docs/markup/functions";
+import { markupToPlain } from "../../src/bot/framework/docs/markup/plain";
+import { DocsRegistry } from "../../src/bot/framework/docs/registry";
 
 const opts = { slash: true, prefix: "ip!", botMention: "@inter·punct" };
 const docs = new DocsRegistry([], []);

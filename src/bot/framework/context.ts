@@ -418,7 +418,7 @@ export type CtxFor<R> = R extends { guild: true } ? GuildCtx : Ctx;
 export interface DocsLookup {
 	/**
 	 * a page's summaries (`title`: what lists of pages show); `hidden`: not on the website; `more`: it has a website-only rest;
-	 * `panel`: the settings area it's about (src/docs/registry.ts RegisteredPage)
+	 * `panel`: the settings area it's about (src/bot/framework/docs/registry.ts RegisteredPage)
 	 */
 	page(path: string):
 		| {
@@ -435,7 +435,7 @@ export interface DocsLookup {
 		| undefined;
 	/** what help shows of a page: a topic page's short part, or a command's whole page */
 	body(path: string): string | undefined;
-	/** the pages that best match what's typed (src/docs/help-index.ts), for /help's suggestions */
+	/** the pages that best match what's typed (src/bot/framework/docs/help-index.ts), for /help's suggestions */
 	search(typed: string): { path: string; title: string; summary: string }[];
 	/** the help page of a command by its name or any of its text names */
 	commandPath(name: string): string | undefined;
