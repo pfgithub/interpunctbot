@@ -74,7 +74,10 @@ function renderButton(
 	const style = BUTTON_STYLE[b.style ?? 2] ?? "secondary";
 	const inner = `${emoji(b.emoji)}${b.label ? `<span>${escapeHtml(b.label)}</span>` : ""}`;
 	if (b.url)
-		return `<a class="btn btn-link${b.disabled ? " disabled" : ""}" href="${escapeHtml(b.url)}" target="_blank" rel="noreferrer"${b.disabled ? ' aria-disabled="true" tabindex="-1"' : ""}>${inner}<span class="ext">↗</span></a>`;
+		return (
+			`<a class="btn btn-link${b.disabled ? " disabled" : ""}" href="${escapeHtml(b.url)}" target="_blank" rel="noreferrer"` +
+			`${b.disabled ? ' aria-disabled="true" tabindex="-1"' : ""}>${inner}<span class="ext">↗</span></a>`
+		);
 	return `<button class="btn btn-${style}" data-act="click" data-msg="${m.id}" data-index="${index.get(b) ?? 0}"${b.disabled ? " disabled" : ""}>${inner}</button>`;
 }
 
@@ -92,7 +95,11 @@ function selectSummary(s: Component, names: Names): string {
 }
 
 function renderSelect(s: Component, m: ViewMessage, names: Names): string {
-	return `<button class="select" data-act="open-select" data-msg="${m.id}" data-custom-id="${escapeHtml(s.custom_id ?? "")}" data-kind="${SELECT_KIND[s.type] ?? "string"}"${s.disabled ? " disabled" : ""}><span>${selectSummary(s, names)}</span><span class="chevron">▾</span></button>`;
+	const kind = SELECT_KIND[s.type] ?? "string";
+	return (
+		`<button class="select" data-act="open-select" data-msg="${m.id}" data-custom-id="${escapeHtml(s.custom_id ?? "")}" data-kind="${kind}"${s.disabled ? " disabled" : ""}>` +
+		`<span>${selectSummary(s, names)}</span><span class="chevron">▾</span></button>`
+	);
 }
 
 /**
@@ -134,8 +141,13 @@ function gallery(items: NonNullable<Component["items"]>): string {
 }
 
 /** Discord's file icon (a document), for file cards. */
-const FILE_ICON =
-	'<svg class="file-icon" width="30" height="40" viewBox="0 0 72 96" aria-hidden="true"><path d="m72 29.3v60.3c0 2.24 0 3.36-.44 4.22-.38.74-1 1.36-1.74 1.74-.86.44-1.98.44-4.22.44h-59.2c-2.24 0-3.36 0-4.22-.44-.74-.38-1.36-1-1.74-1.74-.44-.86-.44-1.98-.44-4.22v-83.2c0-2.24 0-3.36.44-4.22.38-.74 1-1.36 1.74-1.74.86-.44 1.98-.44 4.22-.44h36.3c1.96 0 2.94 0 3.86.22.5.12.98.28 1.44.5v16.88c0 2.24 0 3.36.44 4.22.38.74 1 1.36 1.74 1.74.86.44 1.98.44 4.22.44h16.88c.22.46.38.94.5 1.44.22.92.22 1.9.22 3.86z" fill="#d3d6fd"/><path d="m68.26 20.26c1.38 1.38 2.06 2.06 2.56 2.88.18.28.32.56.46.86h-16.88c-2.24 0-3.36 0-4.22-.44-.74-.38-1.36-1-1.74-1.74-.44-.86-.44-1.98-.44-4.22v-16.880029c.3.14.58.28.86.459999.82.5 1.5 1.18 2.88 2.56z" fill="#939bf9"/><path clip-rule="evenodd" d="m56 40h-16v4h16zm0 12h-16v4h16zm-40 12h40v4h-40zm40 12h-40v4h40zm-30-20h-4v-12h-6v-4h16v4h-6z" fill="#5865f2" fill-rule="evenodd"/></svg>';
+const FILE_ICON = [
+	'<svg class="file-icon" width="30" height="40" viewBox="0 0 72 96" aria-hidden="true">',
+	'<path d="m72 29.3v60.3c0 2.24 0 3.36-.44 4.22-.38.74-1 1.36-1.74 1.74-.86.44-1.98.44-4.22.44h-59.2c-2.24 0-3.36 0-4.22-.44-.74-.38-1.36-1-1.74-1.74-.44-.86-.44-1.98-.44-4.22v-83.2c0-2.24 0-3.36.44-4.22.38-.74 1-1.36 1.74-1.74.86-.44 1.98-.44 4.22-.44h36.3c1.96 0 2.94 0 3.86.22.5.12.98.28 1.44.5v16.88c0 2.24 0 3.36.44 4.22.38.74 1 1.36 1.74 1.74.86.44 1.98.44 4.22.44h16.88c.22.46.38.94.5 1.44.22.92.22 1.9.22 3.86z" fill="#d3d6fd"/>',
+	'<path d="m68.26 20.26c1.38 1.38 2.06 2.06 2.56 2.88.18.28.32.56.46.86h-16.88c-2.24 0-3.36 0-4.22-.44-.74-.38-1.36-1-1.74-1.74-.44-.86-.44-1.98-.44-4.22v-16.880029c.3.14.58.28.86.459999.82.5 1.5 1.18 2.88 2.56z" fill="#939bf9"/>',
+	'<path clip-rule="evenodd" d="m56 40h-16v4h16zm0 12h-16v4h16zm-40 12h40v4h-40zm40 12h-40v4h40zm-30-20h-4v-12h-6v-4h16v4h-6z" fill="#5865f2" fill-rule="evenodd"/>',
+	"</svg>",
+].join("");
 
 function fileCard(name: string, size?: number): string {
 	return `<div class="file">${FILE_ICON}<div class="file-inner"><div class="file-name">${escapeHtml(name)}</div>${size === undefined ? "" : `<div class="file-size">${size} bytes</div>`}</div></div>`;
@@ -409,10 +421,21 @@ export function renderMessage(
 	// Discord offers no reactions or message commands on an ephemeral message; the
 	// demo's own JSON button (Copy JSON, Open in editor) is on every message
 	const json = `<button data-act="msg-json" data-msg="${m.id}" title="JSON: copy it, or open it in the editor"><span class="json-icon">{ }</span></button>`;
-	const tools = m.ephemeralFor
-		? `<div class="msg-tools">${json}</div>`
-		: `<div class="msg-tools">${json}<span class="tools-separator"></span>${QUICK_REACTIONS.map((e) => `<button data-act="react" data-msg="${m.id}" data-emoji="${e}" title="Click to react with ${e}"><span class="quick-emoji">${e}</span></button>`).join("")}<span class="tools-separator"></span><button data-act="add-reaction" data-msg="${m.id}" title="Add Reaction">${icon(ICON.addReaction)}</button><button data-act="more" data-msg="${m.id}" title="More">${icon(ICON.more)}</button></div>`;
+	const tools = `<div class="msg-tools">${json}${m.ephemeralFor ? "" : reactionTools(m.id)}</div>`;
 	return `<div class="${classes}" data-id="${m.id}">${reply}<div class="msg-main">${avatar}<div class="msg-body">${head}${body}</div></div>${tools}</div>`;
+}
+
+/** The hover bar's buttons after the JSON one: quick reactions, Add Reaction and More. */
+function reactionTools(id: string): string {
+	const gap = '<span class="tools-separator"></span>';
+	const quick = QUICK_REACTIONS.map(
+		(e) =>
+			`<button data-act="react" data-msg="${id}" data-emoji="${e}" title="Click to react with ${e}">` +
+			`<span class="quick-emoji">${e}</span></button>`,
+	).join("");
+	const add = `<button data-act="add-reaction" data-msg="${id}" title="Add Reaction">${icon(ICON.addReaction)}</button>`;
+	const more = `<button data-act="more" data-msg="${id}" title="More">${icon(ICON.more)}</button>`;
+	return `${gap}${quick}${gap}${add}${more}`;
 }
 
 /** The hover bar's quick reactions (Discord shows the user's most used ones). */
@@ -431,8 +454,16 @@ function icon(path: string): string {
 }
 
 /** Discord's apps icon, before the command's name in "X used <command>". */
-export const APPS_ICON =
-	'<svg class="apps-icon" width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2.06 7.61c-.25.95.31 1.92 1.26 2.18l4.3 1.15c.94.25 1.91-.31 2.17-1.26l1.15-4.3c.25-.94-.31-1.91-1.26-2.17l-4.3-1.15c-.94-.25-1.91.31-2.17 1.26l-1.15 4.3ZM12.98 7.87a2 2 0 0 0 1.75 2.95H20a2 2 0 0 0 1.76-2.95l-2.63-4.83a2 2 0 0 0-3.51 0l-2.63 4.83ZM5.86 13.27a.89.89 0 0 1 1.28 0l.75.77a.9.9 0 0 0 .54.26l1.06.12c.5.06.85.52.8 1.02l-.13 1.08c-.02.2.03.42.14.6l.56.92c.27.43.14 1-.28 1.26l-.9.58a.92.92 0 0 0-.37.48l-.36 1.02a.9.9 0 0 1-1.15.57l-1-.36a.89.89 0 0 0-.6 0l-1 .36a.9.9 0 0 1-1.15-.57l-.36-1.02a.92.92 0 0 0-.37-.48l-.9-.58a.93.93 0 0 1-.28-1.26l.56-.93c.11-.17.16-.38.14-.59l-.12-1.08c-.06-.5.3-.96.8-1.02l1.05-.12a.9.9 0 0 0 .54-.26l.75-.77ZM18.52 13.71a1.1 1.1 0 0 0-2.04 0l-.46 1.24c-.19.5-.57.88-1.07 1.07l-1.24.46a1.1 1.1 0 0 0 0 2.04l1.24.46c.5.19.88.57 1.07 1.07l.46 1.24c.35.95 1.7.95 2.04 0l.46-1.24c.19-.5.57-.88 1.07-1.07l1.24-.46a1.1 1.1 0 0 0 0-2.04l-1.24-.46a1.8 1.8 0 0 1-1.07-1.07l-.46-1.24Z"/></svg>';
+export const APPS_ICON = [
+	'<svg class="apps-icon" width="10" height="10" viewBox="0 0 24 24" aria-hidden="true">',
+	'<path fill="currentColor" d="',
+	"M2.06 7.61c-.25.95.31 1.92 1.26 2.18l4.3 1.15c.94.25 1.91-.31 2.17-1.26l1.15-4.3c.25-.94-.31-1.91-1.26-2.17l-4.3-1.15c-.94-.25-1.91.31-2.17 1.26l-1.15 4.3Z",
+	"M12.98 7.87a2 2 0 0 0 1.75 2.95H20a2 2 0 0 0 1.76-2.95l-2.63-4.83a2 2 0 0 0-3.51 0l-2.63 4.83Z",
+	"M5.86 13.27a.89.89 0 0 1 1.28 0l.75.77a.9.9 0 0 0 .54.26l1.06.12c.5.06.85.52.8 1.02l-.13 1.08c-.02.2.03.42.14.6l.56.92c.27.43.14 1-.28 1.26l-.9.58a.92.92 0 0 0-.37.48l-.36 1.02a.9.9 0 0 1-1.15.57l-1-.36a.89.89 0 0 0-.6 0l-1 .36a.9.9 0 0 1-1.15-.57l-.36-1.02a.92.92 0 0 0-.37-.48l-.9-.58a.93.93 0 0 1-.28-1.26l.56-.93c.11-.17.16-.38.14-.59l-.12-1.08c-.06-.5.3-.96.8-1.02l1.05-.12a.9.9 0 0 0 .54-.26l.75-.77Z",
+	"M18.52 13.71a1.1 1.1 0 0 0-2.04 0l-.46 1.24c-.19.5-.57.88-1.07 1.07l-1.24.46a1.1 1.1 0 0 0 0 2.04l1.24.46c.5.19.88.57 1.07 1.07l.46 1.24c.35.95 1.7.95 2.04 0l.46-1.24c.19-.5.57-.88 1.07-1.07l1.24-.46a1.1 1.1 0 0 0 0-2.04l-1.24-.46a1.8 1.8 0 0 1-1.07-1.07l-.46-1.24Z",
+	'"/>',
+	"</svg>",
+].join("");
 
 /** A small round avatar for the reply bar. */
 function smallAvatar(name: string): string {
@@ -452,11 +483,16 @@ function replyLine(m: ViewMessage, ctx: RenderContext): string {
 		const preview = r.content.trim()
 			? renderMarkdown(r.content.replace(/\s*\n\s*/g, " "), ctx)
 			: "<em>Click to see attachment</em>";
-		return `<div class="reply-line">${spine}${smallAvatar(r.author)}${r.bot ? '<span class="app-tag">APP</span>' : ""}<span class="reply-name">${r.ping ? "@" : ""}${escapeHtml(r.author)}</span><span class="reply-preview">${preview}</span></div>`;
+		const tag = r.bot ? '<span class="app-tag">APP</span>' : "";
+		const name = `<span class="reply-name">${r.ping ? "@" : ""}${escapeHtml(r.author)}</span>`;
+		return `<div class="reply-line">${spine}${smallAvatar(r.author)}${tag}${name}<span class="reply-preview">${preview}</span></div>`;
 	}
 	if (!m.interaction) return "";
 	const i = m.interaction;
-	return `<div class="reply-line">${spine}${smallAvatar(i.user)}<span class="reply-name">${escapeHtml(i.user)}</span><span class="reply-used">used</span>${i.name ? `<span class="cmd">${APPS_ICON}${escapeHtml(i.name)}</span>` : '<span class="reply-used">a component</span>'}</div>`;
+	const used = i.name
+		? `<span class="cmd">${APPS_ICON}${escapeHtml(i.name)}</span>`
+		: '<span class="reply-used">a component</span>';
+	return `<div class="reply-line">${spine}${smallAvatar(i.user)}<span class="reply-name">${escapeHtml(i.user)}</span><span class="reply-used">used</span>${used}</div>`;
 }
 
 function reactionEmoji(e: string, ctx: RenderContext): string {
@@ -658,7 +694,14 @@ export function renderModal(
 				: renderModalPart(c, entities, ctx),
 		)
 		.join("");
-	return `<form class="modal" data-act="submit-modal"><div class="modal-head"><div class="modal-title">${escapeHtml(modal.title)}</div><button type="button" class="modal-close" data-act="close-modal">✕</button></div><div class="modal-fields">${fields}</div><div class="modal-foot"><button type="button" class="btn btn-plain" data-act="close-modal">Cancel</button><button type="submit" class="btn btn-primary">Submit</button></div></form>`;
+	const head =
+		`<div class="modal-head"><div class="modal-title">${escapeHtml(modal.title)}</div>` +
+		'<button type="button" class="modal-close" data-act="close-modal">✕</button></div>';
+	const foot =
+		'<div class="modal-foot">' +
+		'<button type="button" class="btn btn-plain" data-act="close-modal">Cancel</button>' +
+		'<button type="submit" class="btn btn-primary">Submit</button></div>';
+	return `<form class="modal" data-act="submit-modal">${head}<div class="modal-fields">${fields}</div>${foot}</form>`;
 }
 
 /** One part of a modal: a text, or a labelled input. */

@@ -105,16 +105,18 @@ function renderUsers(ui: PageState): void {
 		ui,
 		"#users",
 		[...seen.values()]
-			.map(
-				(m) =>
-					`<button class="user${m.name === ui.me ? " active" : ""}${m.left ? " left" : ""}" data-act="user" data-name="${escapeHtml(m.name)}"><span class="avatar small" style="background:${avatarColor(m.name)}">${escapeHtml(m.name.slice(0, 1).toUpperCase())}</span><span class="user-name">${escapeHtml(m.name)}</span><span class="user-roles">${escapeHtml(
-						m.left
-							? "left the server"
-							: [m.owner ? "owner" : "", ...m.roles]
-									.filter((x) => x)
-									.join(", ") || "no roles",
-					)}</span></button>`,
-			)
+			.map((m) => {
+				const roles = m.left
+					? "left the server"
+					: [m.owner ? "owner" : "", ...m.roles]
+							.filter((x) => x)
+							.join(", ") || "no roles";
+				const avatar = `<span class="avatar small" style="background:${avatarColor(m.name)}">${escapeHtml(m.name.slice(0, 1).toUpperCase())}</span>`;
+				return (
+					`<button class="user${m.name === ui.me ? " active" : ""}${m.left ? " left" : ""}" data-act="user" data-name="${escapeHtml(m.name)}">` +
+					`${avatar}<span class="user-name">${escapeHtml(m.name)}</span><span class="user-roles">${escapeHtml(roles)}</span></button>`
+				);
+			})
 			.join(""),
 	);
 }
@@ -133,18 +135,29 @@ function paneHtml(
 	return renderMessages(msgs, ctxFor(ui, s), ui.hidden);
 }
 
+/** Side `i`'s pane, empty: render() fills in its parts. */
+function paneSkeleton(i: number): string {
+	return [
+		`<section class="pane" data-side="${i}">`,
+		`<div class="pane-head" id="pane-head-${i}"></div>`,
+		`<div class="pane-caption" id="pane-caption-${i}"></div>`,
+		`<div class="messages" id="pane-${i}"></div>`,
+		`<div class="pane-composer" id="pane-composer-${i}">`,
+		`<div class="fake-input" id="pane-fake-${i}" data-act="dock" data-side="${i}"></div>`,
+		`</div>`,
+		`<div class="pane-modal" id="pane-modal-${i}" hidden></div>`,
+		`<div class="pane-fx" id="pane-fx-${i}" hidden></div>`,
+		`</section>`,
+	].join("");
+}
+
 function renderPanes(ui: PageState): void {
 	const sides = ui.state!.sides;
 	const panes = $("#panes");
 	panes.classList.toggle("compare", sides.length > 1);
 	if (panes.children.length !== sides.length) {
 		ui.drawn.forEach((_, k) => k.startsWith("#pane") && ui.drawn.delete(k));
-		panes.innerHTML = sides
-			.map(
-				(_, i) =>
-					`<section class="pane" data-side="${i}"><div class="pane-head" id="pane-head-${i}"></div><div class="pane-caption" id="pane-caption-${i}"></div><div class="messages" id="pane-${i}"></div><div class="pane-composer" id="pane-composer-${i}"><div class="fake-input" id="pane-fake-${i}" data-act="dock" data-side="${i}"></div></div><div class="pane-modal" id="pane-modal-${i}" hidden></div><div class="pane-fx" id="pane-fx-${i}" hidden></div></section>`,
-			)
-			.join("");
+		panes.innerHTML = sides.map((_, i) => paneSkeleton(i)).join("");
 		dock(
 			ui,
 			ui.docked < 0 || ui.docked >= sides.length
@@ -175,6 +188,24 @@ const CAPTION_ICON = {
 	stopped: "■",
 };
 
+/** A caption's line: its icon, its text (`main`, then `small`) and its hint, as HTML. */
+function captionLine(c: {
+	cls: string;
+	title?: string;
+	icon: string;
+	main: string;
+	small?: string;
+	hint?: string;
+}): string {
+	const title =
+		c.title === undefined ? "" : ` title="${escapeHtml(c.title)}"`;
+	return (
+		`<div class="${c.cls}"${title}><span class="cap-icon">${c.icon}</span>` +
+		`<span class="cap-text"><span class="cap-main">${c.main}</span>${c.small ?? ""}</span>` +
+		`<span class="cap-hint">${c.hint ?? ""}</span></div>`
+	);
+}
+
 /** The line over a pane: the step it plays (or played) and whether it's done. */
 function captionHtml(ui: PageState, i: number, s: SideState): string {
 	const gaveUp =
@@ -184,13 +215,28 @@ function captionHtml(ui: PageState, i: number, s: SideState): string {
 	const c = ui.captions.get(i);
 	if (!c)
 		return ui.state!.flow.rows.length
-			? `<div class="caption past"><span class="cap-icon">·</span><span class="cap-text"><span class="cap-main">${ui.captions.size ? "waits" : "Next step plays the first step"}</span></span><span class="cap-hint"></span></div>${gaveUp}`
+			? captionLine({
+					cls: "caption past",
+					icon: "·",
+					main: ui.captions.size
+						? "waits"
+						: "Next step plays the first step",
+				}) + gaveUp
 			: gaveUp;
 	const hint = captionHint(c, ui.playing, !!ui.state!.flow.next);
 	// the caption keeps its size whatever it says (the step list has the whole text), so
 	// the chat under it doesn't move; the hint keeps its place even when empty
 	const full = c.note ? `${c.text}\n${c.note}` : c.text;
-	return `<div class="caption ${c.status}${c.past ? " past" : ""}" title="${escapeHtml(full)}"><span class="cap-icon">${CAPTION_ICON[c.status]}</span><span class="cap-text"><span class="cap-main">${escapeHtml(c.text)}</span>${c.note ? `<small>${escapeHtml(c.note)}</small>` : ""}</span><span class="cap-hint">${hint}</span></div>${gaveUp}`;
+	return (
+		captionLine({
+			cls: `caption ${c.status}${c.past ? " past" : ""}`,
+			title: full,
+			icon: CAPTION_ICON[c.status],
+			main: escapeHtml(c.text),
+			small: c.note ? `<small>${escapeHtml(c.note)}</small>` : "",
+			hint,
+		}) + gaveUp
+	);
 }
 
 /** What a draft step typed in the side's chat box, shown there until it's sent. */

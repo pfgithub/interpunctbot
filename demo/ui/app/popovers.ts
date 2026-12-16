@@ -89,16 +89,23 @@ export function selectPopover(
 	]);
 	const choices = selectChoices(sel, e);
 	const many = (sel.max_values ?? 1) > 1;
+	const title = `<div class="popover-title">${escapeHtml(sel.placeholder ?? "Choose")}${many ? ` <small>(${sel.min_values ?? 1}–${sel.max_values})</small>` : ""}</div>`;
+	const option = (c: { label: string; description?: string }) => {
+		const label = escapeHtml(c.label);
+		const box = many
+			? `<input type="checkbox" value="${label}"${chosen.has(c.label) ? " checked" : ""}>`
+			: "";
+		const small = c.description
+			? `<small>${escapeHtml(c.description)}</small>`
+			: "";
+		return `<label class="option">${box}<span data-act="${many ? "" : "choose"}" data-value="${label}">${label}${small}</span></label>`;
+	};
+	const choose = many
+		? '<button class="btn btn-primary" data-act="choose-many">Choose</button>'
+		: "";
 	const p = openPopover(
 		el,
-		`<div class="popover-title">${escapeHtml(sel.placeholder ?? "Choose")}${many ? ` <small>(${sel.min_values ?? 1}–${sel.max_values})</small>` : ""}</div>${choices
-			.map(
-				(c) =>
-					`<label class="option">${many ? `<input type="checkbox" value="${escapeHtml(c.label)}"${chosen.has(c.label) ? " checked" : ""}>` : ""}<span data-act="${many ? "" : "choose"}" data-value="${escapeHtml(c.label)}">${escapeHtml(c.label)}${c.description ? `<small>${escapeHtml(c.description)}</small>` : ""}</span></label>`,
-			)
-			.join(
-				"",
-			)}${many ? '<button class="btn btn-primary" data-act="choose-many">Choose</button>' : ""}`,
+		`${title}${choices.map(option).join("")}${choose}`,
 	);
 	const done = (values: string[]) => {
 		closePopover();

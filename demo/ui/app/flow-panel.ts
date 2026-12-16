@@ -68,11 +68,17 @@ export function renderFlow(ui: PageState): void {
 	const seeking = f.seeking !== undefined;
 	const busy = ui.phase !== "idle" || seeking || f.running;
 	const nextLabel = nextStepLabel(ui.phase, f.running);
+	const nextClass = `${ui.justDone && !stuck && !ui.playing ? "ready" : ""}${ui.phase === "animating" ? " skip" : ""}`;
+	const nextDisabled =
+		(stuck && ui.phase === "idle") || seeking || ui.phase === "running";
+	const next =
+		`<button data-act="next" class="${nextClass}" title="Plays the next step (→ or Space); during its animation, finishes it"` +
+		`${nextDisabled ? " disabled" : ""}>${nextLabel}</button>`;
 	draw(
 		ui,
 		"#flow-buttons",
 		`<button data-act="reset" title="A new world, back at the first step">⟲ Restart</button>
-		<button data-act="next" class="${ui.justDone && !stuck && !ui.playing ? "ready" : ""}${ui.phase === "animating" ? " skip" : ""}" title="Plays the next step (→ or Space); during its animation, finishes it"${(stuck && ui.phase === "idle") || seeking || ui.phase === "running" ? " disabled" : ""}>${nextLabel}</button>
+		${next}
 		${ui.playing ? '<button data-act="pause">Pause</button>' : `<button data-act="play"${stuck || busy ? " disabled" : ""}>Play</button>`}
 		${flowHint(ui, seeking, handled, busy, done)}`,
 	);
@@ -152,11 +158,16 @@ function flowStepsHtml(ui: PageState, at: number, divider: string): string {
 		: "";
 }
 
+/** A latency's field: "REST [  ] ms". */
+function msInput(label: string, id: string, ms: number): string {
+	return `<label>${label} <input id="${id}" type="number" min="0" value="${ms}"> ms</label>`;
+}
+
 /** The latency, both-sides switch and recording under the step list. */
 function flowExtraHtml(ui: PageState): string {
 	const st = ui.state!;
 	return `<h3>Latency</h3>
-		<div class="latency"><label>REST <input id="rest-ms" type="number" min="0" value="${st.latency.restMs}"> ms</label><label>gateway <input id="gateway-ms" type="number" min="0" value="${st.latency.gatewayMs}"> ms</label><button data-act="latency">Set</button></div>
+		<div class="latency">${msInput("REST", "rest-ms", st.latency.restMs)}${msInput("gateway", "gateway-ms", st.latency.gatewayMs)}<button data-act="latency">Set</button></div>
 		${st.sides.length > 1 ? `<label class="mirror"><input type="checkbox" id="mirror"${ui.mirror ? " checked" : ""}> actions go to both sides</label>` : ""}
 		<h3>Recorded</h3>
 		<p class="hint">${st.recorded.length} step${st.recorded.length === 1 ? "" : "s"} since the world was built.</p>

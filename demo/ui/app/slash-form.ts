@@ -111,11 +111,21 @@ export function renderSlashForm(ui: PageState): void {
 				"",
 			)}</div><div class="buttons"><button data-act="slash-cancel">Cancel</button></div>`;
 	} else {
+		const field = (o: OptionDef) => {
+			const req = o.required ? '<span class="req">*</span>' : "";
+			const input = optionInput(
+				ui,
+				o,
+				ui.slash!.values.get(o.name) ?? "",
+				s,
+			);
+			return (
+				`<label class="option-field"><span class="option-name">${escapeHtml(o.name)}${req}</span>` +
+				`<span class="option-description">${escapeHtml(o.description ?? "")}</span>${input}</label>`
+			);
+		};
 		box.innerHTML = `${head}<div class="options">${defs
-			.map(
-				(o) =>
-					`<label class="option-field"><span class="option-name">${escapeHtml(o.name)}${o.required ? '<span class="req">*</span>' : ""}</span><span class="option-description">${escapeHtml(o.description ?? "")}</span>${optionInput(ui, o, ui.slash!.values.get(o.name) ?? "", s)}</label>`,
-			)
+			.map(field)
 			.join(
 				"",
 			)}</div><div class="buttons"><button data-act="slash-cancel">Cancel</button><button class="btn-primary" data-act="slash-send">Send</button></div>`;
