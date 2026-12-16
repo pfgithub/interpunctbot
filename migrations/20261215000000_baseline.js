@@ -1,6 +1,9 @@
 // The schema as the migrations from 2018 to 2026-12-14 left it, in one migration. A
 // database that ran those has this recorded in their place before knex runs
 // (src/db/migrations.ts), so it never runs there.
+//
+// Self-contained on purpose: a migration has to run the same forever, so it declares its own
+// helpers (isPostgres) instead of importing src/, which changes.
 
 /** Game and panel ids start past the ids of the old `games` table, which buttons still hold. */
 const FIRST_ELEMENT_ID = 2 ** 31;

@@ -43,6 +43,9 @@
 // The values are copied a batch of rows at a time, into new columns, before the old ones
 // are dropped. down: the old columns and names come back, with the values in their old
 // form.
+//
+// Self-contained on purpose: a migration has to run the same forever, so it declares its own
+// helpers (isPostgres) instead of importing src/, which changes.
 
 /** @typedef {import("knex").Knex} Knex */
 
