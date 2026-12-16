@@ -1,7 +1,7 @@
 // src/bot/framework/repeat-edits.ts: a callback rerun on an interval, never two at once.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { repeatEdits } from "../../../src/bot/framework/repeat-edits";
+import { repeatEdits } from "../../../../src/bot/framework/repeat-edits";
 
 beforeEach(() => {
 	vi.useFakeTimers();

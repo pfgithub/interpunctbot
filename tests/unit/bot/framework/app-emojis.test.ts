@@ -4,8 +4,8 @@ import {
 	emoji,
 	hasEmoji,
 	loadAppEmojis,
-} from "../../../src/bot/framework/app-emojis";
-import { DiscordRest } from "../../../src/transport/discord-rest";
+} from "../../../../src/bot/framework/app-emojis";
+import { DiscordRest } from "../../../../src/transport/discord-rest";
 
 type Call = { method: string; route: string; body?: { name?: string } };
 

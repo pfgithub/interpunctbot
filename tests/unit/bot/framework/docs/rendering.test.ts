@@ -6,15 +6,15 @@ import {
 	DocsRegistry,
 	topicDocsPage,
 	type DocsCommand,
-} from "../../../src/bot/framework/docs/registry";
+} from "../../../../../src/bot/framework/docs/registry";
 import {
 	markupToDiscord,
 	markupToMarkdown,
-} from "../../../src/bot/framework/docs/markup/discord";
-import { renderMarkup } from "../../../src/bot/framework/docs/markup/parse";
-import { slashPlainText } from "../../../src/bot/framework/docs/markup/plain";
-import { SiteMarkup } from "../../../src/bot/site/markup";
-import { escapeDocsText } from "../../../src/bot/framework/markup";
+} from "../../../../../src/bot/framework/docs/markup/discord";
+import { renderMarkup } from "../../../../../src/bot/framework/docs/markup/parse";
+import { slashPlainText } from "../../../../../src/bot/framework/docs/markup/plain";
+import { SiteMarkup } from "../../../../../src/bot/site/markup";
+import { escapeDocsText } from "../../../../../src/bot/framework/markup";
 
 const docs = new DocsRegistry([], []);
 const discord = { slash: false, prefix: "ip!", botMention: "@inter·punct" };

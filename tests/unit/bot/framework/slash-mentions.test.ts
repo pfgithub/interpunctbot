@@ -8,15 +8,15 @@ import {
 	setCommandIds,
 	slashMentionMarkdown,
 	slashPathWords,
-} from "../../../src/bot/framework/slash-mentions";
-import { slashMention } from "../../../src/bot/framework/markup";
+} from "../../../../src/bot/framework/slash-mentions";
+import { slashMention } from "../../../../src/bot/framework/markup";
 import {
 	markupToDiscord,
 	markupToMarkdown,
-} from "../../../src/bot/framework/docs/markup/discord";
-import { confirmMarkup } from "../../../src/bot/framework/docs/markup/functions";
-import { markupToPlain } from "../../../src/bot/framework/docs/markup/plain";
-import { DocsRegistry } from "../../../src/bot/framework/docs/registry";
+} from "../../../../src/bot/framework/docs/markup/discord";
+import { confirmMarkup } from "../../../../src/bot/framework/docs/markup/functions";
+import { markupToPlain } from "../../../../src/bot/framework/docs/markup/plain";
+import { DocsRegistry } from "../../../../src/bot/framework/docs/registry";
 
 const opts = { slash: true, prefix: "ip!", botMention: "@inter·punct" };
 const docs = new DocsRegistry([], []);

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
 	exampleProblems,
 	type ExampleCheckInput,
-} from "../../../src/bot/site/example-check";
+} from "../../../../src/bot/site/example-check";
 
 const none: ExampleCheckInput = {
 	commands: [],

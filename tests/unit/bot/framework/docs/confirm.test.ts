@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
 	DocsRegistry,
 	topicDocsPage,
-} from "../../../src/bot/framework/docs/registry";
+} from "../../../../../src/bot/framework/docs/registry";
 
 describe("the docs registry", () => {
 	it("takes good pages and throws on an unknown docs function", () => {

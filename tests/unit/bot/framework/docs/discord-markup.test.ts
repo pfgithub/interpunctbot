@@ -1,8 +1,8 @@
 // src/bot/framework/docs/markup/discord.ts: docs markup as Discord's /help and usage answers show it.
 
 import { describe, expect, it } from "vitest";
-import { markupToDiscord } from "../../../src/bot/framework/docs/markup/discord";
-import { DocsRegistry } from "../../../src/bot/framework/docs/registry";
+import { markupToDiscord } from "../../../../../src/bot/framework/docs/markup/discord";
+import { DocsRegistry } from "../../../../../src/bot/framework/docs/registry";
 
 const docs = new DocsRegistry([], []);
 const asText = (prefix: string) => ({

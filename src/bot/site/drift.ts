@@ -1,5 +1,5 @@
 // Help drift: what keeps the help entries, the commands and the website in step. The tests
-// (tests/scenarios/help-drift.test.ts, through tests/harness/dump-docs.cjs) and the website
+// (tests/gen-docs/help-drift.test.ts, through tests/harness/gen-docs/pages-preload.cjs) and the website
 // build (src/bot/site/sitegen.ts) both fail on any of these, so help can't fall behind the code:
 // - every command, text or slash, has a help entry (a page, or a pageless one documented on one)
 // - every page's short part fits one help panel in Discord (SHORT_LIMIT)
