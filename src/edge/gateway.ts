@@ -487,6 +487,16 @@ class BotConnection {
 	}
 }
 
+/** A shard's connection is ready, resumed or closed: its ready gauge and event count. */
+function connectionChanged(
+	shardId: number,
+	event: "ready" | "resumed" | "closed",
+): void {
+	const shard = String(shardId);
+	metrics.shardReady.set({ shard }, event === "closed" ? 0 : 1);
+	metrics.shardEvents.inc({ shard, event });
+}
+
 /** Relays the shards' events to the bot process, and counts them in the metrics. */
 function relayShardEvents(
 	m: WebSocketManager,
@@ -505,30 +515,18 @@ function relayShardEvents(
 		});
 	});
 	m.on(WebSocketShardEvents.Ready, (data, shardId) => {
-		metrics.shardReady.set({ shard: String(shardId) }, 1);
-		metrics.shardEvents.inc({
-			shard: String(shardId),
-			event: "ready",
-		});
+		connectionChanged(shardId, "ready");
 		write({ t: "event", event: "ready", shard: shardId, data });
 	});
 	m.on(WebSocketShardEvents.Hello, (shardId) =>
 		write({ t: "event", event: "hello", shard: shardId }),
 	);
 	m.on(WebSocketShardEvents.Resumed, (shardId) => {
-		metrics.shardReady.set({ shard: String(shardId) }, 1);
-		metrics.shardEvents.inc({
-			shard: String(shardId),
-			event: "resumed",
-		});
+		connectionChanged(shardId, "resumed");
 		write({ t: "event", event: "resumed", shard: shardId });
 	});
 	m.on(WebSocketShardEvents.Closed, (code, shardId) => {
-		metrics.shardReady.set({ shard: String(shardId) }, 0);
-		metrics.shardEvents.inc({
-			shard: String(shardId),
-			event: "closed",
-		});
+		connectionChanged(shardId, "closed");
 		relay.log.info("shard closed", { shard: shardId, code });
 		write({
 			t: "event",
