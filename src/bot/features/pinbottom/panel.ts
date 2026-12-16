@@ -6,8 +6,10 @@
 
 import { ChannelType } from "discord-api-types/v10";
 import { logger } from "../../../observability/log";
-import { backToSettings } from "../settings/back";
+import { openSettings } from "../settings";
 import {
+	areaHeader,
+	type SettingsArea,
 	arg,
 	boxValue,
 	button,
@@ -39,10 +41,11 @@ import {
 	withoutUnsendable,
 	presserCantPostIn,
 	tooLongToPost,
+	withWarnings,
 } from "../../framework";
 import { deleteCopy, forgetLastPost, repost } from "./repost";
 import { loadAllPinbottoms, updatePinbottom } from "./storage";
-import { plural } from "../../../lib/text";
+import { plural, truncate } from "../../../lib/text";
 import type { ChannelId } from "../../../lib/snowflake";
 
 const log = logger("pinbottom");
@@ -50,7 +53,7 @@ const log = logger("pinbottom");
 /** a channel's message as the page shows it: its text or design's texts, and the design */
 type Pin = { channel: ChannelId; message: string; design?: Design };
 type State = { pins: Pin[] };
-type PanelPress =
+type Msg =
 	| { t: "add" }
 	| { t: "edit"; i: number }
 	| { t: "stop"; i: number }
@@ -78,7 +81,7 @@ async function load(guildId: string): Promise<State> {
 /** The start of a message, as a quote. */
 function preview(text: string): string {
 	const lines = text.split("\n").slice(0, 3).join("\n");
-	const short = lines.length > 200 ? lines.slice(0, 199) + "…" : lines;
+	const short = truncate(lines, 200);
 	return (
 		short
 			.split("\n")
@@ -90,16 +93,13 @@ function preview(text: string): string {
 function render(state: State) {
 	const shown = state.pins.slice(0, SHOWN);
 	const hidden = state.pins.slice(SHOWN);
-	return layout<PanelPress>([
-		row<PanelPress>(
-			button({ label: "‹ All settings", on: { t: "settings" } }),
+	return layout<Msg>([
+		...areaHeader<Msg>(
+			pinbottomArea,
+			{ t: "settings" },
+			"A message I post again after each new message in its channel, so it's always the last one (at most once every 5 seconds).",
 		),
-		textBlock(
-			raw(
-				"## 📌 Kept at the bottom\n-# A message I post again after each new message in its channel, so it's always the last one (at most once every 5 seconds).",
-			),
-		),
-		container<PanelPress>(
+		container<Msg>(
 			{},
 			shown.length
 				? shown.flatMap((p, i) => [
@@ -108,7 +108,7 @@ function render(state: State) {
 								`**<#${p.channel}>**${p.design ? " ✨" : ""}\n${preview(p.message)}`,
 							),
 						),
-						row<PanelPress>(
+						row<Msg>(
 							button({ label: "Edit", on: { t: "edit", i } }),
 							button({
 								label: "Stop",
@@ -134,7 +134,7 @@ function render(state: State) {
 					),
 				]
 			: []),
-		row<PanelPress>(
+		row<Msg>(
 			button({
 				label: "Keep a message at the bottom",
 				emoji: "📌",
@@ -145,9 +145,9 @@ function render(state: State) {
 	]);
 }
 
-function form(msg: PanelPress, pin?: Pin) {
+function form(msg: Msg, pin?: Pin) {
 	const value = pin ? boxValue(pin.message, pin.design) : "";
-	return modal<PanelPress>({
+	return modal<Msg>({
 		title: pin ? "Edit the message" : "Keep a message at the bottom",
 		keepDraft: false,
 		items: [
@@ -192,7 +192,7 @@ async function stop(ctx: GuildCtx, channelId: ChannelId) {
 	if (lastCopy) await deleteCopy(ctx, channelId, lastCopy, "the last copy");
 }
 
-export const pinbottomPanel = element<State, PanelPress, InServer>({
+export const pinbottomPanel = element<State, Msg, InServer>({
 	kind: "PINBOTTOM",
 	home: (ctx) => load(ctx.guild.id),
 	openedBy: { slash: "msgs pinbottom", text: "pinbottom" },
@@ -214,8 +214,7 @@ export const pinbottomPanel = element<State, PanelPress, InServer>({
 	},
 	render,
 	async update(state, msg, ctx) {
-		if (msg.t === "settings")
-			return { response: await backToSettings(ctx) };
+		if (msg.t === "settings") return { response: await openSettings(ctx) };
 		const guildId = ctx.guild.id;
 		const pin = msg.t === "add" ? undefined : state.pins[msg.i];
 		// an index this message doesn't list: the page as it is now
@@ -296,26 +295,35 @@ export const pinbottomCommand: Command = command({
 				visibility: "private",
 			},
 		);
-		return old
-			? {
-					kind: "warned",
-					warnings: [
-						raw(
-							"I didn't save what you typed after `pinbottom`: messages kept at the bottom are set here now.",
-						),
-					],
-					response: page,
-				}
-			: page;
+		return withWarnings(
+			old
+				? [
+						"I didn't save what you typed after `pinbottom`: messages kept at the bottom are set here now.",
+					]
+				: [],
+			page,
+		);
 	},
 });
 
 /** /settings: the page, in place of the pressed message. */
-export async function pinbottomPage(ctx: GuildCtx): Promise<Response> {
+async function pinbottomPage(ctx: GuildCtx): Promise<Response> {
 	return pinbottomPanel.swapIn(ctx, await load(ctx.guild.id));
 }
 
-export async function pinbottomSummary(ctx: GuildCtx): Promise<string> {
+async function pinbottomSummary(ctx: GuildCtx): Promise<string> {
 	const n = (await loadAllPinbottoms(ctx.guild.id)).length;
 	return n ? `In ${n} ${plural(n, "channel")}` : "None yet.";
 }
+
+/** Its part of /settings. */
+export const pinbottomArea: SettingsArea = {
+	id: "pinbottom",
+	tag: "p",
+	icon: "📌",
+	name: "Kept at the bottom",
+	about: "A message posted again after each new message, so it's always the last.",
+	order: 50,
+	open: pinbottomPage,
+	summary: pinbottomSummary,
+};

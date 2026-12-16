@@ -191,7 +191,7 @@ export default tseslint.config(
 			"demo/**/*.tsx",
 			"sim/flow/**/*.ts",
 		],
-		ignores: ["src/bot/framework/**", "src/docs/**", "src/bot/*.ts"],
+		ignores: ["src/bot/framework/**", "src/bot/site/**", "src/bot/*.ts"],
 		rules: {
 			"max-lines-per-function": [
 				"error",

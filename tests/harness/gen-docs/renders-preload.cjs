@@ -17,8 +17,12 @@ onSitegen((exports) => ({
 
 process.on("exit", () => {
 	if (!docs) return;
-	const discord = require(path.join(built, "docs", "markup", "discord.js"));
-	const plain = require(path.join(built, "docs", "markup", "plain.js"));
+	const discord = require(
+		path.join(built, "bot", "framework", "docs", "markup", "discord.js"),
+	);
+	const plain = require(
+		path.join(built, "bot", "framework", "docs", "markup", "plain.js"),
+	);
 	const renders = {};
 	for (const page of docs.pages()) {
 		const docsPath = page.path;

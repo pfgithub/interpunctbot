@@ -32,13 +32,13 @@ import {
 	type Response,
 } from "../../framework";
 import { plural } from "../../../lib/text";
-import { repeatEdits } from "../../../lib/repeat-edits";
+import { repeatEdits } from "../../framework/repeat-edits";
+import { DAY } from "../../../lib/time-units";
 
 const log = logger("purge");
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 /** Discord's limit for bulk deletes is 14 days; 13 leaves a margin */
-const BULK_MAX_AGE_MS = 13 * DAY_MS;
+const BULK_MAX_AGE_MS = 13 * DAY;
 /** how often the progress message is updated while old messages are deleted */
 const PROGRESS_EVERY_MS = 3000;
 /** what Discord gives in one page of a channel's messages, and what purge deletes at most */

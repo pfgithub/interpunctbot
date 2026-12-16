@@ -64,7 +64,7 @@ describe("autodelete", () => {
 		expect(await addRule(s, { in: ["auto"], after: "1s" }))
 			.toMatchInlineSnapshot(`
 				"inter·punct (only owner, edited, owner used /autodelete):
-				  ## 🧹 Autodelete
+				  ## 🗑️ Autodelete
 				  -# 1 rule
 				  #auto · after 1 second
 				  -# Every message
@@ -98,7 +98,7 @@ describe("autodelete", () => {
 			}),
 		).toMatchInlineSnapshot(`
 			"inter·punct (only owner, edited, owner used /autodelete):
-			  ## 🧹 Autodelete
+			  ## 🗑️ Autodelete
 			  -# 1 rule
 			  Every channel · after 1 second
 			  -# Messages starting with \`https://tenor.com/\`
@@ -207,18 +207,18 @@ describe("autodelete", () => {
 		await addRule(s, { in: ["auto"], after: "1mo" });
 		expect(await addRule(s, { which: { prefixes: ["!!"] }, after: "1y" }))
 			.toMatchInlineSnapshot(`
-			"inter·punct (only owner, edited, owner used /autodelete):
-			  ## 🧹 Autodelete
-			  -# 2 rules
-			  #auto · after 1 month
-			  -# Every message
-			  Every channel · after 1 year
-			  -# Messages starting with \`!!\`
-			  [‹ All settings]
-			  [Edit]
-			  [Edit]
-			  [➕ Add a rule]"
-		`);
+				"inter·punct (only owner, edited, owner used /autodelete):
+				  ## 🗑️ Autodelete
+				  -# 2 rules
+				  #auto · after 1 month
+				  -# Every message
+				  Every channel · after 1 year
+				  -# Messages starting with \`!!\`
+				  [‹ All settings]
+				  [Edit]
+				  [Edit]
+				  [➕ Add a rule]"
+			`);
 	});
 
 	it("lists and removes rules", async () => {
@@ -226,18 +226,18 @@ describe("autodelete", () => {
 		await addRule(s, { in: ["auto"], after: "1s" });
 		expect(await addRule(s, { which: { prefixes: ["!!"] }, after: "5m" }))
 			.toMatchInlineSnapshot(`
-			"inter·punct (only owner, edited, owner used /autodelete):
-			  ## 🧹 Autodelete
-			  -# 2 rules
-			  #auto · after 1 second
-			  -# Every message
-			  Every channel · after 5 minutes
-			  -# Messages starting with \`!!\`
-			  [‹ All settings]
-			  [Edit]
-			  [Edit]
-			  [➕ Add a rule]"
-		`);
+				"inter·punct (only owner, edited, owner used /autodelete):
+				  ## 🗑️ Autodelete
+				  -# 2 rules
+				  #auto · after 1 second
+				  -# Every message
+				  Every channel · after 5 minutes
+				  -# Messages starting with \`!!\`
+				  [‹ All settings]
+				  [Edit]
+				  [Edit]
+				  [➕ Add a rule]"
+			`);
 
 		// the first rule's Edit, then Delete this rule
 		await play(s.session, [
@@ -246,15 +246,15 @@ describe("autodelete", () => {
 		]);
 		expect(lastMessage(s.session, "config", "owner"))
 			.toMatchInlineSnapshot(`
-			"inter·punct (only owner, edited, owner used /autodelete):
-			  ## 🧹 Autodelete
-			  -# 1 rule
-			  Every channel · after 5 minutes
-			  -# Messages starting with \`!!\`
-			  [‹ All settings]
-			  [Edit]
-			  [➕ Add a rule]"
-		`);
+				"inter·punct (only owner, edited, owner used /autodelete):
+				  ## 🗑️ Autodelete
+				  -# 1 rule
+				  Every channel · after 5 minutes
+				  -# Messages starting with \`!!\`
+				  [‹ All settings]
+				  [Edit]
+				  [➕ Add a rule]"
+			`);
 
 		const msg = t.discord.userSends(s.auto, s.member, "survives now");
 		// no rule is left that would delete a later message

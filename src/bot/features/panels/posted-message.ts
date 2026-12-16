@@ -20,7 +20,7 @@ import {
 	warning,
 	inertButton,
 } from "../../framework";
-import { colorOfStyle, managesServer, type PanelButton } from "./panel";
+import { colorOfStyle, managesServer, type PanelButton } from "./stored-panel";
 import { grantedRole } from "./buttons";
 import { MAX_BUTTONS } from "./builder-state";
 import { panelBuilder, stateOf } from "./builder";

@@ -5,7 +5,7 @@
 // website build; the examples' channels are snapshotted.
 //
 // With HELP_SITE_OUT=<file> it also writes them drawn as Discord draws them (the demo's
-// renderer, demo/ui/render.ts) for the website (src/docs/sitegen.ts): the website build does
+// renderer, demo/ui/render.ts) for the website (src/bot/site/sitegen.ts): the website build does
 // that (npm run docs:record); the output is a build product, never committed.
 
 import fs from "node:fs";
@@ -23,7 +23,7 @@ const OUT = process.env.HELP_SITE_OUT;
 const CONTAINER = 17;
 const DIR = path.join(__dirname, "../../demo/flows/examples");
 
-/** What sitegen reads (src/docs/sitegen.ts HelpSite). */
+/** What sitegen reads (src/bot/site/sitegen.ts HelpSite). */
 type HelpSite = {
 	/** each topic page's panel, by docs path */
 	panels: Record<string, string>;

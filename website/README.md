@@ -4,7 +4,7 @@ Astro site with a Discord-like outline (server sidebar and channel top bar,
 `src/layouts/Shell.astro`, `src/styles/site.css`), with Pagefind search, deployed to GitHub Pages by `.github/workflows/pages.yml`.
 
 - `src/content/generated/`, `src/generated/`: **generated at build time** from the bot's code
-  (`npm run docs:gen` and `npm run docs:record` in the repository root; `src/docs/sitegen.ts`,
+  (`npm run docs:gen` and `npm run docs:record` in the repository root; `src/bot/site/sitegen.ts`,
   `tests/scenarios/help-site.test.ts`). Gitignored: never commit them. To change a page, edit
   the command definitions and help entries in `src/` (examples: the flows in
   `demo/flows/examples/`). A topic page shows the panel /help sends, drawn as Discord draws it,

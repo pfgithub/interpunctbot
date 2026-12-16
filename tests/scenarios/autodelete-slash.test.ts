@@ -155,7 +155,7 @@ describe("/autodelete", () => {
 			await play(session, steps.slice(-1));
 			expect(shows(session)).toMatchInlineSnapshot(`
 				"inter·punct (only owner, edited, owner used /autodelete):
-				  ## 🧹 Autodelete
+				  ## 🗑️ Autodelete
 				  -# 1 rule
 				  #auto · after 2 hours
 				  -# Messages starting with \`!!\` or \`?\` from @member, @muted, except from @mods
@@ -300,7 +300,7 @@ describe("/autodelete", () => {
 		await play(session, [open()]);
 		expect(shows(session)).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used /autodelete):
-			  ## 🧹 Autodelete
+			  ## 🗑️ Autodelete
 			  -# 2 rules
 			  Every channel · after 1 second
 			  -# Messages starting with \`xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\` or \`p0\` or \`p1\` and 297 more
@@ -414,7 +414,7 @@ describe("/autodelete", () => {
 		await play(session, [open()]);
 		expect(shows(session)).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used /autodelete):
-			  ## 🧹 Autodelete
+			  ## 🗑️ Autodelete
 			  -# 5 rules
 			  #auto · after 1 second
 			  -# Every message
@@ -505,7 +505,7 @@ describe("/autodelete", () => {
 		await play(session, [open()]);
 		expect(shows(session)).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used /autodelete):
-			  ## 🧹 Autodelete
+			  ## 🗑️ Autodelete
 			  -# 3 rules
 			  💤 Does nothing
 			  -# A kind of rule inter·punct doesn't run: delete it
@@ -564,7 +564,7 @@ describe("/autodelete", () => {
 		]);
 		expect(shows(session)).toMatchInlineSnapshot(`
 			"inter·punct (only owner, edited, owner used /autodelete):
-			  ## 🧹 Autodelete
+			  ## 🗑️ Autodelete
 			  -# 2 of 3 rules delete in #auto
 			  #auto · after 1 minute
 			  -# Every message
@@ -590,17 +590,17 @@ describe("/autodelete", () => {
 		const session = s.deliver();
 		await play(session, [open()]);
 		expect(shows(session)).toContain(
-			"[‹ Previous](off) [Page 1 of 2](off) [Next ›]",
+			"[◀️ Previous](off) [Page 1 of 2](off) [▶️ Next]",
 		);
 		expect(shows(session)).toContain("#auto · after 5 seconds");
 		expect(shows(session)).not.toContain("#auto · after 6 seconds");
-		await play(session, [{ click: "Next ›" }]);
+		await play(session, [{ click: "Next" }]);
 		expect(shows(session)).toContain(
-			"[‹ Previous] [Page 2 of 2](off) [Next ›](off)",
+			"[◀️ Previous] [Page 2 of 2](off) [▶️ Next](off)",
 		);
 		expect(shows(session)).toContain("#auto · after 6 seconds");
 		await play(session, [
-			{ click: "‹ Previous" },
+			{ click: "Previous" },
 			...addRuleSteps({ in: ["general"], after: "1m" }),
 		]);
 		expect(shows(session)).toContain("[Page 2 of 2](off)");
@@ -664,7 +664,7 @@ describe("/autodelete", () => {
 		await play(session, [{ click: "‹ Cancel" }]);
 		expect(shows(session)).toMatchInlineSnapshot(`
 			"inter·punct (only owner, edited, owner used /autodelete):
-			  ## 🧹 Autodelete
+			  ## 🗑️ Autodelete
 			  -# 1 rule
 			  ⏸️ **Off** · #auto · after 1 second
 			  -# Every message
@@ -698,7 +698,7 @@ describe("/autodelete", () => {
 				  :error: You need the **Manage Messages** permission to use /autodelete."
 			`);
 			await play(session, [open("admin-mod")]);
-			expect(shows(session, "admin-mod")).toContain("## 🧹 Autodelete");
+			expect(shows(session, "admin-mod")).toContain("## 🗑️ Autodelete");
 		});
 	});
 
@@ -714,7 +714,7 @@ describe("/autodelete", () => {
 			await play(session, steps.slice(-1));
 			expect(shows(session)).toMatchInlineSnapshot(`
 				"inter·punct (only owner, edited, owner used /autodelete):
-				  ## 🧹 Autodelete
+				  ## 🗑️ Autodelete
 				  -# 1 rule
 				  #auto · after 1 minute
 				  -# Every message
@@ -739,7 +739,7 @@ describe("/autodelete", () => {
 			]);
 			expect(shows(session)).toMatchInlineSnapshot(`
 				"inter·punct (only owner, edited, owner used /autodelete):
-				  ## 🧹 Autodelete
+				  ## 🗑️ Autodelete
 				  -# 1 rule
 				  Every channel · after 1 minute
 				  -# Every message from @mod

@@ -3,7 +3,7 @@
 
 import type { AutodeleteRule, DeleteRule, MatchMessages } from "./storage";
 import { durationFormat } from "../../../lib/duration-format";
-import { code } from "../../framework";
+import { inlineCode } from "../../framework";
 
 /** Mentions of these ids, like `<#1>, <#2>` for `prefix` "#". */
 export const mentionList = (ids: string[], prefix: "#" | "@" | "@&") =>
@@ -33,7 +33,7 @@ export function prefixList(prefixes: string[], max: number): string {
 	};
 	const shown = prefixes
 		.slice(0, max)
-		.map((p) => code(cut(p)).markdown)
+		.map((p) => inlineCode(cut(p)))
 		.join(" or ");
 	const more = prefixes.length - max;
 	return more > 0 ? `${shown} and ${more} more` : shown;

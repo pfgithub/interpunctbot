@@ -9,8 +9,8 @@
 //   channel sees what it answers. Typing `ip!name` answers the moderator instead.
 
 import {
+	inlineCode,
 	callOf,
-	code,
 	type Ctx,
 	denial,
 	type Design,
@@ -40,11 +40,12 @@ import {
 	textInput,
 	typedCommand,
 	warning,
+	MAX_SELECT_OPTION_TEXT,
 } from "../../framework";
 import { savedRepliesCommand } from "./panel";
 import { replyName, saveReply, whyNot } from "./save-reply";
 import { loadCustomCommands } from "./storage";
-import { firstLine } from "../../../lib/text";
+import { firstLine, truncate } from "../../../lib/text";
 import { hasPermissions } from "../../../lib/permissions";
 import type { ChannelId } from "../../../lib/snowflake";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
@@ -132,7 +133,7 @@ export const saveRoute = route({
 		const why = whyNot(outcome, name, editWith);
 		if (why) return warning(why);
 		const prefix = await ctx.guild.settings.loadPrefix();
-		const typed = code(typedCommand(prefix, replyName(name))).markdown;
+		const typed = inlineCode(typedCommand(prefix, replyName(name)));
 		return reply(
 			raw(
 				`Saved ${typed}. Anyone can type it; to answer someone with it, open the menu on their message: Apps → interpunct → **Answer with a saved reply**. Change it with ${editWith}.`,
@@ -218,7 +219,10 @@ export const answerAction = messageAction({
 										0,
 										100,
 									),
-									value: r.name.slice(0, 100),
+									value: r.name.slice(
+										0,
+										MAX_SELECT_OPTION_TEXT,
+									),
 									description:
 										firstLine(r.text, 100) || undefined,
 								})),
@@ -256,7 +260,7 @@ function typedName(prefix: string, typed: string): string {
 /** `text`, cut to leave room for a line break and `after` in one message. */
 function fitBefore(text: string, after: string): string {
 	const room = MAX_CONTENT - after.length - 1;
-	return text.length > room ? text.slice(0, room - 1) + "…" : text;
+	return truncate(text, room);
 }
 
 export const answerRoute = route({
@@ -291,7 +295,7 @@ export const answerRoute = route({
 		// the reply notifies the member who asked; nothing in the text pings
 		const quiet = (t: string) =>
 			new Text(t, { users: [], roles: [], everyone: false });
-		const by = `-# Answered by <@${ctx.user.id}> with ${code(typedCommand(prefix, chosen.name)).markdown}`;
+		const by = `-# Answered by <@${ctx.user.id}> with ${inlineCode(typedCommand(prefix, chosen.name))}`;
 		try {
 			await ctx.discord.send(
 				channel,

@@ -1,8 +1,9 @@
 // Where the bot reads its bundled files from and where it writes its state.
 //
-// appRoot: the directory with package.json, migrations/, src/bot/features/games/goi.json and
-// words.txt, config/emojis/. Found from this file's location, so the bot works from any cwd
-// (in production it lives read-only in the Nix store).
+// appRoot: the directory with package.json, migrations/, the games' data files
+// (getting-over-it/goi.json, random-word/words.txt) and the emoji pictures (assets/emojis/).
+// Found from this file's location, so the bot works from any cwd (in production it lives
+// read-only in the Nix store).
 //
 // stateDir: where the bot writes (.restarting, heartbeat/). INTERPUNCT_STATE_DIR in
 // production (systemd StateDirectory); the cwd in development.
@@ -15,7 +16,7 @@ import fs from "fs";
 import path from "path";
 import { env } from "./env";
 
-/** A bundled, read-only file: appPath("src/bot/features/games/goi.json") */
+/** A bundled, read-only file: appPath("assets/emojis") */
 export function appPath(...parts: string[]): string {
 	return path.join((appRoot ??= findAppRoot()), ...parts);
 }

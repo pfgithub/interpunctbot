@@ -94,7 +94,6 @@ async function main(): Promise<void> {
 	const interactions = new InteractionTracker();
 	const policy = new Policy({
 		mentionCap: env.edgeMentionCap,
-		pictureTests: env.pictureTests,
 		interactionChannel: (t) => interactions.channelOf(t),
 	});
 	every(5 * MINUTE, () => policy.sweep());

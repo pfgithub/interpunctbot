@@ -8,7 +8,7 @@ import { battleship, battleshipPlayerBoard } from "./battleship/game";
 import { calculator } from "./calculator/game";
 import { circleGame } from "./circle-game/game";
 import { gameCommands } from "./commands";
-import { gamesPage } from "./docs";
+import { docsPages } from "./docs";
 import { checkers } from "./checkers/game";
 import { connectFour } from "./connect-four/game";
 import { paperSoccer } from "./paper-soccer/game";
@@ -19,8 +19,7 @@ import { createPlay } from "./play";
 import { createTrophies } from "./random-word/game";
 import { textCommand } from "./shared/game-command";
 import { expiredRockPaperScissors, oldGameIds } from "./old-buttons";
-import { counted, registerGameMetrics } from "./game-metrics";
-
+import { countAbandoned, counted, registerGameMetrics } from "./game-metrics";
 import { rockPaperScissors } from "./rock-paper-scissors/game";
 import { ticTacToe } from "./tic-tac-toe/game";
 
@@ -33,9 +32,8 @@ export function games(): Feature {
 	return {
 		name: "games",
 		commands: [play, ...gameCommands.map((c) => textCommand(c, startGame))],
-		// counted: each game that ends has its endings in the game metrics (game-metrics.ts); the
-		// calculator and getting over it don't end, and a battleship board's ending is counted
-		// on its game (battleship/game.ts)
+		// counted() adds a game's endings to the game metrics (game-metrics.ts); the calculator
+		// and getting over it don't end, and battleship's boards end with their game
 		elements: [
 			counted(ticTacToe),
 			counted(circleGame),
@@ -53,9 +51,8 @@ export function games(): Feature {
 			gamePicker,
 		],
 		routes: [oldGameIds, expiredRockPaperScissors],
-		docsPages: [gamesPage],
+		docsPages,
+		// the purged games that never ended
+		elementsPurged: countAbandoned,
 	};
 }
-
-/** The purged games that never ended, for the retention job (src/bot/app.ts). */
-export { countAbandoned } from "./game-metrics";

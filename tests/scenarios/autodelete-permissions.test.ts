@@ -139,7 +139,7 @@ describe("autodelete without permission", () => {
 
 		expect(await panel(s)).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used /autodelete):
-			  ## 🧹 Autodelete
+			  ## 🗑️ Autodelete
 			  -# 1 rule
 			  #auto · after 1 second
 			  -# Every message

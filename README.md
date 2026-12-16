@@ -15,15 +15,16 @@ A Discord bot: welcome and goodbye messages, autodelete, tickets, quickrank, emo
 | `src/db/connection.ts`, `src/db/guild-row.ts` | knex over Postgres (production) or SQLite (development and tests); migrations in `migrations/`                                                       |
 | `src/bot/framework/`                          | the command framework ([`plans/framework.md`](plans/framework.md))                                                                                   |
 | `src/bot/features/`                           | every feature: its commands, buttons, timers and docs                                                                                                |
-| `src/docs/`                                   | the docs pages registry and DG markup; generates the website's command pages from the command definitions                                            |
+| `src/bot/framework/docs/`, `src/bot/site/`    | the docs pages registry and DG markup; the website generator, which makes the command pages from the command definitions                             |
 | `tests/`                                      | scenario tests: the real bot against a fake Discord ([`tests/README.md`](tests/README.md))                                                           |
+| `sim/`                                        | the fake Discord, the bot launcher for it and the flow runner, shared by the tests, the demo and the NixOS tests                                     |
 | `demo/`                                       | `npm run demo`: the bot in a Discord-like page, scripted flows, before/after ([`demo/README.md`](demo/README.md))                                    |
 | `website/`                                    | the Astro site at interpunct.info ([`website/README.md`](website/README.md))                                                                         |
 | `nix/`, `flake.nix`                           | the Nix package, NixOS module, monitoring and the production host ([`plans/deploy-runbook.md`](plans/deploy-runbook.md))                             |
 | `plans/`                                      | open work ([`plans/roadmap.md`](plans/roadmap.md)), design references and runbooks                                                                   |
-| `assets/`                                     | source art for the game emojis ([`assets/README.md`](assets/README.md))                                                                              |
+| `assets/`                                     | the bot's own emojis (`assets/emojis/`) and the source art for the game emojis ([`assets/README.md`](assets/README.md))                              |
 
-Contributor rules (tests first, small commits, formatting) are in [`CLAUDE.md`](CLAUDE.md).
+Contributor rules are in [`CLAUDE.md`](CLAUDE.md).
 
 ## Setup
 

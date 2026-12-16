@@ -32,6 +32,7 @@ import type { Feature } from "./feature";
 import type { BackgroundCtx } from "./timers";
 import type { GuildState } from "../../transport/guilds";
 import { env } from "../../env";
+import { MINUTE } from "../../lib/time-units";
 
 type MessageHook = {
 	/** `ctx`: the message's guild; undefined in DMs */
@@ -178,7 +179,7 @@ export async function runReactionHooks(
 	return false;
 }
 
-export const MAX_COLLECTOR_MS = 15 * 60 * 1000;
+export const MAX_COLLECTOR_MS = 15 * MINUTE;
 
 export type CollectorSpec = {
 	/** undefined in DMs */

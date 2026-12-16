@@ -2,9 +2,9 @@
 
 import { gameOverLine } from "../shared/game-over";
 import { GAME_KINDS } from "../shared/kinds";
-import { element, type Element } from "../../../framework";
-import { inARow } from "../shared/grid";
+import { element } from "../../../framework";
 import {
+	type Game,
 	GAVE_UP_REASON,
 	GAME_USAGE_KEY,
 	buttonNameCodec,
@@ -12,7 +12,10 @@ import {
 	refuse,
 	type GameUpdate,
 	unsupported,
+	markOf,
+	otherMark,
 } from "../shared/game";
+import { inARow } from "../shared/grid";
 import { gameButton, giveUpButton } from "../shared/buttons";
 import {
 	finishedRows,
@@ -25,6 +28,7 @@ import {
 	type Joining,
 	type Lobby,
 	type Stage,
+	overStage,
 } from "../shared/lobby";
 import { buttonName, pairOf } from "../shared/button-names";
 
@@ -66,7 +70,6 @@ function threeInARow(grid: Grid, placedX: number, placedY: number): boolean {
 }
 
 const full = (grid: Grid) => grid.every((l) => l.every((t) => t !== " "));
-const other = (player: "X" | "O"): "X" | "O" => (player === "X" ? "O" : "X");
 const TILE_STYLE = { " ": "secondary", X: "primary", O: "accept" } as const;
 
 export const ticTacToeLobby: Lobby<TicTacToeState> = {
@@ -91,10 +94,7 @@ export const ticTacToeLobby: Lobby<TicTacToeState> = {
 	canceled: (seat, by) => ({ mode: "canceled", initiator: seat.host, by }),
 };
 
-export const ticTacToe: Element<TicTacToeState, string> = element<
-	TicTacToeState,
-	string
->({
+export const ticTacToe: Game<TicTacToeState> = element({
 	kind: GAME_KINDS.tictactoe,
 	usageKey: GAME_USAGE_KEY,
 	...buttonNameCodec,
@@ -126,16 +126,14 @@ export const ticTacToe: Element<TicTacToeState, string> = element<
 		if (state.mode !== "playing") return over();
 		// a player may give up at any time, on their turn or not (anyone else is told
 		// they're not in the game, below)
-		const gaveUpBy = (["X", "O"] as const).find(
-			(p) => state.players[p] === ctx.user.id,
-		);
+		const gaveUpBy = markOf(state.players, ctx.user.id);
 		if (name === "give_up" && gaveUpBy)
 			return {
 				state: {
 					...state,
 					mode: "won",
 					win: {
-						player: other(gaveUpBy),
+						player: otherMark(gaveUpBy),
 						reason: GAVE_UP_REASON,
 						gaveUp: true,
 					},
@@ -169,7 +167,7 @@ export const ticTacToe: Element<TicTacToeState, string> = element<
 						win: { player: "Tie", reason: "All spaces filled" },
 					},
 				};
-			return { state: { ...state, player: other(state.player) } };
+			return { state: { ...state, player: otherMark(state.player) } };
 		}
 		return unsupported();
 	},
@@ -198,10 +196,5 @@ function stageOf(state: TicTacToeState): Stage<TicTacToeState> {
 	if (state.mode === "joining") return { is: "joining", seat: seatOf(state) };
 	if (state.mode === "canceled") return { is: "canceled", by: state.by };
 	if (state.mode === "playing") return { is: "playing" };
-	return {
-		is: "over",
-		players: [state.players.X, state.players.O],
-		rematched: state.rematch === true,
-		pressed: () => ({ ...state, rematch: true }),
-	};
+	return overStage(state, [state.players.X, state.players.O]);
 }

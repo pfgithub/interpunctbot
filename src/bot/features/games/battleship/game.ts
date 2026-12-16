@@ -43,6 +43,7 @@ import {
 	type Joining,
 	type Lobby,
 	type Stage,
+	overStage,
 } from "../shared/lobby";
 import {
 	DIRECTIONS,
@@ -191,12 +192,7 @@ function stageOf(state: BattleshipState): Stage<BattleshipState> {
 		return { is: "joining", seat: seatOf(state) };
 	if (state.phase === "canceled") return { is: "canceled", by: state.by };
 	if (state.phase !== "over") return { is: "playing" };
-	return {
-		is: "over",
-		players: state.players,
-		rematched: state.rematch === true,
-		pressed: () => ({ ...state, rematch: true }),
-	};
+	return overStage(state, state.players);
 }
 
 /** The public message: never where the ships are. */
@@ -241,10 +237,7 @@ function renderGame(state: BattleshipState) {
 	return gameMessage(lines.join("\n"), finishedRows(stage, rows));
 }
 
-export const battleship: Game<BattleshipState> = element<
-	BattleshipState,
-	string
->({
+export const battleship: Game<BattleshipState> = element({
 	kind: GAME_KINDS.battleship,
 	usageKey: GAME_USAGE_KEY,
 	...buttonNameCodec,
@@ -594,10 +587,7 @@ function startedOf(state: unknown): Started | undefined {
 /** how often a board press tries its move on a game row that keeps changing under it */
 const MOVE_ATTEMPTS = 3;
 
-export const battleshipPlayerBoard: Game<BattleshipPlayerBoardState> = element<
-	BattleshipPlayerBoardState,
-	string
->({
+export const battleshipPlayerBoard: Game<BattleshipPlayerBoardState> = element({
 	kind: OTHER_KINDS.battleshipPlayerBoard,
 	usageKey: GAME_USAGE_KEY,
 	...buttonNameCodec,

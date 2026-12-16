@@ -59,6 +59,8 @@ export async function wireHarness(
 	const runtime: Runtime = fakeRuntime(ctx, {
 		guilds,
 		...opts.runtime(log),
+		// /settings lists the settings areas of these features only
+		features,
 		docs: fakeDocs({
 			page: (path) => ({
 				title: path,

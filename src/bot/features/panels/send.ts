@@ -9,7 +9,7 @@ import {
 	type Ctx,
 	type Response,
 } from "../../framework";
-import { panelMessage } from "./panel";
+import { panelMessage } from "./stored-panel";
 import { loadPanel } from "./storage";
 
 /**

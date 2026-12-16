@@ -23,6 +23,7 @@ import {
 	type BackgroundCtx,
 	textWithMentions,
 	type View,
+	emoji,
 } from "../../framework";
 import {
 	closingName,
@@ -35,6 +36,7 @@ import { logNotice } from "./logs";
 import { loadTicketConfig, type TicketConfig } from "./storage";
 import type { ChannelId, RoleId, UserId } from "../../../lib/snowflake";
 import { auditReason } from "../../../lib/text";
+import { MINUTE } from "../../../lib/time-units";
 
 const log = logger("tickets");
 
@@ -53,7 +55,7 @@ export type TicketCtx = Pick<
 type Closer = { id: UserId; name?: string; roles: readonly RoleId[] };
 
 /** How long a closed ticket's channel stays when the server hasn't said. */
-export const DEFAULT_DELETE_AFTER_MS = 60 * 1000;
+export const DEFAULT_DELETE_AFTER_MS = MINUTE;
 
 /** How long a closed ticket's channel stays on this server. */
 export const deleteAfterMs = (config: TicketConfig): number =>
@@ -84,7 +86,7 @@ export const ticketDelete = timedEvent<Infer<typeof DELETE_PAYLOAD>>({
 				channel,
 				message(
 					raw(
-						":x: There was an error deleting this channel. Maybe I don't have permissions?",
+						`${emoji("error")} There was an error deleting this channel. Maybe I don't have permissions?`,
 					),
 				),
 			);
@@ -170,7 +172,11 @@ export async function closeTicket(
 		await ctx.discord
 			.send(
 				channelId,
-				message(raw(":x: There was an error closing the ticket.")),
+				message(
+					raw(
+						`${emoji("error")} There was an error closing the ticket.`,
+					),
+				),
 			)
 			.catch(() => {});
 		throw e;

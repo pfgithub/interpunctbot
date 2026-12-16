@@ -25,6 +25,7 @@ import {
 	type Joining,
 	type Lobby,
 	type Stage,
+	overStage,
 } from "./lobby";
 import { buttonName, valueOf } from "./button-names";
 
@@ -145,12 +146,7 @@ function boardStage<T>(
 	if (state.mode === "joining") return { is: "joining", seat: seatOf(state) };
 	if (state.mode === "canceled") return { is: "canceled", by: state.by };
 	if (!def.game.isOver(state.state)) return { is: "playing" };
-	return {
-		is: "over",
-		players: def.players(state.state),
-		rematched: state.rematch === true,
-		pressed: () => ({ ...state, rematch: true }),
-	};
+	return overStage(state, def.players(state.state));
 }
 
 /** A press during play: Give Up by either player, or a move button. */

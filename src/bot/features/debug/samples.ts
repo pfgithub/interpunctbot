@@ -4,6 +4,7 @@
 // answerer's retry without it).
 
 import {
+	funOn,
 	button,
 	command,
 	noAnswer,
@@ -24,7 +25,7 @@ export const selectMenuSample: Command = command({
 	name: "spooky",
 	docs: hiddenDocs("/help/test/spooky", "spooky"),
 	args: {},
-	requires: { fun: true },
+	requires: funOn,
 	slash: false,
 	async run(ctx) {
 		await ctx.discord.send(ctx.channelId, {
@@ -127,7 +128,7 @@ export const inertMenuSample: Command = command({
 	name: "inertmenu",
 	docs: hiddenDocs("/help/test/inertmenu", "inertmenu"),
 	args: {},
-	requires: { fun: true },
+	requires: funOn,
 	slash: false,
 	async run(ctx) {
 		const rows: Row<never>[] = [

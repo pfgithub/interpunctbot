@@ -3,16 +3,18 @@
 // features/list.ts).
 
 import type { Feature } from "../../framework";
-import { autobanHelp } from "./docs";
-import { autobanCommand, autobanPanel, movedCommands } from "./panel";
+import { docsPages } from "./docs";
+import { autobanCommand, autobanPanel, autobanArea } from "./panel";
+import { removedCommands } from "./removed";
 import { autobanOnJoin } from "./join";
 import { autobanSetup } from "./storage";
 
 export const autoban: Feature = {
 	name: "autoban",
-	commands: [autobanCommand, ...movedCommands],
+	settingsArea: autobanArea,
+	commands: [autobanCommand, ...removedCommands],
 	elements: [autobanPanel],
 	events: { memberAdd: autobanOnJoin },
-	docsPages: [autobanHelp],
+	docsPages,
 	setupCounts: [autobanSetup],
 };

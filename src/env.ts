@@ -43,11 +43,6 @@ function set(name: string): boolean {
 	return text(name) !== undefined;
 }
 
-/** On when set to "1". */
-function on(name: string): boolean {
-	return raw(name) === "1";
-}
-
 /** Reads a variable and removes it from the environment (secrets, systemd's socket hand-off). */
 function take(name: string): string | undefined {
 	const v = raw(name);
@@ -219,9 +214,5 @@ export const env = {
 	 */
 	get testRandomSeed(): number | undefined {
 		return this.test ? number("INTERPUNCT_TEST_RANDOM_SEED") : undefined;
-	},
-	/** INTERPUNCT_PICTURE_TESTS=1: the picture tests of a testing bot, and the edge route they need. */
-	get pictureTests(): boolean {
-		return on("INTERPUNCT_PICTURE_TESTS");
 	},
 };

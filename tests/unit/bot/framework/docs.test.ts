@@ -1,4 +1,4 @@
-// src/bot/framework/docs.ts docsError: an /errors/… page's summary as the answer;
+// src/bot/framework/docs/command-docs.ts docsError: an /errors/… page's summary as the answer;
 // docsUsage: a command page's usage line; hidden pages (CommandDocs.hidden).
 
 import { describe, expect, it } from "vitest";
@@ -9,7 +9,7 @@ import {
 	docsUsage,
 	commandPage,
 	usageErrorText,
-} from "../../../../src/bot/framework/docs";
+} from "../../../../src/bot/framework/docs/command-docs";
 import { reply } from "../../../../src/bot/framework/response";
 import { fakeDocs, testCtx } from "../../helpers/test-ctx";
 

@@ -12,7 +12,7 @@ import {
 	string,
 	type Check,
 } from "../../../db/stored-json";
-import type { ButtonAction, SavedPanel } from "./panel";
+import type { ButtonAction, SavedPanel } from "./stored-panel";
 
 const ACTION: Check<ButtonAction> = oneOf(
 	object({ kind: literal("nothing") }),

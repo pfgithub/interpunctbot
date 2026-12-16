@@ -7,12 +7,10 @@
 // - any reaction on the invitation message opens a ticket for whoever reacted.
 
 import type * as d from "discord-api-types/v10";
-import type { MessagePayload, ReactionPayload } from "../../framework";
-import { ChannelType } from "discord-api-types/v10";
-import { logger } from "../../../observability/log";
-import { auditReason } from "../../../lib/text";
 import {
-	code,
+	type MessagePayload,
+	type ReactionPayload,
+	inlineCode,
 	embed,
 	message,
 	raw,
@@ -20,6 +18,9 @@ import {
 	type Embed,
 	type Upload,
 } from "../../framework";
+import { ChannelType } from "discord-api-types/v10";
+import { logger } from "../../../observability/log";
+import { auditReason } from "../../../lib/text";
 
 import { isTicketChannel, topicMark, topicOwner, withMark } from "./channel";
 import { CREATOR_CANT_CLOSE, closeTicket } from "./close";
@@ -120,7 +121,7 @@ async function transcribe(
 					? { ...message(raw("Attachment:")), files: [file] }
 					: message(
 							raw(
-								`Attachment ${code(a.filename).markdown} is too large to copy (over ${MAX_COPIED_BYTES / 1024 / 1024} MB).`,
+								`Attachment ${inlineCode(a.filename)} is too large to copy (over ${MAX_COPIED_BYTES / 1024 / 1024} MB).`,
 							),
 						),
 			);

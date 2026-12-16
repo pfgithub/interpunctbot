@@ -2,20 +2,17 @@
 // joins or leaves.
 
 import { slashGroup, type Feature } from "../../framework";
-import { commands } from "./commands";
-import { messagesPage } from "./docs";
+import { removedCommands } from "./removed";
+import { docsPages } from "./docs";
 import { goodbyeOnLeave, welcomeOnJoin } from "./events";
-import {
-	memberMessageEditor,
-	memberMessageEditRoute,
-	messagesPanel,
-	messagesCommand,
-} from "./panel";
+import { messagesPanel, messagesCommand, welcomeArea } from "./panel";
+import { memberMessageEditor, memberMessageEditRoute } from "./message-editor";
 import { memberMessagesSetup } from "./storage";
 
 export const welcome: Feature = {
 	name: "welcome",
-	commands: [...commands, messagesCommand],
+	settingsArea: welcomeArea,
+	commands: [...removedCommands, messagesCommand],
 	elements: [messagesPanel],
 	routes: [memberMessageEditRoute],
 	slashGroups: [
@@ -25,7 +22,7 @@ export const welcome: Feature = {
 		),
 	],
 	events: { memberAdd: welcomeOnJoin, memberRemove: goodbyeOnLeave },
-	docsPages: [messagesPage],
+	docsPages,
 	setupCounts: [memberMessagesSetup],
 	messageEditor: memberMessageEditor,
 };

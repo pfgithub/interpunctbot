@@ -169,3 +169,18 @@ export function durationFromSlash(
 		suggestions: [typed, ...EXAMPLES.map((e) => typed + " " + e)],
 	};
 }
+
+/** A time typed whole, as a clock (9:41, 1:02:03) or a duration (9m 41s); undefined for anything else. */
+export function typedTime(text: string): number | undefined {
+	const clock = /^(?:(\d+):)?(\d{1,2}):(\d{1,2}(?:\.\d+)?)$/.exec(
+		text.trim(),
+	);
+	if (clock)
+		return (
+			Number(clock[1] ?? 0) * HOUR +
+			Number(clock[2]) * MINUTE +
+			Number(clock[3]) * SECOND
+		);
+	const r = durationFromText(text);
+	return "error" in r || r.rest ? undefined : r.ms;
+}

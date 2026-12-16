@@ -23,6 +23,12 @@ export const MAX_SELECT_OPTIONS = 25;
 export const MAX_SELECT_PLACEHOLDER = 150;
 /** characters in a select option's label, value or description */
 export const MAX_SELECT_OPTION_TEXT = 100;
+/** slash commands an application registers */
+export const MAX_SLASH_COMMANDS = 100;
+/** suggestions an autocomplete answer holds */
+export const MAX_AUTOCOMPLETE_CHOICES = 25;
+/** characters in an autocomplete suggestion's name or string value */
+export const MAX_CHOICE_TEXT = 100;
 /** characters in a slash command's or option's description */
 export const MAX_SLASH_DESCRIPTION = 100;
 /** texts in a components v2 section */

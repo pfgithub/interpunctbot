@@ -7,7 +7,7 @@ import * as d from "discord-api-types/v10";
 import { ArgError } from "./args";
 import { runCommand, runsOutsideBotGuilds, type Command } from "./command";
 import { createCtx, type Ctx, type Runtime, type Surface } from "./context";
-import { usageErrorText } from "./docs";
+import { usageErrorText } from "./docs/command-docs";
 import {
 	parseCustomId,
 	pressElement,
@@ -28,7 +28,7 @@ import {
 	showMessageMenu,
 	type MessageAction,
 } from "./menu";
-import { slashMention } from "./markup";
+import { slashMention, Text, markup, raw } from "./markup";
 import {
 	message,
 	stripPosition,
@@ -36,7 +36,6 @@ import {
 	wireMessage,
 	type WireFile,
 } from "./message";
-import { Text, markup, raw } from "./markup";
 import { isLayout, prefixView, wireView, type View } from "./view";
 import { readInput } from "./input";
 import { wireModal } from "./modal";
@@ -46,12 +45,13 @@ import { isElementRoute, type Route } from "./routes";
 import { usageName } from "./usage";
 import type { UsageResult } from "../../observability/command-usage";
 import { logger } from "../../observability/log";
-import { logCommand } from "../command-log";
+import { logCommand } from "./command-log";
 import { loadCommandPrefix } from "./naming";
 import { ownGet } from "../../lib/safekeys";
 import { truncate } from "../../lib/text";
 import { splitAtNewlines } from "./text";
 import { shownName } from "../../lib/shown-name";
+import { MAX_AUTOCOMPLETE_CHOICES, MAX_CHOICE_TEXT } from "./limits";
 
 const log = logger("interactions");
 
@@ -822,9 +822,6 @@ async function sendResponse(
 	}
 }
 
-const AUTOCOMPLETE_MAX = 25;
-const AUTOCOMPLETE_TEXT_MAX = 100;
-
 /**
  * Suggestions while an option is typed; none for someone the command would refuse (they
  * may show what the command reads, e.g. /autodelete remove lists the rules). The bot's own
@@ -855,13 +852,13 @@ async function autocomplete(
 					(c) =>
 						!!c.name.trim() &&
 						(typeof c.value !== "string" ||
-							c.value.length <= AUTOCOMPLETE_TEXT_MAX),
+							c.value.length <= MAX_CHOICE_TEXT),
 				)
 				.map((c) => ({
 					...c,
-					name: truncate(c.name, AUTOCOMPLETE_TEXT_MAX),
+					name: truncate(c.name, MAX_CHOICE_TEXT),
 				}))
-				.slice(0, AUTOCOMPLETE_MAX);
+				.slice(0, MAX_AUTOCOMPLETE_CHOICES);
 	await responder.sendRaw({
 		type: d.InteractionResponseType.ApplicationCommandAutocompleteResult,
 		data: { choices },

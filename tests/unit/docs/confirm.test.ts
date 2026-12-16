@@ -1,9 +1,12 @@
-// The docs registry's check (src/docs/registry.ts DocsRegistry.check, run at startup
+// The docs registry's check (src/bot/framework/docs/registry.ts DocsRegistry.check, run at startup
 // outside production and by the website build): a page with an unknown docs function, or
 // one that links to a page or names a command that doesn't exist, fails it.
 
 import { describe, expect, it } from "vitest";
-import { DocsRegistry, topicDocsPage } from "../../../src/docs/registry";
+import {
+	DocsRegistry,
+	topicDocsPage,
+} from "../../../src/bot/framework/docs/registry";
 
 describe("the docs registry", () => {
 	it("takes good pages and throws on an unknown docs function", () => {

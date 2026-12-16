@@ -296,10 +296,7 @@ function build(
 	return { content, rows: aimingRows(state, mine) };
 }
 
-export const battleshipOldBoard: Game<BattleshipOldBoardState> = element<
-	BattleshipOldBoardState,
-	string
->({
+export const battleshipOldBoard: Game<BattleshipOldBoardState> = element({
 	kind: OTHER_KINDS.battleshipOldBoard,
 	usageKey: GAME_USAGE_KEY,
 	...buttonNameCodec,

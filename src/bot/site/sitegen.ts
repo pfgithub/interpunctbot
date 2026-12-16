@@ -1,0 +1,318 @@
+// Generates the website's pages (website/src/content/generated) from the bot's own command
+// definitions and docs pages: `node built/src/bot/main.js --gen-docs website` (npm run docs:gen).
+// The output is a build product (gitignored): the website build, CI and Nix generate it.
+
+import { promises as fs } from "fs";
+import path from "path";
+import type { APIApplicationCommandOption } from "discord-api-types/v10";
+import {
+	NOT_FOUND_PAGE,
+	type DocsRegistry,
+	type RegisteredPage,
+} from "../framework/docs/registry";
+import type {
+	NamelessAPIApplicationCommand,
+	SlashCommandList,
+} from "../slash-commands";
+import { helpDrift } from "./drift";
+import { markupToMarkdown } from "../framework/docs/markup/discord";
+import { logger } from "../../observability/log";
+import { appPath } from "../../paths";
+import { ownGet } from "../../lib/safekeys";
+import { HelpIndex } from "../framework/docs/help-index";
+import { finishText, siteUrl } from "./html";
+import { SiteMarkup } from "./markup";
+import {
+	slashReferencePage,
+	commandSitePage,
+	fileFor,
+	frontmatter,
+	hardBreaks,
+	inDiscord,
+	moreSection,
+	scopedDiscordCss,
+	tightLists,
+	type HelpSite,
+	type Page,
+} from "./pages";
+
+const log = logger("docs");
+
+/** Writes the website's pages and data into `outDir` from the docs and what the bot registers. */
+export async function generateSite(
+	outDir: string,
+	docs: DocsRegistry,
+	slashCommands: SlashCommandList,
+): Promise<void> {
+	// what can fail fails before anything is written
+	docs.check();
+	checkSlashDescriptions(slashCommands);
+	// help in step with the code: entries, links, short parts, areas, examples (src/bot/site/drift.ts)
+	const drift = helpDrift(docs, slashCommands);
+	if (drift.length)
+		throw new Error("sitegen: help is out of step:\n" + drift.join("\n"));
+
+	const site = new SiteMarkup(docs);
+	const contentDir = path.join(outDir, "src/content/generated");
+	const generatedDir = path.join(outDir, "src/generated");
+	const recordedSite = await readRecordedSite(generatedDir);
+
+	// hidden pages (owner and debug commands) are only for help
+	// in Discord: a link to one from a page that is generated is a broken link
+	const sitePagesIn = [...docs.pages()]
+		.filter((page) => page.path !== NOT_FOUND_PAGE && !page.hidden)
+		.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+	const paths = sitePagesIn.map((page) => page.path);
+	const pages = sitePages(
+		site,
+		docs,
+		sitePagesIn,
+		recordedSite,
+		slashCommands,
+	);
+
+	// the previous output
+	await fs.rm(contentDir, { recursive: true, force: true });
+	await writePages(contentDir, pages);
+
+	await fs.mkdir(generatedDir, { recursive: true });
+	await writeAssets(outDir, docs);
+	await fs.writeFile(
+		path.join(generatedDir, "sidebar.json"),
+		JSON.stringify(sidebarOf(site, docs, paths), null, "\t") + "\n",
+		"utf-8",
+	);
+	await writeLists(generatedDir, docs, paths);
+	await writeTopgg(generatedDir, docs);
+	log.info("pages generated", { pages: pages.length, dir: contentDir });
+}
+
+/** The recorded panels and examples (docs:record), or none yet. */
+async function readRecordedSite(generatedDir: string): Promise<HelpSite> {
+	try {
+		return JSON.parse(
+			await fs.readFile(path.join(generatedDir, "discord.json"), "utf-8"),
+		) as HelpSite;
+	} catch (e) {
+		if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+		return { panels: {}, examples: [] };
+	}
+}
+
+/** Every generated page: each of `docsPages`, then the slash command reference. */
+function sitePages(
+	site: SiteMarkup,
+	docs: DocsRegistry,
+	docsPages: RegisteredPage[],
+	recordedSite: HelpSite,
+	slashCommands: SlashCommandList,
+): Page[] {
+	const paths = docsPages.map((page) => page.path);
+	const pages: Page[] = [];
+	for (const page of docsPages) {
+		const docsPath = page.path;
+		const cmd = docs.commandAt(docsPath);
+		const title = site.plainTitle(page.summaries.title);
+		const description = site.plainTitle(page.summaries.description);
+		let body = cmd?.page
+			? commandSitePage(
+					site,
+					cmd,
+					cmd.page,
+					recordedSite.examples.filter((e) => e.command === cmd.name),
+				)
+			: // the panel /help sends, as recorded; the page's text without a recording
+				(ownGet(recordedSite.panels, docsPath) ??
+					site.toSite(page.body)) +
+				inDiscord(site, docs, page.panel) +
+				moreSection(site, page.more);
+		// the page title is the frontmatter title; drop a leading duplicate heading
+		body = body.replace(/^\s*## [^\n]*\n/, "");
+		pages.push({
+			file: fileFor(docsPath, paths),
+			path: siteUrl(docsPath),
+			title,
+			description,
+			body,
+		});
+	}
+	pages.push({
+		file: "help/slash-commands.md",
+		path: "/help/slash-commands/",
+		title: "All slash commands",
+		description: "Every slash command inter·punct registers",
+		body: slashReferencePage(slashCommands),
+	});
+
+	return pages;
+}
+
+/** Each page as a Markdown file with its frontmatter. */
+async function writePages(contentDir: string, pages: Page[]): Promise<void> {
+	for (const p of pages) {
+		const full =
+			frontmatter({
+				title: p.title,
+				description: p.description,
+				path: p.path,
+			}) +
+			hardBreaks(
+				tightLists(finishText(p.body).replace(/\n{3,}/g, "\n\n")),
+			).trim() +
+			"\n";
+		const file = path.join(contentDir, p.file);
+		await fs.mkdir(path.dirname(file), { recursive: true });
+		await fs.writeFile(file, full, "utf-8");
+	}
+}
+
+type Item = { label: string; link: string; children?: Item[] };
+
+/**
+ * The sidebar, shaped like a Discord server: a few channels, then the HELP category; each
+ * help channel lists its pages under it, like threads.
+ */
+function sidebarOf(site: SiteMarkup, docs: DocsRegistry, paths: string[]) {
+	const label = (docsPath: string) =>
+		// every page the index lists exists (a missing one fails the build)
+		site.plainTitle(docs.page(docsPath)!.summaries.title).toLowerCase();
+	const top: [string, string?][] = [
+		["/index", "home"],
+		["/about"],
+		["/updates"],
+		["/privacy"],
+		["/tos"],
+	];
+	const categories: [string, string?][] = [
+		// in the order of the /help overview (src/bot/features/help/pages.ts)
+		["/help/configuration"],
+		["/help/messages"],
+		["/help/ticket"],
+		["/help/buttons"],
+		["/help/quickrank"],
+		["/help/customcommands", "custom commands"],
+		["/help/speedrun", "speedrun.com"],
+		["/help/autodelete"],
+		["/help/channels"],
+		["/help/administration"],
+		["/help/emoji"],
+		["/help/games"],
+		["/help/fun"],
+	];
+	const used = new Set<string>([
+		"/help",
+		"/help/start",
+		...top.map((t) => t[0]),
+		...categories.map((c) => c[0]),
+	]);
+	const item = ([p, name]: [string, string?]): Item => ({
+		label: name ?? label(p),
+		link: siteUrl(p),
+	});
+	const helpItems: Item[] = [
+		{ label: "overview", link: "/help/" },
+		{ label: "getting started", link: "/help/start/" },
+		{ label: "all slash commands", link: "/help/slash-commands/" },
+	];
+	for (const c of categories.filter((cat) => docs.page(cat[0]))) {
+		const kids = paths.filter(
+			(p) => p.startsWith(c[0] + "/") && !used.has(p),
+		);
+		kids.forEach((k) => used.add(k));
+		helpItems.push({ ...item(c), children: kids.map((k) => item([k])) });
+	}
+	const rest = paths.filter((p) => !used.has(p) && p.startsWith("/help/"));
+	return [
+		{ items: top.filter((t) => docs.page(t[0])).map(item) },
+		{ title: "help", items: helpItems },
+		{ title: "more", collapsed: true, items: rest.map((k) => item([k])) },
+	];
+}
+
+/** The recorded panels' and examples' styles, the bot's emojis, and the search index. */
+async function writeAssets(outDir: string, docs: DocsRegistry): Promise<void> {
+	await fs.mkdir(path.join(outDir, "public"), { recursive: true });
+	// the recorded panels' and examples' styles and the bot's emojis they show
+	await fs.writeFile(
+		path.join(outDir, "public", "discord.css"),
+		scopedDiscordCss(
+			await fs.readFile(appPath("demo/ui/discord.css"), "utf-8"),
+		),
+	);
+	await fs.cp(
+		appPath("assets/emojis"),
+		path.join(outDir, "public", "emojis"),
+		{
+			recursive: true,
+		},
+	);
+	// the same index /help suggests from (src/bot/framework/docs/help-index.ts), for the website's search
+	await fs.writeFile(
+		path.join(outDir, "public", "help-index.json"),
+		JSON.stringify(
+			new HelpIndex(docs).entries.map((e) => ({
+				...e,
+				url: siteUrl(e.path),
+			})),
+		) + "\n",
+	);
+}
+
+/** The pages the bot links to, and the hidden ones it shows without a link: for the link checker. */
+async function writeLists(
+	generatedDir: string,
+	docs: DocsRegistry,
+	paths: string[],
+): Promise<void> {
+	await fs.writeFile(
+		path.join(generatedDir, "bot-pages.json"),
+		JSON.stringify(paths.map(siteUrl), null, "\t") + "\n",
+		"utf-8",
+	);
+	await fs.writeFile(
+		path.join(generatedDir, "hidden-pages.json"),
+		JSON.stringify(
+			[...docs.pages()]
+				.filter((page) => page.hidden)
+				.map((page) => page.path)
+				.sort()
+				.map(siteUrl),
+			null,
+			"\t",
+		) + "\n",
+		"utf-8",
+	);
+}
+
+/** top.gg's description: /help's text (/help always exists; a missing one fails the build). */
+async function writeTopgg(
+	generatedDir: string,
+	docs: DocsRegistry,
+): Promise<void> {
+	const topgg = markupToMarkdown(docs, docs.page("/help")!.body);
+	if (topgg.length < 300)
+		throw new Error(
+			"Top.gg text must be at least 300 characters in length",
+		);
+	await fs.writeFile(path.join(generatedDir, "topgg.md"), topgg, "utf-8");
+}
+
+/** Discord shows slash descriptions as plain text (tests/scenarios/boot.test.ts checks the same). */
+function checkSlashDescriptions(slashCommands: SlashCommandList): void {
+	const markup: string[] = [];
+	const checkSlash = (
+		where: string,
+		node: NamelessAPIApplicationCommand | APIApplicationCommandOption,
+	) => {
+		if (node.description?.includes("{"))
+			markup.push(where + ": " + node.description);
+		const options = "options" in node ? (node.options ?? []) : [];
+		for (const o of options) checkSlash(where + " " + o.name, o);
+	};
+	for (const [name, cmd] of slashCommands) checkSlash("/" + name, cmd);
+	if (markup.length)
+		throw new Error(
+			"sitegen: slash descriptions with docs markup:\n" +
+				markup.join("\n"),
+		);
+}

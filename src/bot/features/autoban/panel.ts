@@ -1,19 +1,23 @@
 // `/autoban` (or `ip!autoban`, and the /settings page): the words that get a member banned
 // when they join with one in their name, a menu to remove some, and Add words (a form, one
 // word per line). Says when the bot can't ban, so the list doesn't look like it works when
-// it doesn't. The old `autoban add`, `autoban list` and `autoban clear` say where to go.
+// it doesn't. The old `autoban add`, `autoban list` and `autoban clear` say where to go
+// (removed.ts).
 
-import { backToSettings } from "../settings/back";
+import { openSettings } from "../settings";
 import {
+	elementPageButtons,
+	pageOf,
+	areaHeader,
+	type SettingsArea,
 	button,
-	code,
+	inlineCode,
 	command,
 	container,
 	element,
 	labelled,
 	layout,
 	modal,
-	moved,
 	raw,
 	row,
 	select,
@@ -22,11 +26,9 @@ import {
 	type Command,
 	type GuildCtx,
 	type InServer,
-	type MovedTo,
 	type Response,
 	MAX_SELECT_OPTIONS,
-	callOf,
-	markup,
+	MAX_SELECT_OPTION_TEXT,
 } from "../../framework";
 import {
 	addAutobanWords,
@@ -34,7 +36,7 @@ import {
 	removeAutobanWords,
 } from "./storage";
 import { botCanBan } from "./join";
-import { plural } from "../../../lib/text";
+import { plural, truncate } from "../../../lib/text";
 
 /** `page`: which 25 words the Remove words menu lists (unset: the first). */
 type State = { words: string[]; page?: number };
@@ -61,11 +63,7 @@ const SHOWN_MAX = 100;
  * list could be longer than a message can hold.
  */
 function listText(words: string[], listed: string[]): string {
-	const shown = listed.map(
-		(w) =>
-			code(w.length > SHOWN_MAX ? w.slice(0, SHOWN_MAX - 1) + "…" : w)
-				.markdown,
-	);
+	const shown = listed.map((w) => inlineCode(truncate(w, SHOWN_MAX)));
 	const others = words.length - listed.length;
 	if (others > 0) shown.push(`and ${others} more`);
 	return `**${words.length} ${plural(words.length, "word")}:** ${shown.join(" · ")}`;
@@ -73,18 +71,20 @@ function listText(words: string[], listed: string[]): string {
 
 function render(state: State, ctx: GuildCtx) {
 	const { words } = state;
-	const pages = Math.max(1, Math.ceil(words.length / MAX_SELECT_OPTIONS));
-	const page = Math.min(state.page ?? 0, pages - 1);
-	const first = page * MAX_SELECT_OPTIONS;
-	const listed = words.slice(first, first + MAX_SELECT_OPTIONS);
+	// the state counts pages from 0
+	const {
+		items: listed,
+		page,
+		pages,
+		first,
+	} = pageOf(words, (state.page ?? 0) + 1, MAX_SELECT_OPTIONS);
 	const cantBan =
 		words.length > 0 && botCanBan(ctx.guilds, ctx.guild.id) === false;
 	return layout<Msg>([
-		row<Msg>(button({ label: "‹ All settings", on: { t: "settings" } })),
-		textBlock(
-			raw(
-				"## 🚫 Autoban\n-# I ban anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. My role must be above theirs.",
-			),
+		...areaHeader<Msg>(
+			autobanArea,
+			{ t: "settings" },
+			"I ban anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. My role must be above theirs.",
 		),
 		...(cantBan
 			? [
@@ -110,35 +110,18 @@ function render(state: State, ctx: GuildCtx) {
 								placeholder: "Remove words",
 								max: listed.length,
 								options: listed.map((w, i) => ({
-									label: w.slice(0, 100),
+									label: w.slice(0, MAX_SELECT_OPTION_TEXT),
 									value: String(first + i),
 								})),
 								on: { t: "remove", values: [] },
 							}),
 						),
-						...(pages > 1
-							? [
-									row<Msg>(
-										button({
-											label: "Previous",
-											emoji: "◀️",
-											disabled: page === 0,
-											on: { t: "page", page: page - 1 },
-										}),
-										button({
-											label: `Words ${first + 1}–${first + listed.length} of ${words.length}`,
-											disabled: true,
-											on: { t: "page", page },
-										}),
-										button({
-											label: "Next",
-											emoji: "▶️",
-											disabled: page === pages - 1,
-											on: { t: "page", page: page + 1 },
-										}),
-									),
-								]
-							: []),
+						...elementPageButtons<Msg>(
+							page,
+							pages,
+							(n) => ({ t: "page", page: n - 1 }),
+							`Words ${first + 1}–${first + listed.length} of ${words.length}`,
+						),
 					]
 				: []),
 		]),
@@ -195,7 +178,7 @@ export const autobanPanel = element<State, Msg, InServer>({
 		const guildId = ctx.guild.id;
 		switch (msg.t) {
 			case "settings":
-				return { response: await backToSettings(ctx) };
+				return { response: await openSettings(ctx) };
 			case "page":
 				return { state: { ...state, page: msg.page } };
 			case "remove": {
@@ -248,21 +231,25 @@ export const autobanCommand: Command = command({
 	},
 });
 
-const IN_THE_PANEL: MovedTo = async (ctx) =>
-	markup`Autoban words are in one place now: ${await callOf(ctx, autobanCommand)} lists them, adds some and removes some.`;
-
-export const movedCommands: Command[] = [
-	"autoban add",
-	"autoban list",
-	"autoban clear",
-].map((name) => moved(name, IN_THE_PANEL));
-
 /** /settings: the page, in place of the pressed message. */
-export async function autobanPage(ctx: GuildCtx): Promise<Response> {
+async function autobanPage(ctx: GuildCtx): Promise<Response> {
 	return autobanPanel.swapIn(ctx, await loadState(ctx.guild.id));
 }
 
-export async function autobanSummary(ctx: GuildCtx): Promise<string> {
+async function autobanSummary(ctx: GuildCtx): Promise<string> {
 	const n = (await loadAutobanWords(ctx.guild.id)).length;
 	return n ? `${n} ${plural(n, "word")}` : "Off";
 }
+
+/** Its part of /settings. */
+export const autobanArea: SettingsArea = {
+	id: "autoban",
+	tag: "x",
+	icon: "🚫",
+	name: "Autoban",
+	about: "Ban anyone who joins with certain words in their name.",
+	order: 60,
+	open: autobanPage,
+	summary: autobanSummary,
+	requires: { guild: true, runner: ["ban_members"] },
+};

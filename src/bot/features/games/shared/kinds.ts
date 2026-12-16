@@ -1,6 +1,12 @@
 // The games' element kinds and custom_id prefixes. They are stored in `elements.kind` and
 // carried by every button already posted, so they stay as they are: opaque codes. Code
 // names a game by its key here and never writes a code itself.
+//
+// A game goes by three names, each kept as it is:
+//   its name     the key here: its text command, its id in /play (stored in a posted picker)
+//                and its game metrics label ("tictactoe", "connect4", "rock_paper_scissors")
+//   its kind     the value here, in stored elements and posted buttons ("TTT")
+//   its folder   kebab-case, for the code only ("tic-tac-toe/")
 
 /** Each game's element kind, by the game's name (its command and metrics name). */
 export const GAME_KINDS = {

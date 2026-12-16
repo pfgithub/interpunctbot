@@ -3,6 +3,8 @@
 
 import { ChannelType } from "discord-api-types/v10";
 import {
+	NONE,
+	settingsBackRow,
 	ACCENT,
 	boxValue,
 	button,
@@ -12,7 +14,9 @@ import {
 	labelled,
 	layout,
 	MAX_MODAL_TEXT,
+	MAX_ROW_BUTTONS,
 	MAX_SELECT_OPTIONS,
+	MAX_SELECT_OPTION_TEXT,
 	modal,
 	modalText,
 	raw,
@@ -22,11 +26,14 @@ import {
 	textBlock,
 	textInput,
 } from "../../framework";
-import { buttonStyle, MAX_LABEL, MAX_URL, type PanelButton } from "./panel";
+import {
+	buttonStyle,
+	MAX_LABEL,
+	MAX_URL,
+	type PanelButton,
+} from "./stored-panel";
 import {
 	MAX_BUTTONS,
-	NONE,
-	ROW_WIDTH,
 	type Emoji,
 	type State,
 	type BuilderMsg,
@@ -62,11 +69,11 @@ export function render(s: State) {
 
 function renderMessage(s: State) {
 	const rows = [];
-	for (let i = 0; i < s.buttons.length; i += ROW_WIDTH)
+	for (let i = 0; i < s.buttons.length; i += MAX_ROW_BUTTONS)
 		rows.push(
 			row<BuilderMsg>(
 				...s.buttons
-					.slice(i, i + ROW_WIDTH)
+					.slice(i, i + MAX_ROW_BUTTONS)
 					.map((b, j) => previewButton(b, i + j, s)),
 			),
 		);
@@ -75,16 +82,7 @@ function renderMessage(s: State) {
 		? `Posted in <#${s.posted.channel}>: **Save** changes it there.`
 		: "Members press a role's button to get it, and again to take it off.";
 	return layout<BuilderMsg>([
-		...(s.settings
-			? [
-					row<BuilderMsg>(
-						button({
-							label: "‹ All settings",
-							on: { t: "settings" },
-						}),
-					),
-				]
-			: []),
+		...(s.settings ? [settingsBackRow<BuilderMsg>({ t: "settings" })] : []),
 		container<BuilderMsg>({ accent: s.posted ? ACCENT.on : undefined }, [
 			textBlock(
 				raw(
@@ -131,8 +129,14 @@ function renderMessage(s: State) {
 							options: s.saved
 								.slice(0, MAX_SELECT_OPTIONS)
 								.map((p) => ({
-									label: p.name.slice(0, 100),
-									value: savedPanelValue(p).slice(0, 100),
+									label: p.name.slice(
+										0,
+										MAX_SELECT_OPTION_TEXT,
+									),
+									value: savedPanelValue(p).slice(
+										0,
+										MAX_SELECT_OPTION_TEXT,
+									),
 									description:
 										p.owner === SERVER_PANEL
 											? "The server's"

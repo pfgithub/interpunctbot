@@ -9,19 +9,27 @@ import type { TimedEvents } from "../../../jobs/timed-events";
 import type { UsageCounts } from "../../../observability/command-usage";
 import { applyAutodelete, cancelAutodeleteOnPin } from "./apply-rules";
 import { createPauseTracker } from "./pause";
-import { autodeletePanel, autodeleteCommand } from "./panel";
+import {
+	autodeletePanel,
+	autodeleteCommand,
+	autodeleteArea,
+	autodeleteListCommand,
+} from "./panel";
 import { autopublishAdd } from "./autopublish";
-import { oldCommands } from "./commands";
+import { removedCommands } from "./removed";
 import { setautodeletelimit } from "./owner";
 import { docsPages } from "./docs";
 import { autodeleteSetup, loadRules } from "./storage";
 
-export const autodelete: Feature = {
+/** Autodelete's panel and commands, without applying the rules to messages (autodelete() adds that). */
+export const autodeleteCommands: Feature = {
 	name: "autodelete",
+	settingsArea: autodeleteArea,
 	commands: [
 		autodeleteCommand,
 		autopublishAdd,
-		...oldCommands,
+		autodeleteListCommand,
+		...removedCommands,
 		// the owner's
 		setautodeletelimit,
 	],
@@ -46,14 +54,14 @@ export const autodelete: Feature = {
  * The feature, applying the rules to every new message in a server (the bot's own and
  * webhooks' too), beside the command, and cancelling a pinned message's delete.
  */
-export function applyingRules(deps: {
+export function autodelete(deps: {
 	rest: Pick<DiscordRest, "call">;
 	timedEvents: TimedEvents;
 	usage: Pick<UsageCounts, "event">;
 }): Feature {
 	const pauses = createPauseTracker();
 	return {
-		...autodelete,
+		...autodeleteCommands,
 		events: {
 			message: {
 				ignored: true,

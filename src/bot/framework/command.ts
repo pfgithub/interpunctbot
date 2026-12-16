@@ -2,7 +2,7 @@
 // the usage counter's names; `run` serves both forms.
 
 import type * as d from "discord-api-types/v10";
-import type { CommandText } from "../../docs/registry";
+import type { CommandText } from "./docs/registry";
 import { ArgError, resolveArgs, type AnyArg, type Arg } from "./args";
 import type { Ctx, CtxFor } from "./context";
 import type { Text } from "./markup";
@@ -51,6 +51,19 @@ export type CommandDocs<A extends Args = Args> =
 	| { page: false; description: string }
 	/** a notice (notice()): no help page, nothing to document */
 	| { notice: true };
+
+/**
+ * The help entry of a test, debug or owner command: its path and one line, with no
+ * examples, hidden from the website and the help menu. A hidden command with more to say
+ * (a removed command's notice, a hidden page with examples) writes `hidden: true` in its
+ * own docs instead.
+ */
+export const hiddenDocs = (path: string, description: string) => ({
+	path,
+	description,
+	examples: [],
+	hidden: true as const,
+});
 
 export type CommandDef<A extends Args, R extends Requires = Requires> = {
 	/** Lowercase words: `ip!<name>` and /<name> (up to three words for slash). */

@@ -1,5 +1,5 @@
 // The framework wired to the running bot: guild state, settings, REST (src/transport/discord-rest.ts),
-// the elements table, the timed events, the docs registry (src/docs/registry.ts) and the usage
+// the elements table, the timed events, the docs registry (src/bot/framework/docs/registry.ts) and the usage
 // counters. The bot (src/bot/app.ts) builds it once; features never import this file.
 
 import type { DiscordRest } from "../../transport/discord-rest";
@@ -16,18 +16,19 @@ import {
 	helpPage,
 	topicDocsPage,
 	type RegisteredPage,
-} from "../../docs/registry";
-import { markupToDiscord } from "../../docs/markup/discord";
-import { markupToPlain } from "../../docs/markup/plain";
-import { HelpIndex } from "../../docs/help-index";
+} from "./docs/registry";
+import { markupToDiscord } from "./docs/markup/discord";
+import { markupToPlain } from "./docs/markup/plain";
+import { HelpIndex } from "./docs/help-index";
 import { FeatureRegistry, type Feature } from "./feature";
 import type { Runtime } from "./context";
-import { docsCommand } from "./docs";
+import { docsCommand } from "./docs/command-docs";
 import { ElementStore } from "./elements";
 import { SensitivePictures } from "./sensitive";
 import { Framework } from "./framework";
 import { createDiscordFacade } from "./discord-facade";
 import { env } from "../../env";
+import { guildSettings } from "./guild-settings";
 import { seededRandom } from "../../lib/seeded-random";
 
 export type FrameworkDeps = {
@@ -37,8 +38,6 @@ export type FrameworkDeps = {
 	timedEvents: TimedEvents;
 	/** the bot process's usage counters (src/observability/command-usage.ts) */
 	usage: UsageCounter;
-	/** a guild's settings the framework reads (the settings feature's, src/bot/app.ts) */
-	settings: Runtime["settings"];
 	features: readonly Feature[];
 };
 
@@ -49,7 +48,6 @@ export function createFramework({
 	collectors,
 	timedEvents,
 	usage,
-	settings,
 	features,
 }: FrameworkDeps): {
 	framework: Framework;
@@ -73,7 +71,7 @@ export function createFramework({
 	const runtime: Runtime = {
 		...(random && { random }),
 		guilds: guildState,
-		settings,
+		settings: guildSettings,
 		discord: createDiscordFacade(rest, sensitivePictures),
 		elements: new ElementStore(db),
 		docs: {
@@ -155,7 +153,7 @@ function createDocs(registry: FeatureRegistry): DocsRegistry {
 		.map(docsCommand);
 	for (const cmd of commands)
 		if (cmd.page) pages.push(helpPage(cmd.page, cmd.name));
-	const docs = new DocsRegistry(pages, commands);
+	const docs = new DocsRegistry(pages, commands, registry.settingsAreas);
 	// a docs mistake stops the bot at startup, except in production
 	if (!env.production) docs.check();
 	return docs;

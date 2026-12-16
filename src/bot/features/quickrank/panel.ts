@@ -10,18 +10,23 @@
 // Giving a rank is in give.ts (Apps → interpunct on the member's message) and reactions.ts.
 
 import { humanList, plural } from "../../../lib/text";
-import { backToSettings } from "../settings/back";
+import { openSettings } from "../settings";
 import { durationFormat } from "../../../lib/duration-format";
 import { isPrototypeKey } from "../../../lib/safekeys";
 import {
+	bareName,
+	NONE,
+	serverEmojis,
+	inlineCode,
+	areaHeading,
+	settingsBackRow,
+	type SettingsArea,
 	ACCENT,
 	button,
 	canManageRole,
-	code,
 	command,
 	type Command,
 	container,
-	durationFromText,
 	element,
 	type GuildCtx,
 	type InServer,
@@ -41,6 +46,13 @@ import {
 	textInput,
 	type Update,
 	warning,
+	CUSTOM_TIME,
+	customTime,
+	customTimeOption,
+	deletedAlready,
+	pickedTime,
+	timesWith,
+	withDraft,
 } from "../../framework";
 import {
 	rankRoleIds,
@@ -65,6 +77,7 @@ import {
 	type Infer,
 } from "../../../db/stored-json";
 import { everyoneRole, type RoleId } from "../../../lib/snowflake";
+import { MINUTE } from "../../../lib/time-units";
 
 // The panel's stored state (its elements row), read through STATE: the list of ranks, or
 // a rank's page, whose draft is a new rank or a change to one (`editing`, the rank it
@@ -113,7 +126,7 @@ const draftOf = (state: State): Draft | undefined =>
 
 type Part = "role" | "emoji" | "time" | "gives";
 
-type PanelPress =
+type Msg =
 	| { t: "settings" }
 	| { t: "new" }
 	| { t: "edit"; role: RoleId }
@@ -126,15 +139,7 @@ type PanelPress =
 	| { t: "custom" }
 	| { t: "many" };
 
-const MINUTE = 60_000;
 const TIMES = [5, 10, 15, 20, 30, 60].map((m) => m * MINUTE);
-const NONE = "none";
-const CUSTOM = "custom";
-/** the emoji menu: 24 emojis and "No emoji" (Discord's limit is 25 options) */
-const MAX_EMOJIS = 24;
-
-/** User text in code style (the framework's code), as markdown. */
-const inline = (s: string) => code(s).markdown;
 
 /** A custom emoji by its id, with its name where the panel has it. */
 const emojiText = (id: string, emojis: readonly Emoji[] = []) =>
@@ -161,7 +166,7 @@ function rankProblem(ctx: GuildCtx, r: Rank): string | undefined {
 function card(ctx: GuildCtx, r: Rank, emojis: readonly Emoji[]) {
 	const ways = [
 		...(r.emoji ? [emojiText(r.emoji, emojis)] : []),
-		...r.names.map(inline),
+		...r.names.map(inlineCode),
 		...(r.time !== undefined ? [under(r.time)] : []),
 	];
 	const lines = [
@@ -172,7 +177,7 @@ function card(ctx: GuildCtx, r: Rank, emojis: readonly Emoji[]) {
 	];
 	const trouble = rankProblem(ctx, r);
 	return [
-		section<PanelPress>(
+		section<Msg>(
 			[raw(lines.join("\n"))],
 			button({ label: "Edit", on: { t: "edit", role: r.role } }),
 		),
@@ -183,17 +188,14 @@ function card(ctx: GuildCtx, r: Rank, emojis: readonly Emoji[]) {
 function renderList(state: State, ctx: GuildCtx) {
 	const n = state.ranks.length;
 	const broken = state.ranks.some((r) => rankProblem(ctx, r));
-	return layout<PanelPress>([
-		row<PanelPress>(
-			button({ label: "‹ All settings", on: { t: "settings" } }),
-		),
-		container<PanelPress>(
+	return layout<Msg>([
+		settingsBackRow<Msg>({ t: "settings" }),
+		container<Msg>(
 			{ accent: broken ? ACCENT.warning : n ? ACCENT.on : undefined },
 			[
-				textBlock(
-					raw(
-						`## 🏅 Quickrank\n-# ${n ? `${n} ${plural(n, "rank")}` : "No ranks yet"}`,
-					),
+				areaHeading(
+					quickrankArea,
+					n ? `${n} ${plural(n, "rank")}` : "No ranks yet",
 				),
 				...(n
 					? state.ranks.flatMap((r) =>
@@ -208,14 +210,14 @@ function renderList(state: State, ctx: GuildCtx) {
 						]),
 			],
 		),
-		container<PanelPress>({}, [
+		container<Msg>({}, [
 			textBlock(
 				raw(
 					"**Who can give ranks**\n-# Members with Manage Roles, the ranks below their highest role. Members with this role, every rank:",
 				),
 			),
-			row<PanelPress>(
-				roleSelect<PanelPress>({
+			row<Msg>(
+				roleSelect<Msg>({
 					placeholder: "Only members with Manage Roles",
 					min: 0,
 					max: 1,
@@ -230,7 +232,7 @@ function renderList(state: State, ctx: GuildCtx) {
 				),
 			),
 		]),
-		row<PanelPress>(
+		row<Msg>(
 			button({
 				label: "Add a rank",
 				emoji: "➕",
@@ -238,14 +240,14 @@ function renderList(state: State, ctx: GuildCtx) {
 				on: { t: "new" },
 			}),
 		),
-		container<PanelPress>({}, [
+		container<Msg>({}, [
 			textBlock(
 				raw(
 					"**Add many ranks at once**\n-# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.",
 				),
 			),
-			row<PanelPress>(
-				roleSelect<PanelPress>({
+			row<Msg>(
+				roleSelect<Msg>({
 					placeholder: "Choose roles",
 					min: 1,
 					max: 25,
@@ -268,7 +270,9 @@ function sentence(d: Draft, emojis: readonly Emoji[]): string {
 		"from the member's message (**Apps** → **interpunct**)",
 		...(d.emoji ? [`by reacting with ${emojiText(d.emoji, emojis)}`] : []),
 		...(d.names.length
-			? [`with \`/rank\` and ${humanList(d.names.map(inline), "and")}`]
+			? [
+					`with \`/rank\` and ${humanList(d.names.map(inlineCode), "and")}`,
+				]
 			: []),
 		...(d.time !== undefined ? [`for a time ${under(d.time)}`] : []),
 	];
@@ -279,8 +283,8 @@ function sentence(d: Draft, emojis: readonly Emoji[]): string {
 function roleParts(d: Draft) {
 	return [
 		textBlock(raw("**Role**\n-# The role this rank gives.")),
-		row<PanelPress>(
-			roleSelect<PanelPress>({
+		row<Msg>(
+			roleSelect<Msg>({
 				placeholder: "Choose a role",
 				defaults: d.role ? [d.role] : [],
 				on: { t: "set", part: "role", values: [] },
@@ -291,8 +295,8 @@ function roleParts(d: Draft) {
 				"**Also gives**\n-# Lower ranks that come with it: SUB-10 also gives SUB-15 and SUB-20.",
 			),
 		),
-		row<PanelPress>(
-			roleSelect<PanelPress>({
+		row<Msg>(
+			roleSelect<Msg>({
 				placeholder: "Nothing else",
 				min: 0,
 				max: 10,
@@ -311,8 +315,8 @@ function emojiPart(d: Draft, emojis: readonly Emoji[]) {
 				"**Emoji**\n-# React with it on a member's message, then click ✅.",
 			),
 		),
-		row<PanelPress>(
-			select<PanelPress>({
+		row<Msg>(
+			select<Msg>({
 				placeholder: emojis.length
 					? "No emoji"
 					: "This server has no custom emojis",
@@ -338,18 +342,15 @@ function emojiPart(d: Draft, emojis: readonly Emoji[]) {
 
 /** The rank's time: a menu, or Custom… to type one. */
 function timePart(d: Draft) {
-	const times =
-		d.time === undefined || TIMES.includes(d.time)
-			? TIMES
-			: [...TIMES, d.time].sort((a, b) => a - b);
+	const times = timesWith(TIMES, d.time);
 	return [
 		textBlock(
 			raw(
 				"**Time**\n-# For timed ranks: a time under this gives the rank.",
 			),
 		),
-		row<PanelPress>(
-			select<PanelPress>({
+		row<Msg>(
+			select<Msg>({
 				placeholder: "No time",
 				options: [
 					{
@@ -362,11 +363,7 @@ function timePart(d: Draft) {
 						value: String(t),
 						default: t === d.time,
 					})),
-					{
-						label: "Custom…",
-						description: "Type a time, like 7m 30s",
-						value: CUSTOM,
-					},
+					customTimeOption("7m 30s"),
 				],
 				on: { t: "set", part: "time", values: [] },
 			}),
@@ -378,13 +375,13 @@ function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
 	const changes = editing(d);
 	const emojis = state.emojis ?? [];
 	const trouble = d.role ? rankProblem(ctx, d) : undefined;
-	return layout<PanelPress>([
-		row<PanelPress>(
+	return layout<Msg>([
+		row<Msg>(
 			button({ label: "‹ Cancel", on: { t: "cancel" } }),
 			...(changes === undefined
 				? []
 				: [
-						button<PanelPress>({
+						button<Msg>({
 							label: "Delete this rank",
 							style: "danger",
 							on: { t: "delete", role: changes },
@@ -398,20 +395,20 @@ function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
 					: `## Change <@&${changes}>`,
 			),
 		),
-		container<PanelPress>({}, [
+		container<Msg>({}, [
 			...roleParts(d),
 			...emojiPart(d, emojis),
 			...timePart(d),
-			section<PanelPress>(
+			section<Msg>(
 				[
 					raw(
-						`**Names** · ${d.names.length ? d.names.map(inline).join(", ") : "none"}\n-# Typed after \`/rank\`, like \`/rank @member sub-10\`.`,
+						`**Names** · ${d.names.length ? d.names.map(inlineCode).join(", ") : "none"}\n-# Typed after \`/rank\`, like \`/rank @member sub-10\`.`,
 					),
 				],
 				button({ label: "Change", on: { t: "names" } }),
 			),
 		]),
-		container<PanelPress>(
+		container<Msg>(
 			{
 				accent: trouble
 					? ACCENT.warning
@@ -424,7 +421,7 @@ function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
 				...(trouble ? [textBlock(raw(trouble))] : []),
 			],
 		),
-		row<PanelPress>(
+		row<Msg>(
 			button({
 				label: changes === undefined ? "Add the rank" : "Save changes",
 				style: "success",
@@ -443,7 +440,7 @@ function render(state: State, ctx: GuildCtx) {
 // ---------------------------------------------------------------- forms
 
 function namesForm(d: Draft) {
-	return modal<PanelPress>({
+	return modal<Msg>({
 		title: "Rank names",
 		keepDraft: false,
 		items: [
@@ -466,7 +463,7 @@ function namesForm(d: Draft) {
 }
 
 function customForm(d: Draft) {
-	return modal<PanelPress>({
+	return modal<Msg>({
 		title: "Time",
 		keepDraft: false,
 		items: [
@@ -487,18 +484,6 @@ function customForm(d: Draft) {
 }
 
 // ---------------------------------------------------------------- answering
-
-/** The server's custom emojis, as many as the emoji menu lists. */
-function serverEmojis(ctx: GuildCtx): Emoji[] {
-	return ctx.guilds
-		.emojis(ctx.guild.id)
-		.slice(0, MAX_EMOJIS)
-		.map((e) => ({
-			id: e.id,
-			name: e.name,
-			...(e.animated ? { animated: true } : {}),
-		}));
-}
 
 async function loadPanelState(
 	ctx: GuildCtx,
@@ -528,9 +513,6 @@ function whyNotRankable(ctx: GuildCtx, id: RoleId): string | undefined {
 		return `You can't give <@&${id}>: it isn't below your highest role.`;
 	return undefined;
 }
-
-/** "SUB-10" and "sub10" match: lower case, letters and digits only. */
-const bare = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 /**
  * Makes each role a rank named after it (lower case), with the server emoji of the same
@@ -562,10 +544,10 @@ async function addMany(ctx: GuildCtx, state: State, ids: RoleId[]) {
 				!Object.hasOwn(config.byName, key);
 			if (named) config.byName[key] = { name, role: id };
 			// a name with no letters or digits matches no emoji
-			const emoji = bare(name)
+			const emoji = bareName(name)
 				? emojis.find(
 						(e) =>
-							bare(e.name) === bare(name) &&
+							bareName(e.name) === bareName(name) &&
 							!Object.hasOwn(config.byEmoji, e.id),
 					)
 				: undefined;
@@ -613,11 +595,6 @@ const TAG = {
 const PARTS: Part[] = ["role", "emoji", "time", "gives"];
 const PLAIN = ["settings", "new", "cancel", "save", "names", "custom"] as const;
 
-/** The panel with the draft changed. */
-const withDraft = (state: State, d: Draft, next: Partial<Draft>) => ({
-	state: { ...state, draft: { ...d, ...next } },
-});
-
 /** One of the draft's menus: its role, the roles it also gives, its emoji or its time. */
 function setPart(
 	ctx: GuildCtx,
@@ -625,7 +602,7 @@ function setPart(
 	d: Draft,
 	part: Part,
 	v: string[],
-): Update<State, PanelPress> {
+): Update<State, Msg> {
 	switch (part) {
 		case "role": {
 			const role = ctx.input?.roles()[0];
@@ -669,23 +646,17 @@ function setPart(
 			return withDraft(state, d, { emoji: id });
 		}
 		case "time": {
-			if (v[0] === CUSTOM) return { modal: customForm(d) };
+			if (v[0] === CUSTOM_TIME) return { modal: customForm(d) };
 			if (!v[0] || v[0] === NONE)
 				return withDraft(state, d, { time: undefined });
-			const ms = Number(v[0]);
-			return Number.isFinite(ms) && ms > 0
-				? withDraft(state, d, { time: ms })
-				: {};
+			const ms = pickedTime(v[0]);
+			return ms ? withDraft(state, d, { time: ms }) : {};
 		}
 	}
 }
 
 /** The names form: opens it, then checks and sets the names typed. */
-function setNames(
-	ctx: GuildCtx,
-	state: State,
-	d: Draft,
-): Update<State, PanelPress> {
+function setNames(ctx: GuildCtx, state: State, d: Draft): Update<State, Msg> {
 	// the Change button opens the form; the form's answer comes back here
 	if (!ctx.input?.fields.has("names")) return { modal: namesForm(d) };
 	const names = [
@@ -701,7 +672,7 @@ function setNames(
 	if (bad)
 		return {
 			response: warning(
-				`${inline(bad)} can't be a name: names can't have commas.`,
+				`${inlineCode(bad)} can't be a name: names can't have commas.`,
 			),
 		};
 	// names are stored as object keys (QuickrankConfig.byName)
@@ -709,7 +680,7 @@ function setNames(
 	if (reserved)
 		return {
 			response: warning(
-				`${inline(reserved)} can't be a name. Choose another.`,
+				`${inlineCode(reserved)} can't be a name. Choose another.`,
 			),
 		};
 	const taken = names.find((n) =>
@@ -722,7 +693,7 @@ function setNames(
 	if (taken)
 		return {
 			response: warning(
-				`${inline(taken)} is another rank's name already: choose another.`,
+				`${inlineCode(taken)} is another rank's name already: choose another.`,
 			),
 		};
 	return withDraft(state, d, { names });
@@ -733,29 +704,29 @@ function setCustomTime(
 	ctx: GuildCtx,
 	state: State,
 	d: Draft,
-): Update<State, PanelPress> {
+): Update<State, Msg> {
 	const text = ctx.input?.text("time") ?? "";
-	const r = durationFromText(text);
-	if ("error" in r || r.rest || r.ms < 1000)
+	const ms = customTime(text);
+	if (ms === undefined)
 		return {
 			response: warning(
-				`I can't read ${inline(text)} as a time: try something like \`7m 30s\` or \`1h\`.`,
+				`I can't read ${inlineCode(text)} as a time: try something like \`7m 30s\` or \`1h\`.`,
 			),
 		};
-	return withDraft(state, d, { time: r.ms });
+	return withDraft(state, d, { time: ms });
 }
 
 /** Edit: the rank page for a rank, read again (it may be gone). */
 async function editRank(
 	ctx: GuildCtx,
 	role: RoleId,
-): Promise<Update<State, PanelPress>> {
+): Promise<Update<State, Msg>> {
 	const fresh = await loadPanelState(ctx);
 	const r = fresh.ranks.find((x) => x.role === role);
 	if (!r)
 		return {
 			state: fresh,
-			response: warning("That rank was deleted already."),
+			response: deletedAlready("rank"),
 		};
 	const page = { ...fresh, draft: { ...r, editing: r.role } };
 	return { state: page };
@@ -765,7 +736,7 @@ async function editRank(
 async function setManagerRole(
 	ctx: GuildCtx,
 	role: RoleId | undefined,
-): Promise<Update<State, PanelPress>> {
+): Promise<Update<State, Msg>> {
 	if (role) {
 		// whoever sets it must be able to give every rank it lets others give, and what
 		// they also give: the stored ranks (another panel may have added one since this one
@@ -784,10 +755,7 @@ async function setManagerRole(
 }
 
 /** Saves the draft as a rank (replacing the one it edits). */
-async function saveDraft(
-	ctx: GuildCtx,
-	d: Draft,
-): Promise<Update<State, PanelPress>> {
+async function saveDraft(ctx: GuildCtx, d: Draft): Promise<Update<State, Msg>> {
 	for (const id of [d.role, ...d.gives]) {
 		const no = whyNotRankable(ctx, id);
 		if (no) return { response: warning(no) };
@@ -798,7 +766,7 @@ async function saveDraft(
 	return { state: await loadPanelState(ctx) };
 }
 
-export const quickrankPanel = element<State, PanelPress, InServer>({
+export const quickrankPanel = element<State, Msg, InServer>({
 	kind: "QUICKRANK",
 	state: STATE,
 	home: (ctx) => loadPanelState(ctx),
@@ -849,7 +817,7 @@ export const quickrankPanel = element<State, PanelPress, InServer>({
 		const d = draftOf(state);
 		switch (msg.t) {
 			case "settings":
-				return { response: await backToSettings(ctx) };
+				return { response: await openSettings(ctx) };
 			case "many":
 				return await addMany(ctx, state, ctx.input?.roles() ?? []);
 			case "new":
@@ -903,11 +871,11 @@ export const quickrankCommand: Command = command({
 });
 
 /** /settings: the ranks page, in place of the pressed message. */
-export async function quickrankPage(ctx: GuildCtx): Promise<Response> {
+async function quickrankPage(ctx: GuildCtx): Promise<Response> {
 	return quickrankPanel.swapIn(ctx, await loadPanelState(ctx));
 }
 
-export async function quickrankSummary(ctx: GuildCtx): Promise<string> {
+async function quickrankSummary(ctx: GuildCtx): Promise<string> {
 	const guildId = ctx.guild.id;
 	const count = ranksOf(
 		ctx.guilds,
@@ -916,3 +884,15 @@ export async function quickrankSummary(ctx: GuildCtx): Promise<string> {
 	).length;
 	return count ? `${count} ${plural(count, "rank")}` : "No ranks yet.";
 }
+
+/** Its part of /settings. */
+export const quickrankArea: SettingsArea = {
+	id: "quickrank",
+	tag: "q",
+	icon: "⭐",
+	name: "Ranks",
+	about: "Roles moderators give with a reaction or from the menu.",
+	order: 30,
+	open: quickrankPage,
+	summary: quickrankSummary,
+};

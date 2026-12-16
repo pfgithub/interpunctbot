@@ -3,18 +3,21 @@
 // have no slash forms; /ticket is the panel.
 
 import {
+	inOnePlace,
 	moved,
 	type Command,
-	type MovedTo,
 	callOf,
 	markup,
 } from "../../framework";
 import { ticketCommand } from "./panel";
 
-const IN_THE_PANEL: MovedTo = async (ctx) =>
-	markup`Tickets are set up in one place now: ${await callOf(ctx, ticketCommand)} has every setting, posts the button members press, and opens a test ticket.`;
+const IN_THE_PANEL = inOnePlace(
+	"Tickets are set up",
+	ticketCommand,
+	" has every setting, posts the button members press, and opens a test ticket.",
+);
 
-export const movedTicketCommands: Command[] = [
+export const removedCommands: Command[] = [
 	...[
 		"ticket category",
 		"ticket invitation",

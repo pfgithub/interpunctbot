@@ -248,6 +248,19 @@ export type Stage<S> =
 			pressed(): S;
 	  };
 
+/** A finished game's stage: its two players, and whether its rematch was posted (Rematch marks it). */
+export function overStage<S extends { rematch?: boolean }>(
+	state: S,
+	players: readonly [string, string],
+): Stage<S> {
+	return {
+		is: "over",
+		players,
+		rematched: state.rematch === true,
+		pressed: () => ({ ...state, rematch: true }),
+	};
+}
+
 /** The answer to a press on a finished game. */
 export const over = <S>(): GameUpdate<S> => refuse("This game is over.");
 

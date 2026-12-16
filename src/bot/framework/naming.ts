@@ -5,15 +5,19 @@
 import { ownGet } from "../../lib/safekeys";
 import type { Command } from "./command";
 import type { Ctx } from "./context";
-import { slashMention } from "./markup";
-import { markup, raw, Text } from "./markup";
-import { knownSlashMention } from "../slash-mentions";
+import { slashMention, markup, raw, Text } from "./markup";
+import { knownSlashMention } from "./slash-mentions";
 
 /** User text in code style: backticks inside it can't end the code span. */
 export function code(text: string): Text {
 	const fence = text.includes("`") ? "``" : "`";
 	const pad = text.startsWith("`") || text.endsWith("`") ? " " : "";
 	return raw(fence + pad + text.replace(/\n/g, " ") + pad + fence);
+}
+
+/** User text in code style (code), as markdown. */
+export function inlineCode(text: string): string {
+	return code(text).markdown;
 }
 
 /** The server's text command prefix; none outside a server (in DMs). */

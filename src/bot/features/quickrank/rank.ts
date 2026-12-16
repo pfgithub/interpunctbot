@@ -23,6 +23,7 @@ import {
 import { ownGet } from "../../../lib/safekeys";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 import type { RoleId } from "../../../lib/snowflake";
+import { MINUTE } from "../../../lib/time-units";
 
 /**
  * The roles a comma-separated list of rank names gives: each name's role, and for sub-N
@@ -49,7 +50,7 @@ function rolesNamed(
 			if (!(minutes > 0))
 				return { error: "/errors/quickrank/invalid-sub-time" };
 			for (const t of config.byTime)
-				if (t.when === "under" && minutes * 60_000 <= t.ms)
+				if (t.when === "under" && minutes * MINUTE <= t.ms)
 					roles.push(t.role);
 			continue;
 		}

@@ -51,6 +51,11 @@ export class Framework {
 		this.registry = registry;
 	}
 
+	/** Every feature's `elementsPurged`: retention is about to delete these element rows. */
+	elementsPurged(rows: readonly { kind: string; state: string }[]): void {
+		for (const f of this.features) f.elementsPurged?.(rows);
+	}
+
 	/** Every feature's message hook (events.ts), before the message is read as a command. */
 	messageHooks(
 		msg: d.GatewayMessageCreateDispatchData,

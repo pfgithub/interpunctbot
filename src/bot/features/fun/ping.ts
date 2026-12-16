@@ -1,8 +1,7 @@
 // ping, also /ping: Pong!, to check inter·punct answers. pong, a hidden text joke: Ping!, or
 // one time in ten a miss.
 
-import { command, raw, reply, type Ctx } from "../../framework";
-import { fun } from "./requires";
+import { command, raw, reply, type Ctx, funOn } from "../../framework";
 
 export const ping = command({
 	name: "ping",
@@ -13,7 +12,7 @@ export const ping = command({
 		examples: ["ping"],
 	},
 	args: {},
-	requires: fun,
+	requires: funOn,
 	run: () => reply(raw("Pong!")),
 });
 
@@ -27,7 +26,7 @@ export const pong = command({
 		examples: ["pong"],
 	},
 	args: {},
-	requires: fun,
+	requires: funOn,
 	// one time in ten (by ctx.random) a miss
 	run: (ctx: Ctx) =>
 		reply(raw(ctx.random() > 0.9 ? "\\*misses\\*" : "Ping!")),

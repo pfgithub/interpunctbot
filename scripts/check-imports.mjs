@@ -6,7 +6,14 @@
 //   3. A feature (src/bot/features/<name>/) uses another feature only through that
 //      feature's index.ts or one of the modules PUBLIC lists below (SEES_INTERNALS: the
 //      features that may import any).
-//   4. The demo (npm run demo) and the fake Discord's own entry points (sim/bin/, which the
+//   4. src/bot is in layers, each importing only its own and the ones below it (types too):
+//      the rest of src/ (lib, db, observability, jobs, transport, …), which imports nothing
+//      of src/bot; the framework (src/bot/framework/, with the docs registry and renderers);
+//      the features (src/bot/features/<name>/); the bot itself (the files directly in
+//      src/bot, src/bot/interactions/ and the feature list, src/bot/features/list.ts); and
+//      the website generator (src/bot/site/), which takes the whole bot. Above the
+//      features, a feature is imported only through its index.ts.
+//   5. The demo (npm run demo) and the fake Discord's own entry points (sim/bin/, which the
 //      NixOS tests run) run under plain Node, which needs a file's extension: every module
 //      they load names the files it loads with theirs. Vitest and tsc resolve a path
 //      without one, so only this catches a missing one.
@@ -25,19 +32,6 @@ const src = path.join(root, "src");
  * @type {Record<string, string>}
  */
 const PUBLIC = {
-	// the /settings hub: help's panel opens its areas; each area's panel goes back to it
-	// through settings/back.ts, which loads the hub when pressed (the hub imports the panels)
-	"settings/home.ts": "the hub",
-	"settings/back.ts": "the way back to the hub",
-	"autoban/panel.ts": "a settings area",
-	"autodelete/panel.ts": "a settings area",
-	"custom-commands/panel.ts": "a settings area",
-	"panels/builder.ts": "a settings area",
-	"pinbottom/panel.ts": "a settings area",
-	"quickrank/panel.ts": "a settings area",
-	"tickets/panel.ts": "a settings area",
-	"tickets/manages-tickets.ts": "a settings area's permission",
-	"welcome/panel.ts": "a settings area",
 	// a saved reply can send a saved panel
 	"panels/send.ts": "custom commands send panels",
 	// the debug feature's owner tools and samples
@@ -208,7 +202,44 @@ for (const [file, { all }] of imports) {
 	}
 }
 
-// 4. what plain Node loads
+// 4. the layers of src/bot
+/** @param {string} f a path relative to src/ @returns {number} */
+function layerOf(f) {
+	if (!f.startsWith("bot/")) return 0;
+	if (f.startsWith("bot/framework/")) return 1;
+	if (f.startsWith("bot/site/")) return 4;
+	if (/^bot\/features\/[^/]+\//.test(f)) return 2;
+	return 3;
+}
+const LAYERS = [
+	"the rest of src/",
+	"the framework",
+	"a feature",
+	"the bot",
+	"the website generator",
+];
+for (const [file, { all }] of imports) {
+	const from = rel(file);
+	const layer = layerOf(from);
+	for (const target of all) {
+		const to = rel(target);
+		const toLayer = layerOf(to);
+		if (toLayer > layer)
+			problems.push(
+				`${from} imports ${to}: ${LAYERS[layer]} doesn't import ${LAYERS[toLayer]}, the layer above it`,
+			);
+		else if (
+			layer > 2 &&
+			toLayer === 2 &&
+			!/^bot\/features\/[^/]+\/index\.ts$/.test(to)
+		)
+			problems.push(
+				`${from} imports ${to}: outside the features, a feature is used through its index.ts`,
+			);
+	}
+}
+
+// 5. what plain Node loads
 {
 	const entries = [
 		path.join(root, "demo", "main.ts"),

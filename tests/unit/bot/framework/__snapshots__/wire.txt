@@ -47,7 +47,7 @@
     data: allowed_mentions={"parse":[],"users":[],"roles":[]} flags=32832
       ActionRow
         Button style=Secondary custom_id="#0#E|AUTODELETE|zik0zk|0|a" label="‹ All settings" emoji=undefined disabled=undefined
-      TextDisplay content="## 🧹 Autodelete\n-# No rules yet."
+      TextDisplay content="## 🗑️ Autodelete\n-# No rules yet."
       ActionRow
         Button style=Primary custom_id="#1#E|AUTODELETE|zik0zk|0|n" label="Add a rule" emoji={"name":"➕"} disabled=undefined
 - "/autodelete (as a member)"
@@ -240,7 +240,7 @@
     TextDisplay content="<@30>, "
     ActionRow
       Button style=Secondary custom_id="#0#E|AUTODELETE|zik0zn|0|a" label="‹ All settings" emoji=undefined disabled=undefined
-    TextDisplay content="## 🧹 Autodelete\n-# No rules yet."
+    TextDisplay content="## 🗑️ Autodelete\n-# No rules yet."
     ActionRow
       Button style=Primary custom_id="#1#E|AUTODELETE|zik0zn|0|n" label="Add a rule" emoji={"name":"➕"} disabled=undefined
 - "ip!autodelete (alerting)"
@@ -249,7 +249,7 @@
     TextDisplay content="<@30>, "
     ActionRow
       Button style=Secondary custom_id="#0#E|AUTODELETE|zik0zo|0|a" label="‹ All settings" emoji=undefined disabled=undefined
-    TextDisplay content="## 🧹 Autodelete\n-# No rules yet."
+    TextDisplay content="## 🗑️ Autodelete\n-# No rules yet."
     ActionRow
       Button style=Primary custom_id="#1#E|AUTODELETE|zik0zo|0|n" label="Add a rule" emoji={"name":"➕"} disabled=undefined
 - "ip!autodelete (as a member)"
@@ -264,7 +264,7 @@
     TextDisplay content="<@30>, "
     ActionRow
       Button style=Secondary custom_id="#0#E|AUTODELETE|zik0zp|0|a" label="‹ All settings" emoji=undefined disabled=undefined
-    TextDisplay content="## 🧹 Autodelete\n-# No rules yet."
+    TextDisplay content="## 🗑️ Autodelete\n-# No rules yet."
     ActionRow
       Button style=Primary custom_id="#1#E|AUTODELETE|zik0zp|0|n" label="Add a rule" emoji={"name":"➕"} disabled=undefined
 - "ip!autodelete list (alerting)"
@@ -273,7 +273,7 @@
     TextDisplay content="<@30>, "
     ActionRow
       Button style=Secondary custom_id="#0#E|AUTODELETE|zik0zq|0|a" label="‹ All settings" emoji=undefined disabled=undefined
-    TextDisplay content="## 🧹 Autodelete\n-# No rules yet."
+    TextDisplay content="## 🗑️ Autodelete\n-# No rules yet."
     ActionRow
       Button style=Primary custom_id="#1#E|AUTODELETE|zik0zq|0|n" label="Add a rule" emoji={"name":"➕"} disabled=undefined
 - "ip!autodelete list (as a member)"

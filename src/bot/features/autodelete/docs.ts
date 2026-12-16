@@ -1,11 +1,9 @@
 // Autodelete's guide: the panel (panel.ts) does everything, so the guide is the one page.
 
-import type { Feature } from "../../framework";
+import type { DocsPage } from "../../framework";
 import { DEFAULT_RULE_LIMIT } from "./storage";
 
-type DocsPages = NonNullable<Feature["docsPages"]>;
-
-export const docsPages: DocsPages = [
+export const docsPages: DocsPage[] = [
 	{
 		path: "/help/autodelete",
 		panel: "autodelete",

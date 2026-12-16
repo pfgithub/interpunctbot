@@ -1,10 +1,10 @@
 // Applying the autodelete and autopublish rules to new messages. It runs in a background
-// message hook (index.ts applyingRules), beside the other hooks and the command, so a slow
+// message hook (index.ts autodelete()), beside the other hooks and the command, so a slow
 // or failing rule never holds up commands; the running bot hands it its timed events and
 // REST calls.
 
 import { hasPermissions } from "../../../lib/permissions";
-import type { MessagePayload } from "../../framework";
+import type { MessagePayload, GuildLookup } from "../../framework";
 import * as d from "discord-api-types/v10";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { type AutodeleteRule, type DeleteRule, loadRules } from "./storage";
@@ -13,7 +13,6 @@ import type { TimedEvents } from "../../../jobs/timed-events";
 import { reportError } from "../../../observability/report-error";
 import { discordErrorCode } from "../../../lib/discord-errors";
 import type { UsageCounts } from "../../../observability/command-usage";
-import type { GuildLookup } from "../../framework";
 import type { ChannelId, GuildId, RoleId } from "../../../lib/snowflake";
 
 /** What applying the rules needs from the running bot. */

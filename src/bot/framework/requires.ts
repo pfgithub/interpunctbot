@@ -12,9 +12,8 @@ import { ownGet } from "../../lib/safekeys";
 import type { ChannelId } from "../../lib/snowflake";
 import type { Ctx } from "./context";
 import type { Command } from "./command";
-import { slashMention } from "./markup";
+import { slashMention, Text, markup, raw, toText } from "./markup";
 import { roleDisplay } from "./role-display";
-import { Text, markup, raw, toText } from "./markup";
 import { callOf, code, typedCommand } from "./naming";
 
 export type RunnerPerm =
@@ -64,6 +63,9 @@ export const manageServer: InServer = Object.freeze({
 	guild: true,
 	runner: Object.freeze(["manage_server"] as const),
 });
+
+/** The server's fun setting on (always in DMs): fun commands and games. */
+export const funOn: Requires = Object.freeze({ fun: true });
 
 /** Each permission's bit and its name as Discord shows it, for denials and help pages. */
 const PERMISSIONS: {

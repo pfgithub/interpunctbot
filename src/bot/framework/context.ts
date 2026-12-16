@@ -18,7 +18,8 @@ import type {
 	RoleId,
 	UserId,
 } from "../../lib/snowflake";
-import type { Ask } from "../../db/skipped-asks";
+import type { Ask } from "./skipped-asks";
+import type { Audience } from "./guild-settings";
 import type { GuildState, Overwrite } from "../../transport/guilds";
 import type { EventMetric } from "../../observability/command-usage";
 import type { ErrorContext } from "../../observability/report-error";
@@ -28,6 +29,7 @@ import type { Input } from "./input";
 import type { Response } from "./response";
 import type { Text } from "./markup";
 import type { Feature } from "./feature";
+import { settingsAreasOf, type SettingsArea } from "./settings-area";
 import type { View } from "./view";
 import { ctxWithoutGuild, type ScheduleOpts, type TimedEvent } from "./timers";
 import type { UsageCounter } from "./usage";
@@ -98,9 +100,9 @@ export interface GuildSettings {
 	/** the bot manager role a server had set, which no longer counts (requires.ts says so) */
 	loadManageBotRole(): Promise<RoleId | undefined>;
 	loadFunEnabled(): Promise<boolean>;
-	loadCommandErrors(): Promise<"always" | "admins" | "never">;
+	loadCommandErrors(): Promise<Audience>;
 	/** who is told "I don't know the command" */
-	loadUnknownCommands(): Promise<"always" | "admins" | "never">;
+	loadUnknownCommands(): Promise<Audience>;
 	/** whether the member turned off the `ask` question with "Don't ask again" (asking.ts) */
 	loadAskSkipped(userId: UserId, ask: Ask): Promise<boolean>;
 	/** the member pressed "Don't ask again" on the `ask` question: a forever setting */
@@ -418,7 +420,7 @@ export type CtxFor<R> = R extends { guild: true } ? GuildCtx : Ctx;
 export interface DocsLookup {
 	/**
 	 * a page's summaries (`title`: what lists of pages show); `hidden`: not on the website; `more`: it has a website-only rest;
-	 * `panel`: the settings area it's about (src/docs/registry.ts RegisteredPage)
+	 * `panel`: the settings area it's about (src/bot/framework/docs/registry.ts RegisteredPage)
 	 */
 	page(path: string):
 		| {
@@ -435,7 +437,7 @@ export interface DocsLookup {
 		| undefined;
 	/** what help shows of a page: a topic page's short part, or a command's whole page */
 	body(path: string): string | undefined;
-	/** the pages that best match what's typed (src/docs/help-index.ts), for /help's suggestions */
+	/** the pages that best match what's typed (src/bot/framework/docs/help-index.ts), for /help's suggestions */
 	search(typed: string): { path: string; title: string; summary: string }[];
 	/** the help page of a command by its name or any of its text names */
 	commandPath(name: string): string | undefined;
@@ -454,6 +456,10 @@ type FeatureHooks = {
 	diagnostics(): Promise<Text[]>;
 	/** the first feature's own editor for `message` (welcome: a posted welcome), if one has it */
 	editorFor(message: FetchedMessage): Promise<Response | undefined>;
+	/** the features' settings areas, in /settings' order (settings-area.ts) */
+	readonly settingsAreas: readonly SettingsArea[];
+	/** the settings area with this id, if there is one */
+	settingsArea(id: string): SettingsArea | undefined;
 };
 
 export interface Runtime {
@@ -547,12 +553,24 @@ export function createCtx(
 	return ctx;
 }
 
+/** each feature list's settings areas, sorted once */
+const areaLists = new WeakMap<readonly Feature[], readonly SettingsArea[]>();
+function areasOf(features: readonly Feature[]): readonly SettingsArea[] {
+	let areas = areaLists.get(features);
+	if (!areas) areaLists.set(features, (areas = settingsAreasOf(features)));
+	return areas;
+}
+
 /** ctx.features over the features' hooks; `ctx` is the ctx they're asked with. */
 function featureHooks(
 	features: readonly Feature[],
 	ctx: () => Ctx,
 ): FeatureHooks {
 	return {
+		get settingsAreas() {
+			return areasOf(features);
+		},
+		settingsArea: (id) => areasOf(features).find((a) => a.id === id),
 		async diagnostics() {
 			const c = ctx();
 			if (!c.guild) return [];

@@ -12,7 +12,7 @@ import {
 	type Ctx,
 	type Text,
 } from "../../framework";
-import { funOn } from "./topic";
+import { samplesRequire } from "./topic";
 import { ERRORS, errorSample, type ErrorKind } from "./errors";
 
 /** The sample selects' kinds, as their custom_ids carry them. */
@@ -64,7 +64,7 @@ type Pressed =
 
 export const sampleRoute = route({
 	prefix: "STYLES",
-	requires: funOn,
+	requires: samplesRequire,
 	parse([tag, name, ...values]): Pressed | undefined {
 		if (name === undefined || name === "") return undefined;
 		if (tag === TAG.press) return { kind: "press", name };

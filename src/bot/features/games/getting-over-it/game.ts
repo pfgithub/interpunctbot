@@ -124,7 +124,7 @@ const goiData = (): GoiData =>
 	(loaded ??= parseGoiData(
 		JSON.parse(
 			fs.readFileSync(
-				appPath("src/bot/features/games/goi.json"),
+				appPath("src/bot/features/games/getting-over-it/goi.json"),
 				"utf-8",
 			),
 		),
@@ -198,10 +198,7 @@ function build(
 	};
 }
 
-export const gettingOverIt: Game<GettingOverItState> = element<
-	GettingOverItState,
-	string
->({
+export const gettingOverIt: Game<GettingOverItState> = element({
 	kind: GAME_KINDS.goi,
 	usageKey: GAME_USAGE_KEY,
 	...buttonNameCodec,

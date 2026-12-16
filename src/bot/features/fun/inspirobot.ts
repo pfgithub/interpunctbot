@@ -1,7 +1,6 @@
 // inspirobot: a random poster from inspirobot.me.
 
-import { command, raw, reply } from "../../framework";
-import { fun } from "./requires";
+import { command, raw, reply, funOn } from "../../framework";
 
 /** How long each request to inspirobot may take. */
 const INSPIROBOT_TIMEOUT_MS = 15_000;
@@ -59,7 +58,7 @@ export const inspirobot = command({
 		examples: ["inspireme"],
 	},
 	args: {},
-	requires: fun,
+	requires: funOn,
 	async run() {
 		const api = await fetch("https://inspirobot.me/api?generate=true", {
 			signal: AbortSignal.timeout(INSPIROBOT_TIMEOUT_MS),

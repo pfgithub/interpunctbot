@@ -1,10 +1,10 @@
-// src/docs/example-check.ts: the website build fails when a command has no example.
+// src/bot/site/example-check.ts: the website build fails when a command has no example.
 
 import { describe, expect, it } from "vitest";
 import {
 	exampleProblems,
 	type ExampleCheckInput,
-} from "../../../src/docs/example-check";
+} from "../../../src/bot/site/example-check";
 
 const none: ExampleCheckInput = {
 	commands: [],

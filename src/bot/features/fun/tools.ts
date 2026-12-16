@@ -1,7 +1,14 @@
 // time (a Discord timestamp) and color (a square of a color).
 
-import { arg, command, escapeNoPings, fail, raw, reply } from "../../framework";
-import { fun } from "./requires";
+import {
+	arg,
+	command,
+	escapeNoPings,
+	fail,
+	raw,
+	reply,
+	funOn,
+} from "../../framework";
 
 export const time = command({
 	name: "time",
@@ -18,7 +25,7 @@ export const time = command({
 	args: {
 		timezone: arg.words({ description: "A time zone (not supported yet)" }),
 	},
-	requires: fun,
+	requires: funOn,
 	run: (ctx, { timezone }) =>
 		timezone.trim()
 			? fail("Time zones aren't supported yet: send it without one.")
@@ -35,7 +42,7 @@ export const color = command({
 		examples: ["color #ff8800"],
 	},
 	args: { hex: arg.word({ description: "The color, like #ff8800" }) },
-	requires: fun,
+	requires: funOn,
 	run(_ctx, { hex }) {
 		const code = hex.replace("#", "");
 		const inUrl = escapeNoPings(encodeURIComponent("#" + code));

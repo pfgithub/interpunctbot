@@ -4,6 +4,7 @@
 import { highestFirst } from "../../../lib/role-order";
 import { everyoneRole, type MessageId } from "../../../lib/snowflake";
 import {
+	funOn,
 	markup,
 	type Ctx,
 	type GuildCtx,
@@ -13,8 +14,8 @@ import {
 	type View,
 } from "../../framework";
 
-/** What each topic's buttons and posts need: fun on, as for every fun command. */
-export const funOn: InServer = { guild: true, fun: true };
+/** What each topic's buttons and posts need: in a server, fun on, as for every fun command. */
+export const samplesRequire: InServer = { ...funOn, guild: true };
 
 /** A topic: its summary in the list, and what posting its samples does. */
 export type Topic = {

@@ -3,15 +3,16 @@
 // every rank emoji they added. On the bot's own message in a ticket (its header), the
 // ticket's member gets them.
 
-import type { ReactionPayload } from "../../framework";
 import {
 	canManageRole,
+	emoji,
 	markup,
 	mention,
 	message,
 	raw,
 	roleDisplay,
 	type ReactionCtx,
+	type ReactionPayload,
 	Text,
 } from "../../framework";
 import { ticketOwner } from "../tickets";
@@ -25,9 +26,10 @@ import {
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 import { shownName } from "../../../lib/shown-name";
 import type { RoleId, UserId } from "../../../lib/snowflake";
+import { MINUTE } from "../../../lib/time-units";
 
 const CONFIRM = "✅";
-const CONFIRM_WITHIN_MS = 60 * 1000;
+const CONFIRM_WITHIN_MS = MINUTE;
 
 /** The reaction hook: what it needs between reactions is its own, one per bot process. */
 export function createRankReactions(): (
@@ -205,7 +207,8 @@ async function giveConfirmed(
 		},
 	};
 	for (const role of ranked) {
-		if (role.deleted) return toRanker(raw(":x: Role not found."));
+		if (role.deleted)
+			return toRanker(raw(`${emoji("error")} Role not found.`));
 		if (role.has) continue;
 		const shown = roleDisplay(ctx.guilds, guildId, role.id);
 		// one line in the channel, saying which refusal it is
@@ -216,8 +219,8 @@ async function giveConfirmed(
 			return toRanker(
 				raw(
 					theirs === "permission"
-						? `:x: You need the **Manage Roles** permission to give ${shown}.`
-						: `:x: ${shown} is above your highest role, so you can't give it.`,
+						? `${emoji("error")} You need the **Manage Roles** permission to give ${shown}.`
+						: `${emoji("error")} ${shown} is above your highest role, so you can't give it.`,
 				),
 			);
 		const bot = canManageRole(asRanker, role.id, "bot");
@@ -225,8 +228,8 @@ async function giveConfirmed(
 			return toRanker(
 				raw(
 					bot === "permission"
-						? `:x: I need the **Manage Roles** permission to give ${shown}.`
-						: `:x: ${shown} is above my highest role: move my role above it to let me give it.`,
+						? `${emoji("error")} I need the **Manage Roles** permission to give ${shown}.`
+						: `${emoji("error")} ${shown} is above my highest role: move my role above it to let me give it.`,
 				),
 			);
 	}

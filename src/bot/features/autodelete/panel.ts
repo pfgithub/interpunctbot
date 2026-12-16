@@ -12,9 +12,21 @@
 // some roles' members) open a page that can only delete them.
 
 import { hasPermissions } from "../../../lib/permissions";
-import { backToSettings } from "../settings/back";
+import { openSettings } from "../settings";
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
-import type { AutodeleteRule } from "./storage";
+import {
+	type AutodeleteRule,
+	DELETE_PARTS,
+	RULE,
+	MAX_AFTER_MS,
+	MAX_PREFIXES,
+	addRule,
+	loadRules,
+	removeRule,
+	replaceRule,
+	ruleLimitText,
+	saveRuleDisabled,
+} from "./storage";
 import { botCanDeleteIn } from "./apply-rules";
 import { durationFormat } from "../../../lib/duration-format";
 import {
@@ -25,15 +37,18 @@ import {
 	whoText,
 } from "./format-rule";
 import {
+	elementPageButtons,
+	pageOf,
+	inlineCode,
+	areaHeader,
+	type SettingsArea,
 	ACCENT,
 	button,
 	channelSelect,
-	code,
 	command,
 	type Command,
 	container,
 	type Ctx,
-	durationFromText,
 	element,
 	type GuildCtx,
 	type InServer,
@@ -52,19 +67,14 @@ import {
 	textInput,
 	type Update,
 	warning,
+	CUSTOM_TIME,
+	customTime,
+	customTimeOption,
+	deletedAlready,
+	pickedTime,
+	timesWith,
+	withDraft,
 } from "../../framework";
-import {
-	DELETE_PARTS,
-	RULE,
-	MAX_AFTER_MS,
-	MAX_PREFIXES,
-	addRule,
-	loadRules,
-	removeRule,
-	replaceRule,
-	ruleLimitText,
-	saveRuleDisabled,
-} from "./storage";
 import { plural } from "../../../lib/text";
 import type { ChannelId } from "../../../lib/snowflake";
 import {
@@ -77,6 +87,7 @@ import {
 	type Check,
 	type Infer,
 } from "../../../db/stored-json";
+import { DAY, HOUR, MINUTE, SECOND, WEEK } from "../../../lib/time-units";
 
 /** A rule on the rule page: a delete rule's parts, and its id once it is stored. */
 const DRAFT = object(DELETE_PARTS, { id: number });
@@ -142,20 +153,18 @@ type Msg =
 
 const PAGE = 5;
 
-const SECOND = 1000;
 const TIMES = [
 	5 * SECOND,
 	10 * SECOND,
 	30 * SECOND,
-	60 * SECOND,
-	5 * 60 * SECOND,
-	15 * 60 * SECOND,
-	60 * 60 * SECOND,
-	6 * 60 * 60 * SECOND,
-	24 * 60 * 60 * SECOND,
-	7 * 24 * 60 * 60 * SECOND,
+	MINUTE,
+	5 * MINUTE,
+	15 * MINUTE,
+	HOUR,
+	6 * HOUR,
+	DAY,
+	WEEK,
 ];
-const CUSTOM = "custom";
 
 const WHERE_TYPES = [
 	ChannelType.GuildText,
@@ -172,7 +181,7 @@ const blank = (): Draft => ({
 	users: [],
 	roles: [],
 	messages: { type: "all" },
-	afterMs: 60 * SECOND,
+	afterMs: MINUTE,
 	keepRoles: [],
 	onlyRoles: [],
 	disabled: false,
@@ -297,8 +306,8 @@ function shown(ctx: Ctx, state: State): AutodeleteRule[] {
 
 function renderList(state: State, ctx: GuildCtx) {
 	const rules = shown(ctx, state);
-	const pages = Math.max(1, Math.ceil(rules.length / PAGE));
-	const page = Math.min(state.page, pages - 1);
+	// the state counts pages from 0
+	const { items, page, pages } = pageOf(rules, state.page + 1, PAGE);
 	const n = state.rules.length;
 	const summary = state.filter
 		? `${rules.length} of ${n} rules delete in <#${state.filter}>`
@@ -306,8 +315,7 @@ function renderList(state: State, ctx: GuildCtx) {
 			? "No rules yet."
 			: `${n} ${plural(n, "rule")}`;
 	return layout<Msg>([
-		row<Msg>(button({ label: "‹ All settings", on: { t: "settings" } })),
-		textBlock(raw(`## 🧹 Autodelete\n-# ${summary}`)),
+		...areaHeader<Msg>(autodeleteArea, { t: "settings" }, summary),
 		...(n >= 3 || state.filter
 			? [
 					row<Msg>(
@@ -326,30 +334,11 @@ function renderList(state: State, ctx: GuildCtx) {
 					),
 				]
 			: []),
-		...rules
-			.slice(page * PAGE, page * PAGE + PAGE)
-			.map((r) => card(ctx, r)),
-		...(pages > 1
-			? [
-					row<Msg>(
-						button({
-							label: "‹ Previous",
-							disabled: page === 0,
-							on: { t: "page", to: page - 1 },
-						}),
-						button({
-							label: `Page ${page + 1} of ${pages}`,
-							disabled: true,
-							on: { t: "page", to: page },
-						}),
-						button({
-							label: "Next ›",
-							disabled: page === pages - 1,
-							on: { t: "page", to: page + 1 },
-						}),
-					),
-				]
-			: []),
+		...items.map((r) => card(ctx, r)),
+		...elementPageButtons<Msg>(page, pages, (to) => ({
+			t: "page",
+			to: to - 1,
+		})),
 		// below the rules: a new rule is added to the end of them
 		row<Msg>(
 			button({
@@ -477,9 +466,7 @@ function whichMessagesPart(d: Draft) {
 
 /** After how long the rule deletes, and whose messages it keeps. */
 function afterAndKeepParts(d: Draft) {
-	const times = TIMES.includes(d.afterMs)
-		? TIMES
-		: [...TIMES, d.afterMs].sort((a, b) => a - b);
+	const times = timesWith(TIMES, d.afterMs);
 	return [
 		...part(
 			"Delete after",
@@ -492,11 +479,7 @@ function afterAndKeepParts(d: Draft) {
 						value: String(t),
 						default: t === d.afterMs,
 					})),
-					{
-						label: "Custom…",
-						description: "Type a time, like 90s or 2h 30m",
-						value: CUSTOM,
-					},
+					customTimeOption("90s or 2h 30m"),
 				],
 				on: { t: "set", part: "after", values: [] },
 			}),
@@ -692,14 +675,9 @@ async function ruleGone(
 ): Promise<Update<State, Msg>> {
 	return {
 		state: await backToList(guildId, state),
-		response: warning("That rule was deleted already."),
+		response: deletedAlready("rule"),
 	};
 }
-
-/** The panel with the draft changed. */
-const withDraft = (state: State, d: Draft, next: Partial<Draft>) => ({
-	state: { ...state, draft: { ...d, ...next } },
-});
 
 /** Edit: the rule page, or the page that can only delete it. */
 async function editRule(
@@ -770,11 +748,9 @@ function setPart(
 				messages: { type: v[0] === "chat" ? "chat" : "all" },
 			});
 		case "after": {
-			if (v[0] === CUSTOM) return { modal: customForm(d) };
-			const ms = Number(v[0]);
-			return Number.isFinite(ms) && ms > 0
-				? withDraft(state, d, { afterMs: ms })
-				: {};
+			if (v[0] === CUSTOM_TIME) return { modal: customForm(d) };
+			const ms = pickedTime(v[0]);
+			return ms ? withDraft(state, d, { afterMs: ms }) : {};
 		}
 	}
 	return {};
@@ -830,20 +806,20 @@ function setCustomTime(
 	d: Draft,
 ): Update<State, Msg> {
 	const text = ctx.input?.text("after") ?? "";
-	const r = durationFromText(text);
-	if ("error" in r || r.rest || r.ms < SECOND)
+	const ms = customTime(text);
+	if (ms === undefined)
 		return {
 			response: warning(
-				`I can't read ${code(text).markdown} as a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.`,
+				`I can't read ${inlineCode(text)} as a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.`,
 			),
 		};
-	if (r.ms > MAX_AFTER_MS)
+	if (ms > MAX_AFTER_MS)
 		return {
 			response: warning(
 				"A rule can wait at most a year: try a shorter time.",
 			),
 		};
-	return withDraft(state, d, { afterMs: r.ms });
+	return withDraft(state, d, { afterMs: ms });
 }
 
 /** Adds the draft as a new rule (shown on the last page) or replaces the rule it changes. */
@@ -921,7 +897,7 @@ export const autodeletePanel = element<State, Msg, InServer>({
 		const d = state.draft;
 		switch (msg.t) {
 			case "settings":
-				return { response: await backToSettings(ctx) };
+				return { response: await openSettings(ctx) };
 			case "filter":
 				return {
 					state: await reloaded(guildId, state, {
@@ -979,8 +955,24 @@ export const autodeleteCommand: Command = command({
 	run: openPanel,
 });
 
+/** `autodelete list`, from before the panel: opens it, as `autodelete` does. */
+export const autodeleteListCommand = command({
+	name: "autodelete list",
+	slash: false,
+	docs: {
+		description:
+			"Opens the autodelete panel, as {Command|autodelete} does.",
+		examples: [],
+		noExamples: "The panel is interactive: see the guide above.",
+		hidden: true,
+	},
+	args: {},
+	requires: { guild: true, runner: ["manage_server", "manage_messages"] },
+	run: openPanel,
+});
+
 /** The panel, private, on its first page. */
-export async function openPanel(ctx: GuildCtx): Promise<Response> {
+async function openPanel(ctx: GuildCtx): Promise<Response> {
 	return autodeletePanel.create(
 		ctx,
 		{ rules: await loadRules(ctx.guild.id), page: 0 },
@@ -989,14 +981,27 @@ export async function openPanel(ctx: GuildCtx): Promise<Response> {
 }
 
 /** /settings: the autodelete page, in place of the pressed message. */
-export async function autodeletePage(ctx: GuildCtx): Promise<Response> {
+async function autodeletePage(ctx: GuildCtx): Promise<Response> {
 	return autodeletePanel.swapIn(ctx, {
 		rules: await loadRules(ctx.guild.id),
 		page: 0,
 	});
 }
 
-export async function autodeleteSummary(ctx: GuildCtx): Promise<string> {
+async function autodeleteSummary(ctx: GuildCtx): Promise<string> {
 	const n = (await loadRules(ctx.guild.id)).length;
 	return n ? `${n} ${plural(n, "rule")}` : "No rules yet.";
 }
+
+/** Its part of /settings. */
+export const autodeleteArea: SettingsArea = {
+	id: "autodelete",
+	tag: "d",
+	icon: "🗑️",
+	name: "Autodelete",
+	about: "Delete messages a set time after they're sent.",
+	order: 40,
+	open: autodeletePage,
+	summary: autodeleteSummary,
+	requires: { guild: true, runner: ["manage_messages"] },
+};

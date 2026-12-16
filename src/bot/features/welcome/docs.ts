@@ -1,13 +1,14 @@
 // /help/messages: the guide page for the welcome and goodbye messages.
 
-import { docsPage } from "../../framework";
+import { docsPage, type DocsPage } from "../../framework";
 
-export const messagesPage = docsPage({
-	path: "/help/messages",
-	panel: "welcome",
-	title: "Welcome and goodbye messages",
-	summary: "Post a message when someone joins or leaves the server",
-	short: `{Title|Welcome and goodbye messages}
+export const docsPages: DocsPage[] = [
+	docsPage({
+		path: "/help/messages",
+		panel: "welcome",
+		title: "Welcome and goodbye messages",
+		summary: "Post a message when someone joins or leaves the server",
+		short: `{Title|Welcome and goodbye messages}
 {Interpunct} can post a message in a channel when someone joins your server, and another when someone leaves (or is kicked or banned).
 
 {Heading|Set it up}
@@ -27,4 +28,5 @@ A new member sees, for example, "Welcome {Atmention|newbie} (newbie)!" in {Chann
 - "I can't send messages in #channel" under a message in the panel: give {Interpunct} Send Messages in that channel, or choose another one.
 - Your @everyone, role or other mentions disappeared: only people with the Mention Everyone permission can put mentions in these messages.
 - To put a mention or a custom emoji in a message: send it in any channel, right-click the message (long-press on mobile), Copy Text, and paste it into the form.`,
-});
+	}),
+];

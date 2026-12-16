@@ -1,3 +1,6 @@
+// How a message names a role. Apart from roles.ts, which imports the command docs: args.ts
+// and requires.ts use this, and the command docs import requires.ts.
+
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { everyoneRole, type GuildId, type RoleId } from "../../lib/snowflake";
 import type { GuildLookup } from "./context";

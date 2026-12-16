@@ -12,10 +12,10 @@ const Module =
 	);
 
 const built = path.join(__dirname, "..", "..", "..", "built", "src");
-const sitegen = path.join(built, "docs", "sitegen.js");
+const sitegen = path.join(built, "bot", "site", "sitegen.js");
 
 /**
- * From now on, `require` of the site generator (built/src/docs/sitegen.js) returns
+ * From now on, `require` of the site generator (built/src/bot/site/sitegen.js) returns
  * `wrap(its exports)`.
  * @param {(exports: any) => any} wrap
  */

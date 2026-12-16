@@ -8,7 +8,7 @@
 import { RESTJSONErrorCodes } from "discord-api-types/v10";
 import { discordErrorCode } from "../../lib/discord-errors";
 import { Text, toText } from "./markup";
-import { emoji } from "../app-emojis";
+import { emoji } from "./app-emojis";
 
 export class UserError extends Error {
 	readonly text: Text;
@@ -21,7 +21,7 @@ export class UserError extends Error {
 
 /**
  * Reply markers: [custom emoji, fallback without Use External Emojis]. Read when used, as
- * the emojis' ids are (src/bot/app-emojis.ts).
+ * the emojis' ids are (src/bot/framework/app-emojis.ts).
  */
 export const MARKERS = {
 	get success() {

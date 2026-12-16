@@ -1,4 +1,4 @@
-// src/bot/features/panels/panel.ts: a saved panel as the message it sends.
+// src/bot/features/panels/stored-panel.ts: a saved panel as the message it sends.
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
@@ -7,7 +7,7 @@ import {
 	panelMessage,
 	urlProblem,
 	type SavedPanel,
-} from "../../../../../src/bot/features/panels/panel";
+} from "../../../../../src/bot/features/panels/stored-panel";
 import { roleError } from "../../../../../src/bot/features/panels/buttons";
 import { fakeGuildState, testCtx } from "../../../helpers/test-ctx";
 import { guildPayload, role } from "../../../helpers/guild-payload";

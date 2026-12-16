@@ -16,14 +16,12 @@ import { listenForInteractions } from "./interactions/listen";
 import { slashCommandList, type SlashCommandList } from "./slash-commands";
 import { syncSlashCommands } from "./slash-sync";
 import { createFramework } from "./framework/runtime";
-import type { DocsRegistry } from "../docs/registry";
+import type { DocsRegistry } from "./framework/docs/registry";
 import { createCollectors, type Collectors } from "./framework/events";
 import type { Framework } from "./framework/framework";
 import type { SensitivePictures } from "./framework/sensitive";
 import type { Feature } from "./framework/feature";
 import { featureList } from "./features/list";
-import { guildSettings } from "./features/settings/storage";
-import { countAbandoned } from "./features/games";
 import { updateActivity } from "./activity";
 import { GuildRow } from "../db/guild-row";
 import { createGuildDeletions } from "../jobs/guild-deletion";
@@ -40,10 +38,11 @@ import { globalConfig, loadConfig } from "../config";
 import { statePath } from "../paths";
 import { botProcess, isFirstProcess } from "../transport/bot-process";
 import { runInBackground } from "../observability/background";
-import { ReadyTime } from "./ready-time";
+import { ReadyTime } from "./framework/ready-time";
 import { env } from "../env";
 import { logUnhandledRejections, onShutdown } from "../lib/shutdown";
 import { testEvent } from "../observability/test-events";
+import { MINUTE } from "../lib/time-units";
 
 const log = logger("bot");
 const guildLog = logger("guilds");
@@ -98,7 +97,6 @@ export function createBot(
 		collectors,
 		timedEvents,
 		usage,
-		settings: guildSettings,
 		features: (opts.extendFeatures ?? ((f) => f))(
 			featureList({
 				...connection,
@@ -202,7 +200,9 @@ function onReady(bot: Bot, guildDeletions: GuildDeletions): { stop(): void } {
 
 		// on the first ready only: the gateway is ready again after each reconnect
 		if (isFirstProcess() && !retention) {
-			retention = startRetention(countAbandoned);
+			retention = startRetention((rows) =>
+				bot.framework.elementsPurged(rows),
+			);
 			guildDeletions.startSweep();
 		}
 	});
@@ -215,7 +215,7 @@ function onReady(bot: Bot, guildDeletions: GuildDeletions): { stop(): void } {
 }
 
 /** How often the bot's status and the listings' server counts are updated. */
-const ACTIVITY_EVERY_MS = 30 * 60 * 1000;
+const ACTIVITY_EVERY_MS = 30 * MINUTE;
 /** How often the heartbeat files are touched. */
 const HEARTBEAT_EVERY_MS = 30_000;
 

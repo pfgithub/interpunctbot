@@ -1,7 +1,7 @@
 // Fun: small commands for members, from reminders to jokes. Games are their own feature.
 
 import type { Feature } from "../../framework";
-import type { ReadyTime } from "../../ready-time";
+import type { ReadyTime } from "../../framework/ready-time";
 import type { ProcessStats } from "../../../observability/stats-ipc";
 import { award } from "./award";
 import { inspirobot } from "./inspirobot";
@@ -22,47 +22,49 @@ import { color, time } from "./tools";
 import { evalCommand } from "./eval";
 import { members, statsCommand, userinfo } from "./info";
 import { minesweeper } from "./minesweeper";
-import { funPages } from "./docs";
+import { docsPages } from "./docs";
 import { reminder, remindme } from "./remindme";
 
 /**
  * `readyTime`: when the bot became ready, for the uptime `ip!stats` shows; `processStats`:
  * the bot processes' counts it shows.
  */
-export const fun = ({
+export function fun({
 	readyTime,
 	processStats,
 }: {
 	readyTime: ReadyTime;
 	processStats: ProcessStats;
-}): Feature => ({
-	name: "fun",
-	commands: [
-		ping,
-		pong,
-		needle,
-		bubblewrap,
-		award,
-		botdev,
-		notdev,
-		load,
-		time,
-		color,
-		nowPlaying,
-		acceptAll,
-		tiny,
-		small,
-		vdb,
-		inspirobot,
-		cube,
-		snek,
-		remindme,
-		members,
-		userinfo,
-		statsCommand(readyTime, processStats),
-		minesweeper,
-		evalCommand,
-	],
-	timedEvents: [reminder],
-	docsPages: funPages,
-});
+}): Feature {
+	return {
+		name: "fun",
+		commands: [
+			ping,
+			pong,
+			needle,
+			bubblewrap,
+			award,
+			botdev,
+			notdev,
+			load,
+			time,
+			color,
+			nowPlaying,
+			acceptAll,
+			tiny,
+			small,
+			vdb,
+			inspirobot,
+			cube,
+			snek,
+			remindme,
+			members,
+			userinfo,
+			statsCommand(readyTime, processStats),
+			minesweeper,
+			evalCommand,
+		],
+		timedEvents: [reminder],
+		docsPages,
+	};
+}

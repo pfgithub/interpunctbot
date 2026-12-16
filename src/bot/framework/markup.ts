@@ -4,7 +4,7 @@
 // markdown goes through raw(), and only mention() with `ping: true` lets Discord notify
 // anyone.
 
-import { slashMentionMarkdown } from "../slash-mentions";
+import { slashMentionMarkdown } from "./slash-mentions";
 
 /** Who a message may notify. */
 type Pings = {
@@ -45,7 +45,7 @@ export function concatText(a: Text, b: Text): Text {
 	return new Text(a.markdown + b.markdown, mergePings(a.pings, b.pings));
 }
 
-/** The bot's original markdown escaping, for docs text (src/docs/markup/). */
+/** The bot's original markdown escaping, for docs text (src/bot/framework/docs/markup/). */
 export function escapeDocsText(text: string): string {
 	return text.replace(/(\*|_|`|~|\\|<|>|\[|\]|"|'|\(|\)|:)/g, "\\$1");
 }
@@ -106,7 +106,7 @@ export function mention(
 /**
  * A slash command, e.g. slashMention("ticket welcome"): Discord shows it as a clickable
  * mention that fills in the user's message box. Until this process knows the command's
- * id (src/bot/slash-mentions.ts) it is the command in code style, `/ticket welcome`.
+ * id (src/bot/framework/slash-mentions.ts) it is the command in code style, `/ticket welcome`.
  */
 export function slashMention(path: string): Text {
 	return new Text(slashMentionMarkdown(path));

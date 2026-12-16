@@ -1,7 +1,7 @@
 // members, userinfo and stats: counts and dates about the server, someone, and the bot.
 
 import { durationFormat, uptimeFormat } from "../../../lib/duration-format";
-import type { ReadyTime } from "../../ready-time";
+import type { ReadyTime } from "../../framework/ready-time";
 import { logger } from "../../../observability/log";
 import type {
 	ProcessCounts,
@@ -15,10 +15,10 @@ import {
 	roleDisplay,
 	type Command,
 	type Ctx,
+	funOn,
 } from "../../framework";
 import { everyoneRole, snowflakeTime } from "../../../lib/snowflake";
 import { plural } from "../../../lib/text";
-import { fun } from "./requires";
 
 const log = logger("stats");
 
@@ -48,7 +48,7 @@ export const members = command({
 			}),
 		),
 	},
-	requires: { ...fun, guild: true },
+	requires: { ...funOn, guild: true },
 	async run(ctx, { roles }) {
 		const guildId = ctx.guild.id; // requires.guild
 		const total = ctx.guilds.memberCount(guildId);
@@ -93,7 +93,7 @@ export const userinfo = command({
 		examples: ["userinfo {Atmention|owner}"],
 	},
 	args: { user: arg.user({ description: "Who to look up" }) },
-	requires: { ...fun, guild: true },
+	requires: { ...funOn, guild: true },
 	async run(ctx, { user }) {
 		const member = await ctx.discord.member(ctx.guild.id, user.id); // requires.guild
 		return reply(
@@ -148,7 +148,7 @@ export function statsCommand(
 			examples: ["stats"],
 		},
 		args: {},
-		requires: fun,
+		requires: funOn,
 		async run(ctx: Ctx) {
 			const shard = ctx.guild && ctx.guilds.shardOf(ctx.guild.id);
 			const all = await totals(processStats);

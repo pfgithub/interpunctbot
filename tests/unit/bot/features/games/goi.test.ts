@@ -27,7 +27,10 @@ describe("goi", () => {
 
 	it("goi.json passes its checks", () => {
 		const raw: unknown = JSON.parse(
-			fs.readFileSync("src/bot/features/games/goi.json", "utf-8"),
+			fs.readFileSync(
+				"src/bot/features/games/getting-over-it/goi.json",
+				"utf-8",
+			),
 		);
 		expect(() => parseGoiData(raw)).not.toThrow();
 	});
@@ -47,7 +50,10 @@ describe("goi", () => {
 		// the player is then stuck on "This level doesn't exist."; which levels were meant
 		// (boxestop or boxesbottom; one of the furni… levels) is the owner's call
 		const raw: unknown = JSON.parse(
-			fs.readFileSync("src/bot/features/games/goi.json", "utf-8"),
+			fs.readFileSync(
+				"src/bot/features/games/getting-over-it/goi.json",
+				"utf-8",
+			),
 		);
 		expect(missingLevels(parseGoiData(raw))).toEqual([
 			"sliderake.up → boxes",

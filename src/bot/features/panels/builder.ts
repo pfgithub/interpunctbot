@@ -13,9 +13,11 @@
 import { humanList } from "../../../lib/text";
 import { keysOf } from "../../../lib/safekeys";
 import { logger } from "../../../observability/log";
-import { backToSettings } from "../settings/back";
+import { openSettings } from "../settings";
 import {
-	canManageRole,
+	bareName,
+	serverEmojis,
+	type SettingsArea,
 	command,
 	type Command,
 	designGist,
@@ -34,6 +36,7 @@ import {
 	type Update,
 	type View,
 	warning,
+	MAX_ROW_BUTTONS,
 } from "../../framework";
 import {
 	labelProblem,
@@ -43,63 +46,31 @@ import {
 	urlProblem,
 	type PanelButton,
 	type SavedPanel,
-} from "./panel";
+} from "./stored-panel";
 import { loadPanel, recentPanels } from "./storage";
 import {
 	MAX_BUTTONS,
 	MAX_TEXT,
-	MAX_EMOJIS,
-	NONE,
-	ROW_WIDTH,
 	type Emoji,
 	type State,
 	type BuilderMsg,
 	type SavedPanelRef,
-	COLORS,
 	MEMBER_PANEL,
 	SERVER_PANEL,
 	readSavedPanelValue,
 } from "./builder-state";
-import { render, textForm, linkForm, labelForm } from "./builder-view";
-import {
-	everyoneRole,
-	type GuildId,
-	type RoleId,
-} from "../../../lib/snowflake";
+import { render, textForm, linkForm } from "./builder-view";
+import { cantUse, editPicked } from "./builder-edits";
+import { type RoleId } from "../../../lib/snowflake";
 
 const log = logger("panel builder");
 
-/** "Minecraft" and "minecraft" match: lower case, letters and digits only. */
-const bare = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
-
 // ---------------------------------------------------------------- answering
-
-/** Why the presser can't put a button giving `id` on a message. */
-function cantUse(ctx: GuildCtx, id: RoleId): string | undefined {
-	const guildId = ctx.guild.id;
-	const role = ctx.guilds.role(guildId, id);
-	if (id === everyoneRole(guildId))
-		return "@everyone can't be given with a button.";
-	if (!role) return "That role was deleted.";
-	if (role.managed)
-		return `<@&${id}> belongs to an integration (like a bot's own role or the Server Booster role), so nobody can give it.`;
-	const runner = canManageRole(ctx, id, "runner");
-	if (runner === "permission")
-		return "You need the **Manage Roles** permission to make role buttons.";
-	if (runner === "position")
-		return `You can't give <@&${id}>: it isn't below your highest role.`;
-	const bot = canManageRole(ctx, id, "bot");
-	if (bot === "permission")
-		return "I need the **Manage Roles** permission to give roles. Give it to my role in Server Settings → Roles.";
-	if (bot === "position")
-		return `I can't give <@&${id}>: it isn't below my highest role. Drag my role above it in Server Settings → Roles.`;
-	return undefined;
-}
 
 const saved = (s: State): SavedPanel => {
 	const rows: PanelButton[][] = [];
-	for (let i = 0; i < s.buttons.length; i += ROW_WIDTH)
-		rows.push(s.buttons.slice(i, i + ROW_WIDTH));
+	for (let i = 0; i < s.buttons.length; i += MAX_ROW_BUTTONS)
+		rows.push(s.buttons.slice(i, i + MAX_ROW_BUTTONS));
 	return { rows, ...(s.text && !s.design ? { content: s.text } : {}) };
 };
 
@@ -126,11 +97,9 @@ function message(
 	return { message: view };
 }
 
-function emojisOf(ctx: GuildCtx, guildId: GuildId): Emoji[] {
-	return ctx.guilds
-		.emojis(guildId)
-		.slice(0, MAX_EMOJIS)
-		.map((e) => ({ id: e.id, name: e.name }));
+/** The server's emojis as the state keeps them (without whether they're animated). */
+function emojisOf(ctx: GuildCtx): Emoji[] {
+	return serverEmojis(ctx).map(({ id, name }) => ({ id, name }));
 }
 
 export async function stateOf(
@@ -153,7 +122,7 @@ export async function stateOf(
 		text: "",
 		buttons: [],
 		channel: ctx.channelId,
-		emojis: emojisOf(ctx, guildId),
+		emojis: emojisOf(ctx),
 		saved: [
 			...(await listed(SERVER_PANEL, guildId)),
 			...(await listed(MEMBER_PANEL, ctx.user.id)),
@@ -179,7 +148,7 @@ function addRoles(ctx: GuildCtx, s: State, ids: RoleId[]) {
 	const fresh = ids.filter((id) => !has.has(id));
 	const added: PanelButton[] = fresh.map((id) => {
 		const name = ctx.guilds.role(guildId, id)?.name ?? "";
-		const emoji = s.emojis.find((e) => bare(e.name) === bare(name));
+		const emoji = s.emojis.find((e) => bareName(e.name) === bareName(name));
 		return {
 			color: "secondary",
 			label: name.slice(0, MAX_LABEL),
@@ -349,149 +318,6 @@ function addLink(ctx: GuildCtx, s: State): Update<State, BuilderMsg> {
 	};
 }
 
-type PickedMsg = Extract<
-	BuilderMsg,
-	{ t: "label" | "url" | "emoji" | "color" | "role" | "move" | "remove" }
->;
-
-/** The builder with a button's page open, for the changes to that button. */
-type Picked = {
-	ctx: GuildCtx;
-	s: State;
-	/** the picked button, if one is picked */
-	b: PanelButton | undefined;
-	/** the picked button with `next` merged into it (nothing when none is picked) */
-	at: (next: Partial<PanelButton>) => Update<State, BuilderMsg>;
-};
-
-const needsTextOrEmoji = () => ({
-	response: warning("A button needs text or an emoji."),
-});
-
-/** Its text: the form first, then the text from its answer. */
-function editLabel({ ctx, b, at }: Picked): Update<State, BuilderMsg> {
-	if (!b) return {};
-	if (!ctx.input?.fields?.has("label")) return { modal: labelForm(b) };
-	const label = ctx.input.text("label").trim();
-	if (!label && !b.emoji) return needsTextOrEmoji();
-	return at({ label });
-}
-
-/** A link button's URL: the form first, then the URL from its answer. */
-function editUrl({ ctx, b, at }: Picked): Update<State, BuilderMsg> {
-	if (b?.action.kind !== "link") return {};
-	if (!ctx.input?.fields?.has("url")) return { modal: linkForm(b) };
-	const url = ctx.input.text("url").trim();
-	const bad = urlProblem(url);
-	if (bad) return { response: warning(bad) };
-	return at({ action: { kind: "link", url } });
-}
-
-/** Its emoji, or none (when it has text). */
-function editEmoji(
-	{ s, b, at }: Picked,
-	msg: Extract<BuilderMsg, { t: "emoji" }>,
-): Update<State, BuilderMsg> {
-	if (!b) return {};
-	const id = msg.values[0];
-	if (id && id !== NONE) return at({ emoji: id });
-	if (!b.label) return needsTextOrEmoji();
-	const { emoji: _, ...rest } = b;
-	return {
-		state: {
-			...s,
-			buttons: s.buttons.map((x, i) => (i === s.pick ? rest : x)),
-		},
-	};
-}
-
-function editColor(
-	{ at }: Picked,
-	msg: Extract<BuilderMsg, { t: "color" }>,
-): Update<State, BuilderMsg> {
-	const c = COLORS.find((x) => x.value === msg.values[0]);
-	return c ? at({ color: c.value }) : {};
-}
-
-/** A role button's role, if the presser may put it on a button. */
-function editRole(
-	{ ctx, b, at }: Picked,
-	msg: Extract<BuilderMsg, { t: "role" }>,
-): Update<State, BuilderMsg> {
-	const id = ctx.input?.roles()[0];
-	if (!id || b?.action.kind !== "role") return {};
-	const no = cantUse(ctx, id);
-	if (no) return { response: warning(no) };
-	const name = ctx.guilds.role(ctx.guild.id, id)?.name ?? "";
-	return at({ action: { kind: "role", role_id: id, role_name: name } });
-}
-
-/** Swaps it with the button before or after it. */
-function move(
-	{ s }: Picked,
-	msg: Extract<BuilderMsg, { t: "move" }>,
-): Update<State, BuilderMsg> {
-	if (s.pick === undefined) return {};
-	const to = s.pick + msg.by;
-	if (to < 0 || to >= s.buttons.length) return {};
-	const buttons = [...s.buttons];
-	[buttons[s.pick], buttons[to]] = [buttons[to]!, buttons[s.pick]!];
-	return { state: { ...s, buttons, pick: to } };
-}
-
-function remove({ s }: Picked): Update<State, BuilderMsg> {
-	if (s.pick === undefined) return {};
-	return {
-		state: {
-			...s,
-			note: undefined,
-			buttons: s.buttons.filter((_, i) => i !== s.pick),
-			pick: undefined,
-		},
-	};
-}
-
-const PICKED_EDITS: {
-	[K in PickedMsg["t"]]: (
-		p: Picked,
-		msg: Extract<PickedMsg, { t: K }>,
-	) => Update<State, BuilderMsg>;
-} = {
-	label: editLabel,
-	url: editUrl,
-	emoji: editEmoji,
-	color: editColor,
-	role: editRole,
-	move,
-	remove,
-};
-
-/** A change to the picked button: its label, link, emoji, color or role, its place, or removing it. */
-function editPicked(
-	ctx: GuildCtx,
-	s: State,
-	msg: PickedMsg,
-): Update<State, BuilderMsg> {
-	const b = s.pick === undefined ? undefined : s.buttons[s.pick];
-	const at = (next: Partial<PanelButton>): Update<State, BuilderMsg> =>
-		b && s.pick !== undefined
-			? {
-					state: {
-						...s,
-						buttons: s.buttons.map((x, i) =>
-							i === s.pick ? { ...x, ...next } : x,
-						),
-					},
-				}
-			: {};
-	// each message goes to its own kind's change
-	const edit = PICKED_EDITS[msg.t] as (
-		p: Picked,
-		msg: PickedMsg,
-	) => Update<State, BuilderMsg>;
-	return edit({ ctx, s, b, at }, msg);
-}
-
 export const panelBuilder = element<State, BuilderMsg, InServer>({
 	kind: "PANEL_BUILD",
 	home: (ctx) => stateOf(ctx),
@@ -546,7 +372,7 @@ export const panelBuilder = element<State, BuilderMsg, InServer>({
 			case "done":
 				return { state: { ...plain, pick: undefined } };
 			case "settings":
-				return { response: await backToSettings(ctx) };
+				return { response: await openSettings(ctx) };
 			case "channel": {
 				const channel = ctx.input?.channels()[0];
 				return channel ? { state: { ...plain, channel } } : {};
@@ -612,6 +438,17 @@ export const panelCommand: Command = command({
 });
 
 /** /settings: a new role buttons message, in place of the pressed message. */
-export async function roleButtonsPage(ctx: GuildCtx): Promise<Response> {
+async function roleButtonsPage(ctx: GuildCtx): Promise<Response> {
 	return panelBuilder.swapIn(ctx, await stateOf(ctx, { settings: true }));
 }
+
+/** Its part of /settings. */
+export const roleButtonsArea: SettingsArea = {
+	id: "rolebuttons",
+	tag: "b",
+	icon: "🔘",
+	name: "Role buttons",
+	about: "Post a message with buttons members press to get roles. To change one: Apps → interpunct → Edit buttons on it.",
+	order: 80,
+	open: roleButtonsPage,
+};

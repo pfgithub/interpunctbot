@@ -41,9 +41,9 @@ import {
 	type Response,
 	type Text,
 	manageServer,
+	MAX_SELECT_OPTION_TEXT,
 } from "../../framework";
-import { areaButton, areaSummary, isArea, type Area } from "../settings/home";
-import { truncate } from "../../../lib/text";
+import { areaButton } from "../settings";
 import {
 	HELP_CATEGORIES,
 	categoryAnchor,
@@ -104,7 +104,8 @@ type Page =
 			k: "category";
 			id: string;
 			lines: Line[];
-			areas: Area[];
+			/** the settings areas of its topics, by id */
+			areas: string[];
 			hidden: number;
 	  }
 	| {
@@ -114,12 +115,13 @@ type Page =
 			head: string;
 			body: string;
 			state?: string;
-			area?: Area;
+			/** the id of the settings area it's about */
+			area?: string;
 			/** on the website: its address, and whether there's more there than here */
 			site?: { url: string; more: boolean };
 	  };
 
-type HelpState = {
+type State = {
 	/** who asked: a text command's help is public, and someone else's press opens their own */
 	by: string;
 	/** "home", "c:<category>" or a docs path */
@@ -129,7 +131,7 @@ type HelpState = {
 	jump: { path: string; title: string }[];
 };
 
-type HelpMsg =
+type Msg =
 	{ t: "go"; at: string } | { t: "jump"; values: string[] } | { t: "share" };
 
 /** The home page's intro; `help`: the help command as the reader uses it (callOf). */
@@ -159,16 +161,17 @@ async function visibleTopics(
 	return { shown, hidden: c.topics.length - shown.length };
 }
 
-/** The settings area a page is about: its own, or its topic's in the catalog. */
-function areaOf(ctx: Ctx, path: string): Area | undefined {
+/** The id of the settings area a page is about: its own, or its topic's in the catalog. */
+function areaOf(ctx: Ctx, path: string): string | undefined {
 	const panel = ctx.docs.page(path)?.panel ?? topicOf(path)?.panel;
-	return panel !== undefined && isArea(panel) ? panel : undefined;
+	return panel !== undefined && ctx.features.settingsArea(panel)
+		? panel
+		: undefined;
 }
 
-async function stateOf(ctx: Ctx, area: Area | undefined, manage: boolean) {
-	return area && manage && inServer(ctx)
-		? await areaSummary(ctx, area)
-		: undefined;
+async function stateOf(ctx: Ctx, area: string | undefined, manage: boolean) {
+	if (!area || !manage || !inServer(ctx)) return undefined;
+	return await ctx.features.settingsArea(area)?.summary?.(ctx);
 }
 
 function topicOf(path: string): HelpTopic | undefined {
@@ -213,7 +216,7 @@ async function categoryPage(ctx: Ctx, c: HelpCategory): Promise<Page> {
 	const { shown, hidden } = await visibleTopics(ctx, c);
 	const manage = await canManage(ctx);
 	const lines: Line[] = [];
-	const areas: Area[] = [];
+	const areas: string[] = [];
 	for (const t of shown) {
 		const page = ctx.docs.page(t.path);
 		if (!page) continue;
@@ -265,15 +268,15 @@ async function topicPage(ctx: Ctx, at: string): Promise<Page | undefined> {
 	};
 }
 
-async function jumpList(ctx: Ctx): Promise<HelpState["jump"]> {
-	const jump: HelpState["jump"] = [];
+async function jumpList(ctx: Ctx): Promise<State["jump"]> {
+	const jump: State["jump"] = [];
 	for (const c of HELP_CATEGORIES)
 		for (const t of (await visibleTopics(ctx, c)).shown)
 			jump.push({ path: t.path, title: await titleOf(ctx, t.path) });
 	return jump;
 }
 
-async function stateAt(ctx: Ctx, at: string): Promise<HelpState | undefined> {
+async function stateAt(ctx: Ctx, at: string): Promise<State | undefined> {
 	const page = await pageAt(ctx, at);
 	return page && { by: ctx.user.id, at, page, jump: await jumpList(ctx) };
 }
@@ -294,34 +297,33 @@ const helpUrl = (anchor?: string) =>
 	docsUrl("/help") + (anchor ? "#" + anchor : "");
 
 /**
- * The page's content, in one container. `for: "share"` is what Share posts: without the
- * buttons that move around the help and without the settings' state.
+ * The page's content, in one container. `nav` makes the buttons that move between pages
+ * and open settings: the panel has them; a shared page has none (and no settings lines),
+ * so its blocks carry no messages.
  */
-/**
- * The page's blocks. `go` makes the buttons that move between pages: the panel has them;
- * a shared page has none (and no settings lines), so its blocks carry no messages.
- */
-function content<M>(s: HelpState, go?: Go<M>): Block<M> {
-	return container<M>({}, blocksOf(s.page, go));
+function content<M>(s: State, nav?: Nav<M>): Block<M> {
+	return container<M>({}, blocksOf(s.page, nav));
 }
 
 /** A button to the page at `at`. */
 type Go<M> = (label: string, at: string) => Button<M>;
+/** The panel's buttons: to another page, and to a settings area's page (by its id). */
+type Nav<M> = { go: Go<M>; open: (area: string) => Button<M> | undefined };
 
-function blocksOf<M>(p: Page, go: Go<M> | undefined): InnerBlock<M>[] {
+function blocksOf<M>(p: Page, nav: Nav<M> | undefined): InnerBlock<M>[] {
 	switch (p.k) {
 		case "home":
-			return homeBlocks(p, go);
+			return homeBlocks(p, nav?.go);
 		case "category":
-			return categoryBlocks(p, go);
+			return categoryBlocks(p, nav);
 		case "page":
-			return topicBlocks(p, go);
+			return topicBlocks(p, nav);
 	}
 }
 
 type PageOf<K extends Page["k"]> = Extract<Page, { k: K }>;
 
-const goTo: Go<HelpMsg> = (label, at) => button({ label, on: { t: "go", at } });
+const goTo: Go<Msg> = (label, at) => button({ label, on: { t: "go", at } });
 
 /** A settings line for staff: where the topic stands on this server (left out of shares). */
 const stateLine = (state: string | undefined, shared: boolean) =>
@@ -350,8 +352,9 @@ function homeBlocks<M>(
 
 function categoryBlocks<M>(
 	p: PageOf<"category">,
-	go: Go<M> | undefined,
+	nav: Nav<M> | undefined,
 ): InnerBlock<M>[] {
+	const go = nav?.go;
 	const c = HELP_CATEGORIES.find((x) => x.id === p.id)!;
 	const blocks: InnerBlock<M>[] = [
 		section<M>(
@@ -369,16 +372,17 @@ function categoryBlocks<M>(
 			go ? section<M>(text, go("Details", l.path)) : textBlock(text),
 		);
 	}
-	if (go && p.areas.length)
-		blocks.push(row<M>(...p.areas.slice(0, 5).map(areaButton)));
+	const open = p.areas.flatMap((a) => nav?.open(a) ?? []);
+	if (open.length) blocks.push(row<M>(...open.slice(0, 5)));
 	if (p.hidden) blocks.push(textBlock(raw(HIDDEN_NOTE)));
 	return blocks;
 }
 
 function topicBlocks<M>(
 	p: PageOf<"page">,
-	go: Go<M> | undefined,
+	nav: Nav<M> | undefined,
 ): InnerBlock<M>[] {
+	const go = nav?.go;
 	const head = raw(p.head + stateLine(p.state, !go));
 	const site =
 		p.site &&
@@ -390,22 +394,27 @@ function topicBlocks<M>(
 		site ? section<M>(head, site) : textBlock(head),
 	];
 	if (p.body) blocks.push(textBlock(raw(p.body)));
-	if (p.area && go) blocks.push(row<M>(areaButton(p.area)));
+	const open = p.area === undefined ? undefined : nav?.open(p.area);
+	if (open) blocks.push(row<M>(open));
 	return blocks;
 }
 
-function render(s: HelpState): Layout<HelpMsg> {
+function render(s: State, ctx: Ctx): Layout<Msg> {
 	const up = parentOf(s.at);
-	return layout<HelpMsg>([
-		content(s, goTo),
-		row<HelpMsg>(
-			select<HelpMsg>({
+	const open = (id: string) => {
+		const area = ctx.features.settingsArea(id);
+		return area && areaButton(area);
+	};
+	return layout<Msg>([
+		content(s, { go: goTo, open }),
+		row<Msg>(
+			select<Msg>({
 				placeholder: "Jump to a topic",
 				options: [
 					{ label: "Help home", value: HOME, default: s.at === HOME },
 					// as many topics as fit after Help home
 					...s.jump.slice(0, MAX_SELECT_OPTIONS - 1).map((j) => ({
-						label: j.title.slice(0, 100),
+						label: j.title.slice(0, MAX_SELECT_OPTION_TEXT),
 						value: j.path,
 						default: j.path === s.at,
 					})),
@@ -413,16 +422,16 @@ function render(s: HelpState): Layout<HelpMsg> {
 				on: { t: "jump", values: [] },
 			}),
 		),
-		row<HelpMsg>(
+		row<Msg>(
 			...(up
 				? [
-						button<HelpMsg>({
+						button<Msg>({
 							label: "‹ Back",
 							on: { t: "go", at: up },
 						}),
 					]
 				: []),
-			button<HelpMsg>({
+			button<Msg>({
 				label: "Share",
 				emoji: "📣",
 				on: { t: "share" },
@@ -432,7 +441,7 @@ function render(s: HelpState): Layout<HelpMsg> {
 }
 
 /** The page as Share posts it: no buttons that move, and who shared it. */
-function sharedLayout(s: HelpState, by: Text): Layout {
+function sharedLayout(s: State, by: Text): Layout {
 	return layout([
 		content(s),
 		textBlock(raw(`-# Shared by ${by.markdown} from /help`)),
@@ -441,10 +450,7 @@ function sharedLayout(s: HelpState, by: Text): Layout {
 
 const TAG = { go: "g", jump: "j", share: "s" } as const;
 
-export const helpPanel: Element<HelpState, HelpMsg> = element<
-	HelpState,
-	HelpMsg
->({
+export const helpPanel: Element<State, Msg> = element({
 	kind: "HELP",
 	openedBy: { slash: "help", text: "help" },
 	encode: (msg) =>
@@ -524,8 +530,8 @@ export const helpCommand: Command = command({
 				// the help index: the value is the page's path, which help takes as it is
 				autocomplete: (typed, ctx) =>
 					ctx.docs.search(typed).map((e) => ({
-						// Discord's limit on a suggestion's name
-						name: truncate(`${e.title}: ${e.summary}`, 100),
+						// the framework cuts the name to Discord's limit
+						name: `${e.title}: ${e.summary}`,
 						value: e.path,
 					})),
 			}),

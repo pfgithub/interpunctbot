@@ -2,57 +2,76 @@
 // Previous / "Page 2 of 5" / Next row, so each feature pages the same way.
 
 import { row, type InnerBlock } from "./layout";
-import { button } from "./message";
+import { button, type Button } from "./message";
 
 /** Items per page of a text list. */
 const PAGE_SIZE = 10;
 
-/** One page of `items`: a page past the end shows the last one. */
+/** One page of `items`, `size` to a page (pages count from 1): a page past the end shows the last one. */
 export function pageOf<T>(
 	items: readonly T[],
 	wanted: number,
-): { items: T[]; page: number; pages: number } {
-	const pages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+	size = PAGE_SIZE,
+): { items: T[]; page: number; pages: number; first: number } {
+	const pages = Math.max(1, Math.ceil(items.length / size));
 	const page = Math.min(Math.max(Math.floor(wanted), 1), pages);
-	return {
-		items: items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
-		page,
-		pages,
-	};
+	const first = (page - 1) * size;
+	return { items: items.slice(first, first + size), page, pages, first };
 }
 
 /**
- * Previous, "Page 2 of 5" (disabled, a label) and Next, or nothing with one page.
- * `id(n)` is the custom_id of a press that shows page n (0: the label, never pressed).
+ * Previous, `label` (disabled, never pressed: "Page 2 of 5" unless given) and Next, or
+ * nothing with one page. `press(n)` is what a press that shows page n carries, an element's
+ * message or a route's `{ customId }`; the label carries `press(labelAt)`.
+ */
+function pageRow<M>(
+	page: number,
+	pages: number,
+	press: (n: number) => { on: M } | { customId: string },
+	labelAt: number,
+	label = `Page ${page} of ${pages}`,
+): InnerBlock<M>[] {
+	if (pages <= 1) return [];
+	// the one cast: button's spec doesn't narrow to `on` for an unknown M
+	const pageButton = (
+		spec: { label: string; emoji?: string; disabled: boolean },
+		n: number,
+	) => button<M>({ ...spec, ...press(n) } as Parameters<typeof button<M>>[0]);
+	const buttons: Button<M>[] = [
+		pageButton(
+			{ label: "Previous", emoji: "◀️", disabled: page === 1 },
+			page - 1,
+		),
+		pageButton({ label, disabled: true }, labelAt),
+		pageButton(
+			{ label: "Next", emoji: "▶️", disabled: page === pages },
+			page + 1,
+		),
+	];
+	return [row<M>(...buttons)];
+}
+
+/**
+ * The page row of a route's list: `id(n)` is the custom_id of a press that shows page n
+ * (0: the label).
  */
 export function pageButtons(
 	page: number,
 	pages: number,
 	id: (n: number) => string,
 ): InnerBlock<never>[] {
-	if (pages <= 1) return [];
-	return [
-		row(
-			button({
-				label: "Previous",
-				emoji: "◀️",
-				style: "secondary",
-				disabled: page === 1,
-				customId: id(page - 1),
-			}),
-			button({
-				label: `Page ${page} of ${pages}`,
-				style: "secondary",
-				disabled: true,
-				customId: id(0),
-			}),
-			button({
-				label: "Next",
-				emoji: "▶️",
-				style: "secondary",
-				disabled: page === pages,
-				customId: id(page + 1),
-			}),
-		),
-	];
+	return pageRow<never>(page, pages, (n) => ({ customId: id(n) }), 0);
+}
+
+/**
+ * The page row of an element's list: `to(n)` is the message of a press that shows page n
+ * (the label's is this page's).
+ */
+export function elementPageButtons<M>(
+	page: number,
+	pages: number,
+	to: (n: number) => M,
+	label?: string,
+): InnerBlock<M>[] {
+	return pageRow<M>(page, pages, (n) => ({ on: to(n) }), page, label);
 }

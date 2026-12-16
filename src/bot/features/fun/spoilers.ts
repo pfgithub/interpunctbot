@@ -1,7 +1,6 @@
 // Spoiler games: find the needle among the haystacks, pop the bubble wrap.
 
-import { command, raw, reply } from "../../framework";
-import { fun } from "./requires";
+import { command, raw, reply, funOn } from "../../framework";
 
 /** How many haystacks hide the needle. */
 const HAYSTACKS = 190;
@@ -20,7 +19,7 @@ export const needle = command({
 		examples: ["needle"],
 	},
 	args: {},
-	requires: fun,
+	requires: funOn,
 	run(ctx) {
 		const needleAt = Math.floor(ctx.random() * HAYSTACKS);
 		return reply(
@@ -44,7 +43,7 @@ export const bubblewrap = command({
 		examples: ["bubblewrap"],
 	},
 	args: {},
-	requires: fun,
+	requires: funOn,
 	run(ctx) {
 		const [w, h] = BUBBLE_WRAP;
 		const popX = Math.floor(ctx.random() * w);

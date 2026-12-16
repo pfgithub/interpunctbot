@@ -7,13 +7,14 @@
 // The games' own text commands (`ip!tictactoe`, commands.ts) start them the same way.
 
 import { botNeeds } from "./shared/permissions";
-import { OTHER_KINDS } from "./shared/kinds";
+import { OTHER_KINDS, type GameName } from "./shared/kinds";
 import {
 	arg,
 	button,
 	command,
 	container,
 	denial,
+	funOn,
 	element,
 	fail,
 	layout,
@@ -200,7 +201,7 @@ const GAMES = {
 		launch: async (ctx) =>
 			await posted(ctx, calculator, createCalculator(ctx.user.id)),
 	},
-} satisfies { [id: string]: Entry };
+} satisfies { [id in GameName]: Entry } & { [id: string]: Entry };
 
 /** A game's id: its key in /play's games and its text command's name. */
 export type GameId = keyof typeof GAMES;
@@ -231,7 +232,7 @@ async function launchChecked(
 	state: GameState,
 ): Promise<"posted" | Response> {
 	if (entry.fun) {
-		const no = await denial(ctx, { fun: true });
+		const no = await denial(ctx, funOn);
 		if (no) return fail(no);
 	}
 	if (start.opponent !== undefined && entry.players !== "two")
@@ -245,23 +246,23 @@ async function launchChecked(
 
 // ---------------------------------------------------------------- the picker
 
-type PickerState = {
+type State = {
 	game?: string;
 	opponent?: string;
 	/** the game it started */
 	started?: string;
 };
-type PickerMsg =
+type Msg =
 	| { t: "game"; values: string[] }
 	| { t: "opponent"; values: string[] }
 	| { t: "start" };
 
 const TAG = { game: "g", opponent: "o", start: "s" } as const;
 
-function renderPicker(s: PickerState) {
+function renderPicker(s: State) {
 	const title = "### Play a game";
 	if (s.started !== undefined)
-		return layout<PickerMsg>([
+		return layout<Msg>([
 			container({}, [
 				textBlock(
 					markup`${raw(title)}\nStarted ${entryOf(s.started)?.name ?? s.started} in this channel.`,
@@ -269,15 +270,15 @@ function renderPicker(s: PickerState) {
 			]),
 		]);
 	const entry = s.game === undefined ? undefined : entryOf(s.game);
-	return layout<PickerMsg>([
+	return layout<Msg>([
 		container({}, [
 			textBlock(
 				raw(
 					`${title}\nPick a game. For a two-player game, pick who to play against, or leave that empty so anyone can join.`,
 				),
 			),
-			row<PickerMsg>(
-				select<PickerMsg>({
+			row<Msg>(
+				select<Msg>({
 					placeholder: "Pick a game",
 					options: Object.entries(GAMES).map(([id, g]) => ({
 						label: g.name,
@@ -290,8 +291,8 @@ function renderPicker(s: PickerState) {
 			),
 			...(entry?.players === "two"
 				? [
-						row<PickerMsg>(
-							userSelect<PickerMsg>({
+						row<Msg>(
+							userSelect<Msg>({
 								placeholder: "Anyone can join",
 								min: 0,
 								max: 1,
@@ -304,8 +305,8 @@ function renderPicker(s: PickerState) {
 						),
 					]
 				: []),
-			row<PickerMsg>(
-				button<PickerMsg>({
+			row<Msg>(
+				button<Msg>({
 					label: "Start",
 					style: "primary",
 					disabled: entry === undefined,
@@ -329,7 +330,7 @@ function gameNames(): { [id in GameId]: string } {
  */
 export function createPlay(games: GameState): {
 	play: Command;
-	gamePicker: Element<PickerState, PickerMsg>;
+	gamePicker: Element<State, Msg>;
 	startGame: (ctx: Ctx, id: GameId) => Promise<Response>;
 } {
 	const gamePicker = createGamePicker(games);
@@ -341,8 +342,8 @@ export function createPlay(games: GameState): {
 }
 
 /** /play without a game: a picker of the game and the opponent, and a Start button. */
-function createGamePicker(games: GameState): Element<PickerState, PickerMsg> {
-	return element<PickerState, PickerMsg>({
+function createGamePicker(games: GameState): Element<State, Msg> {
+	return element<State, Msg>({
 		kind: OTHER_KINDS.picker,
 		openedBy: { slash: "play" },
 		encode: (msg) => [TAG[msg.t]],
@@ -392,7 +393,7 @@ function createGamePicker(games: GameState): Element<PickerState, PickerMsg> {
 /** /play: starts the game named, or opens the picker. */
 function createPlayCommand(
 	games: GameState,
-	gamePicker: Element<PickerState, PickerMsg>,
+	gamePicker: Element<State, Msg>,
 ): Command {
 	return command({
 		name: "play_game",

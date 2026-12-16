@@ -3,13 +3,15 @@
 // design code); an empty text deletes it. Quote lists and panel commands are listed by name;
 // their own commands manage them.
 
-import { backToSettings } from "../settings/back";
+import { openSettings } from "../settings";
 import {
+	inlineCode,
+	areaHeader,
+	type SettingsArea,
 	callMarkdown,
 	boxValue,
 	button,
 	callOf,
-	code,
 	command,
 	type Command,
 	container,
@@ -38,7 +40,7 @@ import {
 import { saveReply, whyNot } from "./save-reply";
 import { listsEdit } from "./commands";
 import { loadCustomCommands } from "./storage";
-import { plural } from "../../../lib/text";
+import { plural, truncate } from "../../../lib/text";
 
 type Reply = { name: string; type: "reply"; text: string; design?: Design };
 type Entry = Reply | { name: string; type: "quotes" | "panel" };
@@ -79,14 +81,11 @@ async function load(ctx: GuildCtx): Promise<State> {
 	};
 }
 
-/** User text in code style (the framework's code), as markdown. */
-const inline = (s: string) => code(s).markdown;
-
 /** The commands as members type them, the first NAMES_MAX of them, then how many more. */
 function namesText(prefix: string, entries: Entry[]): string {
 	const names = entries
 		.slice(0, NAMES_MAX)
-		.map((e) => inline(typedCommand(prefix, e.name)));
+		.map((e) => inlineCode(typedCommand(prefix, e.name)));
 	const more = entries.length - names.length;
 	if (more > 0) names.push(`${more} more`);
 	return names.join(", ");
@@ -96,7 +95,7 @@ function namesText(prefix: string, entries: Entry[]): string {
 function preview(text: string): string {
 	const lines = text.split("\n").slice(0, 4);
 	const joined = lines.join("\n");
-	const short = joined.length > 300 ? joined.slice(0, 299) + "…" : joined;
+	const short = truncate(joined, 300);
 	const more = text.length > short.length ? "\n> …" : "";
 	return (
 		short
@@ -111,8 +110,8 @@ function render(state: State) {
 		e.type === "reply" ? [{ e, i }] : [],
 	);
 	const others = state.entries.filter((e) => e.type !== "reply");
-	const name = (e: Entry) => inline(typedCommand(state.prefix, e.name));
-	const header = `## 💬 Saved replies\n-# Anyone can type one after the prefix, like ${inline(typedCommand(state.prefix, replies[0]?.e.name ?? "rules"))}. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.`;
+	const name = (e: Entry) => inlineCode(typedCommand(state.prefix, e.name));
+	const about = `Anyone can type one after the prefix, like ${inlineCode(typedCommand(state.prefix, replies[0]?.e.name ?? "rules"))}. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.`;
 	const othersText = others.length
 		? `-# Quote lists and panels: ${namesText(state.prefix, others)}. ${state.editLists ? `Change them with ${state.editLists} and the panel editor.` : ""}`
 		: undefined;
@@ -129,10 +128,7 @@ function render(state: State) {
 		const shown = replies.slice(0, count);
 		const hidden = hiddenText(replies.slice(count));
 		return layout<Msg>([
-			row<Msg>(
-				button({ label: "‹ All settings", on: { t: "settings" } }),
-			),
-			textBlock(raw(header)),
+			...areaHeader<Msg>(repliesArea, { t: "settings" }, about),
 			container<Msg>({}, [
 				...(replies.length
 					? shown.map(({ e, i }) =>
@@ -221,8 +217,7 @@ export const repliesPanel = element<State, Msg, InServer>({
 	},
 	render,
 	async update(state, msg, ctx) {
-		if (msg.t === "settings")
-			return { response: await backToSettings(ctx) };
+		if (msg.t === "settings") return { response: await openSettings(ctx) };
 		const guildId = ctx.guild.id;
 		const entry = msg.t === "edit" ? state.entries[msg.i] : undefined;
 		if (msg.t === "edit" && entry?.type !== "reply")
@@ -266,13 +261,25 @@ export const savedRepliesCommand: Command = command({
 });
 
 /** /settings: the saved replies page, in place of the pressed message. */
-export async function repliesPage(ctx: GuildCtx): Promise<Response> {
+async function repliesPage(ctx: GuildCtx): Promise<Response> {
 	return repliesPanel.swapIn(ctx, await load(ctx));
 }
 
-export async function repliesSummary(ctx: GuildCtx): Promise<string> {
+async function repliesSummary(ctx: GuildCtx): Promise<string> {
 	const n = Object.values(await loadCustomCommands(ctx.guild.id)).filter(
 		(c) => c.type === "reply",
 	).length;
 	return n ? `${n} ${plural(n, "reply", "replies")}` : "None yet.";
 }
+
+/** Its part of /settings. */
+export const repliesArea: SettingsArea = {
+	id: "replies",
+	tag: "r",
+	icon: "💬",
+	name: "Saved replies",
+	about: "Answers anyone can type after the prefix.",
+	order: 70,
+	open: repliesPage,
+	summary: repliesSummary,
+};

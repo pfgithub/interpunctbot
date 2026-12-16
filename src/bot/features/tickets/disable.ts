@@ -32,15 +32,15 @@ type State = {
 	/** the result's text, once answered */
 	said?: string;
 };
-type Answer = "disable" | "always" | "cancel";
+type Msg = "disable" | "always" | "cancel";
 
 /** The kind of ask, for "Don't ask again" (asking.ts asksSkipped). */
 export const DISABLE_ASK = "ticket-disable" satisfies Ask;
 
-const done = (text: Text): Layout<Answer> =>
+const done = (text: Text): Layout<Msg> =>
 	layout([container({}, [textBlock(text)])]);
 
-export const disableConfirmation = element<State, Answer, InServer>({
+export const disableConfirmation = element<State, Msg, InServer>({
 	kind: "TICKET_DISABLE",
 	openedBy: { slash: "ticket" },
 	// checked again on the press: they may have lost the permission since
@@ -55,7 +55,7 @@ export const disableConfirmation = element<State, Answer, InServer>({
 		if (state.answer === "disabled") return done(raw("Tickets are off."));
 		if (state.answer === "canceled")
 			return done(raw("Canceled. Tickets are still on."));
-		return confirmation<Answer>({
+		return confirmation<Msg>({
 			question: "Turn tickets off?",
 			detail: "Every ticket setting is removed. Ticket channels that are open now stay.",
 			action: "Turn tickets off",

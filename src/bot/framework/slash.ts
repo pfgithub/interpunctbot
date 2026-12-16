@@ -112,7 +112,7 @@ function argOptions(cmd: Command): d.APIApplicationCommandBasicOption[] {
 
 /**
  * The top-level slash commands, by name. `describe` turns a docs description (DG markup)
- * into the plain text Discord shows (src/docs/markup/plain.ts slashPlainText).
+ * into the plain text Discord shows (src/bot/framework/docs/markup/plain.ts slashPlainText).
  */
 export function slashPayloads(
 	registry: FeatureRegistry,

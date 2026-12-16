@@ -16,11 +16,12 @@ import {
 import { isRecord } from "../../lib/is-record";
 import { discordErrorCode } from "../../lib/discord-errors";
 import { logger } from "../../observability/log";
+import { MINUTE } from "../../lib/time-units";
 
 const log = logger("sensitive pictures");
 
 /** how long a sent message is watched for Message Updates */
-export const WATCH_MS = 15 * 60_000;
+export const WATCH_MS = 15 * MINUTE;
 
 /** an uploaded file's attachment flags: explicit, gore, self-harm */
 const SENSITIVE =

@@ -38,7 +38,10 @@ let words: string[] | undefined;
 function pickWord(random: number): string {
 	// one word per line
 	words ??= fs
-		.readFileSync(appPath("src/bot/features/games/words.txt"), "utf-8")
+		.readFileSync(
+			appPath("src/bot/features/games/random-word/words.txt"),
+			"utf-8",
+		)
 		.split("\n")
 		.filter((w) => w !== "");
 	return words[(random * words.length) >> 0]!; // words.txt isn't empty

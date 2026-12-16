@@ -14,8 +14,8 @@ import {
 	raw,
 	reply,
 	type Command,
+	funOn,
 } from "../../framework";
-import { fun } from "./requires";
 import { sleep } from "../../../lib/sleep";
 
 /** A joke: a fake "command not found" that points to the other one. */
@@ -29,7 +29,7 @@ function notFound(name: string, otherCommand: () => Command) {
 			examples: [name],
 		},
 		args: {},
-		requires: fun,
+		requires: funOn,
 		run: async (ctx) =>
 			fail(
 				raw(
@@ -57,7 +57,7 @@ export const load = command({
 	args: {
 		text: arg.words({ description: "What to show when loading finishes" }),
 	},
-	requires: fun,
+	requires: funOn,
 	async run(ctx, { text }) {
 		const start = `<@${ctx.user.id}>, ${emoji("loading")}`;
 		const { id } = await ctx.discord.send(ctx.channelId, {
@@ -97,7 +97,7 @@ export const nowPlaying = command({
 		examples: ["play never gonna give you up"],
 	},
 	args: { song: arg.words({ description: "The song to pretend to play" }) },
-	requires: fun,
+	requires: funOn,
 	async run(ctx, { song }) {
 		if (!song) return await docsUsage(ctx, "/help/fun/play");
 		await ctx.discord.send(ctx.channelId, {
@@ -118,7 +118,7 @@ export const acceptAll = command({
 		examples: ["accept all"],
 	},
 	args: {},
-	requires: fun,
+	requires: funOn,
 	run: () => reply(raw("You made the right choice!"), { tone: "success" }),
 });
 
@@ -148,7 +148,7 @@ export const vdb = command({
 			description: "What to type at the debugger prompt",
 		}),
 	},
-	requires: fun,
+	requires: funOn,
 	async run(ctx, { typed }) {
 		const session = typed
 			? `${escapeNoPings(typed)}\n${vdbAnswer(typed)}\n(vdb) quit`
@@ -186,7 +186,7 @@ export const cube = command({
 		examples: ["cube"],
 	},
 	args: {},
-	requires: fun,
+	requires: funOn,
 	run: async (ctx) =>
 		reply(
 			raw(
@@ -206,6 +206,6 @@ export const snek = command({
 		examples: ["snek"],
 	},
 	args: {},
-	requires: fun,
+	requires: funOn,
 	run: () => reply(raw(emoji("snakehead") + " " + emoji("donotridesnake"))),
 });

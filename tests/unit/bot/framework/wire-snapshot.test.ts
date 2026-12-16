@@ -27,7 +27,7 @@ import {
 } from "../../../../src/bot/framework/modal";
 import { wireView } from "../../../../src/bot/framework/view";
 import { frameworkTest } from "../../../fixtures/features/fwtest";
-import { autodelete } from "../../../../src/bot/features/autodelete";
+import { autodeleteCommands } from "../../../../src/bot/features/autodelete";
 import { asMessageId } from "../../helpers/ids";
 import {
 	press,
@@ -65,7 +65,7 @@ vi.mock(
 );
 
 async function setup() {
-	return wireHarness([autodelete, frameworkTest], {
+	return wireHarness([autodeleteCommands, frameworkTest], {
 		runtime: (log) => ({
 			discord: {
 				async send(channelId, msg) {

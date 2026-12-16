@@ -1,5 +1,6 @@
 // The custom commands' replies (markdown, sent as they are).
 
+import { truncate } from "../../../lib/text";
 import type { CustomCommand, CustomCommands } from "./storage";
 
 /** What a custom command posts, in a line of the list of them. */
@@ -8,12 +9,9 @@ function whatItPosts(c: CustomCommand): string {
 		case "quotes":
 			return `<https://pastebin.com/${c.pasteId}>`;
 		case "panel":
-			return `sendpanel ${c.panelName}`;
+			return `the panel ${c.panelName}`;
 		case "reply":
-			return (
-				c.text.substring(0, 25).replace(/\n/g, "") +
-				(c.text.length > 25 ? "..." : "")
-			);
+			return truncate(c.text.replace(/\n/g, " "), 26);
 	}
 }
 
@@ -21,7 +19,7 @@ const moreInfo = "\n> More Info: <https://interpunct.info/lists>";
 
 export const listTexts = {
 	noPaste: (listName: string): string =>
-		`The list ${listName} does not exist.` + moreInfo,
+		`There's no list named ${listName}.` + moreInfo,
 	pasteGone: (listName: string, pasteId: string): string =>
 		`I couldn't get the list ${listName} from pastebin: <https://pastebin.com/${pasteId}> was deleted or isn't public.` +
 		moreInfo,
@@ -31,32 +29,30 @@ export const listTexts = {
 		`No results for ${search.join(" ")}.`,
 	/** `addCommand`: a call to lists add, as the reader types it (callOf) */
 	allCommands: (lists: CustomCommands, addCommand: string): string =>
-		`**Custom commands**:\n` +
+		`**Custom commands**\n` +
 		(Object.entries(lists)
 			.map(([name, c]) => `> ${name}: ${whatItPosts(c)}`)
 			.join(`\n`) || `> *None yet. Add a quote list with ${addCommand}*`),
 	// the other commands named below (`example`, `edit`, `remove`, `add`, `list`) are calls
 	// as the reader types them (callOf); `typed` is the list itself as a member types it
 	noName: (example: string): string =>
-		`A list name and pastebin URL is required. For example: ${example}` +
-		moreInfo,
+		`Give a list name and a pastebin link, like ${example}.` + moreInfo,
 	nameTaken: (
 		listName: string,
 		calls: { edit: string; remove: string },
 	): string =>
-		`Command ${listName} already exists, edit it with ${calls.edit} or delete it with ${calls.remove}` +
+		`A command named ${listName} already exists. Change it with ${calls.edit} or remove it with ${calls.remove}.` +
 		moreInfo,
 	noListToEdit: (listName: string, add: string): string =>
-		`List ${listName} does not exist, add it with ${add}` + moreInfo,
+		`There's no list named ${listName}. Add it with ${add}.` + moreInfo,
 	notAPasteLink: (example: string): string =>
-		`A valid pastebin URL is required as the second argument to this command. For example: ${example}.` +
-		moreInfo,
+		`Give a pastebin link after the list name, like ${example}.` + moreInfo,
 	added: (listName: string, pastebinId: string, typed: string): string =>
-		`Added list ${listName} with pastebin URL <https://pastebin.com/${pastebinId}>\nTry it out with ${typed}`,
+		`Added the list ${listName} with <https://pastebin.com/${pastebinId}>.\nTry it with ${typed}.`,
 	edited: (listName: string, pastebinId: string, typed: string): string =>
-		`Updated list ${listName} with new pastebin URL <https://pastebin.com/${pastebinId}>\nTry it out with ${typed}`,
+		`Changed the list ${listName} to <https://pastebin.com/${pastebinId}>.\nTry it with ${typed}.`,
 	noCommandToRemove: (listName: string, list: string): string =>
-		`There is no list named ${listName}. See a list of lists using ${list}.` +
+		`There's no list named ${listName}. See the lists with ${list}.` +
 		moreInfo,
-	removed: (listName: string): string => `List ${listName} removed.`,
+	removed: (listName: string): string => `Removed the list ${listName}.`,
 };

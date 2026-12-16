@@ -17,33 +17,23 @@ import { discordErrorCode } from "../../../lib/discord-errors";
 import { auditReason, firstLine, humanList } from "../../../lib/text";
 import { logger } from "../../../observability/log";
 import {
-	button,
+	inlineCode,
 	callOf,
-	code,
-	container,
 	type Ctx,
-	durationFromText,
+	typedTime,
 	element,
 	fail,
 	type FetchedMessage,
 	type GuildCtx,
 	inServer,
 	type InServer,
-	labelled,
-	layout,
 	MAX_CHOICES,
-	MAX_SELECT_OPTIONS,
 	messageAction,
-	modal,
 	raw,
 	refusedForPermission,
 	reply,
 	type Response,
-	row,
-	select,
 	Text,
-	textBlock,
-	textInput,
 	warning,
 } from "../../framework";
 import { customEmojiMarkup } from "../../../lib/emoji-markup";
@@ -58,14 +48,17 @@ import {
 	splitByHas,
 } from "./grant";
 import { quickrankCommand } from "./panel";
+import {
+	stageOf,
+	GIVE_TAG,
+	renderGive,
+	timeForm,
+	type Given,
+	type Msg,
+	type State,
+} from "./give-view";
 import { ranksOf, roleMentions, type Rank } from "./ranks";
-import type {
-	ChannelId,
-	GuildId,
-	MessageId,
-	RoleId,
-	UserId,
-} from "../../../lib/snowflake";
+import type { GuildId, MessageId, RoleId } from "../../../lib/snowflake";
 
 const log = logger("quickrank");
 
@@ -94,186 +87,6 @@ function quotedLine(m: FetchedMessage): string {
 	return short ? `> ${short}` : "> *(no text)*";
 }
 
-/** A time typed in the form: 9:41, 1:02:03, or 9m 41s. */
-function parseTypedTime(text: string): number | undefined {
-	const clock = /^(?:(\d+):)?(\d{1,2}):(\d{1,2}(?:\.\d+)?)$/.exec(
-		text.trim(),
-	);
-	if (clock)
-		return (
-			(Number(clock[1] ?? 0) * 3600 +
-				Number(clock[2]) * 60 +
-				Number(clock[3])) *
-			1000
-		);
-	const r = durationFromText(text);
-	return "error" in r || r.rest ? undefined : r.ms;
-}
-
-// ---------------------------------------------------------------- the panel
-
-/** Discord allows 40 components in a message: 4 rows of 5 rank buttons, then a select. */
-const MAX_BUTTONS = 20;
-/** Past the buttons, a select per 25 ranks: 4 rows of them fit beside the time button. */
-const MAX_SELECTS = 4;
-const MAX_IN_SELECTS = MAX_SELECTS * MAX_SELECT_OPTIONS;
-
-type Choice = { role: RoleId; label: string; emoji?: string; has: boolean };
-
-type GiveState = {
-	channel: ChannelId;
-	message: MessageId;
-	member: UserId;
-	snippet: string;
-	ranks: Choice[];
-	/** "SUB-10 also gives SUB-15 and SUB-20", one per rank that gives more */
-	also: string[];
-	timed: boolean;
-	/** given: the roles, and the announcement unless Discord refused it */
-	given?: Given;
-	/** with `given`: Undo took them back (stageOf reads the two) */
-	undone?: boolean;
-};
-type Given = { roles: RoleId[]; announcement?: MessageId };
-
-/** Where the panel is: picking a rank, given (with Undo), or taken back. */
-type Stage = { t: "picking" } | { t: "given" | "undone"; given: Given };
-const stageOf = (s: GiveState): Stage =>
-	s.given
-		? { t: s.undone ? "undone" : "given", given: s.given }
-		: { t: "picking" };
-
-type GiveMsg =
-	| { t: "give"; role: RoleId }
-	/** part: which of the selects, for each needs its own custom_id */
-	| { t: "pick"; part: number; values: RoleId[] }
-	| { t: "time" }
-	| { t: "undo" };
-
-const GIVE_TAG = { give: "g", pick: "p", time: "t", undo: "u" } as const;
-
-function renderGive(s: GiveState) {
-	const stage = stageOf(s);
-	if (stage.t !== "picking") {
-		const given = humanList(roleMentions(stage.given.roles), "and");
-		return layout<GiveMsg>([
-			container<GiveMsg>({}, [
-				textBlock(
-					raw(
-						stage.t === "undone"
-							? `Took ${given} back from <@${s.member}>.`
-							: `Gave <@${s.member}> ${given}.\n-# ${stage.given.announcement ? "I posted it under their message." : "Discord didn't let me post it in that channel."}`,
-					),
-				),
-			]),
-			...(stage.t === "undone"
-				? []
-				: [
-						row<GiveMsg>(
-							button({
-								label: "Undo",
-								emoji: "↩️",
-								on: { t: "undo" },
-							}),
-						),
-					]),
-		]);
-	}
-	const buttons = s.ranks.length <= MAX_BUTTONS;
-	const rows = [];
-	if (buttons)
-		for (let i = 0; i < s.ranks.length; i += 5)
-			rows.push(
-				row<GiveMsg>(
-					...s.ranks.slice(i, i + 5).map((r) =>
-						button<GiveMsg>({
-							label: r.label,
-							...(r.emoji ? { emoji: r.emoji } : {}),
-							disabled: r.has,
-							on: { t: "give", role: r.role },
-						}),
-					),
-				),
-			);
-	else {
-		const shown = s.ranks.slice(0, MAX_IN_SELECTS);
-		const parts = Math.ceil(shown.length / MAX_SELECT_OPTIONS);
-		for (let part = 0; part < parts; part++) {
-			const from = part * MAX_SELECT_OPTIONS;
-			const ranks = shown.slice(from, from + MAX_SELECT_OPTIONS);
-			rows.push(
-				row<GiveMsg>(
-					select<GiveMsg>({
-						placeholder:
-							parts === 1
-								? "Choose a rank"
-								: `Choose a rank (${from + 1} to ${from + ranks.length})`,
-						options: ranks.map((r) => ({
-							label: r.label,
-							value: r.role,
-							...(r.emoji ? { emoji: r.emoji } : {}),
-							...(r.has
-								? { description: "They have it already" }
-								: {}),
-						})),
-						on: { t: "pick", part, values: [] },
-					}),
-				),
-			);
-		}
-	}
-	const notes = [
-		...(s.ranks.length > MAX_IN_SELECTS
-			? [
-					`Only the first ${MAX_IN_SELECTS} ranks fit here: give the others with \`rank\`.`,
-				]
-			: []),
-		...s.also,
-		...(s.ranks.some((r) => r.has)
-			? ["Greyed out: they have it already."]
-			: []),
-	];
-	return layout<GiveMsg>([
-		container<GiveMsg>({}, [
-			textBlock(
-				raw(
-					`Give <@${s.member}> a rank for their message:\n${s.snippet}${notes.length ? `\n-# ${notes.join(" · ")}` : ""}`,
-				),
-			),
-			...rows,
-		]),
-		...(s.timed
-			? [
-					row<GiveMsg>(
-						button({
-							label: "Type their time",
-							emoji: "⏱️",
-							on: { t: "time" },
-						}),
-					),
-				]
-			: []),
-	]);
-}
-
-function timeForm() {
-	return modal<GiveMsg>({
-		title: "Their time",
-		keepDraft: false,
-		items: [
-			labelled({
-				label: "Time",
-				description:
-					"Like 9:41 or 12m 5s: gives the timed rank it's under.",
-				key: "time",
-				input: textInput({ placeholder: "9:41", maxLength: 20 }),
-			}),
-		],
-		on: { t: "time" },
-	});
-}
-
-/** The member who sent the message; undefined for the bot's own, or one who left. */
 async function authorMember(ctx: GuildCtx, m: FetchedMessage) {
 	if (m.authorId === ctx.guilds.botUserId) return undefined;
 	return await ctx.discord.member(ctx.guild.id, m.authorId);
@@ -286,7 +99,7 @@ async function initialState(
 	ranks: Rank[],
 	m: FetchedMessage,
 	memberRoles: readonly RoleId[],
-): Promise<GiveState> {
+): Promise<State> {
 	const name = (id: RoleId) => roleName(ctx, r.guildId, id);
 	// a button shows a custom emoji by its id; the name is for everywhere else
 	const emojiOf = (id: string) => {
@@ -384,9 +197,9 @@ export const giveAction = messageAction({
 /** Gives the picked ranks (and what they give); the roles given, or why not. */
 async function give(
 	ctx: Ctx,
-	s: GiveState,
+	s: State,
 	picked: Set<RoleId>,
-): Promise<{ given: GiveState["given"] } | { response: Response }> {
+): Promise<{ given: State["given"] } | { response: Response }> {
 	const r = await ranking(ctx);
 	if (!r)
 		return {
@@ -443,7 +256,7 @@ async function give(
  */
 async function announce(
 	ctx: Ctx,
-	s: GiveState,
+	s: State,
 	text: Text,
 ): Promise<MessageId | undefined> {
 	const refused = (e: unknown) => {
@@ -480,11 +293,11 @@ async function timedRank(
 	typed: string,
 ): Promise<{ role: RoleId } | { response: Response }> {
 	const r = await ranking(ctx);
-	const ms = parseTypedTime(typed);
+	const ms = typedTime(typed);
 	if (ms === undefined)
 		return {
 			response: warning(
-				`I can't read ${code(typed).markdown} as a time: try something like \`9:41\` or \`12m 5s\`.`,
+				`I can't read ${inlineCode(typed)} as a time: try something like \`9:41\` or \`12m 5s\`.`,
 			),
 		};
 	const fits = (r ? ranksFor(ctx, r) : [])
@@ -496,14 +309,14 @@ async function timedRank(
 		? { role: fits.role }
 		: {
 				response: warning(
-					`No timed rank is for a time of ${code(typed).markdown}.`,
+					`No timed rank is for a time of ${inlineCode(typed)}.`,
 				),
 			};
 }
 
 async function takeBack(
 	ctx: Ctx,
-	s: GiveState,
+	s: State,
 	given: Given,
 ): Promise<Response | undefined> {
 	const r = await ranking(ctx);
@@ -557,7 +370,7 @@ async function takeBack(
 	return undefined;
 }
 
-export const givePanel = element<GiveState, GiveMsg, InServer>({
+export const givePanel = element<State, Msg, InServer>({
 	kind: "QUICKRANK_GIVE",
 	requires: { guild: true },
 	encode: (msg) =>

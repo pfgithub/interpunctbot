@@ -13,28 +13,25 @@
 // them, and choosing staff lets them see the category.
 
 import { keysOf } from "../../../lib/safekeys";
-import { backToSettings } from "../settings/back";
+import { openSettings } from "../settings";
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import { durationFormat } from "../../../lib/duration-format";
 import {
+	areaHeader,
+	type SettingsArea,
 	ACCENT,
 	asksSkipped,
-	boxValue,
 	button,
 	channelSelect,
 	command,
 	type Command,
 	container,
-	designHint,
 	designLayout,
 	element,
 	type GuildCtx,
 	type InServer,
-	labelled,
 	layout,
 	message,
-	modal,
-	modalText,
 	raw,
 	readBox,
 	reply,
@@ -45,9 +42,7 @@ import {
 	section,
 	select,
 	separator,
-	storedDesign,
 	textBlock,
-	textInput,
 	type Update,
 	presserCantManage,
 	presserCantPostIn,
@@ -55,6 +50,7 @@ import {
 	warning,
 } from "../../framework";
 import { vetStoredText } from "./stored-text";
+import { postForm, questionForm, welcomeForm, WELCOME_BLOCKS } from "./forms";
 import { quoted, staffPingText, WELCOME_ADDED } from "./messages";
 import { DEFAULT_DELETE_AFTER_MS, deleteAfterMs } from "./close";
 import { CATEGORY_MAX, createTicket, createTicketButton } from "./create";
@@ -80,6 +76,7 @@ import {
 	wasRefused,
 	type Made,
 } from "./category";
+import { DAY, HOUR, MINUTE } from "../../../lib/time-units";
 
 type State = TicketConfig;
 
@@ -95,7 +92,7 @@ const PART_TAG = {
 } as const;
 type Part = keyof typeof PART_TAG;
 
-type PanelPress =
+export type Msg =
 	| { t: "settings" }
 	| { t: "make"; what: Made }
 	| { t: "fix" }
@@ -106,9 +103,6 @@ type PanelPress =
 	| { t: "test" }
 	| { t: "off" };
 
-const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
 const CLOSE_AFTER = [HOUR, 6 * HOUR, DAY, 3 * DAY, 7 * DAY];
 /** how long a closed ticket's channel stays: the first is the default */
 const DELETE_AFTER = [DEFAULT_DELETE_AFTER_MS, 5 * MINUTE, HOUR, DAY];
@@ -162,8 +156,8 @@ function categoryBlocks(
 				"**Category**\n-# Each ticket is a channel in it that only the member and your staff can see.",
 			),
 		),
-		row<PanelPress>(
-			channelSelect<PanelPress>({
+		row<Msg>(
+			channelSelect<Msg>({
 				placeholder: "Choose a category",
 				defaults: config.category ? [config.category] : [],
 				channelTypes: [ChannelType.GuildCategory],
@@ -172,7 +166,7 @@ function categoryBlocks(
 		),
 		...(!config.category || !ctx.guilds.channel(config.category)
 			? [
-					section<PanelPress>(
+					section<Msg>(
 						[
 							raw(
 								// a deleted category: why, then the same offer
@@ -190,7 +184,7 @@ function categoryBlocks(
 				]
 			: problem
 				? [
-						section<PanelPress>(
+						section<Msg>(
 							[raw(problem)],
 							button({
 								label: "Fix it",
@@ -210,8 +204,8 @@ function transcriptsBlocks(config: State, problem: string | undefined) {
 		textBlock(
 			raw("**Transcripts**\n-# A copy of every message sent in tickets."),
 		),
-		row<PanelPress>(
-			channelSelect<PanelPress>({
+		row<Msg>(
+			channelSelect<Msg>({
 				placeholder: "No transcripts",
 				min: 0,
 				defaults: config.transcripts ? [config.transcripts] : [],
@@ -223,7 +217,7 @@ function transcriptsBlocks(config: State, problem: string | undefined) {
 			? [textBlock(raw(problem))]
 			: !config.transcripts && config.category
 				? [
-						section<PanelPress>(
+						section<Msg>(
 							[
 								raw(
 									"-# No channel yet? I'll make one that only your staff and I can see.",
@@ -257,8 +251,8 @@ function closingBlocks(config: State) {
 				"**Close tickets nobody wrote in**\n-# When the member never writes.",
 			),
 		),
-		row<PanelPress>(
-			select<PanelPress>({
+		row<Msg>(
+			select<Msg>({
 				placeholder: "Never",
 				options: [
 					{
@@ -280,8 +274,8 @@ function closingBlocks(config: State) {
 				"**When a ticket closes**\n-# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.",
 			),
 		),
-		row<PanelPress>(
-			select<PanelPress>({
+		row<Msg>(
+			select<Msg>({
 				placeholder: "Delete it after a minute",
 				options: deleteTimes.map((ms) => ({
 					label: `Delete it after ${durationFormat(ms)}`,
@@ -291,8 +285,8 @@ function closingBlocks(config: State) {
 				on: { t: "set", part: "deleteAfter", values: [] },
 			}),
 		),
-		row<PanelPress>(
-			select<PanelPress>({
+		row<Msg>(
+			select<Msg>({
 				placeholder: "Only staff close tickets, nobody is told",
 				min: 0,
 				max: 2,
@@ -319,7 +313,7 @@ function closingBlocks(config: State) {
 /** The welcome message and the question, each with its Edit button. */
 function messageBlocks(config: State) {
 	return [
-		section<PanelPress>(
+		section<Msg>(
 			[
 				raw(
 					`**Welcome message**${config.welcomeDesign ? " ✨" : ""}\n${config.welcome ? quoted(config.welcome) : "-# None: tickets start with the member's mention only."}`,
@@ -327,7 +321,7 @@ function messageBlocks(config: State) {
 			],
 			button({ label: "Edit", on: { t: "welcome" } }),
 		),
-		section<PanelPress>(
+		section<Msg>(
 			[
 				raw(
 					`**Question before it opens**\n${config.question ? quoted(config.question) : "-# None: the ticket opens at once."}`,
@@ -343,7 +337,7 @@ function messageBlocks(config: State) {
  * tickets off.
  */
 function actionRow(config: State, categoryTrouble: string | undefined) {
-	return row<PanelPress>(
+	return row<Msg>(
 		button({
 			label: config.button ? "Post the button again" : "Post the button",
 			emoji: "📮",
@@ -373,12 +367,9 @@ function render(config: State, ctx: GuildCtx) {
 	const transcriptsTrouble = config.transcripts
 		? transcriptsProblem(ctx, config.transcripts)
 		: undefined;
-	return layout<PanelPress>([
-		row<PanelPress>(
-			button({ label: "‹ All settings", on: { t: "settings" } }),
-		),
-		textBlock(raw(`## 🎫 Tickets\n-# ${s.text}`)),
-		container<PanelPress>(
+	return layout<Msg>([
+		...areaHeader<Msg>(ticketsArea, { t: "settings" }, s.text),
+		container<Msg>(
 			{
 				accent:
 					categoryTrouble || transcriptsTrouble
@@ -394,8 +385,8 @@ function render(config: State, ctx: GuildCtx) {
 						"**Staff**\n-# Pinged when the member first writes in their ticket.",
 					),
 				),
-				row<PanelPress>(
-					roleSelect<PanelPress>({
+				row<Msg>(
+					roleSelect<Msg>({
 						placeholder: "Nobody is pinged",
 						min: 0,
 						max: 5,
@@ -411,114 +402,6 @@ function render(config: State, ctx: GuildCtx) {
 		),
 		actionRow(config, categoryTrouble),
 	]);
-}
-
-// ---------------------------------------------------------------- forms
-
-/** The bot's parts a welcome message's design can place. */
-const WELCOME_BLOCKS = ["ticket", "rank"] as const;
-
-function welcomeForm(config: TicketConfig) {
-	const design = storedDesign(config.welcomeDesign);
-	return modal<PanelPress>({
-		title: "Welcome message",
-		keepDraft: false,
-		items: [
-			labelled({
-				label: "Welcome message",
-				description:
-					"Starts every ticket. {Name} is the member's name, {Mention} their mention. Or a design code.",
-				key: "welcome",
-				input: textInput({
-					style: "paragraph",
-					required: false,
-					maxLength: 4000,
-					placeholder:
-						"Thanks for reaching out! Staff will be with you soon.",
-					...(config.welcome
-						? { value: boxValue(config.welcome, design) }
-						: {}),
-				}),
-			}),
-			modalText(
-				raw(
-					designHint(
-						config.welcome ||
-							"Thanks for reaching out! Staff will be with you soon.",
-						design,
-						WELCOME_BLOCKS,
-					),
-				),
-			),
-		],
-		on: { t: "welcome" },
-	});
-}
-
-function questionForm(config: TicketConfig) {
-	return modal<PanelPress>({
-		title: "Question before it opens",
-		keepDraft: false,
-		items: [
-			labelled({
-				label: "Question",
-				description:
-					"Members answer it in a form; the answer starts their ticket. Empty: no question.",
-				key: "question",
-				input: textInput({
-					required: false,
-					maxLength: 45,
-					placeholder: "What do you need help with?",
-					...(config.question ? { value: config.question } : {}),
-				}),
-			}),
-		],
-		on: { t: "question" },
-	});
-}
-
-const POST_TEXT =
-	"**Need help?** Open a ticket: a private channel with the staff.";
-
-function postForm(config: TicketConfig) {
-	return modal<PanelPress>({
-		title: "Post the button",
-		keepDraft: false,
-		items: [
-			labelled({
-				label: "Channel",
-				description: "Where members ask for help.",
-				key: "channel",
-				input: {
-					type: "channelSelect",
-					channelTypes: [
-						ChannelType.GuildText,
-						ChannelType.GuildAnnouncement,
-					],
-					...(config.button
-						? { defaults: [config.button.channel] }
-						: {}),
-				},
-			}),
-			labelled({
-				label: "Message",
-				description: "Text, or a design code from the website.",
-				key: "text",
-				input: textInput({
-					style: "paragraph",
-					maxLength: 4000,
-					value: POST_TEXT,
-				}),
-			}),
-			modalText(raw(designHint(POST_TEXT, undefined, ["open"]))),
-			labelled({
-				label: "Button",
-				key: "label",
-				input: textInput({ maxLength: 80, value: "Open a ticket" }),
-			}),
-		],
-		on: { t: "post" },
-	});
 }
 
 // ---------------------------------------------------------------- answering
@@ -558,7 +441,7 @@ async function setPart(
 	state: State,
 	part: Part,
 	v: string[],
-): Promise<Update<State, PanelPress>> {
+): Promise<Update<State, Msg>> {
 	switch (part) {
 		case "category": {
 			const channel = ctx.input?.channels()[0];
@@ -650,7 +533,7 @@ async function setPart(
 async function setWelcome(
 	ctx: GuildCtx,
 	state: State,
-): Promise<Update<State, PanelPress>> {
+): Promise<Update<State, Msg>> {
 	if (!ctx.input?.fields.has("welcome")) return { modal: welcomeForm(state) };
 	// each of a design's texts is vetted like a plain message
 	const warnings = new Set<string>();
@@ -687,7 +570,7 @@ async function makeChannel(
 	ctx: GuildCtx,
 	state: State,
 	what: Made,
-): Promise<Update<State, PanelPress>> {
+): Promise<Update<State, Msg>> {
 	const id = await createChannel(ctx, state, what);
 	if (!id) return { response: warning(CANT_MAKE) };
 	await waitForGuildState(() => !!ctx.guilds.channel(id));
@@ -701,7 +584,7 @@ async function makeChannel(
 async function fixCategory(
 	ctx: GuildCtx,
 	state: State,
-): Promise<Update<State, PanelPress>> {
+): Promise<Update<State, Msg>> {
 	const id = state.category;
 	if (!id || !ctx.guilds.channel(id)) return {};
 	const notYours = presserCantManage(ctx, id);
@@ -732,7 +615,7 @@ async function fixCategory(
 async function setQuestion(
 	ctx: GuildCtx,
 	state: State,
-): Promise<Update<State, PanelPress>> {
+): Promise<Update<State, Msg>> {
 	if (!ctx.input?.fields.has("question"))
 		return { modal: questionForm(state) };
 	const q = ctx.input.text("question").trim();
@@ -756,9 +639,7 @@ async function askToTurnOff(ctx: GuildCtx): Promise<Response> {
 }
 
 /** Open a test ticket: one for the presser, and a private reply saying where. */
-async function openTestTicket(
-	ctx: GuildCtx,
-): Promise<Update<State, PanelPress>> {
+async function openTestTicket(ctx: GuildCtx): Promise<Update<State, Msg>> {
 	const opened = await createTicket(
 		ctx,
 		{ id: ctx.user.id, name: ctx.user.name },
@@ -785,7 +666,7 @@ async function openTestTicket(
 async function postButton(
 	ctx: GuildCtx,
 	state: State,
-): Promise<Update<State, PanelPress>> {
+): Promise<Update<State, Msg>> {
 	if (!ctx.input?.fields.has("label")) return { modal: postForm(state) };
 	// the channel menu's value
 	const channel = ctx.input.channels("channel")[0];
@@ -825,7 +706,7 @@ async function postButton(
 	});
 }
 
-export const ticketPanel = element<State, PanelPress, InServer>({
+export const ticketPanel = element<State, Msg, InServer>({
 	kind: "TICKETS",
 	// the panel's state is the ticket settings, read through their check
 	state: TICKET_CONFIG,
@@ -854,7 +735,7 @@ export const ticketPanel = element<State, PanelPress, InServer>({
 	async update(state, msg, ctx) {
 		switch (msg.t) {
 			case "settings":
-				return { response: await backToSettings(ctx) };
+				return { response: await openSettings(ctx) };
 			case "make":
 				return await makeChannel(ctx, state, msg.what);
 			case "fix":
@@ -895,11 +776,24 @@ export const ticketCommand: Command = command({
 });
 
 /** /settings: the tickets page, in place of the pressed message. */
-export async function ticketsPage(ctx: GuildCtx): Promise<Response> {
+async function ticketsPage(ctx: GuildCtx): Promise<Response> {
 	return ticketPanel.swapIn(ctx, await loadTicketConfig(ctx.guild.id));
 }
 
-export async function ticketsSummary(ctx: GuildCtx): Promise<string> {
+async function ticketsSummary(ctx: GuildCtx): Promise<string> {
 	const config = await loadTicketConfig(ctx.guild.id);
 	return config.category ? `On, in <#${config.category}>` : "Off";
 }
+
+/** Its part of /settings. */
+export const ticketsArea: SettingsArea = {
+	id: "tickets",
+	tag: "t",
+	icon: "🎫",
+	name: "Tickets",
+	about: "Private channels for members to talk to staff.",
+	order: 20,
+	open: ticketsPage,
+	summary: ticketsSummary,
+	requires: MANAGES_TICKETS,
+};

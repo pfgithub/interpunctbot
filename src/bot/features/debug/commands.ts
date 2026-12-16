@@ -2,6 +2,7 @@
 // fun), and the bot owner's commands.
 
 import {
+	funOn,
 	command,
 	defer,
 	emoji,
@@ -15,7 +16,6 @@ import { sleep } from "../../../lib/sleep";
 import { restartMarkerPath, writeRestartMarker } from "./restart";
 
 /** The test commands are fun: a server that turned fun off doesn't get them. */
-const funOn = { fun: true } as const;
 
 const test = command({
 	name: "test",
