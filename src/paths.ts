@@ -7,7 +7,9 @@
 // stateDir: where the bot writes (.restarting, heartbeat/). INTERPUNCT_STATE_DIR in
 // production (systemd StateDirectory); the cwd in development.
 //
-// Both are worked out on first use, not on import.
+// configPath: the development and test config directory (config.json, knexfile.json).
+//
+// All are worked out on first use, not on import.
 
 import fs from "fs";
 import path from "path";
@@ -16,6 +18,17 @@ import { env } from "./env";
 /** A bundled, read-only file: appPath("src/bot/features/games/goi.json") */
 export function appPath(...parts: string[]): string {
 	return path.join((appRoot ??= findAppRoot()), ...parts);
+}
+
+/**
+ * A file in the development and test config directory: INTERPUNCT_CONFIG_DIR, or ./config
+ * (configPath("knexfile.json")).
+ */
+export function configPath(...parts: string[]): string {
+	return path.join(
+		env.configDir ?? path.join(process.cwd(), "config"),
+		...parts,
+	);
 }
 
 /** A file the bot writes: statePath(".restarting") */

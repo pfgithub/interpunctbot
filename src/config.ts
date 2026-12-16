@@ -16,6 +16,7 @@ import fs from "fs";
 import path from "path";
 import { logger } from "./observability/log";
 import { env } from "./env";
+import { configPath } from "./paths";
 import { ownGet } from "./lib/safekeys";
 import { isRecord } from "./lib/is-record";
 
@@ -66,12 +67,7 @@ export function loadConfig(): void {
 /** Reads and parses the settings file, the first time a setting is used. */
 function load(): Loaded {
 	if (loaded) return loaded;
-	const file =
-		env.configFile ??
-		path.join(
-			env.configDir ?? path.join(process.cwd(), "config"),
-			"config.json",
-		);
+	const file = env.configFile ?? configPath("config.json");
 	let text = "";
 	try {
 		text = fs.readFileSync(file, "utf-8");

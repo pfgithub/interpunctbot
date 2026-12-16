@@ -7,11 +7,11 @@
 
 import fs from "fs";
 import os from "os";
-import path from "path";
 import { knex as Knex, type Knex as KnexT } from "knex";
 import { logger } from "../observability/log";
 import { ownGet } from "../lib/safekeys";
 import { env } from "../env";
+import { configPath } from "../paths";
 
 const log = logger("database");
 
@@ -31,13 +31,7 @@ function knexConfig(): KnexT.Config | undefined {
 	}
 	let configText: string;
 	try {
-		configText = fs.readFileSync(
-			path.join(
-				env.configDir ?? path.join(process.cwd(), "config"),
-				"knexfile.json",
-			),
-			"utf-8",
-		);
+		configText = fs.readFileSync(configPath("knexfile.json"), "utf-8");
 	} catch {
 		log.warn("no knexfile, no database");
 		return undefined;
