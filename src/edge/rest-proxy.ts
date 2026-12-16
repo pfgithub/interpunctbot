@@ -76,14 +76,8 @@ export function createRestProxy(opts: RestProxyOptions): {
 	const server = http.createServer((req, res) => {
 		handle(p, req, res).catch((e: unknown) => {
 			p.log.error("proxying failed", { err: e });
-			if (!res.headersSent) {
-				const body = JSON.stringify({
-					message: "interpunct-edge: upstream error",
-					code: 0,
-				});
-				res.writeHead(502, { "content-type": "application/json" });
-				res.end(body);
-			} else res.destroy();
+			if (!res.headersSent) answerEdgeError(res, 502, "upstream error");
+			else res.destroy();
 		});
 	});
 	return { server };
@@ -336,14 +330,29 @@ function answerRefused(
 	refusal: RestRefusal,
 	reason: string,
 ): void {
+	answerEdgeError(res, 403, `refused (${reason})`, {
+		[REFUSED_HEADER]: refusal,
+	});
+}
+
+/**
+ * An answer from the edge itself, not Discord: a Discord-shaped JSON error (code 0) whose
+ * message says it is the edge's.
+ */
+function answerEdgeError(
+	res: http.ServerResponse,
+	status: number,
+	message: string,
+	headers: Record<string, string> = {},
+): void {
 	const body = JSON.stringify({
-		message: `interpunct-edge: refused (${reason})`,
+		message: `interpunct-edge: ${message}`,
 		code: 0,
 	});
-	res.writeHead(403, {
+	res.writeHead(status, {
 		"content-type": "application/json",
 		"content-length": Buffer.byteLength(body),
-		[REFUSED_HEADER]: refusal,
+		...headers,
 	});
 	res.end(body);
 }
