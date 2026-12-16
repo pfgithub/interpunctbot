@@ -1,7 +1,6 @@
 // Logging was removed (Discord policy changes). The log commands stay so that old habits
 // get an answer; log disable and log reset still read the stored setting.
 
-import { loadLoggingEnabled, saveLoggingOff } from "./storage";
 import {
 	callOf,
 	command,
@@ -11,6 +10,17 @@ import {
 	type Command,
 	manageServer,
 } from "../../framework";
+import GuildRow from "../../../db/guild-row";
+
+/** The old setting: the `logging` column of the server's row ("true" / "false"). */
+async function loadLoggingEnabled(guildId: string): Promise<boolean> {
+	return (await new GuildRow(guildId).load("logging")) === "true";
+}
+
+/** Turns the stored setting off (logging itself is gone; nothing turns it on). */
+async function saveLoggingOff(guildId: string): Promise<void> {
+	await new GuildRow(guildId).save("logging", "false");
+}
 
 const REMOVED = raw(
 	"I don't keep message logs any more: Discord's rules for them changed. If you need logs, another bot can keep them. Questions: <https://interpunct.info/support>",

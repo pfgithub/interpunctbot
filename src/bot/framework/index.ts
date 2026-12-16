@@ -31,6 +31,7 @@ export type { Ask } from "./skipped-asks";
 export type { Audience } from "./guild-settings";
 export {
 	command,
+	hiddenDocs,
 	notice,
 	slashGroup,
 	type Command,
@@ -60,7 +61,6 @@ export {
 } from "./context";
 export { embed, type Embed } from "./embed";
 export { docsError, docsUrl, docsUsage, renderDocs } from "./docs/command-docs";
-export { hiddenDocs } from "./hidden-docs";
 export {
 	code,
 	inlineCode,
