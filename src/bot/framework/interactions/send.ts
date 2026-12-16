@@ -180,6 +180,27 @@ export async function sendResponse(
 		case "answerFirst":
 			await sendResponse(responder, r.answer, surface, i);
 			return await r.rest();
+		case "progress": {
+			// the first answer: the pressed message, or a new one; after it, each update
+			// edits the interaction's message (the responder's edit of @original)
+			await sendResponse(
+				responder,
+				onMessage
+					? { kind: "update", message: r.first }
+					: reply(r.first, { visibility: r.visibility }),
+				surface,
+				i,
+			);
+			const edit = (v: View) =>
+				responder.sendRaw(
+					{
+						type: T.UpdateMessage,
+						data: messageData(v, undefined, isLayout(v)),
+					},
+					filesOf(v),
+				);
+			return await edit(await r.work(edit));
+		}
 		case "error":
 			return await responder.sendRaw({
 				type: T.ChannelMessageWithSource,

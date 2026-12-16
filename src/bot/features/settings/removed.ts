@@ -32,6 +32,6 @@ export const removedCommands: Command[] = [
 	].map((name) => moved(name, general)),
 	retired(
 		"set managebotrole",
-		"I don't have a bot manager role anymore. Changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles.",
+		"There's no bot manager role: changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles.",
 	),
 ];

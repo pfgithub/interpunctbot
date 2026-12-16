@@ -219,42 +219,13 @@ exports[`help as the website shows it > example diagnose.json 1`] = `
   If you need help with the bot, ask on the support server: <https://interpunct.info/support>"
 `;
 
-exports[`help as the website shows it > example emoji-inspect.json 1`] = `
-"you:
-  ip!emoji restrict :pog: @vip
-inter·punct:
-  @you, :success: Role @vip added to restrictions for :pog:. This emoji can now only be used by members with any of these roles:
-  - @vip
-  > If this was a mistake, reset the restrictions for this emoji with \`ip!emoji unrestrict\` :pog:
-you:
-  ip!emoji inspect :pog:
-inter·punct:
-  @you, **Emoji :pog:**:
-  This emoji can only be used by members with at least one of these roles:
-  - @vip
-  **Image**: https://cdn.discordapp.com/emojis/<emoji:pog>.png"
-`;
-
-exports[`help as the website shows it > example emoji-restrict.json 1`] = `
-"you:
-  ip!emoji restrict :pog: @vip
-inter·punct:
-  @you, :success: Role @vip added to restrictions for :pog:. This emoji can now only be used by members with any of these roles:
-  - @vip
-  > If this was a mistake, reset the restrictions for this emoji with \`ip!emoji unrestrict\` :pog:"
-`;
-
-exports[`help as the website shows it > example emoji-unrestrict.json 1`] = `
-"you:
-  ip!emoji restrict :pog: @vip
-inter·punct:
-  @you, :success: Role @vip added to restrictions for :pog:. This emoji can now only be used by members with any of these roles:
-  - @vip
-  > If this was a mistake, reset the restrictions for this emoji with \`ip!emoji unrestrict\` :pog:
-you:
-  ip!emoji unrestrict :pog:
-inter·punct:
-  @you, :success: Removed all restrictions for :pog:. Anyone can now use this emoji."
+exports[`help as the website shows it > example emoji.json 1`] = `
+"inter·punct (only you, edited, you used /emoji):
+  ## :pog: \`:pog:\`
+  Only members with @vip can use it.
+  -# Members with any of the roles can use it, in messages and reactions. Nobody chosen: everyone can.
+  ⟨select: Roles that can use it⟩
+  [Let everyone use it] [Picture](<https://cdn.discordapp.com/emojis/<emoji:pog>.png>)"
 `;
 
 exports[`help as the website shows it > example goi.json 1`] = `
@@ -287,9 +258,11 @@ exports[`help as the website shows it > example help.json 1`] = `
   Usage\\: \`/purge count:<message count>\`
   Permissions\\: You need Manage Messages in the channel. inter·punct needs Manage Messages.
   Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
-  In the text form, your command message is one of them. @inter·punct asks first, since deleted messages can\\'t come back\\: only you can answer, and **Don\\'t ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; @inter·punct shows a progress message meanwhile. @inter·punct needs Manage Messages in the channel.
+  In the text form, your command message is one of them. @inter·punct asks first, since deleted messages can\\'t come back\\: only you can answer, and **Don\\'t ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. @inter·punct needs Manage Messages in the channel.
+  To delete a message and every one after it without counting them, right-click \\(or tap and hold\\) the first one and choose Apps → interpunct → Delete from here down.
   ### Common problems
   - \\"I need the Manage Messages permission in this channel to use purge.\\" → Give @inter·punct Manage Messages in the channel.
+  - \\"That message is more than 100 messages up\\" → Delete from a message further down, then again.
   **you**: \`/purge count:4\`
   **you**: \`/purge count:101\`
   [On the website](<https://interpunct.info/help/channels/purge>)
@@ -299,7 +272,7 @@ you:
   ip!help nonsense
 inter·punct:
   @you, :error: That help page could not be found. To see every topic, use \`ip!help\`.
-  More info\\: - help: \`ip!help help help\` — Show help for a command or topic, or the list of topics. Give a command name, like \`purge\` or \`slowmode set\`, or a topic, like \`autodelete\`. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.
+  More info\\: - help: \`ip!help help help\` — Show help for a command or topic, or the list of topics. Give a command name, like \`purge\` or \`slowmode\`, or a topic, like \`autodelete\`. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.
   > More Info: <https://interpunct.info/errors/help-path-not-found>"
 `;
 
@@ -520,29 +493,16 @@ inter·punct (edited):
 `;
 
 exports[`help as the website shows it > example send.json 1`] = `
-"you:
-  ip!send #other #third hello @everyone
-inter·punct:
-  @you, :success: Your message was sent to #other and #third."
-`;
-
-exports[`help as the website shows it > example sendmsg.json 1`] = `
-"you:
-  ip!sendmsg
-inter·punct:
-  @you, Press **Write** to write your message; I'll send it in this channel.
-  [Write]
-inter·punct:
-  Welcome! Read the rules first.
+"inter·punct:
+  Welcome to the server! Read the rules first.
 inter·punct (only you, you used a component):
-  :success: Sent!"
+  :success: Sent in #general and #rules."
 `;
 
-exports[`help as the website shows it > example slowmode-set.json 1`] = `
-"you:
-  ip!slowmode set #general 5s
-inter·punct:
-  @you, :success: Slowmode for #general set to 5 seconds."
+exports[`help as the website shows it > example slowmode.json 1`] = `
+"inter·punct (only you, you used /slowmode):
+  :success: Slowmode in #general is 45 minutes now.
+  [Undo]"
 `;
 
 exports[`help as the website shows it > example small.json 1`] = `

@@ -332,7 +332,7 @@ describe("usage counters", () => {
 
 	it("message tools: the right-click menu, its buttons, the Write button and modals", async () => {
 		const s = await setup();
-		await run(s.general, s.owner, "ip!sendmsg");
+		await run(s.general, s.owner, "ip!send");
 		const prompt = t.discord.botMessagesIn(s.general).at(-1)!;
 		const before = await settled();
 		const menu = t.discord.messageCommand(prompt, s.owner, "interpunct");
@@ -353,9 +353,7 @@ describe("usage counters", () => {
 			t.discord.submitModal(s.general, s.owner, "SENDMSG", "hi", prompt),
 		);
 		await t.discord.waitForInteractionResponse(
-			t.discord.slashCommand(s.general, s.owner, "msgs", [
-				{ type: 1, name: "send", options: [] },
-			]),
+			t.discord.slashCommand(s.general, s.owner, "send", []),
 		);
 
 		await expectGrowth(before, {
@@ -364,7 +362,7 @@ describe("usage counters", () => {
 			"result component|MSGACT|ok": { count: 1, guilds: 1 },
 			"result component|SENDMSG|ok": { count: 1, guilds: 1 },
 			"result component|modal|ok": { count: 1, guilds: 1 },
-			"result slash|/msgs send|ok": { count: 1, guilds: 1 },
+			"result slash|/send|ok": { count: 1, guilds: 1 },
 		});
 	});
 

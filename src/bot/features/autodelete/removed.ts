@@ -2,7 +2,7 @@
 // rules are set up; `restrict` and `bypass`, never finished, say what to use instead. None
 // has a slash form. (`autodelete list` still opens the panel: panel.ts.)
 
-import { inOnePlace, moved, removed, type Command } from "../../framework";
+import { inOnePlace, moved, retired, type Command } from "../../framework";
 import { autodeleteCommand } from "./panel";
 
 const IN_THE_PANEL = inOnePlace(
@@ -15,11 +15,11 @@ export const removedCommands: Command[] = [
 	...["autodelete add", "autodelete remove"].map((name) =>
 		moved(name, IN_THE_PANEL),
 	),
-	removed(
+	retired(
 		"autodelete restrict",
 		"It was never finished. To delete the messages of members with a role, add a role rule in the `autodelete` panel.",
 	),
-	removed(
+	retired(
 		"autodelete bypass",
 		"It was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it.",
 	),

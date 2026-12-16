@@ -1,0 +1,109 @@
+{
+	"name": "Story: clean up after a spammer",
+	"description": "A spammer posts a run of messages in #general, between members talking. A moderator deletes from the spammer's first message down. Before, /purge takes a count, so the moderator scrolls up and counts the messages first, and a wrong count deletes a member's message too; it deletes at once, with no question. After, Apps → interpunct → Delete from here down on the first spam message deletes it and everything after it, with no counting; it asks once, and the question becomes the progress and then the result.",
+	"world": {
+		"guild": "Gaming",
+		"roles": [
+			{
+				"name": "Mods",
+				"permissions": ["ManageMessages"]
+			}
+		],
+		"channels": [
+			{
+				"name": "general"
+			}
+		],
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "mod",
+				"roles": ["Mods"]
+			},
+			{
+				"name": "alex"
+			},
+			{
+				"name": "spammer"
+			}
+		],
+		"messages": [
+			{
+				"in": "general",
+				"from": "alex",
+				"content": "anyone up for a match tonight?"
+			},
+			{
+				"in": "general",
+				"from": "spammer",
+				"content": "FREE NITRO click here discord.gift/xyz"
+			},
+			{
+				"in": "general",
+				"from": "spammer",
+				"content": "FREE NITRO click here discord.gift/xyz"
+			},
+			{
+				"in": "general",
+				"from": "spammer",
+				"content": "limited offer!!! discord.gift/xyz"
+			},
+			{
+				"in": "general",
+				"from": "spammer",
+				"content": "FREE NITRO click here discord.gift/xyz"
+			},
+			{
+				"in": "general",
+				"from": "spammer",
+				"content": "last chance discord.gift/xyz"
+			}
+		]
+	},
+	"steps": [
+		{
+			"note": "Delete the spammer's five messages, and keep alex's.",
+			"before": [
+				{
+					"as": "mod",
+					"in": "general",
+					"slash": "purge",
+					"options": {
+						"count": 5
+					},
+					"note": "Scroll up and count the spam first: the command takes a number. It deletes at once, with no question."
+				}
+			],
+			"after": [
+				{
+					"as": "mod",
+					"in": "general",
+					"menu": "interpunct",
+					"on": {
+						"from": "spammer",
+						"last": 5
+					},
+					"note": "On the first spam message: right-click it (on a phone, hold it), then Apps → interpunct."
+				},
+				{
+					"click": "Delete from here down",
+					"note": "It asks first, with how many messages that is."
+				},
+				{
+					"click": "Delete 5 messages",
+					"note": "The question shows the deleting, then what was deleted."
+				}
+			]
+		},
+		{
+			"expect": {
+				"last": {
+					"contains": "eleted 5 messages"
+				}
+			}
+		}
+	]
+}

@@ -32,9 +32,9 @@ The invite only asks to see channels and send messages. Some features need more.
 - Autodelete and {Command|purge}: Manage Messages in the channel.
 - Tickets: Manage Channels, plus Add Reactions and Manage Messages in the channel with the invitation message.
 - Quickrank and role buttons: Manage Roles, and {Interpunct}'s highest role must be above the roles it gives.
-- {Command|slowmode set}: Manage Channels.
+- {Command|slowmode}: Manage Channels.
 - Autoban: Ban Members, and {Interpunct}'s highest role must be above the roles of the members it bans.
-- {Command|emoji restrict}: Manage Expressions.
+- {Command|emoji}: Manage Expressions.
 
 {Heading|Run a command}
 Type {Code|/} in a channel and pick a command from the list, for example {Command|help}.
@@ -193,7 +193,7 @@ Many new commands, and better versions of old ones. If something is confusing, a
 {CmdSummary|trivia}
 {CmdSummary|minesweeper}
 {CmdSummary|members}
-{CmdSummary|slowmode set}
+{CmdSummary|slowmode}
 {CmdSummary|wr}
 {CmdSummary|stats}
 

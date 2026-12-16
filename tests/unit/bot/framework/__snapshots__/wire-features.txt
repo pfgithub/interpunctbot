@@ -50,6 +50,9 @@
         TextDisplay content="-# No words yet, so autoban is off. Words people put in spam accounts' names, like an invite link, go well here."
       ActionRow
         Button style=Primary custom_id="#1#E|AUTOBAN|zik0zl|0|a" label="Add words" emoji={"name":"➕"}
+      TextDisplay content="-# I don't say who I ban anywhere yet. Choose a channel, like a channel for moderators, and I'll say who I banned there, with **Unban**."
+      ActionRow
+        ChannelSelect custom_id="#2#E|AUTOBAN|zik0zl|0|c" placeholder="Channel where I say who I banned" min_values=0 max_values=1 default_values=[] channel_types=[0]
 - "/autoban (as a member)"
 -
   respond: type=4
@@ -331,19 +334,19 @@
 - "ip!set managebotrole "
 - send="20"
   body:
-    content="<@30>, I don't have a bot manager role anymore. Changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."
+    content="<@30>, `ip!set managebotrole` isn't a command anymore. There's no bot manager role: changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
 - "ip!set managebotrole (alerting)"
 - send="20"
   body:
-    content="<@30>, I don't have a bot manager role anymore. Changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."
+    content="<@30>, `ip!set managebotrole` isn't a command anymore. There's no bot manager role: changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."
     allowed_mentions={"parse":[],"users":["30"],"roles":[]}
     components=[]
 - "ip!set managebotrole (as a member)"
 - send="20"
   body:
-    content="<@31>, I don't have a bot manager role anymore. Changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."
+    content="<@31>, `ip!set managebotrole` isn't a command anymore. There's no bot manager role: changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
 - "ip!autoban "

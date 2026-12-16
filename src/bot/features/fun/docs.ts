@@ -27,10 +27,8 @@ Fun commands and games are on by default. To turn them off for the whole server:
 {CmdSummary|stats}
 
 {Heading|Messages}
-{CmdSummary|sendmsg}
-{CmdSummary|editmsg}
-{CmdSummary|viewmsgsource}
-Right-click (or tap and hold) a message, then Apps → interpunct, to edit one of {Interpunct}'s messages or view a message's source.
+{CmdSummary|send}
+Right-click (or tap and hold) a message, then Apps → interpunct, to edit one of {Interpunct}'s messages, view a message's source, or delete it and every message after it.
 
 {Heading|Just for fun}
 {CmdSummary|ping}

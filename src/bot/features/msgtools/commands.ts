@@ -1,130 +1,20 @@
-// sendmsg (/msgs send), editmsg (/msgs edit), updatemsg and viewmsgsource (/msgs source):
-// write or edit the bot's messages in Discord's editor, and read a message's markdown.
+// The old message tool commands (sendmsg is in channels/send.ts): editing and reading a
+// message by its link is now on the message itself, Apps → interpunct → Edit or View
+// source, so typing one says where it went.
 
-import {
-	arg,
-	button,
-	command,
-	message,
-	raw,
-	reply,
-	type Command,
-} from "../../framework";
-import { editRefusal, editor, offerEditor } from "./edit";
-import { source, sourceRefusal } from "./source";
-import { sendRoute, writer } from "./write";
+import { moved, raw, type Command } from "../../framework";
 
-const CODES_GONE = "Message-creator codes are no longer supported. ";
+/** "right-click it → Apps → interpunct → `action`", with the phone's way too. */
+const onTheMessage = (what: string, action: string) => async () =>
+	raw(
+		`To ${what}, right-click it (on a phone, hold it), then **Apps** → **interpunct** → **${action}**.`,
+	);
 
-const sendmsg = command({
-	name: "sendmsg",
-	slash: { name: "msgs send" },
-	docs: {
-		args: { code: { hidden: true } },
-		path: "/help/sendmsg",
-		description:
-			"Write a message in an editor and have inter·punct send it in this channel.",
-		extendedDescription:
-			'The message can be up to 2000 characters and never pings anyone. The slash form opens the editor right away; the text form replies with a Write button that opens it. You need Manage Messages in the channel, also when you press Write or send the editor.\n\n{Heading|Common problems}\n- "Message-creator codes are no longer supported." → Press Write and type the message. The old codes are gone.',
-		examples: ["sendmsg"],
-	},
-	args: {
-		code: arg.textOnly(
-			arg.words({ description: "An old message-creator code (ignored)" }),
-		),
-	},
-	requires: { guild: true, runner: ["manage_messages_here"] },
-	run(ctx, { code }) {
-		if (ctx.surface !== "text") return writer();
-		return reply(
-			message(
-				raw(
-					(code ? CODES_GONE : "") +
-						"Press **Write** to write your message; I'll send it in this channel.",
-				),
-				[
-					[
-						button({
-							label: "Write",
-							style: "primary",
-							customId: sendRoute.id(),
-						}),
-					],
-				],
-			),
-		);
-	},
-});
-
-const messageLink = (description: string) => arg.message({ description });
-
-const editmsg = command({
-	name: "editmsg",
-	slash: { name: "msgs edit" },
-	docs: {
-		path: "/help/editmsg",
-		description: "Edit a message inter·punct sent, in an editor.",
-		extendedDescription:
-			'Give a link to the message (Copy Message Link). You need Manage Messages in that message\'s channel. The slash form opens the editor right away; the text form replies with an Edit button. The editor holds up to 4000 characters, and the edited message can have up to 2000. Only the text changes; embeds and buttons stay, and the edit never pings anyone.\n\nYou can also right-click (or tap and hold) the message and choose Apps → interpunct → Edit. Only you see that menu, and each of its buttons checks your permissions again when you press it.\n\n{Heading|Common problems}\n- "You need permission to Manage Messages in #channel in order to edit my message." → Get Manage Messages in the channel of the message.\n- "The message you linked was sent by @member, but I can only edit my own messages." → Link a message that {Interpunct} sent.\n- "There\'s nothing I can do with this message." (from the Apps menu) → None of the menu\'s actions apply to you for that message. Edit needs a message that {Interpunct} sent, and Manage Messages in its channel.',
-		examples: ["editmsg https://discord.com/channels/…"],
-	},
-	args: {
-		message_link: messageLink(
-			"A link to the message (Copy Message Link); it must be one inter·punct sent",
-		),
-	},
-	run(ctx, { message_link: m }) {
-		const refused = editRefusal(ctx, m);
-		if (refused) return refused;
-		// /msgs edit: straight to the editor
-		if (ctx.surface !== "text") return editor(m);
-		return offerEditor(ctx, m);
-	},
-});
-
-const updatemsg = command({
-	name: "updatemsg",
-	slash: false,
-	docs: {
-		args: { code: { hidden: true } },
-		path: "/help/updatemsg",
-		description:
-			"Edit a message inter·punct sent, in an editor (same as editmsg).",
-		extendedDescription:
-			"Works like {Command|editmsg}. Text after the link (an old message-creator code) is ignored.",
-		examples: ["updatemsg https://discord.com/channels/… \\{code\\}"],
-	},
-	args: {
-		message_link: messageLink(
-			"A link to the message (Copy Message Link); it must be one inter·punct sent",
-		),
-		code: arg.optional(
-			arg.words({ description: "An old message-creator code (ignored)" }),
-		),
-	},
-	run(ctx, { message_link: m, code }) {
-		return (
-			editRefusal(ctx, m) ?? offerEditor(ctx, m, code ? CODES_GONE : "")
-		);
-	},
-});
-
-const viewmsgsource = command({
-	name: "viewmsgsource",
-	slash: { name: "msgs source" },
-	docs: {
-		path: "/help/viewmsgsource",
-		description: "Get a message's text with its formatting, as a file.",
-		extendedDescription:
-			'Works on any message in this server; you need View Channel and Read Message History in its channel. Only the text is included, not embeds or attachments. The slash form and the right-click menu (Apps → interpunct → View source) reply so only you see it; the text form posts the file in the channel for everyone.\n\n{Heading|Common problems}\n- "You need View Channel and Read Message History in #channel to view the message source." → Get View Channel and Read Message History in the channel of the message.',
-		examples: ["viewmsgsource https://discord.com/channels/…"],
-	},
-	args: {
-		message_link: messageLink("A link to the message (Copy Message Link)"),
-	},
-	run(ctx, { message_link: m }) {
-		return sourceRefusal(ctx, m) ?? source(ctx, m);
-	},
-});
-
-export const commands: Command[] = [sendmsg, editmsg, updatemsg, viewmsgsource];
+export const commands: Command[] = [
+	moved("editmsg", onTheMessage("edit a message I sent", "Edit")),
+	moved("updatemsg", onTheMessage("edit a message I sent", "Edit")),
+	moved(
+		"viewmsgsource",
+		onTheMessage("see a message's text with its formatting", "View source"),
+	),
+];

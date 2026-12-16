@@ -1,9 +1,10 @@
 // `/autoban` (or `ip!autoban`, and the /settings page): the words that get a member banned
 // when they join with one in their name, a menu to remove some, and Add words (a form, one
-// word per line). Says when the bot can't ban, so the list doesn't look like it works when
-// it doesn't. The old `autoban add`, `autoban list` and `autoban clear` say where to go
+// word per line), and the channel where the bot says who it banned (join.ts). Says when the
+// bot can't ban, so the list doesn't look like it works when it doesn't. The old `autoban add`, `autoban list` and `autoban clear` say where to go
 // (removed.ts).
 
+import { ChannelType } from "discord-api-types/v10";
 import { openSettings } from "../settings";
 import {
 	elementPageButtons,
@@ -11,6 +12,8 @@ import {
 	areaHeader,
 	type SettingsArea,
 	button,
+	cantPostIn,
+	channelSelect,
 	inlineCode,
 	command,
 	container,
@@ -27,27 +30,36 @@ import {
 	type GuildCtx,
 	type InServer,
 	type Response,
+	warning,
 	MAX_SELECT_OPTIONS,
 	MAX_SELECT_OPTION_TEXT,
 } from "../../framework";
 import {
 	addAutobanWords,
+	loadAutoban,
 	loadAutobanWords,
 	removeAutobanWords,
+	saveAutobanChannel,
 } from "./storage";
+import type { ChannelId } from "../../../lib/snowflake";
 import { botCanBan } from "./join";
 import { plural, truncate } from "../../../lib/text";
 
-/** `page`: which 25 words the Remove words menu lists (unset: the first). */
-type State = { words: string[]; page?: number };
+/**
+ * `page`: which 25 words the Remove words menu lists (unset: the first); `channel`: where
+ * the bot says who it banned.
+ */
+type State = { words: string[]; page?: number; channel?: ChannelId };
 
-const loadState = async (guildId: string): Promise<State> => ({
-	words: await loadAutobanWords(guildId),
-});
+const loadState = async (guildId: string): Promise<State> => {
+	const { words, channel } = await loadAutoban(guildId);
+	return { words, ...(channel ? { channel } : {}) };
+};
 type Msg =
 	| { t: "add" }
 	| { t: "remove"; values: string[] }
 	| { t: "page"; page: number }
+	| { t: "channel"; values: string[] }
 	| { t: "settings" };
 
 const requires: InServer = {
@@ -133,6 +145,23 @@ function render(state: State, ctx: GuildCtx) {
 				on: { t: "add" },
 			}),
 		),
+		textBlock(
+			raw(
+				state.channel
+					? `When I ban someone, I say so in <#${state.channel}>, with **Unban**.`
+					: "-# I don't say who I ban anywhere yet. Choose a channel, like a channel for moderators, and I'll say who I banned there, with **Unban**.",
+			),
+		),
+		row<Msg>(
+			channelSelect({
+				placeholder: "Channel where I say who I banned",
+				channelTypes: [ChannelType.GuildText],
+				min: 0,
+				max: 1,
+				defaults: state.channel ? [state.channel] : [],
+				on: { t: "channel", values: [] },
+			}),
+		),
 	]);
 }
 
@@ -170,6 +199,7 @@ export const autobanPanel = element<State, Msg, InServer>({
 				: undefined;
 		}
 		if (tag === "r") return { t: "remove", values };
+		if (tag === "c") return { t: "channel", values };
 		if (tag === "s") return { t: "settings" };
 		return undefined;
 	},
@@ -181,6 +211,14 @@ export const autobanPanel = element<State, Msg, InServer>({
 				return { response: await openSettings(ctx) };
 			case "page":
 				return { state: { ...state, page: msg.page } };
+			case "channel": {
+				// the channel menu's value; none chosen: nowhere
+				const channel = msg.values[0] as ChannelId | undefined;
+				const refused = channel && cantPostIn(ctx, channel);
+				if (refused) return { response: warning(refused + ".") };
+				await saveAutobanChannel(guildId, channel);
+				return { state: await loadState(guildId) };
+			}
 			case "remove": {
 				// the words as this message listed them, removed by what they say
 				const gone = new Set(
@@ -191,8 +229,8 @@ export const autobanPanel = element<State, Msg, InServer>({
 				);
 				return {
 					state: {
+						...state,
 						words: await removeAutobanWords(guildId, gone),
-						page: state.page,
 					},
 				};
 			}
@@ -204,7 +242,11 @@ export const autobanPanel = element<State, Msg, InServer>({
 					.map((w) => w.trim())
 					.filter((w) => w);
 				return {
-					state: { words: await addAutobanWords(guildId, typed) },
+					state: {
+						...state,
+						words: await addAutobanWords(guildId, typed),
+						page: 0,
+					},
 				};
 			}
 		}

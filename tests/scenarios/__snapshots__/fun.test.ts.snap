@@ -373,10 +373,8 @@ Fun commands and games are on by default. To turn them off for the whole server\
 - \`ip!stats\` — Show how many servers inter·punct is in, how long it has been running and how fast it answered.
 
 ### Messages
-- \`ip!sendmsg\` — Write a message in an editor and have inter·punct send it in this channel.
-- \`ip!editmsg <message link>\` — Edit a message inter·punct sent, in an editor.
-- \`ip!viewmsgsource <message link>\` — Get a message\\'s text with its formatting, as a file.
-Right-click \\(or tap and hold\\) a message, then Apps → interpunct, to edit one of <@<user:bot>>\\'s messages or view a message\\'s source.
+- \`ip!send [channels] [message]\` — Write a message and have inter·punct post it in this channel or several others.
+Right-click \\(or tap and hold\\) a message, then Apps → interpunct, to edit one of <@<user:bot>>\\'s messages, view a message\\'s source, or delete it and every message after it.
 
 ### Just for fun
 - \`ip!ping\` — Check that inter·punct is answering; it replies with Pong.

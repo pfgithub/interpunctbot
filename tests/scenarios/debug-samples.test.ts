@@ -75,7 +75,7 @@ describe("debug samples", () => {
 		const s = await setup();
 		expect(
 			(await replies(s.general, s.alice, ["ip!help2"]))["ip!help2"],
-		).toContain("`ip!help2` has been renamed to `ip!inertmenu`");
+		).toContain("`ip!help2` has a new home. Use `ip!inertmenu`.");
 	});
 
 	it("spooky, inertmenu and their buttons", async () => {

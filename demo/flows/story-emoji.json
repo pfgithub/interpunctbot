@@ -1,0 +1,96 @@
+{
+	"name": "Story: an emoji only supporters can use",
+	"description": "An admin lets only members with @Supporter, @Booster or @Mods use the server's :hype: emoji, checks it, and later lets everyone use it again. Before, each role is its own text command (there's no slash form), and seeing who can use it is another. After, /emoji with the emoji (suggested as you type its name) shows who can use it, and one role menu sets all three; Let everyone use it undoes it.",
+	"world": {
+		"guild": "Gaming",
+		"roles": [
+			{
+				"name": "Admin",
+				"permissions": ["Administrator"]
+			},
+			{
+				"name": "Supporter"
+			},
+			{
+				"name": "Booster"
+			},
+			{
+				"name": "Mods"
+			}
+		],
+		"channels": [
+			{
+				"name": "general"
+			}
+		],
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "admin",
+				"roles": ["Admin"]
+			}
+		],
+		"emojis": ["hype"]
+	},
+	"steps": [
+		{
+			"note": "Only @Supporter, @Booster and @Mods can use :hype:.",
+			"before": [
+				{
+					"as": "admin",
+					"in": "general",
+					"send": "ip!emoji restrict {:hype:} @Supporter",
+					"note": "A text command for each role."
+				},
+				{
+					"send": "ip!emoji restrict {:hype:} @Booster"
+				},
+				{
+					"send": "ip!emoji restrict {:hype:} @Mods"
+				}
+			],
+			"after": [
+				{
+					"as": "admin",
+					"in": "general",
+					"slash": "emoji",
+					"options": { "emoji": "{:hype:}" },
+					"note": "Type the emoji's name and pick it: who can use it now (everyone)."
+				},
+				{
+					"select": ["Supporter", "Booster", "Mods"],
+					"placeholder": "Roles that can use it",
+					"note": "All three roles in one menu."
+				}
+			]
+		},
+		{
+			"note": "Check who can use it.",
+			"before": {
+				"as": "admin",
+				"in": "general",
+				"send": "ip!emoji inspect {:hype:}",
+				"note": "Another command."
+			},
+			"after": {
+				"nothing": "The message already says who can use it."
+			}
+		},
+		{
+			"note": "The event is over: let everyone use it again.",
+			"before": {
+				"as": "admin",
+				"in": "general",
+				"send": "ip!emoji unrestrict {:hype:}"
+			},
+			"after": {
+				"as": "admin",
+				"in": "general",
+				"click": "Let everyone use it"
+			}
+		}
+	]
+}

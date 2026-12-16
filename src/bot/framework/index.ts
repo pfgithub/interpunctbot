@@ -39,8 +39,6 @@ export {
 	callMarkdown,
 	inOnePlace,
 	moved,
-	removed,
-	renamed,
 	retired,
 	type MovedTo,
 } from "./notices";
@@ -199,6 +197,7 @@ export { splitAtNewlines } from "./text";
 export type { IfMarked } from "./sensitive";
 export {
 	answerFirst,
+	progress,
 	defer,
 	fail,
 	noAnswer,

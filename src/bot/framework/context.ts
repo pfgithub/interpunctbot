@@ -129,6 +129,8 @@ type FetchedChannel = {
 	topic: string | undefined;
 	/** the category it's in */
 	categoryId: ChannelId | undefined;
+	/** its slowmode in seconds (0: off) */
+	slowmode: number;
 };
 
 /** A message as Discord has it now (GET /channels/:channel/messages/:message). */
@@ -319,6 +321,8 @@ export interface DiscordFacade {
 	roleMemberCounts(guildId: GuildId): Promise<ReadonlyMap<RoleId, number>>;
 	/** Bans a member (`reason` goes to the server's audit log). */
 	ban(guildId: GuildId, userId: UserId, reason: string): Promise<void>;
+	/** Lifts a user's ban (`reason` goes to the server's audit log). */
+	unban(guildId: GuildId, userId: UserId, reason: string): Promise<void>;
 }
 
 /** What a collector calls with each reaction or message; an error it throws is reported. */

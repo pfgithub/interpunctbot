@@ -1,0 +1,131 @@
+{
+	"name": "Story: post an announcement in two channels, and fix a typo",
+	"description": "A moderator posts the same announcement in #announcements and #general, through the bot, then finds a typo in it and fixes it, then slows #general down while people reply. Before, the bot's form posts in one channel, so it's written twice (or typed as one text command with the channels mentioned in it), and slowmode needs the channel picked even when it's this one. After, /send has a menu of channels and the message in one form; Edit on the message fixes it; /slowmode takes this channel unless told otherwise, and has Undo.",
+	"world": {
+		"guild": "Gaming",
+		"roles": [
+			{
+				"name": "Mods",
+				"permissions": ["ManageMessages", "ManageChannels"]
+			}
+		],
+		"channels": [
+			{
+				"name": "announcements"
+			},
+			{
+				"name": "general"
+			}
+		],
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "mod",
+				"roles": ["Mods"]
+			}
+		]
+	},
+	"steps": [
+		{
+			"note": "Post the announcement in #announcements and #general.",
+			"before": [
+				{
+					"as": "mod",
+					"in": "announcements",
+					"slash": "msgs send",
+					"note": "The form posts in this channel only."
+				},
+				{
+					"submit": {
+						"Message": "Tournament on Saturday at 8pm: sign up in #general by Friday!"
+					}
+				},
+				{
+					"in": "general",
+					"slash": "msgs send",
+					"note": "Then again in the other channel."
+				},
+				{
+					"submit": {
+						"Message": "Tournament on Saturday at 8pm: sign up in #general by Friday!"
+					}
+				}
+			],
+			"after": [
+				{
+					"as": "mod",
+					"in": "announcements",
+					"slash": "send",
+					"note": "One form: the channels (this one is already chosen) and the message."
+				},
+				{
+					"submit": {
+						"Channels": ["announcements", "general"],
+						"Message": "Tournament on Saturday at 8pm: sign up in #general by Friday!"
+					}
+				}
+			]
+		},
+		{
+			"as": "mod",
+			"in": "announcements",
+			"menu": "interpunct",
+			"on": {
+				"from": "bot",
+				"contains": "Tournament"
+			},
+			"note": "It's Sunday, not Saturday. Right-click the message in #announcements (on a phone, hold it), then Apps → interpunct: the same on both."
+		},
+		{
+			"click": "Edit"
+		},
+		{
+			"submit": {
+				"Message": "Tournament on Sunday at 8pm: sign up in #general by Friday!"
+			}
+		},
+		{
+			"note": "Everyone replies at once in #general: slow it down to one message every 30 seconds.",
+			"before": {
+				"as": "mod",
+				"in": "general",
+				"slash": "slowmode set",
+				"options": {
+					"channel": "general",
+					"duration": "30s"
+				},
+				"note": "The channel has to be picked, even this one."
+			},
+			"after": {
+				"as": "mod",
+				"in": "general",
+				"slash": "slowmode",
+				"options": {
+					"duration": "30s"
+				},
+				"note": "This channel, unless you pick another."
+			}
+		},
+		{
+			"note": "It's calm again: turn slowmode off.",
+			"before": {
+				"as": "mod",
+				"in": "general",
+				"slash": "slowmode set",
+				"options": {
+					"channel": "general",
+					"duration": "0s"
+				}
+			},
+			"after": {
+				"as": "mod",
+				"in": "general",
+				"click": "Undo",
+				"note": "Undo, on the answer."
+			}
+		}
+	]
+}

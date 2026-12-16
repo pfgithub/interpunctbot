@@ -517,7 +517,7 @@ export const helpCommand: Command = command({
 		args: { command: "command or topic" },
 		path: "/help/help/help",
 		description:
-			"Show help for a command or topic, or the list of topics. Give a command name, like {Code|purge} or {Code|slowmode set}, or a topic, like {Code|autodelete}. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.",
+			"Show help for a command or topic, or the list of topics. Give a command name, like {Code|purge} or {Code|slowmode}, or a topic, like {Code|autodelete}. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.",
 		extendedDescription:
 			'{Heading|Common problems}\n- "That help page could not be found" → Type the command without the prefix or slash: {Code|help purge}, not {Code|help /purge}.',
 		examples: ["help purge"],
@@ -526,7 +526,7 @@ export const helpCommand: Command = command({
 		command: arg.optional(
 			arg.words({
 				description:
-					"A command or topic, like purge or slowmode set (leave empty for the list)",
+					"A command or topic, like purge or slowmode (leave empty for the list)",
 				// the help index: the value is the page's path, which help takes as it is
 				autocomplete: (typed, ctx) =>
 					ctx.docs.search(typed).map((e) => ({

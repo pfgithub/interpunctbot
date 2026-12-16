@@ -136,6 +136,8 @@ export class FakeGuild {
 	readonly channels: FakeChannel[] = [];
 	readonly roles: FakeRole[] = [];
 	readonly members = new Map<string, FakeMember>();
+	/** banned user ids (PUT and DELETE /guilds/:guild/bans/:user) */
+	readonly bans = new Set<string>();
 	/** custom emojis (addEmoji); GUILD_CREATE carries them */
 	emojis: FakeEmoji[] = [];
 	/** Set once the bot has been sent GUILD_CREATE; later changes are sent as events. */

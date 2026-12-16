@@ -1,18 +1,16 @@
-// Edit: the editor for a message the bot sent (a modal with its text or design code), who
-// may use it, and the Edit button that opens it from a text command.
+// Edit (Apps → interpunct → Edit): the editor for a message the bot sent (a modal with its
+// text or design code), who may use it, and the route of its submit and of the Edit buttons
+// the old editmsg posted.
 
 import type { ChannelId, MessageId } from "../../../lib/snowflake";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
-	button,
 	designCode,
 	designHint,
 	designLayout,
 	fitsLimits,
 	fail,
 	isDesignCode,
-	message,
-	messageUrl,
 	modal,
 	modalText,
 	openModal,
@@ -45,7 +43,7 @@ export function editRefusal(ctx: Ctx, m: FetchedMessage): Response | undefined {
 	if (m.authorId !== ctx.guilds.botUserId)
 		return fail(
 			raw(
-				`The message you linked was sent by <@${m.authorId}>, but I can only edit my own messages.`,
+				`That message was sent by <@${m.authorId}>, but I can only edit my own messages.`,
 			),
 		);
 	if (!runnerHasIn(ctx, m.channelId, P.ManageMessages))
@@ -143,23 +141,5 @@ export function editor(m: FetchedMessage): Response {
 				modalText(raw(designHint(m.content, design))),
 			],
 		}),
-	);
-}
-
-/**
- * editmsg/updatemsg as text commands: a button that opens the editor (modals only open
- * from an interaction).
- */
-export function offerEditor(ctx: Ctx, m: FetchedMessage, note = ""): Response {
-	return reply(
-		message(raw(`${note}Press **Edit** to edit ${messageUrl(ctx, m)}`), [
-			[
-				button({
-					label: "Edit",
-					style: "primary",
-					customId: editRoute.id(m.channelId, m.id),
-				}),
-			],
-		]),
 	);
 }

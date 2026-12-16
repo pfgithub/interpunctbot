@@ -2,7 +2,8 @@
 // an attached file, or a message by its link.
 
 import * as d from "discord-api-types/v10";
-import type { FetchedMessage } from "../context";
+import type { Ctx, FetchedMessage } from "../context";
+import { MAX_AUTOCOMPLETE_CHOICES } from "../limits";
 import { ownGet } from "../../../lib/safekeys";
 import type {
 	ChannelId,
@@ -117,7 +118,11 @@ export function user(opts: { description: string }): Arg<UserArg> {
  * One of this server's custom emojis: the emoji itself (`<:name:id>`) or its id. Only the
  * id is known here; `ctx.discord.emoji` fetches the rest.
  */
-export function emoji(opts: { description: string }): Arg<EmojiArg> {
+export function emoji(opts: {
+	description: string;
+	/** on slash, suggest the server's emojis by name as it's typed */
+	suggest?: boolean;
+}): Arg<EmojiArg> {
 	const parse = (text: string, scope: ArgScope) => {
 		const match = firstAndRest(
 			/^[\S\s]*?([0-9]{14,})[^\s]*?(?:\s+|$)([\S\s]*)$/,
@@ -135,12 +140,30 @@ export function emoji(opts: { description: string }): Arg<EmojiArg> {
 		kind: "emoji",
 		description: opts.description,
 		inGuild: true,
-		option: stringOption(opts.description),
+		option: opts.suggest
+			? () => ({
+					...stringOption(opts.description)(),
+					autocomplete: true,
+				})
+			: stringOption(opts.description),
 		fromSlash(value, _resolved, scope) {
 			const r = parse(slashString(value) ?? "", scope);
 			return r instanceof ArgError ? r : r.value;
 		},
 		fromText: parse,
+		...(opts.suggest && {
+			// the server's emojis whose name has what's typed (its colons left out), by id
+			autocomplete: (typed: string, ctx: Ctx) => {
+				const guildId = ctx.guild?.id;
+				if (guildId === undefined) return [];
+				const want = typed.replace(/:/g, "").trim().toLowerCase();
+				return ctx.guilds
+					.emojis(guildId)
+					.filter((e) => e.name.toLowerCase().includes(want))
+					.slice(0, MAX_AUTOCOMPLETE_CHOICES)
+					.map((e) => ({ name: `:${e.name}:`, value: e.id }));
+			},
+		}),
 	};
 }
 
