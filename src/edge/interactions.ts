@@ -15,9 +15,10 @@ import {
 	RESTJSONErrorCodes,
 } from "discord-api-types/v10";
 import * as metrics from "./edge-metrics";
+import { MINUTE } from "../lib/time-units";
 
 /** How long an interaction can still be answered; after that it counts as unanswered. */
-const MAX_AGE_MS = 15 * 60_000;
+const MAX_AGE_MS = 15 * MINUTE;
 /** Interactions followed at once: past this, new ones aren't measured, and the oldest token's channel is forgotten. */
 const MAX_PENDING = 20_000;
 

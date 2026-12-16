@@ -13,12 +13,12 @@
 
 import { deleteInBatches } from "../db/batch-delete";
 import { db } from "../db/connection";
-import { DAY_MS, utcDate, utcDay } from "../lib/utc-day";
+import { DAY, HOUR } from "../lib/time-units";
+import { utcDate, utcDay } from "../lib/utc-day";
 import { logger } from "../observability/log";
 import { retentionDeleted } from "../observability/bot-metrics";
 import { testEvent } from "../observability/test-events";
 
-const HOUR_MS = 60 * 60 * 1000;
 const ELEMENTS_UNUSED_DAYS = 90;
 const ERROR_REPORTS_UNSEEN_DAYS = 30;
 // a bit over a year, so a month can still be compared with the same month a year earlier
@@ -35,9 +35,9 @@ type OnPurged = (rows: PurgedElement[]) => void;
  */
 export function startRetention(onElementsPurged: OnPurged): { stop(): void } {
 	const timers = [
-		every(DAY_MS, () => purgeUnusedElements(onElementsPurged)),
-		every(6 * HOUR_MS, purgeOldErrorReports),
-		every(DAY_MS, purgeOldUsage),
+		every(DAY, () => purgeUnusedElements(onElementsPurged)),
+		every(6 * HOUR, purgeOldErrorReports),
+		every(DAY, purgeOldUsage),
 	];
 	return {
 		stop: () => timers.forEach((t) => clearInterval(t)),
@@ -56,7 +56,7 @@ const elementsLog = logger("elements");
 
 async function purgeUnusedElements(onPurged: OnPurged): Promise<void> {
 	try {
-		const cutoff = Date.now() - ELEMENTS_UNUSED_DAYS * DAY_MS;
+		const cutoff = Date.now() - ELEMENTS_UNUSED_DAYS * DAY;
 		const deleted = await deleteInBatches(
 			"elements",
 			(q) => q.where("last_used", "<", cutoff),
@@ -85,7 +85,7 @@ const errorReportsLog = logger("error reports");
 
 async function purgeOldErrorReports(): Promise<void> {
 	try {
-		const cutoff = Date.now() - ERROR_REPORTS_UNSEEN_DAYS * DAY_MS;
+		const cutoff = Date.now() - ERROR_REPORTS_UNSEEN_DAYS * DAY;
 		const deleted = await deleteInBatches("error_reports", (q) =>
 			q.where("last_seen", "<", cutoff),
 		);

@@ -33,8 +33,7 @@ import { RateWindows } from "./rate-windows";
 import { everyonePings } from "../lib/allowed-mentions";
 import { isRecord } from "../lib/is-record";
 import { isSnowflake } from "../lib/snowflake";
-
-const HOUR_MS = 60 * 60_000;
+import { HOUR } from "../lib/time-units";
 
 export type PolicyOptions = {
 	/** pinging messages per channel per hour before pings are dropped (default 60) */
@@ -159,9 +158,7 @@ export class Policy {
 		const pingsRole = roles.some((r) => text.includes(`<@&${r}>`));
 		if (!pingsEveryone && !pingsRole) return send(msg);
 		const where = this.capKey(m);
-		if (
-			this.windows.take(`mention ${where}`, this.mentionCap, HOUR_MS, now)
-		)
+		if (this.windows.take(`mention ${where}`, this.mentionCap, HOUR, now))
 			return send(msg);
 		// over the cap: send it, without the ping
 		return send(
@@ -188,7 +185,7 @@ export class Policy {
 
 	/** Forgets old counters (call every few minutes). */
 	sweep(now = Date.now()): void {
-		this.windows.sweep(HOUR_MS, now);
+		this.windows.sweep(HOUR, now);
 	}
 }
 

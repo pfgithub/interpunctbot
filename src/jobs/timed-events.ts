@@ -32,18 +32,19 @@ import { isExpectedDiscordError } from "./expected-discord-errors";
 import { logger } from "../observability/log";
 import * as metrics from "../observability/bot-metrics";
 import { testEvent } from "../observability/test-events";
+import { HOUR, MINUTE, SECOND, WEEK } from "../lib/time-units";
 
 const log = logger("timed events");
 
 /** Events due sooner than this stay in memory only. */
-const MEMORY_THRESHOLD_MS = 60 * 1000;
+const MEMORY_THRESHOLD_MS = MINUTE;
 /** The scheduler checks the table at least this often (for rows other processes inserted). */
-const POLL_MS = 30 * 1000;
+const POLL_MS = 30 * SECOND;
 const CLAIM_BATCH = 500;
 /** Rows canceled per statement (cancelDeletesInChannel). */
 const CANCEL_BATCH = 500;
 /** The overdue gauge counts events later than this. */
-const OVERDUE_MS = 5 * 60 * 1000;
+const OVERDUE_MS = 5 * MINUTE;
 /** Events of a batch run at once; @discordjs/rest queues requests per rate-limit bucket on top. */
 const RUN_CONCURRENCY = 10;
 
@@ -400,8 +401,8 @@ export class TimedEvents {
 				});
 		};
 		// a while after startup, then hourly
-		const first = setTimeout(run, 5 * 60 * 1000).unref();
-		const hourly = setInterval(run, 60 * 60 * 1000).unref();
+		const first = setTimeout(run, 5 * MINUTE).unref();
+		const hourly = setInterval(run, HOUR).unref();
 		this.stopTimers.push(
 			() => clearTimeout(first),
 			() => clearInterval(hourly),
@@ -415,7 +416,7 @@ export class TimedEvents {
 					});
 			};
 			count();
-			const every = setInterval(count, 60 * 1000).unref();
+			const every = setInterval(count, MINUTE).unref();
 			this.stopTimers.push(() => clearInterval(every));
 		}
 	}
@@ -471,7 +472,7 @@ function eventErrorContext(event: EventToRun): ErrorContext {
 // Completed rows are only kept for diagnostics; without a purge the table grows forever
 // (one row per autodelete). Delete completed events whose time is
 // more than a week ago, in batches so a large backlog doesn't hold a long lock.
-const PURGE_COMPLETED_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
+const PURGE_COMPLETED_AFTER_MS = WEEK;
 async function purgeCompletedEvents(): Promise<number> {
 	const cutoff = Date.now() - PURGE_COMPLETED_AFTER_MS;
 	return deleteInBatches("timed_events", (q) =>

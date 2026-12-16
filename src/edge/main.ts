@@ -25,6 +25,7 @@ import type { EdgeSocketName } from "../edge-protocol/protocol";
 import { env } from "../env";
 import { logUnhandledRejections, onShutdown } from "../lib/shutdown";
 import { testEvent } from "../observability/test-events";
+import { MINUTE } from "../lib/time-units";
 
 const log = logger("edge");
 
@@ -92,7 +93,7 @@ async function main(): Promise<void> {
 		pictureTests: env.pictureTests,
 		interactionChannel: (t) => interactions.channelOf(t),
 	});
-	setInterval(() => policy.sweep(), 5 * 60_000).unref();
+	setInterval(() => policy.sweep(), 5 * MINUTE).unref();
 	const fds = inheritedSockets();
 	const metricsPort = env.edgeMetricsPort;
 	if (metricsPort) {

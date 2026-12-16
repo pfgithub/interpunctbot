@@ -23,11 +23,12 @@ import { Gauge } from "../lib/prometheus";
 import { registry } from "./bot-metrics";
 import { env } from "../env";
 import { ROLLING_METRICS, USAGE_METRICS } from "./command-usage";
-import { DAY_MS, utcDate, utcDay } from "../lib/utc-day";
+import { DAY, MINUTE, SECOND } from "../lib/time-units";
+import { utcDate, utcDay } from "../lib/utc-day";
 
 const log = logger("stats");
 
-const DEFAULT_INTERVAL_MS = 15 * 60_000;
+const DEFAULT_INTERVAL_MS = 15 * MINUTE;
 const TABLE = "stats_daily";
 
 /** usage_daily metrics exported as today's totals (not `result`: interpunct_commands_total has it live). */
@@ -233,7 +234,7 @@ async function loadStats(
 	const knex = db();
 	const out: StatRow[] = [];
 	const day = utcDate(utcDay(now));
-	const today = utcDay(now) * DAY_MS;
+	const today = utcDay(now) * DAY;
 
 	const usage: {
 		metric: string;
@@ -267,8 +268,8 @@ async function loadStats(
 		out.push({ metric: "db_table_bytes", key: table, value: n });
 
 	for (const [window, ms] of [
-		["1d", DAY_MS],
-		["7d", 7 * DAY_MS],
+		["1d", DAY],
+		["7d", 7 * DAY],
 	] as const) {
 		const n = await count(
 			knex("elements")
@@ -338,7 +339,7 @@ export type StatsOptions = {
  */
 export function startStats(opts: StatsOptions): { stop(): void } {
 	const seconds = env.statsSeconds;
-	const intervalMs = seconds ? seconds * 1000 : DEFAULT_INTERVAL_MS;
+	const intervalMs = seconds ? seconds * SECOND : DEFAULT_INTERVAL_MS;
 	let running = false;
 	const run = async () => {
 		if (running) return;
@@ -361,7 +362,7 @@ export function startStats(opts: StatsOptions): { stop(): void } {
 	const tick = () => {
 		run().catch((e: unknown) => log.warn("update failed", { err: e }));
 	};
-	const first = setTimeout(tick, Math.min(intervalMs, 30_000)).unref();
+	const first = setTimeout(tick, Math.min(intervalMs, 30 * SECOND)).unref();
 	const every = setInterval(tick, intervalMs).unref();
 	return {
 		stop() {

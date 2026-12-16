@@ -20,6 +20,7 @@ import { logger, type Logger } from "../observability/log";
 import type { MatchedRoute, RouteKey } from "../edge-protocol/discord-routes";
 import { testEvent } from "../observability/test-events";
 import { isRecord } from "../lib/is-record";
+import { MINUTE } from "../lib/time-units";
 
 /**
  * Connections to Discord: HTTP/1.1, as the rest of the bot's REST stack (@discordjs/rest)
@@ -424,8 +425,8 @@ async function forward(
 		method: m.method as Dispatcher.HttpMethod,
 		headers,
 		body,
-		headersTimeout: 60_000,
-		bodyTimeout: 60_000,
+		headersTimeout: MINUTE,
+		bodyTimeout: MINUTE,
 		dispatcher: upstreamAgent,
 	});
 	metrics.restDuration.observe(

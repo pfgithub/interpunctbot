@@ -28,6 +28,7 @@ import { logger } from "./log";
 import { commandFinished, usageEvent } from "./bot-metrics";
 import { env } from "../env";
 import { utcDate, utcDay } from "../lib/utc-day";
+import { MINUTE, SECOND } from "../lib/time-units";
 
 const log = logger("usage");
 
@@ -73,7 +74,7 @@ export const USAGE_METRICS = [
 ] as const;
 export type UsageMetric = (typeof USAGE_METRICS)[number];
 
-const DEFAULT_FLUSH_MS = 5 * 60 * 1000;
+const DEFAULT_FLUSH_MS = 5 * MINUTE;
 const TABLE = "usage_daily";
 const ROLLING_DAYS = 30;
 // Metrics that also keep a rolling 30-day set of guild ids (cheap: a few keys each, one
@@ -207,7 +208,7 @@ export class UsageCounts {
 					log.error("saving the counts failed", { err: e }),
 				);
 			},
-			seconds ? seconds * 1000 : DEFAULT_FLUSH_MS,
+			seconds ? seconds * SECOND : DEFAULT_FLUSH_MS,
 		);
 		this.flushTimer.unref();
 	}

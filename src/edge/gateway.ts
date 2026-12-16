@@ -31,13 +31,13 @@ import {
 	type RESTGetAPIGatewayBotResult,
 } from "discord-api-types/v10";
 import { testEvent } from "../observability/test-events";
+import { MINUTE } from "../lib/time-units";
 
 /** The longest line a bot process may send. */
 const MAX_LINE = 1024 * 1024;
 
 /** Member requests (op 8) a bot process may send per guild per minute. */
 const MEMBER_REQUESTS_PER_MINUTE = 5;
-const MINUTE_MS = 60_000;
 
 /** Websocket error codes of a failed connection, which the shard retries without relaying an error. */
 const NETWORK_ERROR_CODES = new Set([
@@ -94,7 +94,7 @@ export type GatewayRelayOptions = {
 };
 
 /** How often the identify budget (session_start_limit) is read from GET /gateway/bot. */
-const SESSION_BUDGET_REFRESH_MS = 10 * MINUTE_MS;
+const SESSION_BUDGET_REFRESH_MS = 10 * MINUTE;
 
 /**
  * The identify throttler for WebSocketManager's `buildIdentifyThrottler`, one for every
@@ -175,8 +175,8 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 		setInterval(refreshSessionBudget, SESSION_BUDGET_REFRESH_MS).unref(),
 		setInterval(() => {
 			interactions.sweep();
-			memberRequests.sweep(MINUTE_MS, Date.now());
-		}, MINUTE_MS).unref(),
+			memberRequests.sweep(MINUTE, Date.now());
+		}, MINUTE).unref(),
 	];
 	let shardCount: Promise<number> | undefined;
 	/** The shard count, asked once per edge process (or INTERPUNCT_TOTAL_SHARDS). */
@@ -471,7 +471,7 @@ class BotConnection {
 			const allowed = relay.memberRequests.take(
 				request.value.guild_id,
 				MEMBER_REQUESTS_PER_MINUTE,
-				MINUTE_MS,
+				MINUTE,
 				Date.now(),
 			);
 			if (!allowed) return relay.refuse("member request cap");

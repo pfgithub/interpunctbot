@@ -13,6 +13,7 @@
 // it. Imports types only: the edge runs this in the process that has the token.
 
 import { keysOf } from "../lib/safekeys";
+import { HOUR, MINUTE } from "../lib/time-units";
 import type * as d from "discord-api-types/v10";
 
 /** What the edge's policy does with a route (src/edge/policy.ts). */
@@ -45,8 +46,6 @@ export type RouteIO = {
 type Entry<IO extends RouteIO> = RouteInfo & { readonly io?: IO };
 const route = <IO extends RouteIO = object>(info: RouteInfo): Entry<IO> => info;
 
-const MIN = 60_000;
-
 export const DISCORD_ROUTES = {
 	// the application
 	"GET /applications/@me": route<{
@@ -74,11 +73,11 @@ export const DISCORD_ROUTES = {
 		result: d.RESTPostAPIApplicationEmojiResult;
 	}>({
 		for: "upload one of the bot's emojis",
-		cap: { limit: 1000, windowMs: 60 * MIN },
+		cap: { limit: 1000, windowMs: HOUR },
 	}),
 	"DELETE /applications/:app/emojis/:emoji": route({
 		for: "remove one of the bot's old emojis",
-		cap: { limit: 1000, windowMs: 60 * MIN },
+		cap: { limit: 1000, windowMs: HOUR },
 	}),
 
 	// messages
@@ -149,7 +148,7 @@ export const DISCORD_ROUTES = {
 		reason: true;
 	}>({
 		for: "discord.deleteChannel (closing a ticket)",
-		cap: { limit: 60, windowMs: MIN },
+		cap: { limit: 60, windowMs: MINUTE },
 	}),
 	"POST /guilds/:guild/channels": route<{
 		body: d.RESTPostAPIGuildChannelJSONBody;
@@ -157,7 +156,7 @@ export const DISCORD_ROUTES = {
 		reason: true;
 	}>({
 		for: "discord.createChannel (opening a ticket)",
-		cap: { per: "guild", limit: 30, windowMs: MIN },
+		cap: { per: "guild", limit: 30, windowMs: MINUTE },
 	}),
 
 	// guilds, members, roles
@@ -181,7 +180,7 @@ export const DISCORD_ROUTES = {
 		reason: true;
 	}>({
 		for: "discord.ban (autoban)",
-		cap: { per: "guild", limit: 30, windowMs: MIN },
+		cap: { per: "guild", limit: 30, windowMs: MINUTE },
 	}),
 	"GET /guilds/:guild/emojis/:emoji": route<{
 		result: d.RESTGetAPIGuildEmojiResult;
@@ -201,7 +200,7 @@ export const DISCORD_ROUTES = {
 		result: d.RESTPostAPICurrentUserCreateDMChannelResult;
 	}>({
 		for: "discord.dm (remindme, the note to a ticket's owner when it closes)",
-		cap: { limit: 120, windowMs: MIN },
+		cap: { limit: 120, windowMs: MINUTE },
 	}),
 
 	// interactions: authorized by the interaction token, not the bot token

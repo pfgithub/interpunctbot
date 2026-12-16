@@ -34,17 +34,18 @@ import {
 } from "../observability/bot-metrics";
 import { sleep } from "../lib/sleep";
 import { testEvent } from "../observability/test-events";
+import { HOUR, MINUTE, SECOND } from "../lib/time-units";
 
 const log = logger("guilds");
 
-const GUILD_DELETE_DELAY_MS = 10 * 60 * 1000;
+const GUILD_DELETE_DELAY_MS = 10 * MINUTE;
 /** After a failed check (Discord or the database unreachable), try again this much later. */
-const RETRY_MS = 60 * 60 * 1000;
+const RETRY_MS = HOUR;
 /** After a failed insert of a removal, try again this much later, doubling up to RETRY_MS. */
-const SCHEDULE_RETRY_MS = 60 * 1000;
-const SWEEP_INTERVAL_MS = 60 * 60 * 1000;
+const SCHEDULE_RETRY_MS = MINUTE;
+const SWEEP_INTERVAL_MS = HOUR;
 /** The sweep's pause between two due deletions: at most one membership check a second. */
-const SWEEP_GAP_MS = 1000;
+const SWEEP_GAP_MS = SECOND;
 /**
  * The startup sweep sets a timer for at most this many deletions that aren't due yet; the
  * hourly sweep (paced) takes the rest. A timer fires its check at once, unpaced.
@@ -52,7 +53,7 @@ const SWEEP_GAP_MS = 1000;
 const ARM_MAX = 100;
 /** Reconciliation: stored server ids read per query, and the pause after each query. */
 const RECONCILE_PAGE = 500;
-const RECONCILE_PAUSE_MS = 1000;
+const RECONCILE_PAUSE_MS = SECOND;
 
 export type GuildDeletionDeps = {
 	/** The guild is in this process's cache (the bot is in it). */
