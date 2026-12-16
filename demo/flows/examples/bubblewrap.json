@@ -1,14 +1,7 @@
 {
 	"name": "Example: bubblewrap",
 	"command": "bubblewrap",
-	"world": {
-		"users": [
-			{
-				"name": "you",
-				"owner": true
-			}
-		]
-	},
+	"world": "you",
 	"steps": [
 		{
 			"as": "you",

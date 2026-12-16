@@ -2,14 +2,7 @@
 	"name": "Example: time",
 	"command": "time",
 	"description": "A time zone isn't supported yet.",
-	"world": {
-		"users": [
-			{
-				"name": "you",
-				"owner": true
-			}
-		]
-	},
+	"world": "you",
 	"steps": [
 		{
 			"as": "you",

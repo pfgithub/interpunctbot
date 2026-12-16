@@ -1,14 +1,7 @@
 {
 	"name": "Example: needle",
 	"command": "needle",
-	"world": {
-		"users": [
-			{
-				"name": "you",
-				"owner": true
-			}
-		]
-	},
+	"world": "you",
 	"steps": [
 		{
 			"as": "you",

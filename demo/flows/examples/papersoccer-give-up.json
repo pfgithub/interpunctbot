@@ -2,17 +2,7 @@
 	"name": "Example: papersoccer",
 	"command": "papersoccer",
 	"description": "Alice gives up.",
-	"world": {
-		"users": [
-			{
-				"name": "alice",
-				"owner": true
-			},
-			{
-				"name": "bob"
-			}
-		]
-	},
+	"world": "alice and bob",
 	"steps": [
 		{
 			"as": "alice",

@@ -2,17 +2,7 @@
 	"name": "Example: battleship",
 	"command": "battleship",
 	"description": "Bob joins alice's game.",
-	"world": {
-		"users": [
-			{
-				"name": "alice",
-				"owner": true
-			},
-			{
-				"name": "bob"
-			}
-		]
-	},
+	"world": "alice and bob",
 	"steps": [
 		{
 			"as": "alice",

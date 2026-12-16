@@ -2,14 +2,7 @@
 	"name": "Example: spoiler",
 	"command": "spoiler",
 	"description": "Without an image.",
-	"world": {
-		"users": [
-			{
-				"name": "you",
-				"owner": true
-			}
-		]
-	},
+	"world": "you",
 	"steps": [
 		{
 			"as": "you",

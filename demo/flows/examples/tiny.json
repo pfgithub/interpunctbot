@@ -1,14 +1,7 @@
 {
 	"name": "Example: tiny",
 	"command": "tiny",
-	"world": {
-		"users": [
-			{
-				"name": "you",
-				"owner": true
-			}
-		]
-	},
+	"world": "you",
 	"steps": [
 		{
 			"as": "you",

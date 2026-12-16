@@ -257,9 +257,24 @@ export function stepsFor(flow: { steps: FlowItem[] }, role: Role): Step[] {
 	return rows(flow).flatMap((r) => r[role]);
 }
 
+/**
+ * Worlds a flow names instead of writing them out (`"world": "you"`): the default world's roles
+ * and channels (runner.ts DEFAULT_WORLD) with these users. Most examples need nothing else.
+ */
+export const WORLD_PRESETS = new Map<string, World>([
+	["you", { users: [{ name: "you", owner: true }] }],
+	[
+		"alice and bob",
+		{
+			users: [{ name: "alice", owner: true }, { name: "bob" }],
+		},
+	],
+]);
+
 export type Flow = {
 	name: string;
 	description?: string;
+	/** in the JSON, also a preset's name (WORLD_PRESETS); parseFlow gives the world it names */
 	world?: World;
 	/**
 	 * an example (demo/flows/examples/): the command whose website page shows how the
@@ -308,7 +323,16 @@ export function parseFlow(value: unknown, source = "flow"): Flow {
 		throw new Error(`${source}: ${why}`);
 	};
 	if (typeof value !== "object" || value == null) fail("not an object");
-	const f = value as Flow;
+	const json = value as Omit<Flow, "world"> & { world?: World | string };
+	const preset = (name: string): World =>
+		structuredClone(WORLD_PRESETS.get(name)) ??
+		fail(
+			`no world preset "${name}" (there are ${[...WORLD_PRESETS.keys()].map((k) => `"${k}"`).join(", ")})`,
+		);
+	const f: Flow =
+		typeof json.world === "string"
+			? { ...json, world: preset(json.world) }
+			: (json as Flow);
 	if (typeof f.name !== "string") fail("no name");
 	if (!Array.isArray(f.steps)) fail("no steps");
 	const stepsOf = (items: FlowItem[], where: string) =>

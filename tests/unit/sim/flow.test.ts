@@ -183,6 +183,22 @@ describe("flow format", () => {
 		).toThrow(/only send, slash and submit can be a draft/);
 	});
 
+	it("a world may be a preset's name: the default world with the preset's users", () => {
+		const flow = parseFlow({ name: "x", world: "you", steps: [] });
+		expect(flow.world).toEqual({ users: [{ name: "you", owner: true }] });
+		expect(
+			parseFlow({ name: "x", world: "alice and bob", steps: [] }).world
+				?.users,
+		).toEqual([{ name: "alice", owner: true }, { name: "bob" }]);
+		expect(() =>
+			parseFlow({ name: "x", world: "nobody", steps: [] }, "x.json"),
+		).toThrow(
+			/x.json: no world preset "nobody" \(there are "you", "alice and bob"\)/,
+		);
+		const world = { users: [{ name: "carol", owner: true }] };
+		expect(parseFlow({ name: "x", world, steps: [] }).world).toBe(world);
+	});
+
 	it("describes steps for the demo", () => {
 		expect(describeStep({ as: "admin", slash: "msgs send" })).toBe(
 			"admin: /msgs send",

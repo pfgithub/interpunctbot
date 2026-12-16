@@ -1,14 +1,7 @@
 {
 	"name": "Example: ping",
 	"command": "ping",
-	"world": {
-		"users": [
-			{
-				"name": "you",
-				"owner": true
-			}
-		]
-	},
+	"world": "you",
 	"steps": [
 		{
 			"as": "you",
