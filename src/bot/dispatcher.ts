@@ -16,7 +16,10 @@ import {
 } from "./framework/text";
 import { globalConfig } from "../config";
 import { loadPrefix } from "./features/settings/storage";
-import { mentionReply, unknownCommandFallbacks } from "./unknown-command";
+import {
+	mentionReply,
+	unknownCommandFallbacks,
+} from "./features/help/unknown-command";
 import { reportError } from "../observability/report-error";
 import { runInBackground } from "../observability/background";
 import { logCommand } from "./framework/command-log";

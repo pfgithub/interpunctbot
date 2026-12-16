@@ -2,7 +2,7 @@
 // feature answers those first): a help page by its words, or the unknown-command reply.
 // src/bot/dispatcher.ts asks these after every feature's text fallback.
 
-import { DEFAULT_PREFIX } from "../db/guild-row";
+import { DEFAULT_PREFIX } from "../../../db/guild-row";
 import {
 	code,
 	denial,
@@ -17,7 +17,7 @@ import {
 	typedCommand,
 	type Ctx,
 	type TextFallback,
-} from "./framework";
+} from "../../framework";
 
 /**
  * The prefix these replies show: the server's, or in DMs (where no prefix is needed) the
