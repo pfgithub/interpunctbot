@@ -3,67 +3,45 @@
 // INTERACTION_CREATE, a MESSAGE_REACTION_ADD) and waits for the bot to answer. Used by the
 // demo server and by tests/scenarios/flows.test.ts.
 
-import {
-	InteractionResponseType,
-	InteractionType,
-} from "discord-api-types/v10";
-import {
-	snowflake,
-	type FakeChannel,
-	type FakeDiscord,
-	type FakeGuild,
-	type FakeMessage,
-	type FakeRole,
-	type FakeUser,
+import type {
+	FakeChannel,
+	FakeDiscord,
+	FakeGuild,
+	FakeMessage,
+	FakeRole,
+	FakeUser,
 } from "../fake-discord.ts";
-import type { RecordedCall } from "../fake-discord/protocol.ts";
 import {
 	describeStep,
 	stepKind,
 	setupFor,
 	stepsFor,
-	type Expectation,
 	type Flow,
 	type Role,
-	type MessageRef,
 	type Step,
 	type StepFields,
-	type StepKind,
-	type StepOf,
 	type World,
 } from "./format.ts";
 import {
-	allComponents,
-	buttonText,
-	COMPONENT,
-	findButton,
-	findSelect,
 	messageTranscript,
-	pickMessage,
 	namePattern,
-	plainText,
-	type Component,
 	type Names,
 	type ViewMessage,
 } from "./view.ts";
-import {
-	entityId,
-	findCommand,
-	optionType,
-	selectKind,
-	selectValues,
-	slashOptions,
-	type EntityKind,
-} from "./entities.ts";
+import { entityId, findCommand, type EntityKind } from "./entities.ts";
 import { messageNames, viewMessage } from "./message-view.ts";
+import { buildWorld, DEFAULT_WORLD } from "./world.ts";
 import {
-	addChannel,
-	buildWorld,
-	DEFAULT_WORLD,
-	toOverwrites,
-} from "./world.ts";
-import { modalAnswers } from "./modal-answers.ts";
-import { COMMAND, type SlashCommandDef } from "./slash.ts";
+	noteModalWhenAnswered,
+	noteOpenedModal,
+	saveDraft,
+	typedStep,
+	type FormAnswers,
+	type OpenModal,
+} from "./forms.ts";
+import { act, check } from "./steps.ts";
+import { NothingToActOn } from "./target.ts";
+import type { SlashCommandDef } from "./slash.ts";
 import { sleep } from "../../src/lib/sleep.ts";
 import { waitForBot, type WaitOptions } from "../fake-discord/waiting.ts";
 
@@ -83,49 +61,11 @@ export type StepResult = {
 	| { ok: false; error: string; timedOut?: undefined; skipped?: undefined }
 );
 
-/** Who acts in a step, and where. */
-type At = { as: string; user: FakeUser; channel: FakeChannel };
-
-/** What a step sent: its interaction, and the message it was on. */
-type Sent = { interaction?: { id: string }; source?: FakeMessage };
-
-/** A form's answers by field label (or custom_id). */
-type FormAnswers = Record<string, string | boolean | string[]>;
-
 /** What a user typed and hasn't sent (`chat`, in channel `in`), and filled in a form and hasn't submitted. */
 export type UserDrafts = {
 	chat?: Step;
 	in?: string;
 	form?: Record<string, unknown>;
-};
-
-/** A click, select, react or menu found no message with what it needs. */
-class NothingToActOn extends Error {}
-
-/**
- * An image posted with a message (a `send` step's `picture`): signed as Discord's are. Its
- * link is the same every run (the ids in it aren't the channel's) so that what the bot
- * makes of it, design codes included, can be snapshotted.
- */
-function picture(filename: string) {
-	const url = `https://cdn.discordapp.com/attachments/1180000000000000000/1190000000000000000/${filename}?ex=69f0a1b2&is=69ef5032&hm=3e1f9c0d7a&`;
-	return {
-		id: "1190000000000000000",
-		filename,
-		size: 48213,
-		url,
-		proxy_url: url.replace("cdn.discordapp.com", "media.discordapp.net"),
-		content_type: "image/png",
-		width: 960,
-		height: 320,
-	};
-}
-
-/** A modal the bot opened for a user, until they submit it. */
-type OpenModal = {
-	data: { custom_id: string; title: string; components: Component[] };
-	channel: FakeChannel;
-	message?: FakeMessage;
 };
 
 /** A world built in a fake Discord, and the steps a flow takes in it. */
@@ -245,14 +185,6 @@ export class FlowSession {
 		);
 	}
 
-	/**
-	 * A flow's text as a transcript shows it, to find in one: templates filled in, then
-	 * mentions and custom emoji as their names ("{member}" is "@member").
-	 */
-	private asShown(text: string, names: Names): string {
-		return plainText(this.expand(text), names);
-	}
-
 	/** Messages in a channel that `user` sees (everyone's ephemeral ones without), oldest first. */
 	messagesFor(channel: FakeChannel, user?: FakeUser): FakeMessage[] {
 		return [...this.discord.messages.values()]
@@ -283,28 +215,6 @@ export class FlowSession {
 		)
 			.map((m) => messageTranscript(this.view(m), names))
 			.join("\n");
-	}
-
-	/** The message a step acts on (see MessageRef). */
-	private pick(
-		{ channel, user }: At,
-		ref: MessageRef | undefined,
-		has: (v: ViewMessage) => boolean,
-		what: string,
-	): FakeMessage {
-		const m = pickMessage(
-			this.messagesFor(channel, user).reverse(),
-			(x) => this.view(x),
-			ref,
-			has,
-			this.names(),
-		);
-		if (!m)
-			throw new NothingToActOn(
-				`no message with ${what} in #${channel.name}` +
-					(ref ? ` matching ${JSON.stringify(ref)}` : ""),
-			);
-		return m;
 	}
 
 	/** Run one step; never throws (a failed step has ok: false). */
@@ -358,22 +268,23 @@ export class FlowSession {
 		}
 		const channel = this.channel(where);
 		if (kind === "expect") {
-			this.check(s.expect, channel, user);
+			check(this, s.expect, channel, user);
 			return {};
 		}
-		if (kind === "enter") return this.runStep(this.typedStep(as));
+		if (kind === "enter") return this.runStep(typedStep(this, as));
 		if (
 			s.draft &&
 			(kind === "send" || kind === "slash" || kind === "submit")
 		) {
-			this.saveDraft(kind, s, as, where);
+			saveDraft(this, kind, s, as, where);
 			return {};
 		}
 		const mark = this.discord.mark();
-		const sent = this.act(kind, s, { as, user, channel });
+		const sent = act(this, kind, s, { as, user, channel });
 		if (step.wait === false) {
 			if (sent.interaction)
-				this.noteModalWhenAnswered(
+				noteModalWhenAnswered(
+					this,
 					sent.interaction,
 					{ as, channel },
 					sent.source,
@@ -382,287 +293,13 @@ export class FlowSession {
 		}
 		const waited = await waitForBot(this.discord, mark, this.wait);
 		if (sent.interaction)
-			this.noteOpenedModal(
+			noteOpenedModal(
+				this,
 				sent.interaction,
 				{ as, channel },
 				sent.source,
 			);
 		return waited.timedOut ? { timedOut: true } : {};
-	}
-
-	/** What a `draft` send or slash typed in `as`'s chat box, as the step Enter sends. */
-	private typedStep(as: string): Step {
-		const typed = this.chatDrafts.get(as);
-		if (!typed)
-			throw new Error(
-				`${as} has typed nothing to send (a send or slash step with "draft": true first)`,
-			);
-		this.chatDrafts.delete(as);
-		return { ...typed.step, as, in: typed.in };
-	}
-
-	/** A `draft` step: what it typed or filled in waits for an `enter` or a `submit`. */
-	private saveDraft(
-		kind: StepKind,
-		s: StepFields,
-		as: string,
-		where: string,
-	): void {
-		if (kind === "submit") {
-			if (!this.modals.has(as))
-				throw new NothingToActOn(`no form is open for ${as}`);
-			this.formDrafts.set(as, this.answersSoFar(as, s.submit));
-			return;
-		}
-		// what Enter would send must be sendable: a slash command's options are checked now
-		if (kind === "slash") slashOptions(this, s.slash, s.options);
-		const { draft: _draft, ...rest } = s;
-		this.chatDrafts.set(as, { step: rest, in: where });
-	}
-
-	/** What a draft submit filled in for `as`, then `more`. */
-	private answersSoFar(as: string, more: FormAnswers): FormAnswers {
-		return Object.assign(
-			Object.create(null) as FormAnswers,
-			this.formDrafts.get(as),
-			more,
-		);
-	}
-
-	/** Sends Discord what the step does; returns the interaction it made, if any. */
-	private act(kind: StepKind, s: StepFields, at: At): Sent {
-		const d = this.discord;
-		switch (kind) {
-			case "send":
-				d.userSends(
-					at.channel,
-					at.user,
-					this.expand(s.send),
-					s.picture ? { attachments: [picture(s.picture)] } : {},
-				);
-				return {};
-			case "slash": {
-				const { name, options } = slashOptions(
-					this,
-					s.slash,
-					s.options,
-				);
-				return {
-					interaction: d.slashCommand(
-						at.channel,
-						at.user,
-						name,
-						options,
-					),
-				};
-			}
-			case "click":
-				return this.click(s, at);
-			case "select":
-				return this.select(s, at);
-			case "submit":
-				return this.submit(s.submit, at);
-			case "react":
-				this.react(s, at);
-				return {};
-			case "menu": {
-				// Discord has no message commands on ephemeral messages
-				const msg = this.pickShared(at, s.on);
-				this.command(s.menu, COMMAND.MESSAGE);
-				return { interaction: d.messageCommand(msg, at.user, s.menu) };
-			}
-			case "join": {
-				if (this.users.has(s.join))
-					throw new Error(`there is already a user "${s.join}"`);
-				const joined = d.createUser(s.join);
-				this.users.set(s.join, joined);
-				this.guild.addMember(joined);
-				return {};
-			}
-			case "leave":
-				d.memberLeaves(this.guild, this.user(s.leave));
-				return {};
-			case "createChannel": {
-				const c = s.createChannel;
-				if (this.guild.channels.some((x) => x.name === c.name))
-					throw new Error(`there is already a channel "${c.name}"`);
-				addChannel(this, c);
-				return {};
-			}
-			case "editPermissions": {
-				const { channel: name, overwrites } = s.editPermissions;
-				this.guild.setOverwrites(
-					this.channel(name),
-					toOverwrites(this, overwrites, `#${name}`),
-				);
-				return {};
-			}
-			default:
-				throw new Error(`${kind} sends Discord nothing`);
-		}
-	}
-
-	private click(s: StepOf<"click">, at: At): Sent {
-		const button = (v: ViewMessage) =>
-			typeof s.click === "number"
-				? allComponents(v.components).filter(
-						(c) => c.type === COMPONENT.BUTTON,
-					)[s.click - 1]
-				: findButton(v, s.click);
-		const source = this.pick(
-			at,
-			s.on,
-			(v) => !!button(v),
-			`a button "${s.click}"`,
-		);
-		const b = button(this.view(source))!; // pick checked it
-		if (b.url) throw new Error(`[${s.click}] is a link (${b.url})`);
-		if (b.disabled) throw new Error(`[${s.click}] is disabled`);
-		return {
-			interaction: this.discord.clickButton(
-				source,
-				at.user,
-				b.custom_id!,
-			),
-			source,
-		};
-	}
-
-	private select(s: StepOf<"select">, at: At): Sent {
-		const source = this.pick(
-			at,
-			s.on,
-			(v) => !!findSelect(v, s.placeholder),
-			"a select menu",
-		);
-		const sel = findSelect(this.view(source), s.placeholder)!; // pick checked it
-		const { values, resolved } = selectValues(this, sel, s.select);
-		return {
-			interaction: this.discord.chooseInSelect(
-				source,
-				at.user,
-				sel.custom_id!,
-				values,
-				resolved,
-			),
-			source,
-		};
-	}
-
-	/** Submits the form open for `at.as`: what a draft step filled in, then `answers`. */
-	private submit(answers: FormAnswers, at: At): Sent {
-		const d = this.discord;
-		const modal = this.modals.get(at.as);
-		if (!modal) throw new NothingToActOn(`no form is open for ${at.as}`);
-		this.modals.delete(at.as);
-		const all = this.answersSoFar(at.as, answers);
-		this.formDrafts.delete(at.as);
-		// Discord sends what selects chose and the uploaded files in `resolved`
-		const attachments: Record<string, unknown> = {};
-		const chosen: { type: number; value: string }[] = [];
-		const components = modalAnswers(modal.data.components, all, {
-			attach: (filename) => {
-				const id = snowflake();
-				const url = `https://cdn.discordapp.com/ephemeral-attachments/${at.channel.id}/${id}/${filename}`;
-				attachments[id] = {
-					id,
-					filename,
-					size: 1024,
-					url,
-					proxy_url: url,
-				};
-				return id;
-			},
-			entity: (type, name) => {
-				const id = this.entity(selectKind(type), name);
-				chosen.push({ type: optionType(this, id), value: id });
-				return id;
-			},
-		});
-		const resolved = {
-			...((d.resolvedFor(this.guild, chosen) as object | undefined) ??
-				{}),
-			...(Object.keys(attachments).length ? { attachments } : {}),
-		};
-		return {
-			interaction: d.interact(
-				InteractionType.ModalSubmit,
-				modal.channel,
-				at.user,
-				{
-					custom_id: modal.data.custom_id,
-					components,
-					...(Object.keys(resolved).length ? { resolved } : {}),
-				},
-				modal.message ? { message: modal.message } : {},
-			),
-			source: modal.message,
-		};
-	}
-
-	private react(s: StepOf<"react">, at: At): void {
-		// Discord has no reactions on ephemeral messages
-		const msg = this.pickShared(at, s.on);
-		const custom = /^:(\w+):$/.exec(s.react);
-		const emoji = custom ? this.emojis.get(custom[1]!) : undefined;
-		if (custom && !emoji)
-			throw new Error(`no custom emoji ${s.react} in the world`);
-		this.discord.userReacts(msg, at.user, emoji ?? s.react);
-	}
-
-	/** The message a react or menu step acts on: one everyone sees. */
-	private pickShared(at: At, ref: MessageRef | undefined): FakeMessage {
-		return this.pick(
-			at,
-			ref,
-			(v) => !v.ephemeralFor,
-			"a message that isn't ephemeral",
-		);
-	}
-
-	/**
-	 * For a step that doesn't wait: notes the form the bot opens once it answers
-	 * `interaction` (noteOpenedModal), whenever that is.
-	 */
-	private noteModalWhenAnswered(
-		interaction: { id: string },
-		at: { as: string; channel: FakeChannel },
-		source: FakeMessage | undefined,
-	): void {
-		const onCall = (call: RecordedCall) => {
-			if (
-				call.route !==
-					"POST /interactions/:interaction/:token/callback" ||
-				call.params.interaction !== interaction.id
-			)
-				return;
-			this.discord.off("call", onCall);
-			this.noteOpenedModal(interaction, at, source);
-		};
-		this.discord.on("call", onCall);
-	}
-
-	/** A form the bot opened in answer to `interaction`: `at.as` has it open now. */
-	private noteOpenedModal(
-		interaction: { id: string },
-		at: { as: string; channel: FakeChannel },
-		source: FakeMessage | undefined,
-	): void {
-		const responses = (this.discord.interactionResponses.get(
-			interaction.id,
-		) ?? []) as { kind: string; type?: number; data: OpenModal["data"] }[];
-		const opened = responses.find(
-			(r) =>
-				r.kind === "callback" &&
-				r.type === InteractionResponseType.Modal,
-		);
-		if (!opened) return;
-		this.formDrafts.delete(at.as);
-		this.modals.set(at.as, {
-			data: opened.data,
-			channel: at.channel,
-			...(source ? { message: source } : {}),
-		});
 	}
 
 	/** The user closed their form without submitting it. */
@@ -688,43 +325,6 @@ export class FlowSession {
 	/** An id for an option or select value naming a user, channel or role. */
 	entity(kind: EntityKind, value: string): string {
 		return entityId(this, kind, value);
-	}
-
-	private check(e: Expectation, channel: FakeChannel, user: FakeUser) {
-		if (e.channel) this.channel(e.channel);
-		if (e.last) {
-			const m = this.messagesFor(channel, user).at(-1);
-			if (!m) throw new Error(`#${channel.name} is empty`);
-			const v = this.view(m);
-			const text = messageTranscript(v, this.names());
-			const fail = (why: string) => {
-				throw new Error(`${why}; the last message is:\n${text}`);
-			};
-			const want = e.last;
-			if (want.from === "bot" && !v.author.bot) fail("not from the bot");
-			if (want.from && want.from !== "bot" && v.author.name !== want.from)
-				fail(`not from ${want.from}`);
-			for (const c of [want.contains ?? []].flat()) {
-				const shown = this.asShown(c, this.names());
-				if (!text.includes(shown))
-					fail(`it doesn't contain "${shown}"`);
-			}
-			if (
-				want.ephemeral !== undefined &&
-				want.ephemeral !== !!v.ephemeralFor
-			)
-				fail(want.ephemeral ? "not ephemeral" : "ephemeral");
-			if (want.buttons) {
-				const labels = allComponents(v.components)
-					.filter((c) => c.type === COMPONENT.BUTTON)
-					.map((b) => `[${buttonText(b)}]`);
-				const expected = want.buttons.map((b) => `[${b}]`);
-				if (JSON.stringify(labels) !== JSON.stringify(expected))
-					fail(
-						`buttons ${labels.join(" ")}, not ${expected.join(" ")}`,
-					);
-			}
-		}
 	}
 }
 
