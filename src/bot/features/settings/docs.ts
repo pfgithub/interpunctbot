@@ -1,14 +1,15 @@
 // The settings' help page: what /settings shows and its General page.
 
-import { docsPage } from "../../framework";
+import { docsPage, type DocsPage } from "../../framework";
 
-export const configurationPage = docsPage({
-	path: "/help/configuration",
-	title: "Configuration",
-	summary:
-		"One panel for everything inter·punct is set up with on your server.",
-	panel: "general",
-	short: `{Title|Configuration}
+export const docsPages: DocsPage[] = [
+	docsPage({
+		path: "/help/configuration",
+		title: "Configuration",
+		summary:
+			"One panel for everything inter·punct is set up with on your server.",
+		panel: "general",
+		short: `{Title|Configuration}
 {Command|settings} opens a private panel with everything {Interpunct} is set up with on your server. Each part shows where it stands, and its → button opens it:
 - Welcome and goodbye messages
 - Tickets
@@ -34,4 +35,5 @@ The General page has the settings for the whole bot:
 - You forgot the prefix: mention {Interpunct} and type settings, like {Code|@inter·punct settings}.
 - A text command does nothing: error messages may be hidden. Turn them back on in General.
 - Slash commands always show their errors to the person who used them, whatever these settings say.`,
-});
+	}),
+];

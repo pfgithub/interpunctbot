@@ -1,13 +1,14 @@
 // The games' guide page, /help/games (in docs markup, DG).
 
-import { docsPage } from "../../framework";
+import { docsPage, type DocsPage } from "../../framework";
 
-export const gamesPage = docsPage({
-	path: "/help/games",
-	title: "Games",
-	summary:
-		"Games members play in a channel with buttons, alone or against each other",
-	short: `{Title|Games}
+export const docsPages: DocsPage[] = [
+	docsPage({
+		path: "/help/games",
+		title: "Games",
+		summary:
+			"Games members play in a channel with buttons, alone or against each other",
+		short: `{Title|Games}
 
 {Interpunct} has games your members play right in a channel. Most are for two players: one member starts a game, and someone else joins it.
 
@@ -36,7 +37,7 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 - "… challenged …, so only they can join." → The game is for someone else. Start your own with {SlashMention|play}.
 - "Fun commands and games are turned off on this server." → Ask an admin to turn games on in {Command|settings} → General.
 - Trivia needs Add Reactions and Manage Messages in the channel, and goi needs Use External Emojis.`,
-	more: `{Heading|Two-player games}
+		more: `{Heading|Two-player games}
 {CmdSummary|tictactoe}
 {CmdSummary|connect4}
 {CmdSummary|checkers}
@@ -54,4 +55,5 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 {Heading|Single-player}
 {CmdSummary|goi}
 {CmdSummary|calculator}`,
-});
+	}),
+];

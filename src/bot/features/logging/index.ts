@@ -3,10 +3,10 @@
 
 import type { Feature } from "../../framework";
 import { commands } from "./commands";
-import { loggingPage } from "./docs";
+import { docsPages } from "./docs";
 
 export const logging: Feature = {
 	name: "logging",
 	commands,
-	docsPages: [loggingPage],
+	docsPages,
 };

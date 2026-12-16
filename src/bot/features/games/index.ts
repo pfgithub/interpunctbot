@@ -8,7 +8,7 @@ import { battleship, battleshipPlayerBoard } from "./battleship/game";
 import { calculator } from "./calculator/game";
 import { circleGame } from "./circle-game/game";
 import { gameCommands } from "./commands";
-import { gamesPage } from "./docs";
+import { docsPages } from "./docs";
 import { checkers } from "./checkers/game";
 import { connectFour } from "./connect-four/game";
 import { paperSoccer } from "./paper-soccer/game";
@@ -53,7 +53,7 @@ export function games(): Feature {
 			gamePicker,
 		],
 		routes: [oldGameIds, expiredRockPaperScissors],
-		docsPages: [gamesPage],
+		docsPages,
 		// the purged games that never ended
 		elementsPurged: countAbandoned,
 	};

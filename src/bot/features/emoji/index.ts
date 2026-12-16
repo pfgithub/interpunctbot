@@ -3,10 +3,10 @@
 
 import type { Feature } from "../../framework";
 import { commands } from "./commands";
-import { emojiPage } from "./docs";
+import { docsPages } from "./docs";
 
 export const emoji: Feature = {
 	name: "emoji",
 	commands,
-	docsPages: [emojiPage],
+	docsPages,
 };

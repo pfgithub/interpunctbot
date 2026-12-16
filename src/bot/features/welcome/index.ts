@@ -3,7 +3,7 @@
 
 import { slashGroup, type Feature } from "../../framework";
 import { removedCommands } from "./removed";
-import { messagesPage } from "./docs";
+import { docsPages } from "./docs";
 import { goodbyeOnLeave, welcomeOnJoin } from "./events";
 import { messagesPanel, messagesCommand, welcomeArea } from "./panel";
 import { memberMessageEditor, memberMessageEditRoute } from "./message-editor";
@@ -22,7 +22,7 @@ export const welcome: Feature = {
 		),
 	],
 	events: { memberAdd: welcomeOnJoin, memberRemove: goodbyeOnLeave },
-	docsPages: [messagesPage],
+	docsPages,
 	setupCounts: [memberMessagesSetup],
 	messageEditor: memberMessageEditor,
 };

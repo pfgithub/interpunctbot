@@ -2,10 +2,10 @@
 
 import type { Feature } from "../../framework";
 import { commands } from "./commands";
-import { speedrunPage } from "./docs";
+import { docsPages } from "./docs";
 
 export const speedrun: Feature = {
 	name: "speedrun",
 	commands,
-	docsPages: [speedrunPage],
+	docsPages,
 };

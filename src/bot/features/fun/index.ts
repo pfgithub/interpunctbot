@@ -22,7 +22,7 @@ import { color, time } from "./tools";
 import { evalCommand } from "./eval";
 import { members, statsCommand, userinfo } from "./info";
 import { minesweeper } from "./minesweeper";
-import { funPages } from "./docs";
+import { docsPages } from "./docs";
 import { reminder, remindme } from "./remindme";
 
 /**
@@ -64,5 +64,5 @@ export const fun = ({
 		evalCommand,
 	],
 	timedEvents: [reminder],
-	docsPages: funPages,
+	docsPages,
 });

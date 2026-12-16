@@ -3,7 +3,7 @@
 
 import type { DocsPage } from "../../framework";
 
-export const funPages: DocsPage[] = [
+export const docsPages: DocsPage[] = [
 	{
 		path: "/help/fun",
 		title: "Fun",

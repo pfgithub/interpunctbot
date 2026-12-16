@@ -4,7 +4,7 @@
 
 import type { Feature } from "../../framework";
 import { removedCommands } from "./removed";
-import { configurationPage } from "./docs";
+import { docsPages } from "./docs";
 import {
 	generalArea,
 	generalPanel,
@@ -19,7 +19,7 @@ export const settings: Feature = {
 	commands: [settingsCommand, ...removedCommands],
 	elements: [settingsHome, generalPanel],
 	routes: [openAreaButton],
-	docsPages: [configurationPage],
+	docsPages,
 	setupCounts: [prefixSetup],
 	settingsArea: generalArea,
 };

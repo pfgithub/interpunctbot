@@ -7,7 +7,7 @@ import { expiredConfirm, grantRole, roleError, unsupported } from "./buttons";
 import { panelBuilder, panelCommand, roleButtonsArea } from "./builder";
 import { editButtonsAction } from "./posted-message";
 import { removedCommands } from "./removed";
-import { buttonsPage } from "./docs";
+import { docsPages } from "./docs";
 
 export const panels: Feature = {
 	name: "panels",
@@ -16,5 +16,5 @@ export const panels: Feature = {
 	elements: [panelBuilder],
 	routes: [grantRole, roleError, unsupported, expiredConfirm, inertButton],
 	messageActions: [editButtonsAction],
-	docsPages: [buttonsPage],
+	docsPages,
 };
