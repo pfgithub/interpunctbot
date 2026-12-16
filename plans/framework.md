@@ -29,6 +29,8 @@ requires.ts      permission requirements and their texts
 roles.ts         whether someone may give or take a role
 role-display.ts  a role named in a message: @name, or a mention when it can't be pinged
 markup.ts        Text (markup`…` escaped, raw(), mention())
+i18n.ts          catalogs: Plain, the Catalog interface, md`…`, plain`…`, Localized texts, the user* helpers (2.17)
+strings.en.ts    the framework's English texts and the locale's formats (t.framework)
 message.ts       LegacyMessage (legacy: text, embeds, files, poll, rows), button(), select menus, modal(), Discord JSON, the custom_id position prefix
 embed.ts         embed() and its limits
 layout.ts        components v2 layouts and their blocks; the legacy → layout upgrade
@@ -333,7 +335,7 @@ What Discord offers in December 2026 that the bot was written without, and what 
 | Modal label, text display, selects, file upload, radio, checkbox | later: panel editor, ticket forms, settings                                                         | built: `modal({ items })`, `ctx.input`                  |
 | User install, command contexts                                   | later, deliberate (owner decision); DMs refuse today                                                | built: `install` option, rule below; not used           |
 | Attachments (upload), attachment option                          | some: transcripts, exports; an attachment argument for e.g. importing quotes                        | built: `files` on messages, `arg.attachment()`          |
-| Localized names and descriptions                                 | maybe (no translations exist today)                                                                 | built: `localizations` on `command()`                   |
+| Localized names and descriptions                                 | yes: every text is in a locale's catalog (2.17); English is the only one                            | built: another catalog fills the `*_localizations`      |
 | Polls                                                            | maybe (`vote` could use one; today reactions)                                                       | built: `poll` on `Msg` (small)                          |
 | `silent` (SUPPRESS_NOTIFICATIONS), SUPPRESS_EMBEDS               | yes for bulk notices (autodelete, logs)                                                             | built: `silent` on `Msg`                                |
 | Premium (SKU) buttons, entitlements                              | no (no paid features)                                                                               | built: `button({ skuId })` (tiny); entitlements: notes  |
@@ -388,3 +390,13 @@ What Discord offers in December 2026 that the bot was written without, and what 
 - Without the `MESSAGE_CONTENT` intent content, embeds, attachments, components and polls arrive empty except in DMs, mentions and the bot's own messages (the bot has the intent today).
 - Channel obfuscation: channels the bot can't view arrive named `___hidden___` with `CHANNEL_OBFUSCATED` (1 << 17); interactions aren't obfuscated. `GuildState` treats them as channels the bot can't see, which the permission checks already do.
 - New permissions `PIN_MESSAGES` (1 << 51), `BYPASS_SLOWMODE` (1 << 52), `USE_EXTERNAL_APPS` (1 << 50): pinbottom needs `PIN_MESSAGES` where Discord has split it from Manage Messages (G-port that owns pinbottom checks).
+
+### 2.17 Text and locales
+
+Every text a user sees comes from a locale's catalog. English is the only locale; the rest is how another would be added.
+
+- **Catalogs.** `src/bot/framework/i18n.ts` has the types and the helpers. Each area has its part in a `strings.<locale>.ts` file: the framework's in `src/bot/framework/strings.en.ts` (`t.framework`, with `t.framework.format` for numbers, durations, lists, plurals, ordinals and audit-log reasons), each feature's in `src/bot/features/<name>/strings.en.ts` (`t.<name>`, which the file adds to the `Catalog` interface). `src/bot/catalogs.ts` puts them together and picks a locale's catalog (`catalogFor`). Another locale is a `strings.<locale>.ts` per area and one more object in catalogs.ts typed `Catalog`, so it can't miss a text or take other values.
+- **What a catalog holds.** A plain string is a `Plain`: shown as it is in labels, titles and descriptions, escaped where it goes into markdown. md`…` is markdown (its values escaped, a `Text` value kept with its pings); plain`…` is a Plain with values. A text with values is a function of them, and the whole sentence is in the catalog (word order differs between languages); plurals use the locale's rules (`pluralsOf`). Docs markup is a plain string.
+- **Which locale.** `ctx.t` is the locale of whoever the answer is for (the interaction's `locale`; a text command's server's); `ctx.guildT` the server's (`guild_locale`), for what is posted for everyone: welcomes, logs, ticket messages, reposts, audit-log reasons. A timed event or event hook has the server's. Definitions (commands, arguments, docs pages, slash groups, settings areas, message actions) hold `Localized` texts, `(t) => t.area.text`, read in the locale they're shown in: the docs registry and the slash payloads are built from the default catalog.
+- **Not translated.** Command names and aliases, the text syntax (`channel`, `->`), custom_ids, docs paths, and what users and servers wrote. A user's or a server's own text goes through `userText` (escaped), `userPlain` (a label) or `userMarkdown` (shown as written), so it reads as such where it's used; `fixedText` is text that is the same in every language (emoji, digits, symbols).
+- **Enforcement.** Only catalogs make `Plain` and `Text`, and every framework parameter a user sees takes one (`TextLike`, `PlainLike`, `LocalizedPlain`), so a bare string doesn't compile. The lint rule `local/no-unlocalized-text` refuses text made outside a catalog (`markup`, `md`, `plain`, `raw`), words given to the `user*` and `fixedText` helpers, `as Plain`, and src/lib's English-only helpers.
