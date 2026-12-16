@@ -89,7 +89,6 @@ async function main(): Promise<void> {
 	const interactions = new InteractionTracker();
 	const policy = new Policy({
 		mentionCap: env.edgeMentionCap,
-		pictureTests: env.pictureTests,
 		interactionChannel: (t) => interactions.channelOf(t),
 	});
 	setInterval(() => policy.sweep(), 5 * 60_000).unref();

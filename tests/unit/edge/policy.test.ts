@@ -108,17 +108,6 @@ describe("routes", () => {
 		] as [string, string][])
 			expect(p.match(method, path), `${method} ${path}`).toBeUndefined();
 	});
-	it("allows the picture tests' route only when they are on", () => {
-		expect(new Policy().match("POST", "/attachments/refresh-urls")).toBe(
-			undefined,
-		);
-		expect(
-			new Policy({ pictureTests: true }).match(
-				"POST",
-				"/attachments/refresh-urls",
-			),
-		).toBeDefined();
-	});
 });
 
 /** A verdict without the body it gives (checked apart, as `body`). */

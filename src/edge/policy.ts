@@ -27,7 +27,6 @@ import {
 	matchRoute,
 	type CompiledRoute,
 	type MatchedRoute,
-	type RouteInfo,
 } from "../lib/discord-routes";
 import { RateWindows } from "./rate-windows";
 import { everyonePings } from "../lib/allowed-mentions";
@@ -39,8 +38,6 @@ const HOUR_MS = 60 * 60_000;
 export type PolicyOptions = {
 	/** pinging messages per channel per hour before pings are dropped (default 60) */
 	mentionCap?: number;
-	/** allow the picture tests' routes (INTERPUNCT_PICTURE_TESTS); never in production */
-	pictureTests?: boolean;
 	/**
 	 * The channel an interaction token was used in (./interactions.ts), so answers to
 	 * interactions count against their channel's cap; unknown ones count per token.
@@ -67,12 +64,7 @@ export class Policy {
 		this.interactionChannel = opts.interactionChannel;
 		// a route that's missing fails at runtime with "interpunct-edge: route not allowed";
 		// the bot's REST client (src/transport/discord-rest.ts) only takes routes from the table
-		this.routes = compileRoutes(
-			keysOf(DISCORD_ROUTES).filter((key) => {
-				const info: RouteInfo = DISCORD_ROUTES[key];
-				return !info.testing || opts.pictureTests;
-			}),
-		);
+		this.routes = compileRoutes(keysOf(DISCORD_ROUTES));
 	}
 
 	/**

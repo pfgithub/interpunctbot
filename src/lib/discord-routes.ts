@@ -16,7 +16,7 @@ import { keysOf } from "./safekeys";
 import type * as d from "discord-api-types/v10";
 
 /** What the edge's policy does with a route (src/edge/policy.ts). */
-export type RouteInfo = {
+type RouteInfo = {
 	/** what calls it, and why */
 	for: string;
 	/** the message body is checked for mentions (src/edge/policy.ts checkMessage) */
@@ -25,8 +25,6 @@ export type RouteInfo = {
 	cap?: { per?: string; limit: number; windowMs: number };
 	/** sent without the bot's Authorization header (interaction tokens) */
 	noAuth?: boolean;
-	/** only for a testing bot's picture tests (INTERPUNCT_PICTURE_TESTS), never in production */
-	testing?: boolean;
 };
 
 /** A route's request and response, for the bot's REST client. */
@@ -90,10 +88,10 @@ export const DISCORD_ROUTES = {
 		body: d.RESTPostAPIChannelMessageJSONBody;
 		result: d.RESTPostAPIChannelMessageResult;
 		files: true;
-	}>({ for: "discord.send, discord.dm; the picture tests", message: "body" }),
+	}>({ for: "discord.send, discord.dm", message: "body" }),
 	"GET /channels/:channel/messages/:message": route<{
 		result: d.RESTGetAPIChannelMessageResult;
-	}>({ for: "discord.fetchMessage; the picture tests" }),
+	}>({ for: "discord.fetchMessage" }),
 	"PATCH /channels/:channel/messages/:message": route<{
 		body: d.RESTPatchAPIChannelMessageJSONBody;
 		result: d.RESTPatchAPIChannelMessageResult;
@@ -239,16 +237,6 @@ export const DISCORD_ROUTES = {
 		for: "an interaction's follow-up message",
 		message: "body",
 		noAuth: true,
-	}),
-
-	"POST /attachments/refresh-urls": route<{
-		body: { attachment_urls: string[] };
-		result: {
-			refreshed_urls?: { original: string; refreshed: string }[];
-		};
-	}>({
-		for: "the picture tests (src/bot/features/pictest)",
-		testing: true,
 	}),
 } satisfies Record<`${Method} /${string}`, Entry<RouteIO>>;
 

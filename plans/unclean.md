@@ -15,7 +15,7 @@
 
 1. **Global mutable state and setup on import.** Mostly done: the bot is built once at startup (`src/bot/app.ts`, `createBot` then `startBot`) and passed in, nothing connects or registers on import, and the `set…` injectors and the tests' `vi.mock` workarounds for them are gone. The usage counters (`UsageCounts`, `bot.usage`; features count with `ctx.count`), the ip!stats IPC (`ProcessStats`) and the retention timers (`startRetention`) are objects made at startup now. Still module-level: the log (its process tag is set first thing by each entry point) and the Prometheus registry and its metrics (`observability/bot-metrics.ts`, `db-stats.ts`'s gauges: process-wide, and counting before `startMetrics` serves them is harmless): kept (A). The docs registry is built by `createFramework`. The slash-mention ids (`slash-mentions.ts`) and the app emojis' ids (`app-emojis.ts`) stay module-level (D, kept): `slashMention()` and the docs renderers turn a command into `</name:id>` when the text is built, often at module level or in a DG renderer with no ctx, so passing the ids in would reach every place text is made; resolving them when a message is sent instead would make the text-length checks measure a placeholder, not the sent text. One process has one application, so there is only ever one set. The database's (C): the connection (`db/connection.ts`, made on first `db()`), `GuildRow`'s settings cache and its in-flight loads (`guild-row.ts`), and stored-json's set of problems already reported; one process has one of each, and tests reach them only through a bot process, so they stay until something needs two. `startStats` returns its stop now (the bot stops it on shutdown).
 
-2. **The injected clock is bypassed (kept).** `ctx.now()` is used 40 times. In features, `Date.now()` is left only in `pictest/index.ts`'s raw gateway handlers (link expiry and the 15-minute watch; A): they have no ctx, and the runtime's clock is `Date.now` itself, so a clock passed in would be the same function; pictest runs only against real Discord. Elsewhere in `src/`, `Date.now()` is common in code that isn't feature code, so timer tests depend on wall-clock time. Games, fun commands and custom command lists draw from `ctx.random()`; only the error codes (`framework/errors.ts`) use `Math.random()`, as identifiers.
+2. **The injected clock is bypassed (kept).** `ctx.now()` is used 40 times. Features don't call `Date.now()`. Elsewhere in `src/`, `Date.now()` is common in code that isn't feature code, so timer tests depend on wall-clock time. Games, fun commands and custom command lists draw from `ctx.random()`; only the error codes (`framework/errors.ts`) use `Math.random()`, as identifiers.
 
 ## Not checked yet, but worth a pass
 
@@ -130,7 +130,7 @@ with no single feature go to D.
   `launcher.ts`, `config.ts`, `paths.ts`. Also `scripts/`, `nix/`, `.github/`, `config/`,
   `assets/`, `tools/`, `website/`, the root config files, `README.md`, `CLAUDE.md`,
   `plans/` and `tests/edge`. Features: `channels`, `debug`, `emoji`, `logging`, `msgtools`,
-  `pictest`, `speedrun`.
+  `speedrun`.
 - **B:** the features `games`, `fun`, `styles`, `panels` and `help`, and all of `demo/`.
 - **C:** `src/db`, `src/jobs`, `src/migrate.ts` and `migrations/`. Features: `autoban`,
   `autodelete`, `custom-commands`, `pinbottom`, `quickrank`, `settings`, `tickets`,
@@ -284,7 +284,7 @@ A read every file of its share: `src/edge`, `src/transport`, `src/observability`
 `src/env.ts`, `config.ts`, `launcher.ts`, `launcher-flags.ts`, `paths.ts`, `scripts/`, `tools/`,
 `.github/`, `config/`, `nix/`, `website/` (source), `plans/` (but this file), the root config
 files, `README.md`, `CLAUDE.md`, and the features `channels`, `debug`, `emoji`, `logging`,
-`msgtools`, `pictest` and `speedrun` with their tests. Fixed (bugs pinned first): malformed
+`msgtools` and `speedrun` with their tests. Fixed (bugs pinned first): malformed
 process and shard counts in `env.ts`, fetchJson's errors holding what someone typed,
 dashboards.mts' script check, `speedrun set` taking level categories and escaping inside a
 code span, plans that no longer matched the code, and casts, sentinels and names along the

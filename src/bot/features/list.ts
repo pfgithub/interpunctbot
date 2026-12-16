@@ -10,7 +10,6 @@ import { customCommands } from "./custom-commands";
 import { debug } from "./debug";
 import { emoji } from "./emoji";
 import { fun } from "./fun";
-import { pictest } from "./pictest";
 import { games } from "./games";
 import { msgtools } from "./msgtools";
 import { panels } from "./panels";
@@ -23,15 +22,12 @@ import { settings } from "./settings";
 import { styles } from "./styles";
 import { tickets } from "./tickets";
 import { welcome } from "./welcome";
-import { env } from "../../env";
 
 /**
- * The bot's features, given what the picture tests need (they talk to Discord directly)
- * and when the bot became ready (fun's stats). The tests and the demo add their own
- * (src/bot/main.ts).
+ * The bot's features, given what autodelete needs to apply its rules and when the bot
+ * became ready (fun's stats). The tests and the demo add their own (src/bot/main.ts).
  */
 export function featureList({
-	core,
 	rest,
 	readyTime,
 	processStats,
@@ -39,7 +35,7 @@ export function featureList({
 	usage,
 }: Pick<
 	Bot,
-	"core" | "rest" | "readyTime" | "processStats" | "timedEvents" | "usage"
+	"rest" | "readyTime" | "processStats" | "timedEvents" | "usage"
 >): Feature[] {
 	return [
 		autodelete({ rest, timedEvents, usage }),
@@ -66,7 +62,5 @@ export function featureList({
 		pinbottom,
 		msgtools,
 		quickrank(),
-		// picture tests for a testing bot (owners only), never for users
-		...(env.pictureTests ? [pictest({ core, rest })] : []),
 	];
 }
