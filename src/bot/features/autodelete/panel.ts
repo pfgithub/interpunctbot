@@ -14,7 +14,19 @@
 import { hasPermissions } from "../../../lib/permissions";
 import { openSettings } from "../settings";
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
-import type { AutodeleteRule } from "./storage";
+import {
+	type AutodeleteRule,
+	DELETE_PARTS,
+	RULE,
+	MAX_AFTER_MS,
+	MAX_PREFIXES,
+	addRule,
+	loadRules,
+	removeRule,
+	replaceRule,
+	ruleLimitText,
+	saveRuleDisabled,
+} from "./storage";
 import { botCanDeleteIn } from "./apply-rules";
 import { durationFormat } from "../../../lib/duration-format";
 import {
@@ -57,18 +69,6 @@ import {
 	type Update,
 	warning,
 } from "../../framework";
-import {
-	DELETE_PARTS,
-	RULE,
-	MAX_AFTER_MS,
-	MAX_PREFIXES,
-	addRule,
-	loadRules,
-	removeRule,
-	replaceRule,
-	ruleLimitText,
-	saveRuleDisabled,
-} from "./storage";
 import { plural } from "../../../lib/text";
 import type { ChannelId } from "../../../lib/snowflake";
 import {

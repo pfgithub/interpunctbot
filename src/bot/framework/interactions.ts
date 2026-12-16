@@ -28,7 +28,7 @@ import {
 	showMessageMenu,
 	type MessageAction,
 } from "./menu";
-import { slashMention } from "./markup";
+import { slashMention, Text, markup, raw } from "./markup";
 import {
 	message,
 	stripPosition,
@@ -36,7 +36,6 @@ import {
 	wireMessage,
 	type WireFile,
 } from "./message";
-import { Text, markup, raw } from "./markup";
 import { isLayout, prefixView, wireView, type View } from "./view";
 import { readInput } from "./input";
 import { wireModal } from "./modal";

@@ -2,9 +2,12 @@
 // banned, if the bot can.
 
 import { hasPermissions } from "../../../lib/permissions";
-import type { MemberAddPayload } from "../../framework";
+import type {
+	MemberAddPayload,
+	BackgroundCtx,
+	GuildLookup,
+} from "../../framework";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
-import type { BackgroundCtx, GuildLookup } from "../../framework";
 import { loadAutobanWords } from "./storage";
 import { shownName } from "../../../lib/shown-name";
 import type { GuildId } from "../../../lib/snowflake";

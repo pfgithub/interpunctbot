@@ -5,8 +5,7 @@
 import { ownGet } from "../../lib/safekeys";
 import type { Command } from "./command";
 import type { Ctx } from "./context";
-import { slashMention } from "./markup";
-import { markup, raw, Text } from "./markup";
+import { slashMention, markup, raw, Text } from "./markup";
 import { knownSlashMention } from "./slash-mentions";
 
 /** User text in code style: backticks inside it can't end the code span. */

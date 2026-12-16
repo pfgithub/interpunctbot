@@ -4,9 +4,9 @@
 // skipped quietly.
 
 import { ChannelType } from "discord-api-types/v10";
-import type { MemberAddPayload, MemberRemovePayload } from "../../framework";
-import { mentionsIn, withUsers } from "../../../lib/allowed-mentions";
 import {
+	type MemberAddPayload,
+	type MemberRemovePayload,
 	designLayout,
 	fillMember,
 	memberValues,
@@ -15,6 +15,7 @@ import {
 	type BackgroundCtx,
 	type GuildLookup,
 } from "../../framework";
+import { mentionsIn, withUsers } from "../../../lib/allowed-mentions";
 import { loadMemberMessage, type MemberMessage, type Which } from "./storage";
 import { shownName } from "../../../lib/shown-name";
 import type { ChannelId, GuildId } from "../../../lib/snowflake";

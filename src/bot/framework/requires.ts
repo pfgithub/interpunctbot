@@ -12,9 +12,8 @@ import { ownGet } from "../../lib/safekeys";
 import type { ChannelId } from "../../lib/snowflake";
 import type { Ctx } from "./context";
 import type { Command } from "./command";
-import { slashMention } from "./markup";
+import { slashMention, Text, markup, raw, toText } from "./markup";
 import { roleDisplay } from "./role-display";
-import { Text, markup, raw, toText } from "./markup";
 import { callOf, code, typedCommand } from "./naming";
 
 export type RunnerPerm =

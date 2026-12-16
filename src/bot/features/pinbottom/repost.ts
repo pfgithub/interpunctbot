@@ -3,15 +3,15 @@
 // posts it once the 5 seconds are over. The 5 seconds are a timer, not a comparison of
 // clock times, so tests that shorten timers (useBot timerScale) shorten them too.
 
-import type { MessagePayload } from "../../framework";
-import { logger } from "../../../observability/log";
-import { mentionsIn } from "../../../lib/allowed-mentions";
 import {
+	type MessagePayload,
 	designLayout,
 	storedDesign,
 	textWithMentions,
 	type BackgroundCtx,
 } from "../../framework";
+import { logger } from "../../../observability/log";
+import { mentionsIn } from "../../../lib/allowed-mentions";
 import { loadPinbottom, updatePinbottom, type Pinbottom } from "./storage";
 import type { ChannelId, MessageId } from "../../../lib/snowflake";
 import { RESTJSONErrorCodes } from "discord-api-types/v10";
