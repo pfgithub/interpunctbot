@@ -1,7 +1,7 @@
 // The server's speedrun.com game and default category: the `speedrun_game` and
 // `speedrun_category` columns of its row.
 
-import GuildRow from "../../../db/guild-row";
+import { GuildRow } from "../../../db/guild-row";
 
 export async function loadDefault(
 	guildId: string,

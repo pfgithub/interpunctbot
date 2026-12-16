@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import type { Knex as KnexT } from "knex";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type GuildRowT from "../../../src/db/guild-row";
+import type { GuildRow as GuildRowT } from "../../../src/db/guild-row";
 import {
 	createTestDb,
 	dropTestDb,
@@ -41,7 +41,7 @@ beforeAll(async () => {
 	);
 	process.env.INTERPUNCT_CONFIG_DIR = dir;
 	process.env.NODE_ENV = "test";
-	GuildRow = (await import("../../../src/db/guild-row")).default;
+	GuildRow = (await import("../../../src/db/guild-row")).GuildRow;
 	({ deleteGuildData } = await import("../../../src/db/guild-data"));
 	ad = await import("../../../src/bot/features/autodelete/storage");
 });

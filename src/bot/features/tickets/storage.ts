@@ -1,6 +1,6 @@
 // The ticket settings: one JSON value in the guild's settings row (the `ticket` column).
 
-import GuildRow from "../../../db/guild-row";
+import { GuildRow } from "../../../db/guild-row";
 import {
 	allowedMentions,
 	arrayOf,

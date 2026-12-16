@@ -3,7 +3,7 @@
 import type { Knex } from "knex";
 import { db } from "./connection";
 import { tableList } from "./tables";
-import GuildRow from "./guild-row";
+import { GuildRow } from "./guild-row";
 
 /**
  * The bot was removed from the guild: delete everything stored for it, every table's rows

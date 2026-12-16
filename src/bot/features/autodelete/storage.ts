@@ -1,7 +1,7 @@
 // Autodelete rules: one JSON list in the guild's settings row (the `autodelete` column), the
 // one apply-rules.ts reads for every message, and the guild's rule limit (`autodelete_limit`).
 
-import GuildRow from "../../../db/guild-row";
+import { GuildRow } from "../../../db/guild-row";
 import {
 	arrayOf,
 	boolean,

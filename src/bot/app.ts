@@ -25,7 +25,7 @@ import { featureList } from "./features/list";
 import { guildSettings } from "./features/settings/storage";
 import { countAbandoned } from "./features/games";
 import { updateActivity } from "./activity";
-import GuildRow from "../db/guild-row";
+import { GuildRow } from "../db/guild-row";
 import { createGuildDeletions } from "../jobs/guild-deletion";
 import { TimedEvents } from "../jobs/timed-events";
 import { runEventContent } from "../jobs/run-timed-event";

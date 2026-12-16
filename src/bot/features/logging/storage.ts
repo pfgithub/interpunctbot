@@ -1,6 +1,6 @@
 // The old message-log setting: the `logging` column of the server's row ("true" / "false").
 
-import GuildRow from "../../../db/guild-row";
+import { GuildRow } from "../../../db/guild-row";
 
 export async function loadLoggingEnabled(guildId: string): Promise<boolean> {
 	return (await new GuildRow(guildId).load("logging")) === "true";

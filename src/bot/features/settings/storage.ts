@@ -2,7 +2,7 @@
 // commands, fun. Columns of the guild's row (src/db/guild-row.ts), which the framework and
 // the dispatcher read too (guildSettings).
 
-import GuildRow, { DEFAULT_PREFIX } from "../../../db/guild-row";
+import { GuildRow, DEFAULT_PREFIX } from "../../../db/guild-row";
 import { isAskSkipped, skipAsk } from "../../../db/skipped-asks";
 import type { GuildSettings } from "../../framework";
 import type { SetupCount } from "../../../observability/db-stats";

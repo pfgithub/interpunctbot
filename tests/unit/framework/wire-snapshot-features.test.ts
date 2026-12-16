@@ -30,7 +30,7 @@ const ticketGuild = { config: { dmOnClose: true } as object };
 // below set it), and quickrank isn't set up (new tickets get no Rank button).
 vi.mock("../../../src/db/guild-row", async (actual) => ({
 	...(await actual<object>()),
-	default: class {
+	GuildRow: class {
 		constructor(private readonly g: string) {}
 		async load(name: string) {
 			if (name === "ticket") return JSON.stringify(ticketGuild.config);

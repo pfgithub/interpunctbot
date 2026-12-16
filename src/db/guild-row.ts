@@ -72,7 +72,7 @@ function storedShape(row: GuildColumns): GuildColumns {
  * `updateJson` throws: its caller's error report is an `error_reports` row (ids only, purged
  * after 30 days).
  */
-export default class GuildRow {
+export class GuildRow {
 	readonly guild: string;
 	private data?: GuildColumns;
 	/**

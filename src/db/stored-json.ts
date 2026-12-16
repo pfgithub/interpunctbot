@@ -10,7 +10,7 @@
 import { ownGet } from "../lib/safekeys";
 import type { ChannelId, MessageId, RoleId, UserId } from "../lib/snowflake";
 import { reportError } from "../observability/report-error";
-import GuildRow, { type GuildColumn, type NotPromise } from "./guild-row";
+import { GuildRow, type GuildColumn, type NotPromise } from "./guild-row";
 import { isRecord } from "../lib/is-record";
 
 /** The value as T, or undefined if it doesn't fit; `problems` gets what was left out. */
