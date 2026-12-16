@@ -1,6 +1,6 @@
 // Buttons on posted messages (src/bot/features/panels/buttons.ts): unknown and inert
 // custom_ids, GRANTROLE role buttons, and the old panel commands' notices. The games'
-// buttons are in button-games.test.ts.
+// buttons are in games-buttons.test.ts.
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";

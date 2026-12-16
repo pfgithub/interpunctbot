@@ -95,7 +95,7 @@ Found during the cleanup and not yet done. Small; any task touching the code can
 - Stored timed events run in process 0, often not the guild's owner; consider routing a feature's event to the owning process.
 - CI doesn't format-check the Nix code (`nix fmt -- --ci`).
 - `monitoring.test` misses typos inside regex alternations and skips `or vector(0)` expressions.
-- Flaky: `edge-shards.test.ts` "ip!stats counts every bot process's servers" (once on CI); `button-games.test.ts` "battleship … place the carrier" on Postgres (a click racing the board write).
+- Flaky: `edge-shards.test.ts` "ip!stats counts every bot process's servers" (once on CI); `games-buttons.test.ts` "battleship … place the carrier" on Postgres (a click racing the board write).
 - A6's nixfmt commit `062d565` is in `.git-blame-ignore-revs`: never squash or rebase it.
 
 ## Later projects (not scheduled)

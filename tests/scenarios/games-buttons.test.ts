@@ -1,4 +1,4 @@
-// Button games other than battleship (battleship.test.ts): tic tac toe, connect4, checkers,
+// Button games other than battleship (games-battleship.test.ts): tic tac toe, connect4, checkers,
 // ultimate / infinite tic tac toe, paper soccer, circle game, calculator, and battleship's
 // old setup-only boards. All of them store their state in the `elements` table and redraw
 // the message with an UPDATE_MESSAGE (type 7) response.

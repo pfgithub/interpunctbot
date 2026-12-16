@@ -210,5 +210,5 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 
 - [ ] The scenario tests of the commands that moved (tickets, quickrank, custom commands, pinbottom, autoban) test the notices and the panels instead
 - [ ] The ticket scenario tests expect the new close and autoclose notices (with the autoclose warning); a test of Reopen and of the warning
-- [ ] The game tests (games-slash, button-games, games-wire, battleship and the rest, and the registration-order snapshot) expect `/play` without subcommands, boards in a box and the new lobby text
+- [ ] The game tests (games-slash, games-buttons, games-wire, games-battleship and the rest, and the registration-order snapshot) expect `/play` without subcommands, boards in a box and the new lobby text
 - [ ] The website's help pages and examples match the new replies (the DOC pass in `plans/roadmap.md`)

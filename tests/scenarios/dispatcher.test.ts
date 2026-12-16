@@ -128,7 +128,7 @@ describe("dispatcher", () => {
 	}
 
 	/**
-	 * A configured ticket system (as tickets.test.ts: category, invitation, welcome message,
+	 * A configured ticket system (as ticket-panel.test.ts: category, invitation, welcome message,
 	 * transcripts, stored as /ticket stores them) with one open ticket. With `rankEmoji`,
 	 * quickrank gives SUB-10 for that emoji (stored as /quickrank stores it).
 	 */

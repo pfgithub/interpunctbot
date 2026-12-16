@@ -1,6 +1,6 @@
 // The slash forms of trivia, randomword and the calculator (`/play trivia`, `/play
 // randomword`, `/play calculator`), and what trivia's last edit may ping. Their text
-// forms are in reaction-games.test.ts, message-tools.test.ts and button-games.test.ts.
+// forms are in games-reactions.test.ts, message-tools.test.ts and games-buttons.test.ts.
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";

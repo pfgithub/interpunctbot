@@ -1,6 +1,6 @@
 // /ticket: the slash registration, who may use it, the panel's checks of the transcripts
 // channel, the category and where it posts the button, Turn tickets off's confirmation, and
-// the ticket controls that tickets.test.ts doesn't cover (🗑️ outside tickets, a closing
+// the ticket controls that ticket-panel.test.ts doesn't cover (🗑️ outside tickets, a closing
 // ticket, Reopen, the invitation's reactions, transcripts of the bot's own messages).
 
 import { describe, expect, it, vi } from "vitest";

@@ -1,7 +1,7 @@
 // Opening a ticket with the CREATETICKET button (posted by the /ticket panel): the
 // channel, its header message, an existing ticket, a missing or full category, the
 // welcome message and its pings, the question asked before, autoclose and its warning, and
-// restarts. The invitation reaction opens tickets the same way (tickets.test.ts).
+// restarts. The invitation reaction opens tickets the same way (ticket-panel.test.ts).
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
