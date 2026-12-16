@@ -19,7 +19,6 @@ import {
 } from "../../../db/stored-json";
 import type { SetupCount } from "../../../observability/db-stats";
 import type { ChannelId } from "../../../lib/snowflake";
-import { plural } from "../../../lib/text";
 
 const channels = arrayOf(snowflake.channel);
 const roles = arrayOf(snowflake.role);
@@ -117,11 +116,6 @@ export async function saveRuleLimit(
 	limit: number,
 ): Promise<void> {
 	await new GuildRow(guildId).save("autodelete_limit", limit);
-}
-
-/** What a server is told when it has as many rules as its limit. */
-export function ruleLimitText(limit: number): string {
-	return `A server can have ${limit} ${plural(limit, "rule")}: delete the ones you don't use, or ask on the support server: <https://interpunct.info/support>`;
 }
 
 export async function loadRules(guildId: string): Promise<AutodeleteRule[]> {

@@ -2,18 +2,39 @@
 // rule for a list.
 
 import type { AutodeleteRule, DeleteRule, MatchMessages } from "./storage";
-import { durationFormat } from "../../../lib/duration-format";
-import { inlineCode } from "../../framework";
+import {
+	channelMention,
+	code,
+	mention,
+	type Catalog,
+	type Text,
+} from "../../framework";
 
-/** Mentions of these ids, like `<#1>, <#2>` for `prefix` "#". */
-export const mentionList = (ids: string[], prefix: "#" | "@" | "@&") =>
-	ids.map((id) => `<${prefix}${id}>`).join(", ");
+/** Mentions of these channels, like `<#1>, <#2>`; undefined for none. */
+export const channelList = (t: Catalog, ids: readonly string[]) =>
+	ids.length
+		? t.autodelete.rule.mentions(ids.map(channelMention))
+		: undefined;
 
-/** Whose messages a rule deletes, or "" for anyone's. */
-export const whoText = (r: Pick<DeleteRule, "users" | "roles">) =>
-	[mentionList(r.users, "@"), mentionList(r.roles, "@&")]
-		.filter((x) => x)
-		.join(", ");
+/** Mentions of these roles; undefined for none. */
+export const roleList = (t: Catalog, ids: readonly string[]) =>
+	ids.length
+		? t.autodelete.rule.mentions(
+				ids.map((role) => mention({ role, ping: false })),
+			)
+		: undefined;
+
+/** Whose messages a rule deletes: its users, then its roles; undefined for anyone's. */
+export const whoText = (
+	t: Catalog,
+	r: Pick<DeleteRule, "users" | "roles">,
+): Text | undefined => {
+	const mentions = [
+		...r.users.map((user) => mention({ user, ping: false })),
+		...r.roles.map((role) => mention({ role, ping: false })),
+	];
+	return mentions.length ? t.autodelete.rule.mentions(mentions) : undefined;
+};
 
 /** The longest a prefix is shown; a longer one is cut, with "…". */
 const PREFIX_SHOWN = 40;
@@ -23,7 +44,7 @@ const PREFIX_SHOWN = 40;
  * PREFIX_SHOWN characters, then "and N more", so a long list can't take a page past
  * Discord's text limit.
  */
-export function prefixList(prefixes: string[], max: number): string {
+export function prefixList(t: Catalog, prefixes: string[], max: number): Text {
 	// by code point, so an emoji isn't cut in half
 	const cut = (p: string) => {
 		const chars = [...p];
@@ -31,23 +52,31 @@ export function prefixList(prefixes: string[], max: number): string {
 			? chars.slice(0, PREFIX_SHOWN).join("") + "…"
 			: p;
 	};
-	const shown = prefixes
-		.slice(0, max)
-		.map((p) => inlineCode(cut(p)))
-		.join(" or ");
-	const more = prefixes.length - max;
-	return more > 0 ? `${shown} and ${more} more` : shown;
+	return t.autodelete.rule.prefixes(
+		prefixes.slice(0, max).map((p) => code(cut(p))),
+		prefixes.length - max,
+	);
 }
 
-/** Which messages a rule deletes, in words (at most three of its prefixes). */
-export function messagesText(m: MatchMessages): string {
+/**
+ * Which messages a rule deletes, in words (at most three of its prefixes); `first`: as the
+ * start of a line.
+ */
+export function messagesText(
+	t: Catalog,
+	m: MatchMessages,
+	first = false,
+): Text {
+	const which = first
+		? t.autodelete.rule.whichFirst
+		: t.autodelete.rule.which;
 	switch (m.type) {
 		case "all":
-			return "every message";
+			return which.all;
 		case "chat":
-			return "chat (messages without a link, a file or an embed)";
+			return which.chat;
 		case "prefix":
-			return `messages starting with ${prefixList(m.prefixes, 3)}`;
+			return which.prefix(prefixList(t, m.prefixes, 3));
 	}
 }
 
@@ -57,26 +86,31 @@ type SentenceParts = Pick<
 	"channels" | "users" | "roles" | "messages" | "afterMs" | "keepRoles"
 >;
 
-/** A delete rule as a sentence: "Deletes every message in #a after 1 minute." */
-export function ruleSentence(r: SentenceParts): string {
-	const who = whoText(r);
-	const where = r.channels.length
-		? `in ${mentionList(r.channels, "#")}`
-		: "in every channel";
-	const keep = r.keepRoles.length
-		? `, except from ${mentionList(r.keepRoles, "@&")}`
-		: "";
-	return `Deletes ${messagesText(r.messages)}${who ? ` from ${who}` : ""} ${where} after ${durationFormat(r.afterMs)}${keep}.`;
+/**
+ * A delete rule as a sentence: "Deletes every message in #a after 1 minute."; `off`: the
+ * sentence of a rule that's turned off.
+ */
+export function ruleSentence(t: Catalog, r: SentenceParts, off = false): Text {
+	const parts = {
+		which: messagesText(t, r.messages),
+		who: whoText(t, r),
+		channels: channelList(t, r.channels),
+		after: t.framework.format.duration(r.afterMs),
+		keep: roleList(t, r.keepRoles),
+	};
+	return off
+		? t.autodelete.rule.offSentence(parts)
+		: t.autodelete.rule.sentence(parts);
 }
 
 /** Any rule in one line. */
-export function formatRule(rule: AutodeleteRule): string {
+export function formatRule(t: Catalog, rule: AutodeleteRule): Text {
 	switch (rule.type) {
 		case "delete":
-			return ruleSentence(rule);
+			return ruleSentence(t, rule);
 		case "publish":
-			return `Publishes every new message in <#${rule.channel}>.`;
+			return t.autodelete.rule.publishes(channelMention(rule.channel));
 		case "inert":
-			return "Does nothing (a kind of rule inter·punct doesn't run).";
+			return t.autodelete.rule.inert;
 	}
 }

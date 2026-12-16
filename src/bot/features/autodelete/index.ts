@@ -3,7 +3,7 @@
 // hook (src/bot/framework/events.ts) that the running bot's parts are given to
 // (applyingRules, src/bot/features/list.ts).
 
-import { callOf, raw, type Feature } from "../../framework";
+import { callOf, type Feature } from "../../framework";
 import type { DiscordRest } from "../../../transport/discord-rest";
 import type { TimedEvents } from "../../../jobs/timed-events";
 import type { UsageCounts } from "../../../observability/command-usage";
@@ -38,9 +38,7 @@ export const autodeleteCommands: Feature = {
 	setupCounts: [autodeleteSetup],
 	async diagnose(ctx) {
 		if (!(await loadRules(ctx.guild.id)).length) return undefined;
-		return raw(
-			`### Autodelete\n${(await callOf(ctx, autodeleteCommand)).markdown} shows each rule and says which ones can't delete, and why.`,
-		);
+		return ctx.t.autodelete.diagnose(await callOf(ctx, autodeleteCommand));
 	},
 };
 

@@ -11,10 +11,9 @@ export const autopublishCommand: Command = command({
 	text: false,
 	docs: {
 		path: "/help/autodelete/autopublish",
-		description:
-			"Publish every new message in announcement channels to the servers that follow them. The page has a menu of the announcement channels: choose some, and each new message there is published the moment it's sent. Messages someone already published are skipped. The page is also in the {Command|autodelete} panel, as **Publish announcements**.",
-		extendedDescription: `{Heading|Who can use it}
-Manage Server and Manage Messages. {Interpunct} needs Manage Messages in the channels; the page says where it's missing.`,
+		description: (t) => t.autodelete.autopublish.description,
+		extendedDescription: (t) =>
+			t.autodelete.autopublish.extendedDescription,
 		examples: [],
 		noExamples: "The page is interactive: see the description above.",
 	},
