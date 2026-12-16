@@ -75,7 +75,7 @@ import {
 	timesWith,
 	withDraft,
 } from "../../framework";
-import { plural } from "../../../lib/text";
+import { capitalize, plural } from "../../../lib/text";
 import type { ChannelId } from "../../../lib/snowflake";
 import {
 	absent,
@@ -259,8 +259,7 @@ function card(ctx: GuildCtx, r: AutodeleteRule, edit = true) {
 		head = `${r.channels.length ? mentionList(r.channels, "#") : "Every channel"} · after ${durationFormat(r.afterMs)}`;
 		sub = r.onlyRoles.length
 			? "Only some roles' messages"
-			: which.charAt(0).toUpperCase() +
-				which.slice(1) +
+			: capitalize(which) +
 				(who ? ` from ${who}` : "") +
 				(r.keepRoles.length
 					? `, except from ${mentionList(r.keepRoles, "@&")}`

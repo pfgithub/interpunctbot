@@ -1,18 +1,16 @@
 // Where each string shows, for the string review: the messages, forms, autocomplete
 // choices and slash commands the bot sent while the scenario tests ran
 // (`npm run strings:record`, sim/fake-discord/record.ts), each kept once, with the strings
-// found in it: where the review page's preview (demo/ui/review/preview.ts) finds them, so
-// each string is listed in the contexts it can be shown and edited in.
+// in it, read from the marks the recording build puts around each string
+// (sim/string-marks.ts, marked-build.mts).
 
 import fs from "node:fs";
 import path from "node:path";
 import type { Sent } from "../../sim/fake-discord/record.ts";
 import type { Entry } from "./extract.mts";
-import {
-	mapShown,
-	stringPattern,
-	stringVariants,
-} from "../../demo/ui/review/preview.ts";
+import { mapShown } from "../../demo/ui/review/preview.ts";
+import { readMarks } from "../../sim/string-marks.ts";
+import { placesOf } from "./marked-build.mts";
 
 export const RECORD_DIR = "built/strings-recorded";
 /** The strings as they were when the tests were recorded (npm run strings:record). */
@@ -63,7 +61,6 @@ function messageOf(m: Obj): Extract<Context, { kind: "message" }>["message"] {
 export function contextOf(s: Sent): Context | undefined {
 	const base = { label: s.label, names: s.names };
 	const body = isObj(s.body) ? s.body : {};
-	const response = isObj(s.response) ? s.response : undefined;
 	if (s.route.includes("/commands"))
 		return {
 			...base,
@@ -107,13 +104,12 @@ export function contextOf(s: Sent): Context | undefined {
 				return undefined;
 		}
 	}
-	// a message sent or edited: the message as it is after, where the route answers with it
-	const m = response && "content" in response ? response : body;
-	return { ...base, kind: "message", message: messageOf(m) };
+	// a message sent or edited: the message as it is after
+	return { ...base, kind: "message", message: messageOf(s.message ?? body) };
 }
 
 /** The texts a context shows, each as its own string. */
-export function textsOf(c: Context): string[] {
+function textsOf(c: Context): string[] {
 	const out: string[] = [];
 	mapShown(payloadOf(c), (t) => {
 		out.push(t);
@@ -136,43 +132,16 @@ function payloadOf(c: Context): unknown {
 	}
 }
 
-/** How to find each string: its patterns, each with a part any text with it has. */
-export type Finders = {
-	id: string;
-	find: { part: string; pattern: RegExp }[];
-}[];
-
-export function finders(strings: { id: string; text: string }[]): Finders {
-	return strings.map((s) => ({
-		id: s.id,
-		find: stringVariants(s.text, s.text).flatMap(([text]) => {
-			const pattern = stringPattern(text);
-			if (!pattern) return [];
-			// the longest run of the text sent as it is (punctuation may be escaped)
-			const part = text
-				.split(/\{\}|\{[A-Z][^{}\n]*\}|[!-/:-@[-`{-~\n]/)
-				.reduce((a, b) => (b.length > a.length ? b : a), "");
-			return [{ part, pattern }];
-		}),
-	}));
-}
-
-/** The ids of the strings a context shows. */
-export function stringsIn(c: Context, all: Finders): string[] {
-	const texts = textsOf(c);
-	const joined = texts.join("\n");
-	return all
-		.filter((f) =>
-			f.find.some(
-				({ part, pattern }) =>
-					joined.includes(part) &&
-					texts.some((t) => {
-						pattern.lastIndex = 0;
-						return pattern.test(t);
-					}),
-			),
-		)
-		.map((f) => f.id);
+/** The places (sim/string-marks.ts) of the strings a context shows, and how many marks are cut. */
+export function placesIn(c: Context): { places: number[]; broken: number } {
+	const places = new Set<number>();
+	let broken = 0;
+	for (const t of textsOf(c)) {
+		const r = readMarks(t);
+		broken += r.broken;
+		for (const sp of r.spans) places.add(sp.place);
+	}
+	return { places: [...places], broken };
 }
 
 /** A context without what differs between two sends of the same thing (ids, the test). */
@@ -189,6 +158,8 @@ export type Recorded = {
 	catalog: Entry[];
 	/** recorded string id → the contexts it is in (indexes into `contexts`) */
 	byString: Map<string, number[]>;
+	/** strings whose end mark is missing where they were sent (cut by the code) */
+	broken: number;
 };
 
 /** What `npm run strings:record` recorded, or undefined if it hasn't run. */
@@ -221,16 +192,20 @@ export function readRecorded(root: string): Recorded | undefined {
 				contexts.push(c);
 			}
 		}
-	const find = finders(catalog);
+	const places = placesOf(catalog);
 	const byString = new Map<string, number[]>();
+	let broken = 0;
 	contexts.forEach((c, i) => {
-		for (const id of stringsIn(c, find))
-			byString.set(id, [...(byString.get(id) ?? []), i]);
+		const found = placesIn(c);
+		broken += found.broken;
+		for (const id of new Set(found.places.map((p) => places[p]?.id)))
+			if (id) byString.set(id, [...(byString.get(id) ?? []), i]);
 	});
 	return {
 		at: fs.statSync(catalogFile).mtimeMs,
 		contexts,
 		catalog,
 		byString,
+		broken,
 	};
 }

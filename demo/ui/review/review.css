@@ -177,7 +177,8 @@
 	background: var(--bg);
 	position: relative;
 }
-.context-body .msg-tools {
+.context-body .msg-tools,
+.context-body .msg:hover .msg-tools {
 	display: none;
 }
 .context-body .modal {
@@ -204,12 +205,31 @@
 	padding: 6px 8px;
 	border-radius: 4px;
 }
-.context mark,
-#contexts mark {
-	background: rgb(250 200 40 / 0.28);
-	color: inherit;
+/* the bot's strings in a recorded message: each can be clicked to edit it */
+.context .str {
+	cursor: pointer;
 	border-radius: 2px;
+	text-decoration: underline dotted rgb(250 200 40 / 0.45);
+	text-underline-offset: 3px;
+}
+.context .str.approved {
+	text-decoration-color: rgb(59 165 92 / 0.6);
+}
+.context .str.gone {
+	text-decoration: none;
+	cursor: default;
+}
+.context .str:hover {
+	background: rgb(255 255 255 / 0.1);
+}
+.context .str.current {
+	cursor: text;
+	text-decoration: none;
+	background: rgb(250 200 40 / 0.28);
 	outline: 1px solid rgb(250 200 40 / 0.6);
+}
+.context .str .str:not(.current) {
+	background: none;
 }
 .snippet {
 	font: 13px var(--mono);

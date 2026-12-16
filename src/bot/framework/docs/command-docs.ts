@@ -8,6 +8,7 @@ import type { Ctx, DocsLookup } from "../context";
 import { raw } from "../markup";
 import { loadCommandPrefix, typedCommand } from "../naming";
 import { ownGet } from "../../../lib/safekeys";
+import { sentence } from "../../../lib/text";
 import { fail, type Response } from "../response";
 import {
 	docsUrl,
@@ -113,12 +114,6 @@ export function usageErrorText(
 	}
 	if (!cmdPage.hidden) lines.push(`[Help: ${cmd.name}](<${docsUrl(path)}>)`);
 	return lines.join("\n");
-}
-
-/** An argument error's short reason as a sentence: "no number given" → "No number given." */
-function sentence(text: string): string {
-	const t = text.charAt(0).toUpperCase() + text.slice(1);
-	return /[.?!]$/.test(t) ? t : t + ".";
 }
 
 /**

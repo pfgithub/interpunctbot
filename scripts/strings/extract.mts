@@ -46,6 +46,7 @@ const HELP_PROPERTIES = new Set([
 	"summary",
 	"short",
 	"path",
+	"page",
 	"usage",
 ]);
 
@@ -328,8 +329,10 @@ function looksLikeText(text: string, strong: boolean): boolean {
 	if (!/\p{L}/u.test(t)) return false;
 	if (/^https?:\/\/\S*$/.test(t) || ROUTE.test(t) || CAPS_TOKEN.test(t))
 		return false;
-	if (strong) return !IDENTIFIER.test(t);
-	if (IDENTIFIER.test(t)) return false;
+	// an id or path with values in it ("/arg/{}/not-found") is one word
+	const id = IDENTIFIER.test(text.replace(/\{\}/g, "x").trim());
+	if (strong) return !id;
+	if (id) return false;
 	return PROSE.test(t) || CAPITALIZED_WORD.test(t);
 }
 
@@ -431,8 +434,18 @@ function commandNameIn(node: StringNode): boolean {
 	return false;
 }
 
+/** A slash group's name (`slashGroup("msgs", …)`): its commands' names start with it. */
+function slashGroupName(node: StringNode): boolean {
+	const p = node.parent;
+	return (
+		ts.isCallExpression(p) &&
+		p.arguments[0] === node &&
+		lastName(calleeName(p.expression)) === "slashGroup"
+	);
+}
+
 /** Lowercase words, like a command's name ("ticket ping", "lists [add/edit/remove]"). */
-const COMMAND_LIKE = /^[a-z][a-z0-9]*( [a-z0-9[\]/]+){0,3}$/;
+const COMMAND_LIKE = /^[a-z][a-z0-9]*( [a-zA-Z0-9[\]/]+){0,3}$/;
 
 /** Every user-facing string in the bot, in the order of the files and of the code in them. */
 export function extract(opts: ExtractOptions): Entry[] {
@@ -456,7 +469,7 @@ export function extract(opts: ExtractOptions): Entry[] {
 	const commandWords = new Set<string>();
 	for (const { strings } of files)
 		for (const node of strings)
-			if (commandNameIn(node))
+			if (commandNameIn(node) || slashGroupName(node))
 				commandWords.add(literalText(node).split(" ")[0]!);
 	const isCommandName = (text: string) =>
 		COMMAND_LIKE.test(text) && commandWords.has(text.split(" ")[0]!);

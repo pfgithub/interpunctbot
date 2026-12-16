@@ -52,6 +52,7 @@ const STATIC = new Map([
 	["/sim/flow/view.ts", "../sim/flow/view.ts"],
 	["/sim/flow/format.ts", "../sim/flow/format.ts"],
 	["/sim/flow/slash.ts", "../sim/flow/slash.ts"],
+	["/sim/string-marks.ts", "../sim/string-marks.ts"],
 ]);
 const TYPES = new Map([
 	[".html", "text/html; charset=utf-8"],

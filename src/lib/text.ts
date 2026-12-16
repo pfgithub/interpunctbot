@@ -51,6 +51,28 @@ export function firstLine(text: string, max = 120): string {
 	return truncate(text.split("\n").find((l) => l.trim()) ?? "", max);
 }
 
+/**
+ * `text` with its first character capitalized ("messages from bots" → "Messages from
+ * bots"). Private-use characters before it (the string review's marks, in its recording
+ * build) are skipped.
+ */
+export function capitalize(text: string): string {
+	return text.replace(
+		/^(\p{Co}*)(.)/su,
+		(_, marks: string, c: string) => marks + c.toUpperCase(),
+	);
+}
+
+/**
+ * `text` as a sentence: capitalized, and ending in ".", "?" or "!" ("no number given" →
+ * "No number given."). Private-use characters at the end (the string review's marks, in
+ * its recording build) don't count as the end.
+ */
+export function sentence(text: string): string {
+	const t = capitalize(text);
+	return /[.?!]\p{Co}*$/u.test(t) ? t : t + ".";
+}
+
 /** `word` for 1, its plural (`word` + "s" unless given) for any other count. */
 export function plural(n: number, word: string, many = word + "s"): string {
 	return n === 1 ? word : many;

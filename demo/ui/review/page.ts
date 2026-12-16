@@ -8,6 +8,7 @@ import {
 	type ViewMessage,
 } from "../../../sim/flow/view.ts";
 import { escapeHtml } from "../markdown.ts";
+import { closeMarks } from "../../../sim/string-marks.ts";
 import { renderMessage, renderModal, type RenderContext } from "../render.ts";
 import type {
 	Context,
@@ -16,7 +17,7 @@ import type {
 	SaveResponse,
 	SourceSnippet,
 } from "../../review-api.ts";
-import { markHtml, replaceString } from "./preview.ts";
+import { liftMarks, mapShown, marksToHtml, replaceString } from "./preview.ts";
 
 /** How many contexts a string shows before "Show all". */
 const FIRST_CONTEXTS = 6;
@@ -33,9 +34,11 @@ const textArea = $<HTMLTextAreaElement>("text");
 const contextsEl = $("contexts");
 const note = $("note");
 
-let state: ReviewState = { strings: [], contexts: [] };
+let state: ReviewState = { strings: [], contexts: [], markStrings: [] };
 let current: ReviewString | undefined;
 let showAll = false;
+/** the context the current string was reached from (by clicking it there): shown first */
+let pinned: number | undefined;
 let busy = false;
 
 function filter(): string {
@@ -187,16 +190,51 @@ function drawContext(c: Context): string {
 }
 
 /** The contexts to show for `s`: different tests' first. */
-function contextsFor(s: ReviewString): Context[] {
-	const all = s.contexts.map((i) => state.contexts[i]!);
+/** The contexts to show for `s` (indexes): the pinned one, then different tests' first. */
+function contextsFor(s: ReviewString): number[] {
 	const seen = new Set<string>();
-	const first: Context[] = [];
-	const rest: Context[] = [];
-	for (const c of all) {
-		(seen.has(c.label) ? rest : first).push(c);
-		seen.add(c.label);
+	const first: number[] = [];
+	const rest: number[] = [];
+	for (const i of s.contexts) {
+		if (i === pinned) continue;
+		const label = state.contexts[i]!.label;
+		(seen.has(label) ? rest : first).push(i);
+		seen.add(label);
 	}
-	return [...first, ...rest];
+	return [
+		...(pinned !== undefined && s.contexts.includes(pinned)
+			? [pinned]
+			: []),
+		...first,
+		...rest,
+	];
+}
+
+/** A recorded context drawn with string `s` written as `text`, its strings as elements. */
+function drawMarked(c: Context, s: ReviewString, text: string): string {
+	const marks = new Set(s.marks);
+	const { payload } = replaceString(c, marks, s.recordedAs ?? s.text, text);
+	return marksToHtml(
+		drawContext(
+			mapShown(payload, (t) => liftMarks(closeMarks(t))) as Context,
+		),
+		marks,
+	);
+}
+
+/** The strings drawn in the contexts, by how they stand: waiting or approved. */
+function tagStrings(): void {
+	const byId = new Map(state.strings.map((s) => [s.id, s]));
+	for (const el of contextsEl.querySelectorAll<HTMLElement>(".str")) {
+		const id = state.markStrings[Number(el.dataset.place)];
+		const s = id ? byId.get(id) : undefined;
+		el.classList.add(s ? s.status : "gone");
+		el.title = s
+			? s.id === current?.id
+				? "This string"
+				: `${s.status === "approved" ? "Approved" : "Waiting"}: click to edit it`
+			: "This string isn't in the code anymore";
+	}
 }
 
 function drawContexts(): void {
@@ -206,19 +244,19 @@ function drawContexts(): void {
 		void drawSource(s);
 		return;
 	}
-	const recorded = s.recordedAs ?? s.text;
 	const text = textArea.value;
 	const all = contextsFor(s);
 	const some = showAll ? all : all.slice(0, FIRST_CONTEXTS);
-	const parts = some.map((c) => {
-		const { payload } = replaceString(c, recorded, text);
-		return `<div class="context"><div class="context-label">${escapeHtml(c.label || "when the bot starts (commands)")}</div><div class="context-body">${markHtml(drawContext(payload))}</div></div>`;
+	const parts = some.map((i) => {
+		const c = state.contexts[i]!;
+		return `<div class="context" data-context="${i}"><div class="context-label">${escapeHtml(c.label || "when the bot starts (commands)")}</div><div class="context-body">${drawMarked(c, s, text)}</div></div>`;
 	});
 	if (all.length > some.length)
 		parts.push(
 			`<button class="btn btn-plain" id="show-all">Show all ${all.length}</button>`,
 		);
 	contextsEl.innerHTML = parts.join("");
+	tagStrings();
 }
 
 async function drawSource(s: ReviewString): Promise<void> {
@@ -262,9 +300,10 @@ function drawMeta(s: ReviewString): void {
 	meta.innerHTML = lines.map((l) => `<div>${l}</div>`).join("");
 }
 
-function select(id: string | undefined): void {
+function select(id: string | undefined, from?: number): void {
 	current = state.strings.find((s) => s.id === id);
 	showAll = false;
+	pinned = from;
 	note.textContent = "";
 	note.className = "";
 	empty.hidden = !!current;
@@ -321,7 +360,7 @@ async function save(approve: boolean): Promise<void> {
 			return;
 		}
 		await load();
-		select(approve ? next : res.id);
+		select(approve ? next : res.id, approve ? undefined : pinned);
 		if (!approve) note.textContent = "Saved.";
 	} finally {
 		busy = false;
@@ -350,13 +389,23 @@ list.addEventListener("click", (e) => {
 	if (row) select(row.dataset.id);
 });
 contextsEl.addEventListener("click", (e) => {
-	if ((e.target as HTMLElement).id === "show-all") {
+	const target = e.target as HTMLElement;
+	if (target.id === "show-all") {
 		showAll = true;
 		drawContexts();
+		return;
 	}
 	// the drawn messages' buttons and links do nothing here
-	if ((e.target as HTMLElement).closest("a, button, form"))
-		e.preventDefault();
+	if (target.closest("a, button, form")) e.preventDefault();
+	// another string in the message: edit it, with this message first
+	const str = target.closest<HTMLElement>(".str");
+	const id = str ? state.markStrings[Number(str.dataset.place)] : undefined;
+	if (!id || id === current?.id) return;
+	const from = Number(
+		target.closest<HTMLElement>(".context")?.dataset.context,
+	);
+	select(id, Number.isNaN(from) ? undefined : from);
+	document.getElementById("main")!.scrollTop = 0;
 });
 contextsEl.addEventListener("submit", (e) => e.preventDefault());
 textArea.addEventListener("input", drawContexts);

@@ -94,3 +94,16 @@ test("the same text in two places is one string with both places", () => {
 	expect(e!.locations.map((l) => l.line)).toEqual([1, 2]);
 	expect(e!.id).toMatch(/^[0-9a-f]{12}$/);
 });
+
+test("a slash group's commands, help page paths and camelCase command names aren't strings", () => {
+	expect(
+		texts(`
+			slashGroup("msgs", "Welcome and goodbye messages.");
+			const panel = { slash: { name: "msgs pinbottom" } };
+			const open = { openedBy: { slash: "msgs setup" } };
+			command({ name: "settings", run });
+			["settings unknownCommandMessages"].map((n) => moved(n, general));
+			new ArgError(\`no \${kind} given\`, { page: \`/arg/\${kind}/not-found\` });
+		`),
+	).toEqual(["Welcome and goodbye messages.", "no {} given"]);
+});

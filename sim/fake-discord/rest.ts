@@ -9,6 +9,7 @@ import {
 	RESTJSONErrorCodes,
 } from "discord-api-types/v10";
 import type { FakeDiscord } from "../fake-discord.ts";
+import { stripMarks } from "../string-marks.ts";
 import { recordSent } from "./record.ts";
 import {
 	DiscordError,
@@ -87,7 +88,10 @@ export class Rest {
 	): Promise<void> {
 		const fake = this.fake;
 		const url = new URL(req.url ?? "/", fake.baseUrl);
-		const { raw, body } = await readBody(req);
+		const { raw, body: sent } = await readBody(req);
+		// the string review's recording build marks the bot's strings: the fake and the tests
+		// work with the text without them, and the recording keeps them (record.ts)
+		const body = stripMarks(sent);
 		if (url.pathname.startsWith("/__external/")) {
 			this.answerExternal(req, url, raw, res);
 			return;
@@ -129,7 +133,7 @@ export class Rest {
 		call.index = fake.calls.length;
 		fake.calls.push(call);
 		fake.emit("call", call);
-		recordSent(fake, call, result.body);
+		recordSent(fake, call, sent, result.body);
 		// a request no route matched has no slow or held answer
 		if (match) {
 			const answerDelay = fake.slowResponses.get(match.key);
@@ -330,6 +334,6 @@ function recordCall(
 		auditLogReason:
 			reason === undefined
 				? undefined
-				: decodeURIComponent(String(reason)),
+				: stripMarks(decodeURIComponent(String(reason))),
 	};
 }

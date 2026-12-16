@@ -24,7 +24,8 @@ if (!["status", "check", "list"].includes(command)) {
 
 const catalog = extract({ root });
 if (command === "list") {
-	console.log(JSON.stringify(catalog, null, "\t"));
+	// written at once: process.exit would cut off a piped console.log
+	fs.writeSync(1, JSON.stringify(catalog, null, "\t") + "\n");
 	process.exit(0);
 }
 

@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { readRecorded, type Recorded } from "../scripts/strings/contexts.mts";
 import { type Entry, entryId, extract } from "../scripts/strings/extract.mts";
+import { placesOf } from "../scripts/strings/marked-build.mts";
 import {
 	approve,
 	readLedger,
@@ -51,19 +52,55 @@ export class Review {
 		this.catalog = extract({ root: this.root });
 	}
 
-	/** The recorded string `e` is, if the tests recorded it: the same text, or what it was. */
+	private static files = new WeakMap<Entry[], Map<string, Entry[]>>();
+
+	/** Each file's strings by place, in the order they are in it. */
+	private static byFile(catalog: Entry[]): Map<string, Entry[]> {
+		const had = Review.files.get(catalog);
+		if (had) return had;
+		const out = new Map<string, { e: Entry; start: number }[]>();
+		for (const e of catalog)
+			for (const l of e.locations)
+				out.set(l.file, [
+					...(out.get(l.file) ?? []),
+					{ e, start: l.start },
+				]);
+		const files = new Map(
+			[...out].map(([f, list]) => [
+				f,
+				list.sort((a, b) => a.start - b.start).map((x) => x.e),
+			]),
+		);
+		Review.files.set(catalog, files);
+		return files;
+	}
+
+	/**
+	 * The recorded string `e` is, if the tests recorded it: the same text; what it was saved
+	 * from here; the string in the same place of its file, if the file has as many strings
+	 * as then; else the most alike recorded string of the file that's gone now.
+	 */
 	private recordedOf(e: Entry): Entry | undefined {
 		const rec = this.recorded;
 		if (!rec) return undefined;
 		const byId = new Map(rec.catalog.map((r) => [r.id, r]));
 		const same = byId.get(this.savedFrom.get(e.id) ?? e.id);
 		if (same) return same;
-		// changed since: the most alike recorded string of the same file that's gone now
-		const now = new Set(this.catalog.map((c) => c.id));
+		const first = e.locations[0];
+		if (first) {
+			const now = Review.byFile(this.catalog).get(first.file) ?? [];
+			const then = Review.byFile(rec.catalog).get(first.file) ?? [];
+			const k = now.indexOf(e);
+			if (now.length === then.length && k >= 0) return then[k];
+		}
+		const current = new Set(this.catalog.map((c) => c.id));
 		const files = new Set(e.locations.map((l) => l.file));
 		let best: { r: Entry; score: number } | undefined;
 		for (const r of rec.catalog) {
-			if (now.has(r.id) || !r.locations.some((l) => files.has(l.file)))
+			if (
+				current.has(r.id) ||
+				!r.locations.some((l) => files.has(l.file))
+			)
 				continue;
 			const score = similarity(e.text, r.text);
 			if (score >= 0.4 && (!best || score > best.score))
@@ -75,9 +112,21 @@ export class Review {
 	state(): ReviewState {
 		const { pending } = status(this.catalog, readLedger(this.root));
 		const waiting = new Map(pending.map((p) => [p.id, p]));
+		const recordedPlaces = this.recorded
+			? placesOf(this.recorded.catalog)
+			: [];
+		const markStrings: (string | null)[] = recordedPlaces.map(() => null);
 		const strings = this.catalog.map((e): ReviewString => {
 			const p = waiting.get(e.id);
 			const r = this.recordedOf(e);
+			const marks: number[] = [];
+			if (r)
+				recordedPlaces.forEach((place, i) => {
+					if (place.id === r.id) {
+						marks.push(i);
+						markStrings[i] = e.id;
+					}
+				});
 			return {
 				id: e.id,
 				text: e.text,
@@ -90,12 +139,14 @@ export class Review {
 					where: l.where,
 				})),
 				...(r && r.text !== e.text ? { recordedAs: r.text } : {}),
+				marks,
 				contexts: r ? (this.recorded?.byString.get(r.id) ?? []) : [],
 			};
 		});
 		return {
 			strings,
 			contexts: this.recorded?.contexts ?? [],
+			markStrings,
 			...(this.recorded ? { recordedAt: this.recorded.at } : {}),
 		};
 	}

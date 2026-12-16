@@ -1,103 +1,80 @@
-// demo/ui/review/preview.ts: a recorded payload with a string's text replaced and marked.
+// demo/ui/review/preview.ts: a recorded payload with one marked string rewritten, and the
+// marks drawn as elements.
 import { expect, test } from "vitest";
 import {
-	MARK_END as E,
-	MARK_START as S,
-	markHtml,
+	liftMarks,
+	marksToHtml,
 	replaceString,
-	stringPattern,
 } from "../../../demo/ui/review/preview.ts";
+import { marked as m, stripMarks } from "../../../sim/string-marks.ts";
 
 test("the values sent in a string's {} stay where the new text puts them", () => {
 	const sent = {
-		content: "Slowmode for <#123> is 5 minutes now.",
+		content: m(1, `Slowmode for <#123> is ${m(2, "5 minutes")} now.`),
 		custom_id: "x",
 	};
 	const { payload, found } = replaceString(
 		sent,
+		new Set([1]),
 		"Slowmode for <#{}> is {} now.",
 		"<#{}> has a slowmode of {}.",
 	);
 	expect(found).toBe(true);
-	expect(payload).toEqual({
-		content: `${S}<#123> has a slowmode of 5 minutes.${E}`,
-		custom_id: "x",
-	});
-});
-
-test("ids, urls and select values are never changed", () => {
-	const { payload, found } = replaceString(
-		{ components: [{ custom_id: "Cancel", label: "Cancel" }] },
-		"Cancel",
-		"Never mind",
+	expect(payload.content).toBe(
+		m(1, `<#123> has a slowmode of ${m(2, "5 minutes")}.`),
 	);
-	expect(found).toBe(true);
-	expect(payload).toEqual({
-		components: [{ custom_id: "Cancel", label: `${S}Never mind${E}` }],
-	});
+	expect(payload.custom_id).toBe("x");
 });
 
-test("a short string is found only as a line of its own, and long ones as whole words", () => {
-	const short = stringPattern("Cancel")!;
-	expect("Cancel".match(short)).toHaveLength(1);
-	expect("-# **Cancel**".match(short)).toHaveLength(1);
-	expect("Cancel the ticket".match(short)).toBeNull();
-	const long = stringPattern("Nothing to see here, move along")!;
-	expect("Nothing to see here, move alongside".match(long)).toBeNull();
-	expect(stringPattern("{} {}")).toBeUndefined();
-});
-
-test("markdown escaped where the string is sent is still found", () => {
-	expect(
-		replaceString("Use \\*\\*bold\\*\\* now", "Use **bold** now", "x")
-			.found,
-	).toBe(true);
-});
-
-test("with another number of {} the recorded text is marked, not replaced", () => {
-	expect(replaceString("Hi Bob.", "Hi {}.", "Hello.").payload).toBe(
-		`${S}Hi Bob.${E}`,
+test("a string inside another's value is rewritten there", () => {
+	const { payload } = replaceString(
+		m(1, `Rule: ${m(2, "every message")}.`),
+		new Set([2]),
+		"every message",
+		"all messages",
 	);
+	expect(stripMarks(payload)).toBe("Rule: all messages.");
 });
 
-test("marks become <mark> in text only, closed around tags", () => {
+test("a sent text that doesn't fit the string (changed by the code) is left as sent", () => {
 	expect(
-		markHtml(
-			`<button title="${S}Go${E}">a ${S}b <b>c</b> d${E} e</button>`,
+		stripMarks(
+			replaceString(m(1, "SLOWMODE"), new Set([1]), "Slowmode", "Slow")
+				.payload,
 		),
-	).toBe(
-		'<button title="Go">a <mark>b </mark><b><mark>c</mark></b><mark> d</mark> e</button>',
+	).toBe("SLOWMODE");
+	expect(
+		stripMarks(
+			replaceString(m(1, "Hi Bob."), new Set([1]), "Hi {}.", "Hello.")
+				.payload,
+		),
+	).toBe("Hi Bob.");
+});
+
+test("help references and escaped punctuation in help pages still fit", () => {
+	expect(
+		stripMarks(
+			replaceString(
+				m(1, "Remove it with </emoji:1>\\: it\\'s quick."),
+				new Set([1]),
+				"Remove it with {Command|emoji}: it's quick.",
+				"It's quick.",
+			).payload,
+		),
+	).toBe("It's quick.");
+});
+
+test("marks at a line's start move after its markdown", () => {
+	const text = `${m(1, "## Title")}\n${m(2, "- item")}`;
+	const lifted = liftMarks(text);
+	expect(lifted.startsWith("## ")).toBe(true);
+	expect(stripMarks(lifted)).toBe("## Title\n- item");
+	expect(lifted.split("\n")[1]!.startsWith("- ")).toBe(true);
+});
+
+test("marks become spans in text only, closed and opened again around tags", () => {
+	const html = `<button title="${m(1, "Go")}">a ${m(2, "b <b>c</b> d")} e</button>`;
+	expect(marksToHtml(html, new Set([2]))).toBe(
+		'<button title="Go">a <span class="str current" data-place="2">b </span><b><span class="str current" data-place="2">c</span></b><span class="str current" data-place="2"> d</span> e</button>',
 	);
-});
-
-test("a short string is found after an emoji or a mention on its line", () => {
-	expect(
-		replaceString(
-			"<@1>, <:error:0> Attach an image.",
-			"Attach an image.",
-			"Attach a picture.",
-		).payload,
-	).toBe(`<@1>, <:error:0> ${S}Attach a picture.${E}`);
-});
-
-test("a long text sent only up to its first sentence is found by that sentence", () => {
-	expect(
-		replaceString(
-			{ description: "Set a channel's slowmode, up to 6 hours." },
-			"Set a channel's slowmode, up to 6 hours. Set it to 0s to turn it off.",
-			"Change how often members may write, up to 6 hours. Set 0s for no limit.",
-		).payload,
-	).toEqual({
-		description: `${S}Change how often members may write, up to 6 hours.${E}`,
-	});
-});
-
-test("help references and escaped punctuation in help pages are found", () => {
-	expect(
-		replaceString(
-			"Remove it with </emoji:1>\\: it\\'s quick.",
-			"Remove it with {Command|emoji}: it's quick.",
-			"Use {Command|emoji} to remove it.",
-		).found,
-	).toBe(true);
 });
