@@ -35,11 +35,8 @@
 				{
 					"as": "mod",
 					"in": "announcements",
-					"send": "ip!sendmsg",
-					"note": "It posts in this channel only."
-				},
-				{
-					"click": "Write"
+					"slash": "msgs send",
+					"note": "The form posts in this channel only."
 				},
 				{
 					"submit": {
@@ -48,11 +45,8 @@
 				},
 				{
 					"in": "general",
-					"send": "ip!sendmsg",
+					"slash": "msgs send",
 					"note": "Then again in the other channel."
-				},
-				{
-					"click": "Write"
 				},
 				{
 					"submit": {
@@ -76,37 +70,33 @@
 			]
 		},
 		{
-			"note": "It's Sunday, not Saturday: fix it in #announcements.",
-			"before": {
-				"nothing": "The same before: Apps → interpunct → Edit on the message."
+			"as": "mod",
+			"in": "announcements",
+			"menu": "interpunct",
+			"on": {
+				"from": "bot",
+				"contains": "Tournament"
 			},
-			"after": [
-				{
-					"as": "mod",
-					"in": "announcements",
-					"menu": "interpunct",
-					"on": {
-						"from": "bot",
-						"contains": "Tournament"
-					},
-					"note": "Right-click the message (on a phone, hold it), then Apps → interpunct."
-				},
-				{
-					"click": "Edit"
-				},
-				{
-					"submit": {
-						"Message": "Tournament on Sunday at 8pm: sign up in #general by Friday!"
-					}
-				}
-			]
+			"note": "It's Sunday, not Saturday. Right-click the message in #announcements (on a phone, hold it), then Apps → interpunct: the same on both."
+		},
+		{
+			"click": "Edit"
+		},
+		{
+			"submit": {
+				"Message": "Tournament on Sunday at 8pm: sign up in #general by Friday!"
+			}
 		},
 		{
 			"note": "Everyone replies at once in #general: slow it down to one message every 30 seconds.",
 			"before": {
 				"as": "mod",
 				"in": "general",
-				"send": "ip!slowmode set {#general} 30s",
+				"slash": "slowmode set",
+				"options": {
+					"channel": "general",
+					"duration": "30s"
+				},
 				"note": "The channel has to be picked, even this one."
 			},
 			"after": {
@@ -124,7 +114,11 @@
 			"before": {
 				"as": "mod",
 				"in": "general",
-				"send": "ip!slowmode set {#general} 0s"
+				"slash": "slowmode set",
+				"options": {
+					"channel": "general",
+					"duration": "0s"
+				}
 			},
 			"after": {
 				"as": "mod",
