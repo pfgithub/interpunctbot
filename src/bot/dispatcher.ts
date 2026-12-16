@@ -15,6 +15,7 @@ import {
 	type TextEntry,
 	type TextMessage,
 } from "./framework/text";
+import type { MessageId } from "../lib/snowflake";
 import { globalConfig } from "../config";
 import { guildSettings } from "./framework/guild-settings";
 import { mentionReply, unknownCommandFallbacks } from "./features/help";
@@ -79,6 +80,15 @@ function textMessageOf(
 			username: raw.author.username,
 		}),
 		content: raw.content,
+		// a reply (type 0), not a forward
+		...(payload.message_reference?.message_id &&
+		(payload.message_reference.type ?? d.MessageReferenceType.Default) ===
+			d.MessageReferenceType.Default
+			? {
+					replyingTo: payload.message_reference
+						.message_id as MessageId,
+				}
+			: {}),
 		attachments: raw.attachments.map((a) => ({
 			url: a.url,
 			filename: a.filename,

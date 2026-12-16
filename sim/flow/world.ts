@@ -106,6 +106,8 @@ export function buildWorld(s: Session): void {
 	for (const e of w.emojis ?? []) s.emojis.set(e, d.addEmoji(g, e));
 	for (const m of w.messages ?? [])
 		d.existingMessage(s.channel(m.in), s.user(m.from), s.expand(m.content));
+	for (const [url, body] of Object.entries(w.external ?? {}))
+		d.external.set(url, { status: 200, body });
 	s.current = {
 		as: users.find((u) => !u.owner)?.name ?? ownerSpec.name,
 		in: channels.find((c) => c.type !== "category")?.name ?? "",

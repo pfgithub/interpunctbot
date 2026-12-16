@@ -39,6 +39,12 @@ export type Response =
 			 * quick look, as quote lists' `quickread`)
 			 */
 			deleteAfterMs?: number;
+			/**
+			 * text commands only: posted as it is, without the author's mention, as a reply
+			 * to the command's message that doesn't ping (or to the message the view replies
+			 * to): for a server's own text, like a saved reply
+			 */
+			asIs?: boolean;
 	  }
 	/**
 	 * edit the message the button is on; a layout may replace a legacy message, not the
@@ -77,6 +83,7 @@ export function reply(
 		tone?: Tone;
 		onSent?: (sent: Sent) => Promise<void>;
 		deleteAfterMs?: number;
+		asIs?: boolean;
 	} = {},
 ): Extract<Response, { kind: "reply" }> {
 	return {
@@ -88,6 +95,7 @@ export function reply(
 		...(opts.deleteAfterMs !== undefined && {
 			deleteAfterMs: opts.deleteAfterMs,
 		}),
+		...(opts.asIs && { asIs: true }),
 	};
 }
 

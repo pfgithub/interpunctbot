@@ -349,6 +349,8 @@ export type TextCommandMessage = {
 	readonly attachments: readonly Attachment[];
 	/** the command's name as it was typed: one of its aliases, if one was (lowercase) */
 	readonly typedName?: string;
+	/** the message it's a reply to, if it is one */
+	readonly replyingTo?: MessageId;
 };
 
 export interface Ctx {

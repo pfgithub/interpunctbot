@@ -59,6 +59,11 @@ export type World = {
 	emojis?: string[];
 	messages?: WorldMessage[];
 	/**
+	 * third-party pages the bot may fetch, by "host/path" (without https://): the page's text,
+	 * e.g. a paste on pastebin.com a quote list reads
+	 */
+	external?: Record<string, string>;
+	/**
 	 * steps run before the flow starts, e.g. the owner setting things up with commands; rows
 	 * like the story's where the two sides set it up differently
 	 */
@@ -119,6 +124,8 @@ export type Step = StepBase &
 				draft?: boolean;
 				/** a picture posted with it: its file name (an image attachment) */
 				picture?: string;
+				/** sent as a reply to this message (Discord's Reply on it) */
+				replyTo?: MessageRef;
 		  }
 		| {
 				/** "msgs send": the command and its subcommand (group) */
@@ -365,6 +372,8 @@ export function parseFlow(value: unknown, source = "flow"): Flow {
 		}
 		if ("picture" in s && kind !== "send")
 			fail(`step ${i + 1}: only a send can post a picture`);
+		if ("replyTo" in s && kind !== "send")
+			fail(`step ${i + 1}: only a send can be a reply`);
 		if (
 			"draft" in s &&
 			kind !== "send" &&
@@ -387,7 +396,7 @@ export function describeStep(step: Step): string {
 		case "send":
 			return s.draft
 				? `${who}types "${s.send}" (doesn't send it yet)${where}`
-				: `${who}sends "${s.send}"${s.picture ? ` with a picture (${s.picture})` : ""}${where}`;
+				: `${who}sends "${s.send}"${s.picture ? ` with a picture (${s.picture})` : ""}${s.replyTo ? " as a reply" : ""}${where}`;
 		case "slash": {
 			const opts = Object.entries(s.options ?? {})
 				.map(([k, v]) => ` ${k}:${String(v)}`)

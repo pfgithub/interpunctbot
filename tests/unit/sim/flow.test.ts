@@ -181,6 +181,18 @@ describe("flow format", () => {
 				"x.json",
 			),
 		).toThrow(/only send, slash and submit can be a draft/);
+		expect(() =>
+			parseFlow(
+				{
+					name: "x",
+					steps: [{ click: "c", replyTo: { from: "bot" } }],
+				},
+				"x.json",
+			),
+		).toThrow(/x.json: step 1: only a send can be a reply/);
+		expect(
+			describeStep({ send: "ip!rules", replyTo: { contains: "rules?" } }),
+		).toBe('sends "ip!rules" as a reply');
 	});
 
 	it("a world may be a preset's name: the default world with the preset's users", () => {
