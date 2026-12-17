@@ -13,21 +13,18 @@ To do: review the strings, starting with all of them (`npm run strings` lists th
   of them: replies, errors, buttons, forms, embeds, slash descriptions, help pages and the
   website.
 
-    A string is one text in an entry, named by the entry's key: `autodelete.rule.sentence`.
-    An entry with several texts (a function with an `if`, plural forms, a list of examples)
-    has one string for each, numbered in the order of the code: `fun.dice.rolled#2`. A
-    function or value the strings file defines beside its catalog, which entries use (a
-    sentence several entries share), is a string of its own: `autodelete@sentenceRest`.
-    Strings that are code are left out: a locale or option given to `pluralsOf`,
-    `toLocaleString` or `Intl`, a value compared with `===`, a type.
-
-    A template's values show as `${name}`, named by their code (`${channel}`, `${s.which}`),
-    or `${…}` when the code is long or has text of its own (a nested md`…`, which is a
-    string of its own).
+    A string is an entry, named by its key (`autodelete.rule.sentence`), and is the entry's
+    code as written: `"Rules"`, or a function's whole code with every text in it, its `if`s,
+    plural forms and lists included. A function or value the strings file defines beside
+    its catalog, which entries use (a sentence several entries share), is a string of its
+    own: `autodelete@sentenceRest`. Code with no text in it is left out, and so are strings
+    that are code: a locale or option given to `pluralsOf`, `toLocaleString` or `Intl`, a
+    value compared with `===`, a type.
 
 - **The approvals** are in `strings/approved.txt`, one line per string: its key and the
-  approved text. A string is approved while its text is the one approved for its key: a
-  changed word makes it wait again, showing the text approved before. Only the review page
+  approved code. A string is approved while its code is the one approved for its key, its
+  tokens compared (`tokensOf`), so formatting it again changes nothing but a changed word
+  makes it wait again, showing the code approved before. Only the review page
   writes the file. Agents don't write to `strings/` (`CLAUDE.md`).
 - **The check**: `npm run strings` says how many strings wait, and which. CI runs it on
   every push and pull request (`test.yml`), never failing, and puts the list in the job's
@@ -47,7 +44,8 @@ npm run strings:review   # then open http://127.0.0.1:4323/
 `strings:record` runs the scenario tests with `STRINGS_RECORD_DIR` set, which makes the bot
 keep each text it sends as its tree. A Text or a Plain stays a tree until the framework
 puts it into what it sends Discord (`src/bot/framework/text-tree.ts`): a catalog's text keeps
-its key (an `entry`), each template its own text and its values (a `piece`). Where a field
+its key and, while recording, what its function was given (an `entry`, its `args`), each
+template its own text and its values (a `piece`). Where a field
 of a request is rendered (`plainField`, `markdownField` in `wire-text.ts`), its tree goes
 beside it, out of the JSON; the REST client writes the trees of each request to
 `trees-<pid>.jsonl` and names them in a header (`src/transport/text-trees.ts`), and the fake
@@ -56,13 +54,19 @@ Discord records what it was sent with that name (`sim/fake-discord/record.ts`), 
 so the tests pass as they do without it.
 
 `scripts/strings/contexts.mts` keeps each distinct thing sent once, with the tree of each
-text in it (for a message, from the send or edit that last sent that field).
-`scripts/strings/trees.mts` gives each piece its string: the one of its entry's key (or a
-function or value of that area's strings file) whose text is the template's own text. So
+text in it (for a message, from the send or edit that last sent that field). The entries in
 the trees say exactly which string each part of a text is, a value's too.
 
-`strings:record` lists words it sent that no string gave: users' text, and text the code
-built without a catalog, which the review can't show. Those known now:
+The review shows each recorded text as the code is now, not as it was recorded:
+`scripts/strings/evaluate.mts` runs each strings file from its TypeScript (with the framework
+code it imports) and puts in place of each entry what the entry gives now, called with what
+it was given then, its values' entries made again first. An entry that can't be made again
+(given something that can't be recorded, such as a Guild, or its key gone) shows as recorded,
+and the page says so. A text that had helper calls bound (`bound`) is bound again with what
+each call showed then; a new call shows as written.
+
+`strings:record` lists words it sent outside any entry: text the code built without a
+catalog, which the review can't show. Those known now:
 
 - durations' units (`src/lib/duration-format.ts`), which are not in a catalog;
 - texts kept in a panel's state as strings (`said` of an answered question), shown again
@@ -70,24 +74,23 @@ built without a catalog, which the review can't show. Those known now:
 
 The review page (`demo/review.ts`, `demo/ui/review/`) lists every string on the left, by
 area, in the catalogs' order: the waiting ones, all of them, or the ones no test made the
-bot send, with a search of texts and keys. Pick one to edit it. Above the editor are its
-key, where it is, the catalog's comments on it and its values. Below are the recorded
-messages, forms and command lists that show it, drawn as the demo draws them, with the
-string marked and the text being written in its place as you type: the page renders each
-recorded tree again with the string written as typed (`demo/ui/review/preview.ts`), so the
-values sent stay where the text names them, wherever the string is. The other strings in them are underlined (yellow: waiting,
-green: approved): click one to edit it, with that message shown first, to go through a
-message's strings one after another. A string no test sends shows the code around it
-instead.
+bot send, with a search of code and keys. Pick one to edit its code. Above the editor are
+its key, where it is, the catalog's comments on it and the code approved before. Below are
+the recorded messages, forms and command lists that show it, drawn as the demo draws them,
+made again as you type (the server runs the edited strings file), with the string marked;
+a function or value beside a catalog shows the messages of the entries that use it. The
+other strings in them are underlined (yellow: waiting, green: approved): click one to edit
+it, with that message shown first, to go through a message's strings one after another.
 
-- **Save and approve** (Ctrl+Enter) writes the text into the catalog, approves it, and goes
-  to the next string.
-- **Save without approving** writes the text into the catalog only.
-- **Approve as it is** approves the text unchanged and goes to the next string.
+- **Save and approve** (Ctrl+Enter) writes the code into its strings file, approves it, and
+  goes to the next string.
+- **Save without approving** writes the code into its strings file only.
+- **Approve as it is** approves the code unchanged and goes to the next string.
 - **Next** (Alt+↓) goes to the next string.
 
-A template's text keeps each of its values once, as `${name}`, in any order. A string
-changed since the recording is found in it by its key; the editor shows the text it had
-then, and a text without the same values shows the message as recorded.
+Saving checks the code first (`scripts/strings/check.mts`, a TypeScript language service):
+the strings file must type-check, and the entry must keep its type (what it takes and what
+it gives), which the code that uses it relies on. The page shows the same check's errors
+after a pause in typing. The saved file is formatted with prettier.
 
 Commit the catalogs and `strings/approved.txt` together.

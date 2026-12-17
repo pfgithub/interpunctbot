@@ -1,23 +1,19 @@
 // Where each string shows, for the string review: the messages, forms, autocomplete
 // choices and slash commands the bot sent while the scenario tests ran
 // (`npm run strings:record`, sim/fake-discord/record.ts), each kept once, with the trees
-// of its texts (src/transport/text-trees.ts), which say exactly which string each part of
-// a text is (trees.mts).
+// of its texts (src/transport/text-trees.ts), which have each catalog text under its key
+// (an `entry` node) with what its function was given.
 
 import fs from "node:fs";
 import path from "node:path";
 import type { Sent } from "../../sim/fake-discord/record.ts";
-import type { Entry } from "./catalog.mts";
 import {
 	childrenOf,
 	parseCalls,
 	type TextNode,
 } from "../../src/bot/framework/text-tree.ts";
-import { StringIds } from "./trees.mts";
 
 export const RECORD_DIR = "built/strings-recorded";
-/** The strings as they were when the tests were recorded (npm run strings:record). */
-export const RECORDED_CATALOG = `${RECORD_DIR}/catalog.json`;
 
 type Names = Record<string, { kind: string; name: string }>;
 
@@ -161,15 +157,17 @@ function payloadOf(c: Context): unknown {
 	}
 }
 
-/** The strings (their ids) in a context's trees. */
-export function stringsIn(c: Context): Set<string> {
-	const ids = new Set<string>();
-	const walk = (n: TextNode): void => {
-		if ((n.k === "piece" || n.k === "str") && n.id) ids.add(n.id);
-		childrenOf(n).forEach(walk);
-	};
-	for (const t of c.trees) walk(t.tree);
-	return ids;
+/** The keys of the entries in `tree`. */
+function keysIn(tree: TextNode, out: Set<string>): void {
+	if (tree.k === "entry") out.add(tree.key);
+	for (const c of childrenOf(tree)) keysIn(c, out);
+}
+
+/** The keys of the catalog entries in a context's trees. */
+export function keysOf(c: Context): Set<string> {
+	const keys = new Set<string>();
+	for (const t of c.trees) keysIn(t.tree, keys);
+	return keys;
 }
 
 /**
@@ -187,19 +185,20 @@ export function untraced(c: Context): string[] {
 		if (typeof v === "string") {
 			const tree = trees.get(JSON.stringify(at));
 			if (!tree) return words(v);
-			// the text of each piece and str that is no string: a value's (a user's text,
-			// a number) or text the bot built some other way
-			// (a helper's own text, such as a command's name, is not words)
+			// the text outside the catalogs' entries: a value's (a user's text, a number)
+			// or text the bot built some other way (a helper's own text, such as a
+			// command's name, is not words)
 			const own = (n: TextNode, inCall = false): void => {
+				if (n.k === "entry" || n.k === "call") return;
 				if (n.k === "str") {
-					if (n.id === undefined && !inCall) words(n.s);
+					if (!inCall) words(n.s);
 				} else if (n.k === "piece") {
-					if (n.id === undefined) words(n.strings.join(""));
+					if (!inCall) words(n.strings.join(""));
 					n.values.forEach((x) => own(x, inCall));
 				} else if (n.k === "bound") {
 					// its own text outside the calls; a value only in a call's arguments is the helper's
 					const parts = parseCalls(n.node.strings);
-					if (n.node.id === undefined && !inCall)
+					if (!inCall)
 						words(
 							parts
 								.map((p) => ("text" in p ? p.text : ""))
@@ -209,8 +208,7 @@ export function untraced(c: Context): string[] {
 						parts.flatMap((p) => ("value" in p ? [p.value] : [])),
 					);
 					n.values.forEach((x, i) => own(x, inCall || !shown.has(i)));
-				} else if (n.k === "call") own(n.node, true);
-				else childrenOf(n).forEach((x) => own(x, inCall));
+				} else childrenOf(n).forEach((x) => own(x, inCall));
 			};
 			own(tree);
 		} else if (Array.isArray(v))
@@ -247,10 +245,8 @@ export type Recorded = {
 	/** when the tests were recorded (ms) */
 	at: number;
 	contexts: Context[];
-	/** the strings as they were then */
-	catalog: Entry[];
-	/** recorded string id → the contexts it is in (indexes into `contexts`) */
-	byString: Map<string, number[]>;
+	/** an entry's key → the contexts it is in (indexes into `contexts`) */
+	byKey: Map<string, number[]>;
 };
 
 /** The trees the bot wrote while recording (src/transport/text-trees.ts), by id. */
@@ -275,16 +271,9 @@ function readTrees(dir: string): Map<string, PlacedTree[]> {
 /** What `npm run strings:record` recorded, or undefined if it hasn't run. */
 export function readRecorded(root: string): Recorded | undefined {
 	const dir = path.join(root, RECORD_DIR);
-	const catalogFile = path.join(root, RECORDED_CATALOG);
-	if (!fs.existsSync(catalogFile)) return undefined;
-	const catalog = JSON.parse(fs.readFileSync(catalogFile, "utf8")) as Entry[];
-	const ids = new StringIds(catalog);
+	if (!fs.existsSync(dir)) return undefined;
 	const written = readTrees(dir);
-	const treesOf = (id: string) =>
-		(written.get(id) ?? []).map((t) => ({
-			...t,
-			tree: ids.identify(t.tree),
-		}));
+	const treesOf = (id: string) => written.get(id) ?? [];
 	const seen = new Set<string>();
 	const contexts: Context[] = [];
 	for (const f of fs
@@ -314,15 +303,11 @@ export function readRecorded(root: string): Recorded | undefined {
 				contexts.push(c);
 			}
 		}
-	const byString = new Map<string, number[]>();
+	if (contexts.length === 0) return undefined;
+	const byKey = new Map<string, number[]>();
 	contexts.forEach((c, i) => {
-		for (const id of stringsIn(c))
-			byString.set(id, [...(byString.get(id) ?? []), i]);
+		for (const key of keysOf(c))
+			byKey.set(key, [...(byKey.get(key) ?? []), i]);
 	});
-	return {
-		at: fs.statSync(catalogFile).mtimeMs,
-		contexts,
-		catalog,
-		byString,
-	};
+	return { at: fs.statSync(dir).mtimeMs, contexts, byKey };
 }

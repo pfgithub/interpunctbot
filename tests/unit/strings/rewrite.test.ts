@@ -1,56 +1,54 @@
-// scripts/strings/rewrite.mts: writing a string's new text back into its catalog.
+// scripts/strings/rewrite.mts: writing an entry's new code back into its strings file.
 import fs from "node:fs";
 import { afterEach, expect, test } from "vitest";
 import { readCatalog } from "../../../scripts/strings/catalog.mts";
-import { rewrite } from "../../../scripts/strings/rewrite.mts";
+import {
+	dedent,
+	reindent,
+	rewrite,
+} from "../../../scripts/strings/rewrite.mts";
 import { catalogRepo, readStrings } from "./fixture.ts";
 
 let root = "";
 afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
 
-function edit(value: string, to: string): string {
-	root = catalogRepo(`export const en = defineCatalog({ a: ${value} });`);
-	rewrite(root, readCatalog({ root })[0]!, to);
-	return /a: (.*) \}\);$/s.exec(readStrings(root))![1]!;
-}
-
-test("a string keeps its quotes, escaped as needed", () => {
-	expect(edit(`"Try again."`, 'Say "again"\nplease.')).toBe(
-		String.raw`"Say \"again\"\nplease."`,
-	);
-	expect(edit(`'Try again.'`, "It's fine.")).toBe(String.raw`'It\'s fine.'`);
-});
-
-test("a template's values go where the text names them, and its newlines stay as written", () => {
-	expect(edit("md`Only ${a} can ${b}.`", "${b} is for ${a} only.")).toBe(
-		"md`${b} is for ${a} only.`",
-	);
-	expect(edit("plain`a ${x}\nb`", "c `d`\n${x}")).toBe(
-		"plain`c \\`d\\`\n${x}`",
-	);
-});
-
-test("a template's text must keep each value once", () => {
+test("the code goes in place of the entry's", () => {
 	root = catalogRepo(
-		"export const en = defineCatalog({ a: md`Hi ${name}.` });",
+		'export const en = defineCatalog({ a: "Hi.", b: "B" });',
 	);
-	const e = readCatalog({ root })[0]!;
-	expect(() => rewrite(root, e, "Hi.")).toThrow(
-		/needs every value: \$\{name\}/,
-	);
-	expect(() => rewrite(root, e, "Hi ${nme}.")).toThrow(/\$\{nme\} isn't one/);
-	expect(() => rewrite(root, e, "${name} ${name}")).toThrow(/more times/);
+	rewrite(root, readCatalog({ root })[0]!, "(n: number) => md`Hi ${n}.`");
 	expect(readStrings(root)).toBe(
-		"export const en = defineCatalog({ a: md`Hi ${name}.` });",
+		'export const en = defineCatalog({ a: (n: number) => md`Hi ${n}.`, b: "B" });',
 	);
 });
 
 test("a file changed since it was read is refused", () => {
 	root = catalogRepo('export const en = defineCatalog({ a: "Same." });');
 	const e = readCatalog({ root })[0]!;
-	rewrite(root, e, "Changed.");
-	expect(readStrings(root)).toBe(
-		'export const en = defineCatalog({ a: "Changed." });',
-	);
-	expect(() => rewrite(root, e, "Again.")).toThrow(/changed while/);
+	rewrite(root, e, '"Changed."');
+	expect(() => rewrite(root, e, '"Again."')).toThrow(/changed while/);
+});
+
+test("the review edits the code without its place's indentation, and puts it back", () => {
+	const file =
+		"export const en = defineCatalog({\n\ta: {\n\t\tb: (n: number) =>\n\t\t\tplural(n, {\n\n\t\t\t\tone: md`${n} rule`,\n\t\t\t}),\n\t},\n});\n";
+	root = catalogRepo(file);
+	const e = readCatalog({ root })[0]!;
+	expect(dedent(file, e)).toEqual({
+		code: "(n: number) =>\n\tplural(n, {\n\n\t\tone: md`${n} rule`,\n\t})",
+		indent: "\t\t",
+	});
+	expect(
+		reindent(
+			"(n: number) =>\n\tplural(n, {\n\n\t\tone: md`${n} rule`,\n\t})",
+			"\t\t",
+		),
+	).toBe(e.source);
+});
+
+test("code whose lines don't all have the indentation (a template's text) stays as it is", () => {
+	const file = "export const en = defineCatalog({\n\ta: md`one\ntwo`,\n});\n";
+	root = catalogRepo(file);
+	const e = readCatalog({ root })[0]!;
+	expect(dedent(file, e)).toEqual({ code: "md`one\ntwo`", indent: "" });
 });

@@ -1,40 +1,37 @@
 // The bot's user-facing strings, read out of its English catalogs (src/bot/catalogs.ts and
-// each area's strings.en.ts) with the TypeScript compiler. A string is one text in a
-// catalog entry, named by the entry's key: `autodelete.rule.sentence`. An entry with
-// several texts (a function with an `if`, plural forms, an example list) has one string
-// for each, numbered in the order of the code: `fun.dice.rolled#2`. A function or a value
-// the file defines beside the catalog and its entries use (a sentence that several
-// entries share) is a string of its own: `autodelete@sentenceRest`.
-//
-// A template's values show as `${name}`, with the code of the value as its name
-// (`${channel}`, `${s.which}`), or `${…}` when that code is long or has text of its own
-// (a nested md`…`, which is a string of its own).
+// each area's strings.en.ts) with the TypeScript compiler. Each entry of a catalog is one
+// string to review, named by its key (`autodelete.rule.sentence`): its value's code as
+// written, a function's whole code with every text in it (an `if`, plural forms, a list of
+// examples). A function or a value the strings file defines beside the catalog, which
+// entries use (a sentence several entries share), is one of its own:
+// `autodelete@sentenceRest`. A value with no text in it (only code) is none.
 
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 
-export type Location = {
+type Location = {
 	/** relative to the repository, with / */
 	file: string;
 	/** 1-based */
 	line: number;
-	/** the literal's own start and end in the file (its quotes or backticks included) */
+	/** the value's start and end in the file */
 	start: number;
 	end: number;
 };
 
 export type Entry = {
-	/** the key, and the text's number when the entry has several: `fun.dice.rolled#2` */
-	id: string;
 	/** the entry's key: `autodelete.rule.sentence`, or `autodelete@sentenceRest` */
 	key: string;
-	/** the text as the code means it (escapes resolved), with `${name}` for each value */
-	text: string;
-	/** where the text is: one place, as a list so a place's number can be counted */
-	locations: [Location];
+	/** the value's code as written: `(n: number) => plural(n, { … })`, `"Rules"` */
+	source: string;
+	/** what the code is: a value (an expression), a method or a function declaration */
+	kind: "value" | "method" | "function";
+	location: Location;
 	/** what the catalog's comments say about the entry, outermost first */
 	note?: string;
+	/** it has no text, only code (readCatalog's `code`): `short: mainPage` */
+	code?: true;
 };
 
 /** The catalogs file: each area's catalog, by the name the code reads it under. */
@@ -45,6 +42,8 @@ export type ReadOptions = {
 	root: string;
 	/** a file's contents instead of what is on disk (the review page's unsaved edits) */
 	read?: (file: string) => string;
+	/** the entries with no text too (`code`), to see which use a function beside the catalog */
+	code?: boolean;
 };
 
 type StringNode =
@@ -59,31 +58,37 @@ function isStringNode(node: ts.Node): node is StringNode {
 }
 
 /**
- * The name a value of a template shows under: its code, with its spaces collapsed, or
- * `…` when the code is long or has text of its own.
+ * Code as approvals compare it: its tokens, without spaces, comments and a list's last
+ * comma, so formatting it again changes nothing.
  */
-export function slotLabel(expr: ts.Expression, source: ts.SourceFile): string {
-	const code = expr.getText(source).replace(/\s+/g, " ");
-	if (stringsIn(expr).length > 0 || code.length > 40 || code.includes("}"))
-		return "…";
-	return code;
-}
-
-/** A string literal's or template's text, with `${name}` for each value (slotLabel). */
-export function literalText(node: StringNode, source: ts.SourceFile): string {
-	if (!ts.isTemplateExpression(node)) return node.text;
-	return (
-		node.head.text +
-		node.templateSpans
-			.map(
-				(s) =>
-					"${" +
-					slotLabel(s.expression, source) +
-					"}" +
-					s.literal.text,
-			)
-			.join("")
+export function tokensOf(code: string): string {
+	const scanner = ts.createScanner(
+		ts.ScriptTarget.Latest,
+		true,
+		ts.LanguageVariant.Standard,
+		code,
 	);
+	const out: string[] = [];
+	// for each `{` open: whether it is a template's `${`
+	const braces: boolean[] = [];
+	for (;;) {
+		let t = scanner.scan();
+		if (t === ts.SyntaxKind.EndOfFileToken) break;
+		if (t === ts.SyntaxKind.CloseBraceToken && braces.at(-1)) {
+			braces.pop();
+			t = scanner.reScanTemplateToken(false);
+		} else if (t === ts.SyntaxKind.CloseBraceToken) braces.pop();
+		if (t === ts.SyntaxKind.OpenBraceToken) braces.push(false);
+		if (
+			t === ts.SyntaxKind.TemplateHead ||
+			t === ts.SyntaxKind.TemplateMiddle
+		)
+			braces.push(true);
+		const text = scanner.getTokenText();
+		if (/^[)\]}]/.test(text) && out.at(-1) === ",") out.pop();
+		out.push(text);
+	}
+	return out.join(" ");
 }
 
 /**
@@ -289,26 +294,27 @@ export function readCatalog(opts: ReadOptions): Entry[] {
 			ts.ScriptTarget.Latest,
 			true,
 		);
-		const add = (key: string, node: ts.Node, note: string | undefined) => {
-			const strings = stringsIn(node);
-			strings.forEach((s, i) => {
-				const start = s.getStart(source);
-				out.push({
-					id: strings.length > 1 ? `${key}#${i + 1}` : key,
-					key,
-					text: literalText(s, source),
-					locations: [
-						{
-							file,
-							line:
-								source.getLineAndCharacterOfPosition(start)
-									.line + 1,
-							start,
-							end: s.getEnd(),
-						},
-					],
-					...(note ? { note } : {}),
-				});
+		const add = (
+			key: string,
+			node: ts.Node,
+			kind: Entry["kind"],
+			note: string | undefined,
+		) => {
+			const code = stringsIn(node).length === 0;
+			if (code && !opts.code) return;
+			const start = node.getStart(source);
+			out.push({
+				key,
+				source: node.getText(source),
+				kind,
+				location: {
+					file,
+					line: source.getLineAndCharacterOfPosition(start).line + 1,
+					start,
+					end: node.getEnd(),
+				},
+				...(note ? { note } : {}),
+				...(code ? { code } : {}),
 			});
 		};
 		const catalog = catalogObject(source);
@@ -332,12 +338,17 @@ export function readCatalog(opts: ReadOptions): Entry[] {
 					ts.isObjectLiteralExpression(p.initializer)
 				)
 					walk(p.initializer, here, n);
-				else if (!ts.isShorthandPropertyAssignment(p))
+				else if (ts.isPropertyAssignment(p))
 					add(
 						here,
-						ts.isPropertyAssignment(p) ? p.initializer : p,
+						p.initializer,
+						"value",
 						n.join(" › ") || undefined,
 					);
+				else if (ts.isMethodDeclaration(p))
+					add(here, p, "method", n.join(" › ") || undefined);
+				// `longText,`: the name only, which is code
+				else add(here, p.name, "value", undefined);
 			}
 		};
 		for (const s of source.statements) {
@@ -346,13 +357,19 @@ export function readCatalog(opts: ReadOptions): Entry[] {
 				continue;
 			}
 			if (ts.isFunctionDeclaration(s) && s.name)
-				add(`${area}@${s.name.text}`, s, docComment(s, source));
+				add(
+					`${area}@${s.name.text}`,
+					s,
+					"function",
+					docComment(s, source),
+				);
 			if (ts.isVariableStatement(s))
 				for (const d of s.declarationList.declarations)
 					if (ts.isIdentifier(d.name) && d.initializer)
 						add(
 							`${area}@${d.name.text}`,
 							d.initializer,
+							"value",
 							docComment(s, source),
 						);
 		}

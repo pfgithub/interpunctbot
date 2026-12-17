@@ -1,48 +1,52 @@
 // What the string review's server (demo/review.ts) and page (demo/ui/review/page.ts) send
 // each other.
 
-import type { Context } from "../scripts/strings/contexts.mts";
+import type { Context, PlacedTree } from "../scripts/strings/contexts.mts";
 
-export type { Context };
+export type { Context, PlacedTree };
 
 export type ReviewString = {
-	/** the key, with the text's number when its entry has several (catalog.mts) */
-	id: string;
-	/** the catalog entry's key */
+	/** the catalog entry's key (catalog.mts) */
 	key: string;
-	/** with `${name}` for each value */
-	text: string;
+	/** its code, its lines after the first without the indentation of its place */
+	source: string;
 	status: "waiting" | "approved";
-	/** the text approved for it before it changed */
+	/** the code approved for it before it changed */
 	was?: string;
 	/** what the catalog's comments say about it */
 	note?: string;
 	/** the catalog area it's in, to group the list by */
 	group: string;
-	places: { file: string; line: number }[];
-	/** its text when the tests were recorded, where it was recorded and has changed since */
-	recordedAs?: string;
-	/** the recorded contexts it is in (indexes into ReviewState.contexts) */
+	place: { file: string; line: number };
+	/** for a function or value beside a catalog: the entries whose code uses it */
+	usedBy?: string[];
+	/**
+	 * the recorded contexts it is in (indexes into ReviewState.contexts): for a function
+	 * or value beside a catalog, those of the entries that use it
+	 */
 	contexts: number[];
 };
 
 export type ReviewState = {
 	strings: ReviewString[];
-	/** with the trees of their texts, which name the strings in them (by id) */
+	/** as recorded: the page asks for their trees as the code is now (RenderRequest) */
 	contexts: Context[];
 	/** when the tests were recorded (ms), or undefined if they haven't been */
 	recordedAt?: number;
 };
 
-/** A place of a string in the code, with the lines around it. */
-export type SourceSnippet = {
-	file: string;
-	line: number;
-	/** the first line's number */
-	from: number;
-	lines: string[];
+/** The trees of some contexts, with the code now, and an entry's code as being written. */
+export type RenderRequest = {
+	contexts: number[];
+	edit?: { key: string; source: string };
+};
+export type RenderResponse = {
+	/** for each context asked for, its trees */
+	trees: PlacedTree[][];
+	/** what couldn't be given again (it shows as recorded), and why */
+	problems: string[];
 };
 
-export type SaveRequest = { id: string; text: string; approve: boolean };
-/** The string's id, or why it couldn't be saved. */
-export type SaveResponse = { id: string } | { error: string };
+export type SaveRequest = { key: string; source: string; approve: boolean };
+/** The entry's key, or why it couldn't be saved. */
+export type SaveResponse = { key: string } | { error: string };

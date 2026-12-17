@@ -1,181 +1,69 @@
-// Writing a string's new text back into its catalog: as the same kind of literal it was
-// (quotes or a template), with each of a template's values where the new text has its
-// `${name}` (catalog.mts), in the order the new text has them.
+// Writing an entry's new code back into its strings file, in place of its code there, then
+// formatting the file as the project does.
 
 import fs from "node:fs";
 import path from "node:path";
-import ts from "typescript";
-import { splitSlots } from "../../demo/ui/review/preview.ts";
-import {
-	type Entry,
-	type Location,
-	literalText,
-	slotLabel,
-} from "./catalog.mts";
-
-/** `text` as the inside of a string in `quote` quotes. */
-function quoted(text: string, quote: string): string {
-	let out = "";
-	for (const ch of text) {
-		if (ch === "\\") out += "\\\\";
-		else if (ch === quote) out += "\\" + quote;
-		else if (ch === "\n") out += "\\n";
-		else if (ch === "\r") out += "\\r";
-		else if (ch === "\t") out += "\\t";
-		else if (ch < " " || ch === " " || ch === " ")
-			out += `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`;
-		else out += ch;
-	}
-	return out;
-}
-
-/** `text` as a piece of a template; newlines as they were written (`\n` or a real one). */
-function templatePiece(text: string, realNewlines: boolean): string {
-	let out = "";
-	for (const ch of text) {
-		if (ch === "\\") out += "\\\\";
-		else if (ch === "`") out += "\\`";
-		else if (ch === "\n") out += realNewlines ? "\n" : "\\n";
-		else if (ch === "\r") out += "\\r";
-		else if (ch === "\t") out += "\\t";
-		else if (ch < " ")
-			out += `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`;
-		else out += ch;
-	}
-	// a `$` right before `{` would start a substitution
-	return out.replace(/\$\{/g, "\\${");
-}
+import type { Entry } from "./catalog.mts";
 
 /**
- * The code of a literal with `text` in place of `node`'s. A template needs each of its
- * values, as `${name}`, in any order; a string or a template without values takes
- * `${` as text.
+ * Put `code` in place of `entry`'s code in its file. Returns the file (relative). Throws,
+ * changing nothing, if the place no longer holds the entry's code (the file changed since
+ * it was read).
  */
-function literalWith(
-	node:
-		| ts.StringLiteral
-		| ts.NoSubstitutionTemplateLiteral
-		| ts.TemplateExpression,
-	source: ts.SourceFile,
-	text: string,
-): string {
-	const code = node.getText(source);
-	if (ts.isStringLiteral(node)) {
-		const q = code[0]!;
-		return q + quoted(text, q) + q;
-	}
-	const real = code.includes("\n");
-	if (ts.isNoSubstitutionTemplateLiteral(node))
-		return "`" + templatePiece(text, real) + "`";
-	const spans = node.templateSpans;
-	const { pieces, order } = splitSlots(
-		text,
-		spans.map((s) => slotLabel(s.expression, source)),
-	);
-	return (
-		"`" +
-		pieces
-			.map(
-				(p, i) =>
-					templatePiece(p, real) +
-					(i < order.length
-						? "${" +
-							spans[order[i]!]!.expression.getText(source) +
-							"}"
-						: ""),
-			)
-			.join("") +
-		"`"
-	);
-}
-
-/** The string literal that starts at `loc` in `source`, if it is still there. */
-function literalAt(
-	source: ts.SourceFile,
-	loc: Location,
-):
-	| ts.StringLiteral
-	| ts.NoSubstitutionTemplateLiteral
-	| ts.TemplateExpression
-	| undefined {
-	let found:
-		| ts.StringLiteral
-		| ts.NoSubstitutionTemplateLiteral
-		| ts.TemplateExpression
-		| undefined;
-	const visit = (node: ts.Node): void => {
-		if (
-			found ||
-			node.getEnd() < loc.start ||
-			node.getStart(source) > loc.start
-		)
-			return;
-		if (
-			node.getStart(source) === loc.start &&
-			node.getEnd() === loc.end &&
-			(ts.isStringLiteral(node) ||
-				ts.isNoSubstitutionTemplateLiteral(node) ||
-				ts.isTemplateExpression(node))
-		) {
-			found = node;
-			return;
-		}
-		ts.forEachChild(node, visit);
-	};
-	visit(source);
-	return found;
-}
-
-/**
- * Put `text` in place of `entry`'s text in the code. Returns the files it changed
- * (relative). Throws, changing nothing, if the place no longer holds the entry's text (the
- * file changed since it was read) or the text doesn't fit a template.
- */
-export function rewrite(root: string, entry: Entry, text: string): string[] {
-	const byFile = new Map<string, Location[]>();
-	for (const l of entry.locations)
-		byFile.set(l.file, [...(byFile.get(l.file) ?? []), l]);
-	const out = new Map<string, string>();
-	for (const [file, locs] of byFile) {
-		let code = fs.readFileSync(path.join(root, file), "utf8");
-		const source = ts.createSourceFile(
-			file,
-			code,
-			ts.ScriptTarget.Latest,
-			true,
+export function rewrite(root: string, entry: Entry, code: string): string {
+	const { file, start, end, line } = entry.location;
+	const full = path.join(root, file);
+	const text = fs.readFileSync(full, "utf8");
+	if (text.slice(start, end) !== entry.source)
+		throw new Error(
+			`${file}:${line} changed while it was being saved: try again`,
 		);
-		// from the end, so the earlier places' offsets still hold
-		for (const loc of [...locs].sort((a, b) => b.start - a.start)) {
-			const node = literalAt(source, loc);
-			if (!node || literalText(node, source) !== entry.text)
-				throw new Error(
-					`${file}:${loc.line} changed while it was being saved: try again`,
-				);
-			code =
-				code.slice(0, loc.start) +
-				literalWith(node, source, text) +
-				code.slice(loc.end);
-		}
-		out.set(file, code);
-	}
-	for (const [file, code] of out)
-		fs.writeFileSync(path.join(root, file), code);
-	return [...out.keys()];
+	fs.writeFileSync(full, text.slice(0, start) + code + text.slice(end));
+	return file;
 }
 
-/** Format changed files with the project's prettier settings (a longer text can need it). */
-export async function formatFiles(
-	root: string,
-	files: string[],
-): Promise<void> {
+/** Format a changed file with the project's prettier settings (longer code can need it). */
+export async function formatFile(root: string, file: string): Promise<void> {
 	const prettier = await import("prettier");
-	for (const file of files) {
-		const full = path.join(root, file);
-		const options = (await prettier.resolveConfig(full)) ?? {};
-		const code = fs.readFileSync(full, "utf8");
-		fs.writeFileSync(
-			full,
-			await prettier.format(code, { ...options, filepath: full }),
-		);
-	}
+	const full = path.join(root, file);
+	const options = (await prettier.resolveConfig(full)) ?? {};
+	const code = fs.readFileSync(full, "utf8");
+	fs.writeFileSync(
+		full,
+		await prettier.format(code, { ...options, filepath: full }),
+	);
+}
+
+/** The indentation of the line `at` is on, in `text`. */
+function lineIndent(text: string, at: number): string {
+	const start = text.lastIndexOf("\n", at - 1) + 1;
+	return /^[ \t]*/.exec(text.slice(start))![0];
+}
+
+/**
+ * An entry's code as the review edits it: its lines after the first without the
+ * indentation of the line it starts on, unless a line (a template's text) doesn't have it.
+ * `indent` puts it back.
+ */
+export function dedent(
+	text: string,
+	entry: Entry,
+): { code: string; indent: string } {
+	const indent = lineIndent(text, entry.location.start);
+	const [first, ...rest] = entry.source.split("\n");
+	if (
+		!indent ||
+		!rest.every((l) => l === "" || (l.startsWith(indent) && l !== indent))
+	)
+		return { code: entry.source, indent: "" };
+	return {
+		code: [first, ...rest.map((l) => l.slice(indent.length))].join("\n"),
+		indent,
+	};
+}
+
+/** Code `dedent` gave (or as edited) with the indentation of its place put back. */
+export function reindent(code: string, indent: string): string {
+	const [first, ...rest] = code.split("\n");
+	return [first, ...rest.map((l) => (l === "" ? l : indent + l))].join("\n");
 }

@@ -12,6 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readCatalog } from "./strings/catalog.mts";
 import { LEDGER, readLedger, status, type Pending } from "./strings/ledger.mts";
+import { dedent } from "./strings/rewrite.mts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const command = process.argv[2] ?? "status";
@@ -29,16 +30,21 @@ if (command === "list") {
 	process.exit(0);
 }
 
+/** Code, each line indented. */
+const indent = (code: string) => code.replace(/^/gm, "    ");
+/** An entry's code without the indentation of its place. */
+const codeOf = (e: Pending) =>
+	dedent(fs.readFileSync(path.join(root, e.location.file), "utf8"), e).code;
+
 const { approved, pending } = status(catalog, readLedger(root));
-const where = (p: Pending) =>
-	p.locations.map((l) => `${l.file}:${l.line}`).join(", ");
+const where = (p: Pending) => `${p.location.file}:${p.location.line}`;
 
 console.log(
 	`${approved.length} of ${catalog.length} strings approved, ${pending.length} waiting for review (${LEDGER}).`,
 );
 for (const p of pending) {
-	console.log(`\n${p.id}  ${where(p)}\n    ${JSON.stringify(p.text)}`);
-	if (p.was !== undefined) console.log(`    was ${JSON.stringify(p.was)}`);
+	console.log(`\n${p.key}  ${where(p)}\n${indent(codeOf(p))}`);
+	if (p.was !== undefined) console.log(`  was:\n${indent(p.was)}`);
 }
 if (pending.length > 0)
 	console.log(
@@ -57,10 +63,10 @@ if (summary) {
 		"",
 	];
 	if (pending.length > 0) {
-		lines.push("| where | text | was |", "| --- | --- | --- |");
+		lines.push("| key | code | was |", "| --- | --- | --- |");
 		for (const p of pending.slice(0, 200))
 			lines.push(
-				`| ${where(p)} | ${cell(p.text)} | ${p.was === undefined ? "" : cell(p.was)} |`,
+				`| ${p.key} (${where(p)}) | ${cell(codeOf(p))} | ${p.was === undefined ? "" : cell(p.was)} |`,
 			);
 		if (pending.length > 200)
 			lines.push("", `… and ${pending.length - 200} more.`);

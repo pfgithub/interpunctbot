@@ -1,6 +1,7 @@
-// The string review page (demo/review.ts serves it and its API): every string on the left;
-// the chosen one in an editor, and below it each recorded message, form or command list
-// that shows it, redrawn with the text being written in it (preview.ts).
+// The string review page (demo/review.ts serves it and its API): every catalog entry on the
+// left; the chosen one's code in an editor, and below it each recorded message, form or
+// command list that shows it, which the server makes again with the code being written
+// (/api/render) and the page draws with each entry marked (preview.ts).
 
 import {
 	BOT_NAME,
@@ -11,20 +12,14 @@ import { escapeHtml } from "../markdown.ts";
 import { renderMessage, renderModal, type RenderContext } from "../render.ts";
 import type {
 	Context,
+	PlacedTree,
+	RenderRequest,
+	RenderResponse,
 	ReviewState,
 	ReviewString,
 	SaveResponse,
-	SourceSnippet,
 } from "../../review-api.ts";
-import {
-	editOptions,
-	liftMarks,
-	mapShown,
-	marksToHtml,
-	withTrees,
-	slotsOf,
-	splitSlots,
-} from "./preview.ts";
+import { liftMarks, mapShown, marksToHtml, withTrees } from "./preview.ts";
 
 /** How many contexts a string shows before "Show all". */
 const FIRST_CONTEXTS = 6;
@@ -40,14 +35,19 @@ const meta = $("meta");
 const textArea = $<HTMLTextAreaElement>("text");
 const contextsEl = $("contexts");
 const note = $("note");
+const problemsEl = $("problems");
 
 let state: ReviewState = { strings: [], contexts: [] };
-/** the strings marked in the drawn contexts (their ids), by their place in the marks */
+/** the entries marked in the drawn contexts (their keys), by their place in the marks */
 const places: string[] = [];
-const placeOf = (id: string): number => {
-	const at = places.indexOf(id);
-	return at >= 0 ? at : places.push(id) - 1;
+const placeOf = (key: string): number => {
+	const at = places.indexOf(key);
+	return at >= 0 ? at : places.push(key) - 1;
 };
+/** the last render asked for: a later answer replaces an earlier one */
+let renders = 0;
+/** the last check asked for */
+let checks = 0;
 let current: ReviewString | undefined;
 let showAll = false;
 /** the context the current string was reached from (by clicking it there): shown first */
@@ -76,8 +76,8 @@ function shown(): ReviewString[] {
 		.filter(
 			(s) =>
 				!q ||
-				s.text.toLowerCase().includes(q) ||
-				s.id.toLowerCase().includes(q),
+				s.source.toLowerCase().includes(q) ||
+				s.key.toLowerCase().includes(q),
 		);
 }
 
@@ -112,10 +112,10 @@ function drawList(): void {
 			"s-row",
 			s.status,
 			s.contexts.length ? "" : "unseen",
-			s.id === current?.id ? "current" : "",
+			s.key === current?.key ? "current" : "",
 		].join(" ");
 		rows.push(
-			`<button class="${cls}" data-id="${s.id}" title="${escapeHtml(s.text)}"><span class="dot"></span><span class="t">${escapeHtml(s.text.replace(/\n/g, " ⏎ "))}</span><span class="k">${escapeHtml(s.id.slice(s.group.length + 1))}</span></button>`,
+			`<button class="${cls}" data-key="${escapeHtml(s.key)}" title="${escapeHtml(s.source)}"><span class="dot"></span><span class="t">${escapeHtml(s.source.replace(/\s+/g, " "))}</span><span class="k">${escapeHtml(s.key.slice(s.group.length))}</span></button>`,
 		);
 	}
 	list.innerHTML = rows.length
@@ -215,18 +215,26 @@ function contextsFor(s: ReviewString): number[] {
 	];
 }
 
-/** A recorded context drawn with string `s` written as `text`, its strings as elements. */
-function drawMarked(c: Context, s: ReviewString, text: string): string {
-	const o = editOptions({ id: s.id, recorded: s.recordedAs ?? s.text, text });
-	const drawn = withTrees(c, treesOf(c), o, placeOf);
+/** A context drawn with its texts' trees `trees`, string `s`'s marked as current. */
+function drawMarked(
+	c: Context,
+	trees: readonly PlacedTree[],
+	s: ReviewString,
+): string {
+	const drawn = withTrees(c, placed(c, trees), placeOf);
 	return marksToHtml(
 		drawContext(mapShown(drawn, liftMarks) as Context),
-		new Set([placeOf(s.id)]),
+		new Set(keysShown(s).map(placeOf)),
 	);
 }
 
+/** The keys whose text is `s`'s: its own, or the entries that use it. */
+function keysShown(s: ReviewString): string[] {
+	return s.usedBy ?? [s.key];
+}
+
 /** A context's trees, at their paths in what drawContext draws. */
-function treesOf(c: Context): Context["trees"] {
+function placed(c: Context, trees: readonly PlacedTree[]): PlacedTree[] {
 	// a command list draws the command (Context["command"]); the rest draw what they say
 	const field = {
 		message: "message",
@@ -234,103 +242,121 @@ function treesOf(c: Context): Context["trees"] {
 		choices: "choices",
 		command: "command",
 	}[c.kind];
-	return c.trees.map((t) => ({ ...t, path: [field, ...t.path] }));
+	return trees.map((t) => ({ ...t, path: [field, ...t.path] }));
 }
 
 /** The strings drawn in the contexts, by how they stand: waiting or approved. */
 function tagStrings(): void {
-	const byId = new Map(state.strings.map((s) => [s.id, s]));
+	const byKey = new Map(state.strings.map((s) => [s.key, s]));
 	for (const el of contextsEl.querySelectorAll<HTMLElement>(".str")) {
-		const id = places[Number(el.dataset.place)];
-		const s = id ? byId.get(id) : undefined;
+		const key = places[Number(el.dataset.place)];
+		const s = key ? byKey.get(key) : undefined;
 		el.classList.add(s ? s.status : "gone");
 		el.title = s
-			? s.id === current?.id
+			? s.key === current?.key
 				? "This string"
 				: `${s.status === "approved" ? "Approved" : "Waiting"}: click to edit it`
 			: "This string isn't in the code anymore";
 	}
 }
 
-function drawContexts(): void {
+/** The current string's contexts, made again with the code in the editor. */
+async function drawContexts(): Promise<void> {
 	const s = current;
 	if (!s) return;
 	if (s.contexts.length === 0) {
-		void drawSource(s);
+		contextsEl.innerHTML =
+			'<div class="s-hint">None of the tests made the bot send this string.</div>';
 		return;
 	}
-	const text = textArea.value;
 	const all = contextsFor(s);
 	const some = showAll ? all : all.slice(0, FIRST_CONTEXTS);
-	const parts = some.map((i) => {
+	const source = textArea.value;
+	const request: RenderRequest = {
+		contexts: some,
+		...(source !== s.source ? { edit: { key: s.key, source } } : {}),
+	};
+	const n = ++renders;
+	const res = (await (
+		await fetch("/api/render", {
+			method: "POST",
+			body: JSON.stringify(request),
+		})
+	).json()) as RenderResponse;
+	if (n !== renders || current !== s) return;
+	const parts = some.map((i, at) => {
 		const c = state.contexts[i]!;
-		return `<div class="context" data-context="${i}"><div class="context-label">${escapeHtml(c.label || "when the bot starts (commands)")}</div><div class="context-body">${drawMarked(c, s, text)}</div></div>`;
+		return `<div class="context" data-context="${i}"><div class="context-label">${escapeHtml(c.label || "when the bot starts (commands)")}</div><div class="context-body">${drawMarked(c, res.trees[at] ?? c.trees, s)}</div></div>`;
 	});
 	if (all.length > some.length)
 		parts.push(
 			`<button class="btn btn-plain" id="show-all">Show all ${all.length}</button>`,
 		);
-	contextsEl.innerHTML = parts.join("");
+	contextsEl.innerHTML =
+		(res.problems.length
+			? `<div class="problems">${res.problems.map((p) => `<div>${escapeHtml(p)}</div>`).join("")}<small>These show as they were recorded.</small></div>`
+			: "") + parts.join("");
 	tagStrings();
 }
 
-async function drawSource(s: ReviewString): Promise<void> {
-	const snippets = (await (
-		await fetch(`/api/source?id=${s.id}`)
-	).json()) as SourceSnippet[];
-	if (current?.id !== s.id) return;
-	contextsEl.innerHTML =
-		'<div class="s-hint">None of the tests made the bot send this string: here it is in the code.</div>' +
-		snippets
-			.map(
-				(sn) =>
-					`<div class="context-label">${escapeHtml(sn.file)}:${sn.line}</div><div class="snippet">${sn.lines
-						.map(
-							(l, i) =>
-								`<div${sn.from + i === sn.line ? ' class="here"' : ""}><span class="n">${sn.from + i}</span>${escapeHtml(l)}</div>`,
-						)
-						.join("")}</div>`,
-			)
-			.join("");
+/** Type errors in the code being written, after a pause in the typing. */
+async function drawProblems(): Promise<void> {
+	const s = current;
+	if (!s) return;
+	const n = ++checks;
+	const source = textArea.value;
+	if (source === s.source) {
+		problemsEl.textContent = "";
+		return;
+	}
+	const { problems } = (await (
+		await fetch("/api/check", {
+			method: "POST",
+			body: JSON.stringify({ key: s.key, source }),
+		})
+	).json()) as { problems: string[] };
+	if (n !== checks || current !== s) return;
+	problemsEl.innerHTML = problems
+		.map((p) => `<div>${escapeHtml(p)}</div>`)
+		.join("");
 }
 
 function drawMeta(s: ReviewString): void {
 	const lines = [
-		`<span class="status ${s.status}">${s.status === "approved" ? "Approved" : "Waiting for review"}</span> <code class="key">${escapeHtml(s.id)}</code> ` +
-			s.places
-				.map((p) => `<code>${escapeHtml(p.file)}:${p.line}</code>`)
-				.join(" "),
+		`<span class="status ${s.status}">${s.status === "approved" ? "Approved" : "Waiting for review"}</span> <code class="key">${escapeHtml(s.key)}</code> <code>${escapeHtml(s.place.file)}:${s.place.line}</code>`,
 	];
 	if (s.note) lines.push(`<span class="s-note">${escapeHtml(s.note)}</span>`);
-	const values = slotsOf(s.text);
-	if (values.length)
+	if (s.key.includes("@"))
 		lines.push(
-			`Values: ${values.map((v) => `<code>\${${escapeHtml(v)}}</code>`).join(" ")} (keep each; their order can change)`,
+			"Used by other strings of its file: below, the messages that show them.",
 		);
 	if (s.was !== undefined)
 		lines.push(
-			`Replaces the approved <code>${escapeHtml(JSON.stringify(s.was))}</code>`,
-		);
-	if (s.recordedAs !== undefined)
-		lines.push(
-			`Recorded as <code>${escapeHtml(JSON.stringify(s.recordedAs))}</code> (below, with the text above in its place)`,
+			`Replaces the approved code:<pre class="was">${escapeHtml(s.was)}</pre>`,
 		);
 	meta.innerHTML = lines.map((l) => `<div>${l}</div>`).join("");
 }
 
-function select(id: string | undefined, from?: number): void {
-	current = state.strings.find((s) => s.id === id);
+/** Lines of the editor: as many as its code has, a few more to write in. */
+function fitEditor(): void {
+	textArea.rows = Math.min(30, textArea.value.split("\n").length + 1);
+}
+
+function select(key: string | undefined, from?: number): void {
+	current = state.strings.find((s) => s.key === key);
 	showAll = false;
 	pinned = from;
 	note.textContent = "";
 	note.className = "";
+	problemsEl.textContent = "";
 	empty.hidden = !!current;
 	editor.hidden = !current;
 	if (current) {
 		drawMeta(current);
-		textArea.value = current.text;
-		drawContexts();
-		history.replaceState(null, "", `#${current.id}`);
+		textArea.value = current.source;
+		fitEditor();
+		void drawContexts();
+		history.replaceState(null, "", `#${current.key}`);
 	}
 	drawList();
 }
@@ -338,9 +364,9 @@ function select(id: string | undefined, from?: number): void {
 /** The string after the current one in the list. */
 function nextId(): string | undefined {
 	const items = shown();
-	const i = items.findIndex((s) => s.id === current?.id);
+	const i = items.findIndex((s) => s.key === current?.key);
 	const next = items[i + 1] ?? items[0];
-	return next?.id === current?.id ? undefined : next?.id;
+	return next?.key === current?.key ? undefined : next?.key;
 }
 
 async function load(): Promise<void> {
@@ -351,14 +377,7 @@ async function load(): Promise<void> {
 async function save(approve: boolean): Promise<void> {
 	const s = current;
 	if (!s || busy) return;
-	const text = textArea.value;
-	try {
-		splitSlots(text, slotsOf(s.text));
-	} catch (e) {
-		note.textContent = `Not saved: ${e instanceof Error ? e.message : String(e)}.`;
-		note.className = "error";
-		return;
-	}
+	const source = textArea.value;
 	busy = true;
 	const next = nextId();
 	note.className = "";
@@ -367,16 +386,20 @@ async function save(approve: boolean): Promise<void> {
 		const res = (await (
 			await fetch("/api/save", {
 				method: "POST",
-				body: JSON.stringify({ id: s.id, text, approve }),
+				body: JSON.stringify({ key: s.key, source, approve }),
 			})
 		).json()) as SaveResponse;
 		if ("error" in res) {
-			note.textContent = res.error;
+			note.textContent = "Not saved: see the problems above.";
 			note.className = "error";
+			problemsEl.innerHTML = res.error
+				.split("\n")
+				.map((p) => `<div>${escapeHtml(p)}</div>`)
+				.join("");
 			return;
 		}
 		await load();
-		select(approve ? next : s.id, approve ? undefined : pinned);
+		select(approve ? next : s.key, approve ? undefined : pinned);
 		if (!approve) note.textContent = "Saved.";
 	} finally {
 		busy = false;
@@ -391,7 +414,7 @@ async function approveAsIs(): Promise<void> {
 		const next = nextId();
 		await fetch("/api/approve", {
 			method: "POST",
-			body: JSON.stringify({ ids: [s.id] }),
+			body: JSON.stringify({ keys: [s.key] }),
 		});
 		await load();
 		select(next);
@@ -402,29 +425,55 @@ async function approveAsIs(): Promise<void> {
 
 list.addEventListener("click", (e) => {
 	const row = (e.target as HTMLElement).closest<HTMLElement>(".s-row");
-	if (row) select(row.dataset.id);
+	if (row) select(row.dataset.key);
 });
 contextsEl.addEventListener("click", (e) => {
 	const target = e.target as HTMLElement;
 	if (target.id === "show-all") {
 		showAll = true;
-		drawContexts();
+		void drawContexts();
 		return;
 	}
 	// the drawn messages' buttons and links do nothing here
 	if (target.closest("a, button, form")) e.preventDefault();
 	// another string in the message: edit it, with this message first
 	const str = target.closest<HTMLElement>(".str");
-	const id = str ? places[Number(str.dataset.place)] : undefined;
-	if (!id || id === current?.id) return;
+	const key = str ? places[Number(str.dataset.place)] : undefined;
+	if (!key || key === current?.key) return;
 	const from = Number(
 		target.closest<HTMLElement>(".context")?.dataset.context,
 	);
-	select(id, Number.isNaN(from) ? undefined : from);
+	select(key, Number.isNaN(from) ? undefined : from);
 	document.getElementById("main")!.scrollTop = 0;
 });
 contextsEl.addEventListener("submit", (e) => e.preventDefault());
-textArea.addEventListener("input", drawContexts);
+/** `fn` once nothing has called this for `ms`. */
+function debounced(fn: () => void, ms: number): () => void {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	return () => {
+		clearTimeout(timer);
+		timer = setTimeout(fn, ms);
+	};
+}
+const redraw = debounced(() => void drawContexts(), 150);
+const recheck = debounced(() => void drawProblems(), 700);
+textArea.addEventListener("input", () => {
+	fitEditor();
+	redraw();
+	recheck();
+});
+// the code is indented with tabs: Tab writes one
+textArea.addEventListener("keydown", (e) => {
+	if (e.key !== "Tab" || e.ctrlKey || e.altKey || e.metaKey) return;
+	e.preventDefault();
+	textArea.setRangeText(
+		"\t",
+		textArea.selectionStart,
+		textArea.selectionEnd,
+		"end",
+	);
+	textArea.dispatchEvent(new Event("input"));
+});
 search.addEventListener("input", drawList);
 document.getElementById("filters")!.addEventListener("change", drawList);
 $("save-approve").addEventListener("click", () => void save(true));
@@ -442,4 +491,4 @@ document.addEventListener("keydown", (e) => {
 });
 
 await load();
-select(decodeURIComponent(location.hash.slice(1)) || shown()[0]?.id);
+select(decodeURIComponent(location.hash.slice(1)) || shown()[0]?.key);

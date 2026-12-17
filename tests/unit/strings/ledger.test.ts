@@ -1,4 +1,4 @@
-// scripts/strings/ledger.mts: strings/approved.txt and which strings wait for review.
+// scripts/strings/ledger.mts: strings/approved.txt and which entries wait for review.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -17,49 +17,57 @@ beforeEach(() => {
 });
 afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
 
-function entry(id: string, text: string): Entry {
+function entry(key: string, source: string): Entry {
 	return {
-		id,
-		key: id,
-		text,
-		locations: [{ file: "src/bot/a.ts", line: 1, start: 0, end: 1 }],
+		key,
+		source,
+		kind: "value",
+		location: { file: "src/bot/a.ts", line: 1, start: 0, end: 1 },
 	};
 }
 
 test("nothing is approved without the file", () => {
-	const s = status([entry("x.hi", "Hi.")], readLedger(root));
+	const s = status([entry("x.hi", '"Hi."')], readLedger(root));
 	expect(s.approved).toEqual([]);
-	expect(s.pending.map((p) => p.text)).toEqual(["Hi."]);
+	expect(s.pending.map((p) => p.source)).toEqual(['"Hi."']);
 });
 
-test("approving writes the string, and drops keys no longer in the catalogs", () => {
+test("approving writes the code, and drops keys no longer in the catalogs", () => {
 	approve(
 		root,
-		[entry("x.old", "Old text."), entry("x.kept", "Kept.")],
+		[entry("x.old", '"Old text."'), entry("x.kept", "md`Kept.`")],
 		["x.old", "x.kept"],
 	);
-	const now = [entry("x.kept", "Kept."), entry("x.new", "New text here.")];
+	const now = [entry("x.kept", "md`Kept.`"), entry("x.new", '"New."')];
 	approve(root, now, ["x.new"]);
 	const written = fs.readFileSync(path.join(root, LEDGER), "utf8");
 	expect(written).toMatch(/Agents: don't edit this file\./);
 	expect(written).toMatch(
-		/\nx\.kept\t"Kept\."\nx\.new\t"New text here\."\n$/,
+		/\nx\.kept\t"md`Kept\.`"\nx\.new\t"\\"New\.\\""\n$/,
 	);
 	expect(status(now, readLedger(root)).pending).toEqual([]);
 });
 
-test("a key whose text changed waits again, saying what was approved", () => {
-	approve(root, [entry("x.need", "You need Manage Roles.")], ["x.need"]);
+test("an entry formatted otherwise stays approved; one whose code changed waits again", () => {
+	approve(
+		root,
+		[entry("x.need", "(p: Text) => md`You need ${p}.`")],
+		["x.need"],
+	);
 	const { pending, approved } = status(
 		[
-			entry("x.need", "You need the Manage Roles permission."),
-			entry("x.new", "New."),
+			entry("x.need", "(p: Text) =>\n\tmd`You need ${p}.`"),
+			entry("x.new", '"New."'),
 		],
 		readLedger(root),
 	);
-	expect(approved).toEqual([]);
-	expect(pending[0]!.was).toBe("You need Manage Roles.");
-	expect(pending[1]!.was).toBeUndefined();
+	expect(approved.map((e) => e.key)).toEqual(["x.need"]);
+	expect(pending.map((e) => e.key)).toEqual(["x.new"]);
+	const changed = status(
+		[entry("x.need", "(p: Text) => md`You need the ${p} permission.`")],
+		readLedger(root),
+	).pending[0]!;
+	expect(changed.was).toBe("(p: Text) => md`You need ${p}.`");
 });
 
 test("a malformed line is an error, not an approval", () => {

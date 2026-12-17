@@ -1,15 +1,25 @@
 // What a Text or a Plain is made of (markup.ts, i18n.ts): a tree that stays one until the
 // framework puts it into what it sends Discord, where it is rendered to a string (render).
 // A catalog's text keeps its key (an `entry` node) and each template its own text and
-// values (a `piece`), so the string review (plans/string-review.md) can tell which string
-// each part of a message came from and render it again with a string written otherwise.
+// values (a `piece`), so the string review (plans/string-review.md) can tell which entry
+// each part of a message came from and make it again with the entry's code edited.
 //
 // No imports: the string review's page renders these trees too.
 
 /** A text's tree. */
 export type TextNode =
-	/** a catalog's text (strings.en.ts), by its key: `autodelete.rule.sentence` */
-	| { readonly k: "entry"; readonly key: string; readonly node: TextNode }
+	/**
+	 * a catalog's text (strings.en.ts), by its key: `autodelete.rule.sentence`; `args`, what
+	 * its function was given, while the string review records (keyedCatalog); `items`, its
+	 * place in its key's list (and in the list in that, for a list of lists)
+	 */
+	| {
+			readonly k: "entry";
+			readonly key: string;
+			readonly node: TextNode;
+			readonly args?: readonly EntryArg[];
+			readonly items?: readonly number[];
+	  }
 	/**
 	 * a template's text and its values, or a string of a catalog (no values): `strings` has
 	 * one more item than `values`
@@ -18,11 +28,9 @@ export type TextNode =
 			readonly k: "piece";
 			readonly strings: readonly string[];
 			readonly values: readonly TextNode[];
-			/** the catalog string it is, set by the string review (scripts/strings/trees.mts) */
-			readonly id?: string;
 	  }
 	/** text as it is: markdown, or plain text */
-	| { readonly k: "str"; readonly s: string; readonly id?: string }
+	| { readonly k: "str"; readonly s: string }
 	/** plain text written as markdown that shows it as it is (escapeMarkdown) */
 	| { readonly k: "escape"; readonly node: TextNode }
 	/** one after another */
@@ -74,6 +82,23 @@ export type TextNode =
 
 type Piece = Extract<TextNode, { k: "piece" }>;
 
+/**
+ * A value a catalog function was given, as JSON: a Text's or a Plain's tree, a list, an
+ * object, a date, or what can't be given again (`opaque`, its description).
+ */
+export type EntryArg =
+	| string
+	| number
+	| boolean
+	| null
+	| { readonly undefined: true }
+	| { readonly text: TextNode }
+	| { readonly plain: TextNode }
+	| { readonly date: string }
+	| { readonly list: readonly EntryArg[] }
+	| { readonly object: readonly (readonly [string, EntryArg])[] }
+	| { readonly opaque: string };
+
 export const str = (s: string): TextNode => ({ k: "str", s });
 
 /** A template's text and its values (a catalog's text, read for helper calls). */
@@ -92,19 +117,8 @@ export function escapeMarkdown(text: string): string {
 		.replace(/^([#>+-]|\d+\.)/gm, "\\$1");
 }
 
-/** How the string review renders a tree: some pieces written otherwise. */
+/** How a tree is rendered. */
 export type RenderOptions = {
-	/** the strings and values to put in place of a piece's, or undefined to keep them */
-	piece?: (
-		p: Piece,
-		owners: readonly TextNode[],
-	) =>
-		{ strings: readonly string[]; values: readonly TextNode[] } | undefined;
-	/** the text to put in place of a str's, or undefined to keep it */
-	str?: (
-		s: Extract<TextNode, { k: "str" }>,
-		owners: readonly TextNode[],
-	) => string | undefined;
 	/** what goes around an entry's text (the tests' pseudo-locale: ⟦ ⟧) */
 	entry?: { open: string; close: string };
 };
@@ -130,16 +144,9 @@ function walk(
 	out: Segment[],
 ): void {
 	switch (node.k) {
-		case "str": {
-			const s = o.str?.(node, owners) ?? node.s;
-			// a catalog string (with an id) owns its text, as a piece does
-			if (s)
-				out.push({
-					text: s,
-					owners: node.id ? [...owners, node] : owners,
-				});
+		case "str":
+			if (node.s) out.push({ text: node.s, owners });
 			return;
-		}
 		case "seq":
 			for (const n of node.nodes) walk(n, owners, o, out);
 			return;
@@ -152,7 +159,7 @@ function walk(
 		}
 		case "piece": {
 			const inner = [...owners, node];
-			const { strings, values } = o.piece?.(node, owners) ?? node;
+			const { strings, values } = node;
 			strings.forEach((s, i) => {
 				if (s) out.push({ text: s, owners: inner });
 				const v = values[i];
@@ -178,21 +185,17 @@ function walk(
 				walk(node.node, owners, o, out);
 				return;
 			}
+			// the text is its entry's, when its source is one entry's text
 			const inner = [...owners, node];
-			const ids = idsIn(node.node);
+			const entries = entriesIn(node.node);
 			out.push({
 				text: node.s,
-				owners: ids.length === 1 ? [...inner, ids[0]!] : inner,
+				owners: entries.length === 1 ? [...inner, entries[0]!] : inner,
 			});
 			return;
 		}
 		case "bound": {
 			const inner = [...owners, node.node];
-			const edited = o.piece?.(node.node, owners);
-			if (edited) {
-				walkEdited(node, edited, inner, o, out);
-				return;
-			}
 			walkBound(node, node.out, inner, o, out);
 			return;
 		}
@@ -289,26 +292,9 @@ export function childrenOf(node: TextNode): readonly TextNode[] {
 	}
 }
 
-/** The pieces and strs in `node` with an id (the catalog strings the review found in it). */
-function idsIn(node: TextNode): TextNode[] {
-	switch (node.k) {
-		case "str":
-			return node.id ? [node] : [];
-		case "piece":
-			return [...(node.id ? [node] : []), ...node.values.flatMap(idsIn)];
-		case "seq":
-			return node.nodes.flatMap(idsIn);
-		case "bound":
-			return [
-				...(node.node.id ? [node.node] : []),
-				...node.values.flatMap(idsIn),
-				...idsIn(node.out),
-			];
-		case "slot":
-			return [];
-		default:
-			return idsIn(node.node);
-	}
+/** The outermost entries in `node`. */
+function entriesIn(node: TextNode): TextNode[] {
+	return node.k === "entry" ? [node] : childrenOf(node).flatMap(entriesIn);
 }
 
 /** `out` of `b`, its slots its bound values. */
@@ -325,46 +311,6 @@ function walkBound(
 	} else if (out.k === "seq")
 		for (const n of out.nodes) walkBound(b, n, owners, o, segs);
 	else walk(out, owners, o, segs);
-}
-
-/**
- * A bound text written otherwise (the string review): its calls that are as they were show
- * what they gave, a new one its text as written; its values stay bound.
- */
-function walkEdited(
-	b: Extract<TextNode, { k: "bound" }>,
-	edited: { strings: readonly string[]; values: readonly TextNode[] },
-	owners: readonly TextNode[],
-	o: RenderOptions,
-	segs: Segment[],
-): void {
-	const calls = new Map<string, TextNode>();
-	const find = (n: TextNode): void => {
-		if (n.k === "call") calls.set(n.key, n.node);
-		else if (n.k === "seq") n.nodes.forEach(find);
-	};
-	find(b.out);
-	const bound = (v: TextNode) => {
-		const i = b.node.values.indexOf(v);
-		return i >= 0 ? (b.values[i] ?? v) : v;
-	};
-	const valueText = (n: number) => render(edited.values[n] ?? str(""));
-	const parts = parseCalls(edited.strings);
-	const emit = (ps: readonly CallPart[]) => {
-		for (const p of ps) {
-			if ("text" in p) {
-				if (p.text) segs.push({ text: p.text, owners });
-			} else if ("value" in p) {
-				const v = edited.values[p.value];
-				if (v) walk(bound(v), owners, o, segs);
-			} else {
-				const known = calls.get(callKey(p, valueText));
-				if (known) walk(known, owners, o, segs);
-				else segs.push({ text: p.source, owners });
-			}
-		}
-	};
-	emit(parts);
 }
 
 /**
@@ -526,6 +472,38 @@ export function bindCalls(
 		bindArg: (arg: CallArg) => TextNode,
 	) => TextNode,
 ): TextNode {
+	return bindWith(node, (p, _key, argText, bindArg) =>
+		call(p.fn, p.args.map(argText), bindArg),
+	);
+}
+
+/**
+ * `node` (a catalog text the string review evaluated again) bound as `was` (what the
+ * recording sent) was: a call it has too shows what it showed there, a new call its
+ * source. Unbound when `was` has nothing bound.
+ */
+export function rebind(node: TextNode, was: TextNode): TextNode {
+	const known = new Map<string, TextNode>();
+	let bound = false;
+	const find = (n: TextNode): void => {
+		if (n.k === "bound") bound = true;
+		if (n.k === "call") known.set(n.key, n.node);
+		childrenOf(n).forEach(find);
+	};
+	find(was);
+	if (!bound) return node;
+	return bindWith(node, (p, key) => known.get(key) ?? str(p.source));
+}
+
+function bindWith(
+	node: TextNode,
+	call: (
+		p: Extract<CallPart, { fn: string }>,
+		key: string,
+		argText: (arg: CallArg) => string,
+		bindArg: (arg: CallArg) => TextNode,
+	) => TextNode,
+): TextNode {
 	const bind = (n: TextNode): TextNode => {
 		switch (n.k) {
 			case "piece": {
@@ -540,10 +518,11 @@ export function bindCalls(
 					nodes: ps.map((p): TextNode => {
 						if ("text" in p) return str(p.text);
 						if ("value" in p) return { k: "slot", n: p.value };
+						const key = callKey(p, valueText);
 						return {
 							k: "call",
-							key: callKey(p, valueText),
-							node: call(p.fn, p.args.map(argText), (a) =>
+							key,
+							node: call(p, key, argText, (a) =>
 								resolveSlots(toNode(a), values),
 							),
 						};

@@ -6,9 +6,11 @@ import {
 	segments,
 	splitParts,
 	str,
-	type RenderOptions,
+	rebind,
 	type TextNode,
 } from "../../../../src/bot/framework/text-tree";
+import { keyedCatalog, md } from "../../../../src/bot/framework/i18n";
+import { Text } from "../../../../src/bot/framework/markup";
 
 const piece = (strings: string[], ...values: TextNode[]): TextNode => ({
 	k: "piece",
@@ -51,17 +53,6 @@ describe("render", () => {
 			["minutes", "a.sentence a.duration"],
 			[".", "a.sentence"],
 		]);
-	});
-
-	it("renders a piece written otherwise", () => {
-		expect(
-			render(sentence, {
-				piece: (p) =>
-					p.strings[0] === "Slowmode in "
-						? { strings: ["", " waits ", "!"], values: p.values }
-						: undefined,
-			}),
-		).toBe("#general waits 5 minutes!");
 	});
 
 	it("puts marks around each entry (the pseudo-locale)", () => {
@@ -155,7 +146,6 @@ describe("helper calls", () => {
 		k: "piece",
 		strings,
 		values,
-		id: "x",
 	});
 	const shown = (fn: string, args: readonly string[]) =>
 		str(`<${fn}:${args.join(",")}>`);
@@ -218,24 +208,23 @@ describe("helper calls", () => {
 		expect(bindCalls(p, shown)).toEqual(p);
 	});
 
-	it("written otherwise, a known call keeps its result and a new one shows as written", () => {
-		const source = text(["", " uses {Command|purge}."], [str("Bob")]);
-		const bound = bindCalls(source, shown);
-		const o: RenderOptions = {
-			piece: (p) =>
-				p === source
-					? {
-							strings: [
-								"{Command|purge} and {Interpunct} for ",
-								"",
-							],
-							values: [str("Bob")],
-						}
-					: undefined,
-		};
-		expect(render(bound, o)).toBe(
+	it("made again, a known call keeps its result and a new one shows as written", () => {
+		const was = bindCalls(
+			text(["", " uses {Command|purge}."], [str("Bob")]),
+			shown,
+		);
+		const now = text(
+			["{Command|purge} and {Interpunct} for ", ""],
+			[str("Bob")],
+		);
+		expect(render(rebind(now, was))).toBe(
 			"<Command:purge> and {Interpunct} for Bob",
 		);
+	});
+
+	it("made again where nothing was bound, it stays unbound", () => {
+		const now = text(["{Interpunct}"]);
+		expect(rebind(now, text(["x"]))).toBe(now);
 	});
 
 	it("the text a bound text shows is its own, for the review", () => {
@@ -250,5 +239,35 @@ describe("helper calls", () => {
 			["<Interpunct:>", "piece"],
 			[".", "piece"],
 		]);
+	});
+});
+
+describe("keyedCatalog", () => {
+	const catalog = {
+		a: {
+			hi: (who: Text, n: number) => md`Hi ${who}, ${n}`,
+			list: [(n: number) => md`one ${n}`, (n: number) => md`two ${n}`],
+		},
+	};
+
+	it("puts each text under its key, with what its function was given when asked", () => {
+		const strings = keyedCatalog(catalog, { args: true });
+		const node = strings.a.hi(new Text("Bob"), 2).node;
+		expect(node).toMatchObject({
+			k: "entry",
+			key: "a.hi",
+			args: [{ text: { k: "str", s: "Bob" } }, 2],
+		});
+		expect(strings.a.list[1]!(3).node).toMatchObject({
+			key: "a.list",
+			items: [1],
+			args: [3],
+		});
+	});
+
+	it("keeps no arguments unless asked", () => {
+		const node = keyedCatalog(catalog).a.hi(new Text("Bob"), 2).node;
+		expect(node).toMatchObject({ k: "entry", key: "a.hi" });
+		expect(node).not.toHaveProperty("args");
 	});
 });

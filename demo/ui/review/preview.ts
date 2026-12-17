@@ -1,14 +1,13 @@
 // The string review's drawing of a recorded message, form or command list (demo/review.ts,
-// page.ts). Each text in it was recorded as its tree (src/bot/framework/text-tree.ts), with
-// the catalog string each part is (scripts/strings/trees.mts): the page renders the trees
-// again, the string being edited written as the text being typed, with a mark around each
-// string (marks.ts), and each marked string becomes an element the page can mark and click.
+// page.ts). Each text in it is a tree (src/bot/framework/text-tree.ts), each catalog text
+// under its key (an `entry`), as the server made it again with the code being written: the
+// page renders the trees with a mark around each entry's text (marks.ts), and each marked
+// entry becomes an element the page can mark and click.
 // Plain functions (tests/unit/strings/preview.test.ts); scripts/strings/contexts.mts uses
 // mapShown.
 
 import {
 	segments,
-	type RenderOptions,
 	type TextNode,
 } from "../../../src/bot/framework/text-tree.ts";
 import { END, openMark, readPlace, SEP, START } from "./marks.ts";
@@ -46,100 +45,18 @@ export function mapShown(
 	return v;
 }
 
-/** The names of a string's values (`${name}`), in the order of its text. */
-export function slotsOf(text: string): string[] {
-	return [...text.matchAll(/\$\{([^}]*)\}/g)].map((m) => m[1]!);
-}
-
 /**
- * `text` cut at its values (`${name}`, a name of `labels`): the text between them, and
- * for each value the index in `labels` of the one it is. Each label is used as many times
- * as it is in `labels`; throws, saying why, if the text has another value or misses one.
- */
-export function splitSlots(
-	text: string,
-	labels: string[],
-): { pieces: string[]; order: number[] } {
-	const unused = labels.map((l, i) => ({ l, i }));
-	// the longest first, so `${s.who}` isn't read as `${s}`
-	const known = [...new Set(labels)].sort((a, b) => b.length - a.length);
-	const pieces: string[] = [];
-	const order: number[] = [];
-	let piece = "";
-	const named = (ls: { l: string }[]) =>
-		ls.map(({ l }) => "${" + l + "}").join(", ");
-	for (let at = 0; at < text.length;) {
-		if (!text.startsWith("${", at)) {
-			piece += text[at];
-			at++;
-			continue;
-		}
-		const label = known.find((l) => text.startsWith(l + "}", at + 2));
-		if (label === undefined) {
-			const close = text.indexOf("}", at);
-			throw new Error(
-				`${close < 0 ? text.slice(at) : text.slice(at, close + 1)} isn't one of the values (${named(unused.length ? unused : labels.map((l) => ({ l })))})`,
-			);
-		}
-		const slot = unused.findIndex((u) => u.l === label);
-		if (slot < 0)
-			throw new Error(
-				`the text has \${${label}} more times than the code has it`,
-			);
-		order.push(unused[slot]!.i);
-		unused.splice(slot, 1);
-		pieces.push(piece);
-		piece = "";
-		at += label.length + 3;
-	}
-	pieces.push(piece);
-	if (unused.length)
-		throw new Error(
-			`the text needs every value: ${named(unused)} is missing`,
-		);
-	return { pieces, order };
-}
-
-/** A string being written: its id, its text as recorded and the text typed. */
-export type Edit = { id: string; recorded: string; text: string };
-
-/**
- * How to render a tree with `edit`'s string written as typed: its values stay, where the
- * typed text has them. A text that doesn't have the same values renders as recorded.
- */
-export function editOptions(edit: Edit | undefined): RenderOptions {
-	if (!edit || edit.text === edit.recorded) return {};
-	let split: ReturnType<typeof splitSlots> | undefined;
-	try {
-		split = splitSlots(edit.text, slotsOf(edit.recorded));
-	} catch {
-		return {};
-	}
-	const { pieces, order } = split;
-	return {
-		piece: (p) =>
-			p.id === edit.id && p.values.length === order.length
-				? { strings: pieces, values: order.map((i) => p.values[i]!) }
-				: undefined,
-		str: (n) => (n.id === edit.id && !order.length ? edit.text : undefined),
-	};
-}
-
-/**
- * `tree` rendered with `o`, with a mark (marks.ts) around each catalog string in it, at the
- * place `placeOf` gives its id.
+ * `tree` rendered, with a mark (marks.ts) around each catalog entry's text in it, at the
+ * place `placeOf` gives its key.
  */
 export function markedText(
 	tree: TextNode,
-	o: RenderOptions,
-	placeOf: (id: string) => number,
+	placeOf: (key: string) => number,
 ): string {
 	let out = "";
 	let open: string[] = [];
-	for (const seg of segments(tree, o)) {
-		const ids = seg.owners.flatMap((n) =>
-			(n.k === "piece" || n.k === "str") && n.id ? [n.id] : [],
-		);
+	for (const seg of segments(tree)) {
+		const ids = seg.owners.flatMap((n) => (n.k === "entry" ? [n.key] : []));
 		let same = 0;
 		while (same < open.length && open[same] === ids[same]) same++;
 		out += END.repeat(open.length - same);
@@ -157,8 +74,7 @@ export function markedText(
 export function withTrees<T>(
 	payload: T,
 	trees: readonly { path: readonly (string | number)[]; tree: TextNode }[],
-	o: RenderOptions,
-	placeOf: (id: string) => number,
+	placeOf: (key: string) => number,
 ): T {
 	const out = structuredClone(payload) as unknown;
 	/** `v`'s own field `key` (a recorded path: never Object.prototype's) */
@@ -173,7 +89,6 @@ export function withTrees<T>(
 		if (last !== undefined && typeof step(at, last) === "string")
 			(at as Record<string | number, unknown>)[last] = markedText(
 				tree,
-				o,
 				placeOf,
 			);
 	}

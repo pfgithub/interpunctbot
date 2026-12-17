@@ -26,28 +26,31 @@ import { stringsEn as styles } from "./features/styles";
 import { stringsEn as tickets } from "./features/tickets";
 import { stringsEn as welcome } from "./features/welcome";
 
-export const en: Catalog = keyedCatalog({
-	framework,
-	autoban,
-	autodelete,
-	channels,
-	customCommands,
-	debug,
-	emoji,
-	fun,
-	games,
-	help,
-	logging,
-	msgtools,
-	panels,
-	pinbottom,
-	quickrank,
-	settings,
-	speedrun,
-	styles,
-	tickets,
-	welcome,
-} satisfies Catalog);
+export const en: Catalog = keyedCatalog(
+	{
+		framework,
+		autoban,
+		autodelete,
+		channels,
+		customCommands,
+		debug,
+		emoji,
+		fun,
+		games,
+		help,
+		logging,
+		msgtools,
+		panels,
+		pinbottom,
+		quickrank,
+		settings,
+		speedrun,
+		styles,
+		tickets,
+		welcome,
+	} satisfies Catalog,
+	{ args: env.stringsRecordDir !== undefined },
+);
 
 // the tests' pseudo-locale: every text of the catalog in ⟦ ⟧, so a test can find words the
 // bot shows that don't come from a catalog (tests/scenarios/pseudo-locale.test.ts)

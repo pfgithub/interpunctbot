@@ -1,8 +1,8 @@
-// scripts/strings/contexts.mts: what a recorded send shows, and the strings in it.
+// scripts/strings/contexts.mts: what a recorded send shows, and the entries in it.
 import { expect, test } from "vitest";
 import {
 	contextOf,
-	stringsIn,
+	keysOf,
 	untraced,
 	type PlacedTree,
 } from "../../../scripts/strings/contexts.mts";
@@ -50,14 +50,18 @@ test("an edited message is what was sent for it over the message as stored", () 
 	});
 });
 
-const piece = (id: string, strings: string[], values: TextNode[] = []) =>
-	({ k: "piece", strings, values, id }) as const;
+const piece = (key: string, strings: string[], values: TextNode[] = []) =>
+	({
+		k: "entry",
+		key,
+		node: { k: "piece", strings, values },
+	}) as const;
 const tree = (path: (string | number)[], node: TextNode): PlacedTree => ({
 	path,
 	tree: node,
 });
 
-test("a context's strings are the ids in its trees, a value's too", () => {
+test("a context's entries are the keys in its trees, a value's too", () => {
 	const c = contextOf(sent("POST /channels/:channel/messages", {}), [
 		{
 			keys: ["content"],
@@ -73,7 +77,7 @@ test("a context's strings are the ids in its trees, a value's too", () => {
 			],
 		},
 	])!;
-	expect([...stringsIn(c)]).toEqual(["channels.isNow", "format.duration"]);
+	expect([...keysOf(c)]).toEqual(["channels.isNow", "format.duration"]);
 });
 
 test("an edit's trees replace the fields it sent; the others stay from before", () => {
@@ -96,7 +100,7 @@ test("an edit's trees replace the fields it sent; the others stay from before", 
 			},
 		],
 	)!;
-	expect([...stringsIn(c)].sort()).toEqual(["b", "t"]);
+	expect([...keysOf(c)].sort()).toEqual(["b", "t"]);
 });
 
 test("an interaction's trees are those under its data", () => {
@@ -110,7 +114,7 @@ test("an interaction's trees are those under its data", () => {
 	expect(c.trees).toEqual([tree(["content"], piece("hi", ["Hi"]))]);
 });
 
-test("untraced: the words no string gave, and texts with no tree", () => {
+test("untraced: the words outside the entries, and texts with no tree", () => {
 	const c = contextOf(
 		sent("POST /channels/:channel/messages", {
 			content: "Hi Bob.",
@@ -126,17 +130,16 @@ test("untraced: the words no string gave, and texts with no tree", () => {
 				keys: ["content"],
 				trees: [
 					tree(["content"], {
-						k: "entry",
-						key: "x.hi",
-						node: piece(
-							"x.hi",
-							["Hi ", "."],
-							[{ k: "str", s: "Bob" }],
-						),
+						k: "seq",
+						nodes: [
+							piece("x.hi", ["Hi"]),
+							{ k: "str", s: " Bob" },
+							{ k: "piece", strings: ["."], values: [] },
+						],
 					}),
 				],
 			},
 		],
 	)!;
-	expect(untraced(c)).toEqual(["Bob", "Go"]);
+	expect(untraced(c)).toEqual([" Bob", "Go"]);
 });

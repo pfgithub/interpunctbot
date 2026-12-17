@@ -14,7 +14,7 @@
 // with its key, so the string review can tell which string each part of a message is.
 
 import { escapedText, markup, raw, renderNode, Text, toText } from "./markup";
-import { str, type TextNode } from "./text-tree";
+import { str, type EntryArg, type TextNode } from "./text-tree";
 import type { en as FrameworkEn } from "./strings.en";
 
 type FrameworkStrings = typeof FrameworkEn;
@@ -158,33 +158,51 @@ export function md(
  * node: a string becomes a Plain, and a function's Text or Plain result is kept under the
  * function's key, so the string review can tell which string each part of a message came
  * from (plans/string-review.md). A function's string results stay strings (its type).
+ * `args`: keep what each function was given too (as EntryArg), so the string review can
+ * call it again as its code is being written.
  */
-export function keyedCatalog<T extends object>(catalog: T): T {
-	return keyValue(catalog, "", true) as T;
+export function keyedCatalog<T extends object>(
+	catalog: T,
+	opts: { args?: boolean } = {},
+): T {
+	return keyValue(catalog, "", true, opts.args ?? false) as T;
 }
 
-function keyed(key: string, node: TextNode): TextNode {
-	return { k: "entry", key, node };
-}
-
-/** `value` under `key`; `strings`: make its strings Plain (a catalog's own values). */
-function keyValue(value: unknown, key: string, strings: boolean): unknown {
+/**
+ * `value` under `key`; `strings`: make its strings Plain (a catalog's own values); `args`:
+ * keep a function's arguments.
+ */
+function keyValue(
+	value: unknown,
+	key: string,
+	strings: boolean,
+	args: boolean,
+	given?: readonly unknown[],
+	items?: readonly number[],
+): unknown {
+	const keyed = (node: TextNode): TextNode => ({
+		k: "entry",
+		key,
+		node,
+		...(given ? { args: given.map((a) => entryArg(a, 0)) } : {}),
+		...(items ? { items } : {}),
+	});
 	if (typeof value === "string")
 		return strings
-			? new Plain(
-					keyed(key, { k: "piece", strings: [value], values: [] }),
-				)
+			? new Plain(keyed({ k: "piece", strings: [value], values: [] }))
 			: value;
-	if (value instanceof Plain) return new Plain(keyed(key, value.node));
-	if (value instanceof Text)
-		return new Text(keyed(key, value.node), value.pings);
+	if (value instanceof Plain) return new Plain(keyed(value.node));
+	if (value instanceof Text) return new Text(keyed(value.node), value.pings);
 	if (typeof value === "function") {
 		const f = value as (...args: unknown[]) => unknown;
-		return (...args: unknown[]) => keyValue(f(...args), key, false);
+		return (...a: unknown[]) =>
+			keyValue(f(...a), key, false, args, args ? a : undefined, items);
 	}
 	// a list's texts are its key's (the string review numbers them: `key#2`)
 	if (Array.isArray(value))
-		return value.map((v) => keyValue(v, key, strings));
+		return value.map((v, i) =>
+			keyValue(v, key, strings, args, given, [...(items ?? []), i]),
+		);
 	if (
 		typeof value === "object" &&
 		value != null &&
@@ -193,10 +211,56 @@ function keyValue(value: unknown, key: string, strings: boolean): unknown {
 		return Object.fromEntries(
 			Object.entries(value).map(([k, v]) => [
 				k,
-				keyValue(v, key ? `${key}.${k}` : k, strings),
+				keyValue(
+					v,
+					key ? `${key}.${k}` : k,
+					strings,
+					args,
+					given,
+					items,
+				),
 			]),
 		);
 	return value;
+}
+
+/** How deep in lists and objects an argument is kept; deeper is `opaque`. */
+const ARG_DEPTH = 4;
+
+/** `v`, a catalog function's argument, as JSON (EntryArg). */
+function entryArg(v: unknown, depth: number): EntryArg {
+	if (
+		typeof v === "string" ||
+		typeof v === "number" ||
+		typeof v === "boolean"
+	)
+		return v;
+	if (v == null) return v === undefined ? { undefined: true } : null;
+	if (v instanceof Text) return { text: v.node };
+	if (v instanceof Plain) return { plain: v.node };
+	if (v instanceof Date) return { date: v.toISOString() };
+	if (depth < ARG_DEPTH && Array.isArray(v))
+		return { list: v.map((x) => entryArg(x, depth + 1)) };
+	if (
+		depth < ARG_DEPTH &&
+		typeof v === "object" &&
+		Object.getPrototypeOf(v) === Object.prototype
+	)
+		return {
+			object: Object.entries(v).map(
+				([k, x]) => [k, entryArg(x, depth + 1)] as const,
+			),
+		};
+	if (typeof v === "object")
+		return { opaque: `a ${v.constructor?.name ?? "value"}` };
+	return {
+		opaque:
+			typeof v === "function"
+				? "a function"
+				: typeof v === "bigint" || typeof v === "symbol"
+					? v.toString()
+					: "a value",
+	};
 }
 
 /** Text a user sees, as markdown: a Plain (or an Unlocalized string) escaped. */
