@@ -40,8 +40,16 @@ const PNG = Buffer.from(
 	"base64",
 );
 
+/**
+ * The bot's own timers run this many times faster here (sim/start-bot/fast-timers.cjs): purge's
+ * progress edits come every 3 s / TIMER_SCALE.
+ */
+const TIMER_SCALE = 3;
+
 describe("channel management", () => {
-	const t = useBot();
+	const t = useBot({
+		timerScale: TIMER_SCALE,
+	});
 
 	function setup() {
 		const guild = t.discord.createGuild();
@@ -721,8 +729,9 @@ describe("channel management", () => {
 		});
 
 		it("the reply counts every message while old ones go one at a time, bulk-deleted ones too", async () => {
-			// refreshed every 3 s: at once after the bulk delete (3 of 5), then after the first
-			// old message (4 of 5)
+			// refreshed every 3 s (1 s at this TIMER_SCALE): at once after the bulk delete
+			// (3 of 5), then after the first old message (4 of 5). Each old message takes 2/3 of
+			// that, so the second refresh comes between the first old message and the second.
 			const s = setup();
 			await noPurgeQuestion(s);
 			for (const i of [1, 2])
@@ -732,7 +741,7 @@ describe("channel management", () => {
 			for (const i of [1, 2])
 				t.discord.userSends(s.general, s.member, "recent " + i);
 			await t.discord.barrier(s.general);
-			t.discord.slowRoutes.set(ROUTES.deleteMessage, 2000);
+			t.discord.slowRoutes.set(ROUTES.deleteMessage, 2000 / TIMER_SCALE);
 			const { start } = await purgeDone(s, "ip!purge 5");
 			expect(
 				t.discord

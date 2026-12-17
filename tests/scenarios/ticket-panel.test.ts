@@ -18,11 +18,21 @@ import {
 } from "../harness/features/tickets";
 import { replyTo } from "../harness/conversation";
 import { sleep } from "../../src/lib/sleep";
+import { waitForBot } from "../../sim/fake-discord/waiting";
 import { ROUTES } from "../../sim/fake-discord/route-names";
 
+/**
+ * The bot's timers run this many times faster (sim/start-bot/fast-timers.cjs): a ticket's
+ * delete of 1 s comes 200 ms after the close.
+ */
+const SCALE = 5;
+
 describe("tickets", () => {
-	// usage counters (tickets opened/closed) written every second
-	const t = useBot({ env: { INTERPUNCT_USAGE_FLUSH_SECONDS: "1" } });
+	// usage counters (tickets opened/closed) written every second (200 ms at SCALE)
+	const t = useBot({
+		env: { INTERPUNCT_USAGE_FLUSH_SECONDS: "1" },
+		timerScale: SCALE,
+	});
 
 	type Setup = TicketServer;
 	/** what a member needs to use the ticket panel */
@@ -425,7 +435,7 @@ describe("tickets", () => {
 
 		// the category is deleted: the panel says so, and can make one
 		t.discord.userDeletesChannel(s.category);
-		await sleep(200);
+		await t.discord.eventsHandled();
 		const again = await Panel.open(
 			t.discord,
 			s.config,
@@ -606,7 +616,7 @@ describe("tickets", () => {
 				deny: Perm.ManageChannels,
 			},
 		]);
-		await sleep(100);
+		await t.discord.eventsHandled();
 		const start = t.discord.mark();
 		t.discord.userSends(channel, s.member, "ip!ping");
 		const answer = await t.discord.waitForBotMessage(channel, {
@@ -714,7 +724,7 @@ describe("tickets", () => {
 		// reacting on the old invitation does nothing now
 		const after = t.discord.mark();
 		t.discord.userReacts(s.invitation, s.member, "📬");
-		await sleep(800);
+		await waitForBot(t.discord);
 		expect(t.discord.callsSince(after, (c) => c.method !== "GET")).toEqual(
 			[],
 		);
@@ -799,7 +809,7 @@ describe("tickets", () => {
 		expect(t.discord.redact(again.body.content)).toBe(
 			"<@<user:member>>, Your ticket is here.",
 		);
-		await sleep(300);
+		await waitForBot(t.discord);
 		expect(
 			t.discord.callsSince(
 				start,
@@ -861,8 +871,7 @@ describe("tickets", () => {
 		const start = t.discord.mark();
 		t.discord.userSends(channel, s.member, "hello");
 		t.discord.userSends(channel, s.member, "I need help");
-		await t.discord.barrier(channel);
-		await sleep(300);
+		await waitForBot(t.discord);
 		// the second is handled before the gateway says the topic was marked written
 		const calls = t.discord
 			.callsSince(
@@ -904,7 +913,9 @@ describe("tickets", () => {
 			{ after: start },
 		);
 		expect(del.status).toBe(200);
-		expect(del.at - closed.at).toBeGreaterThanOrEqual(900);
+		// deletetime (1 s, 200 ms at SCALE) after the rename, which comes before the delete is
+		// scheduled
+		expect(del.at - edit.at).toBeGreaterThanOrEqual(1000 / SCALE - 5);
 		// counted for the usage charts (src/observability/command-usage.ts)
 		const counted = async (key: string) => {
 			const [row] = await t.bot.query<{ n: number | null }>(
@@ -954,7 +965,8 @@ describe("tickets", () => {
 		expect(refusal.body.content).toBe(
 			"You cannot close your own ticket after sending messages in it.",
 		);
-		await sleep(1500);
+		// past the delete a close would have scheduled (1 s, 200 ms at SCALE)
+		await sleep(1000 / SCALE + 300);
 		// this ticket only: an earlier test's ticket can be deleted meanwhile
 		expect(
 			t.discord.callsSince(
@@ -1023,7 +1035,8 @@ describe("tickets", () => {
 	});
 
 	it("autoclose: leaves a ticket alone once the creator has written", async () => {
-		const s = await setup({ stored: { autoclose: 1000 } });
+		// 500 ms at SCALE: after the message marks the ticket written
+		const s = await setup({ stored: { autoclose: 2500 } });
 		const { channel } = await openTicket(s);
 		t.discord.userSends(channel, s.member, "here's my request");
 		// the autoclose runs, finds the ticket written in, and does nothing
@@ -1061,7 +1074,7 @@ describe("tickets", () => {
 		// the creator can't assign their own ticket
 		let mark = t.discord.mark();
 		t.discord.userReacts(header, s.member, "📝");
-		await sleep(300);
+		await waitForBot(t.discord);
 		expect(
 			t.discord.callsSince(
 				mark,

@@ -1,7 +1,7 @@
 // Autodelete in a channel where the bot lost Manage Messages (src/bot/features/autodelete/pause.ts): after
 // 5 denials in a row over at least 5 minutes the rule pauses in that channel (no more REST
 // calls, pending deletes canceled), the autodelete panel says so, and it resumes by itself once
-// the permission is back. Timers run 60× faster: the 5-minute window takes 5 s.
+// the permission is back. Timers run 300× faster: the 5-minute window takes 1 s.
 
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
@@ -22,10 +22,13 @@ import {
 import { lastMessage, panelSession, play } from "../harness/features/panels";
 import { sleep } from "../../src/lib/sleep";
 
-const WINDOW_MS = (5 * 60 * 1000) / 60;
+const SCALE = 300;
+const WINDOW_MS = (5 * 60 * 1000) / SCALE;
 
 describe("autodelete without permission", () => {
-	const t = useBot({ timerScale: 60 });
+	const t = useBot({
+		timerScale: SCALE,
+	});
 
 	function setup() {
 		const guild = t.discord.createGuild();
@@ -97,6 +100,13 @@ describe("autodelete without permission", () => {
 		}
 		return msgs;
 	}
+	/**
+	 * Waits until the denial window that began when the bot handled the first denial (after
+	 * `firstDenialAt`, a Date.now() from before it was sent) is over, with a margin.
+	 */
+	async function outlastWindow(firstDenialAt: number) {
+		await sleep(firstDenialAt + WINDOW_MS + 300 - Date.now());
+	}
 
 	it("pauses after repeated denials, shows it in the list, resumes when the permission is back", async () => {
 		const s = setup();
@@ -106,6 +116,7 @@ describe("autodelete without permission", () => {
 
 		// before the threshold: still tried (the permission might come back), expected failures
 		let start = t.discord.mark();
+		const firstDenialAt = Date.now();
 		await sendMany(s.auto, s.member, 5, "denied");
 		await t.discord.waitForCall(
 			(c) => c.route === ROUTES.deleteMessage && c.status === 403,
@@ -118,7 +129,7 @@ describe("autodelete without permission", () => {
 		);
 
 		// the window has passed: the next denial pauses the rule
-		await sleep(WINDOW_MS + 500);
+		await outlastWindow(firstDenialAt);
 		start = t.discord.mark();
 		const mark = t.bot.events().length;
 		await sendMany(s.auto, s.member, 4, "paused");
@@ -184,11 +195,13 @@ describe("autodelete without permission", () => {
 		await addRule(s, { in: ["auto"], after: "1s" });
 		s.revoke();
 		await t.discord.eventsHandled();
+		const firstDenialAt = Date.now();
 		await sendMany(s.auto, s.member, 6, "blip");
 		s.restore();
 		await t.discord.eventsHandled();
 		t.discord.userSends(s.auto, s.member, "allowed again");
-		await sleep(WINDOW_MS + 500);
+		// past the blip's window: had the count not started over, the next denials would pause
+		await outlastWindow(firstDenialAt);
 		s.revoke();
 		await t.discord.eventsHandled();
 		const start = t.discord.mark();
@@ -209,6 +222,7 @@ describe("autodelete without permission", () => {
 		await addRule(s, { in: ["auto"], after: "10m" });
 		s.revoke();
 		await t.discord.eventsHandled();
+		const firstDenialAt = Date.now();
 		await sendMany(s.auto, s.member, 5, "pending");
 		const pending = async () =>
 			(
@@ -227,7 +241,7 @@ describe("autodelete without permission", () => {
 				"NEW",
 			]),
 		);
-		await sleep(WINDOW_MS + 500);
+		await outlastWindow(firstDenialAt);
 		const mark = t.bot.events().length;
 		t.discord.userSends(s.auto, s.member, "trips it");
 		await t.bot.waitForEvent(

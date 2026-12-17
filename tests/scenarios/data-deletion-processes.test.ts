@@ -8,8 +8,8 @@ import { ROUTES } from "../../sim/fake-discord/route-names";
 // runs its delayed check; after a restart, the pending deletions are checked by process 0
 // (the startup sweep), which doesn't have the guild in its cache and asks Discord.
 //
-// Timers run 120× faster: the 10-minute delay takes 5 s.
-const SCALE = 120;
+// Timers run 600× faster: the 10-minute delay takes 1 s.
+const SCALE = 600;
 
 describe("data deletion with two bot processes", () => {
 	const t = useBot({ shards: 2, botProcesses: 2, timerScale: SCALE });

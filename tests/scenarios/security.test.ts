@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot, dbJson } from "../harness/bot";
 import { ROUTES } from "../../sim/fake-discord/route-names";
-import { sleep } from "../../src/lib/sleep";
+import { waitForBot } from "../../sim/fake-discord/waiting";
 import {
 	Perm,
 	effectivePings,
@@ -13,7 +13,8 @@ import { idNamed, textOf } from "../harness/layout";
 
 // Pins the fixes for the security audit's findings (plans/security.md).
 describe("security audit", () => {
-	const t = useBot();
+	// pinbottom's 5 s repost throttle takes 0.5 s
+	const t = useBot({ timerScale: 10 });
 
 	function setup() {
 		const guild = t.discord.createGuild();
@@ -88,7 +89,7 @@ describe("security audit", () => {
 		expect(textOf(warning.data)).toContain(
 			"I took the mentions out: only someone with **Mention Everyone** can put @everyone, @here, members or roles in it.",
 		);
-		await sleep(300);
+		await waitForBot(t.discord);
 		const after = t.discord.mark();
 		t.discord.userSends(s.general, s.member, "hi");
 		const post = await t.discord.waitForCall(
@@ -185,7 +186,7 @@ describe("security audit", () => {
 	/** The last answer to an interaction, once it has settled (a redraw, then any warning). */
 	async function answer(ix: { id: string }): Promise<string> {
 		await t.discord.waitForInteractionResponse(ix);
-		await sleep(300);
+		await waitForBot(t.discord);
 		const last = t.discord.interactionResponses.get(ix.id)!.at(-1);
 		const text = t.discord.redact(textOf(last!.data ?? {}));
 		// a page redrawn without a warning: the change was taken
@@ -331,10 +332,15 @@ describe("security audit", () => {
 		const say = async (text: string) => {
 			const start = t.discord.mark();
 			t.discord.userSends(s.general, s.owner, text);
-			// (unknown commands starting with a non-letter get no reply)
-			const reply = await t.discord
-				.waitForBotMessage(s.general, { after: start, timeout: 2000 })
-				.catch(() => undefined);
+			// once the bot has handled it, its reply (if any) has been sent: unknown
+			// commands starting with a non-letter get none
+			await t.discord.barrier(s.general);
+			const reply = t.discord.callsSince(
+				start,
+				(c) =>
+					c.route === ROUTES.postMessage &&
+					c.params.channel === s.general.id,
+			)[0];
 			if (!reply) return "(no reply)";
 			return t.discord
 				.redact(textOf(reply.body))

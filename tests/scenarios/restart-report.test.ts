@@ -1,10 +1,10 @@
 // ip!restart's report (src/bot/features/debug/restart.ts): the bot process that becomes
 // ready next finds the marker the restart left and edits its "Restarting..." message.
 
-import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 
 const stateDir = mkdtempSync(path.join(tmpdir(), "ipbot-state-"));
@@ -19,7 +19,9 @@ writeFileSync(
 );
 
 describe("ip!restart's report", () => {
-	const t = useBot({ env: { INTERPUNCT_STATE_DIR: stateDir } });
+	// what the bot does as it becomes ready
+	const t = useBot({ env: { INTERPUNCT_STATE_DIR: stateDir }, ownBot: true });
+	afterAll(() => rmSync(stateDir, { recursive: true, force: true }));
 
 	it("once ready, the bot edits the Restarting... message and removes the marker", async () => {
 		t.bot.allowErrorLogs();

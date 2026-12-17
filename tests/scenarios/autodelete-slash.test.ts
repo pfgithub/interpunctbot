@@ -25,7 +25,7 @@ const LIMITED = "300000000000000001";
 
 describe("/autodelete", () => {
 	const t = useBot({
-		beforeStart: async (query) => {
+		seed: async (query) => {
 			await query(
 				"insert into guilds (id, prefix, autodelete_limit) values (?, 'ip!', 1)",
 				[LIMITED],

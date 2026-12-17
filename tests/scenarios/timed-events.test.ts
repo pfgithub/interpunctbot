@@ -1,8 +1,8 @@
 // timed_events (src/jobs/timed-events.ts): events due in 60 s or more are
 // stored and survive a restart; the scheduler claims due events in batches; cancellation;
 // the pending-events partial index and the periodic purge of completed rows.
-// Timers run 60× faster (the purge first runs 5 bot-minutes after startup, so 5 s here;
-// the scheduler polls every 30 bot-seconds, 0.5 s here); kept in its own file because the
+// Timers run 300× faster (the purge first runs 5 bot-minutes after startup, so 1 s here;
+// the scheduler polls every 30 bot-seconds, 0.1 s here); kept in its own file because the
 // scale applies to the whole bot. Date.now() isn't scaled, so "a day later" is simulated by
 // moving the stored event's time.
 
@@ -18,7 +18,7 @@ const DAY = 24 * 60 * 60 * 1000;
 
 describe("timed events maintenance", () => {
 	const t = useBot({
-		timerScale: 60,
+		timerScale: 300,
 		// for the purge test: completed and pending rows of various ages
 		beforeStart: async (query) => {
 			const now = Date.now();

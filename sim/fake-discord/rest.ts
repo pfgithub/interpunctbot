@@ -44,8 +44,18 @@ const POSTED_FILE_STUB: FakeDiscord["external"] extends Map<string, infer V>
 };
 export class Rest {
 	private readonly routes: Route[] = [];
+	/** REST requests received and not yet answered: each its call, once it is read. */
+	private readonly open = new Set<{ call?: RecordedCall }>();
 	/** REST requests received and not yet answered. */
-	inflight = 0;
+	get inflight(): number {
+		return this.open.size;
+	}
+	/** Whether a request not yet answered is one `counts` takes (one not read yet always is). */
+	busy(counts: (call: RecordedCall) => boolean = () => true): boolean {
+		for (const { call } of this.open)
+			if (!call || counts(call)) return true;
+		return false;
+	}
 
 	constructor(private readonly fake: FakeDiscord) {}
 
@@ -84,17 +94,19 @@ export class Rest {
 		req: http.IncomingMessage,
 		res: http.ServerResponse,
 	): Promise<void> {
-		this.inflight++;
+		const request: { call?: RecordedCall } = {};
+		this.open.add(request);
 		try {
-			await this.handleHttp(req, res);
+			await this.handleHttp(req, res, request);
 		} finally {
-			this.inflight--;
+			this.open.delete(request);
 		}
 	}
 
 	private async handleHttp(
 		req: http.IncomingMessage,
 		res: http.ServerResponse,
+		request: { call?: RecordedCall },
 	): Promise<void> {
 		const fake = this.fake;
 		const url = new URL(req.url ?? "/", fake.baseUrl);
@@ -110,6 +122,7 @@ export class Rest {
 		const query = Object.fromEntries(url.searchParams);
 		const method = req.method ?? "GET";
 		const call = recordCall(req, method, path, query, body);
+		request.call = call;
 
 		let result: RouteResult;
 		const auth = req.headers.authorization;

@@ -8,10 +8,10 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { pressComponent } from "../harness/conversation";
 import { Perm, type FakeMessage, type FakeUser } from "../../sim/fake-discord";
-import { compactSnapshots, wireSince } from "../harness/wire";
+import { useCompactSnapshots, wireSince } from "../harness/wire";
 
 // one line per component: reviewable wire snapshots (harness/wire.ts compactJson)
-expect.addSnapshotSerializer(compactSnapshots);
+useCompactSnapshots();
 
 describe("panels on the wire", () => {
 	const t = useBot();

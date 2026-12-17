@@ -16,10 +16,13 @@ import {
 	type FakeMessage,
 } from "../../sim/fake-discord";
 import { lastMessage, panelSession, play } from "../harness/features/panels";
-import { sleep } from "../../src/lib/sleep";
 
 describe("autodelete", () => {
-	const t = useBot();
+	// timers 20× faster: a rule's 1 s takes 0.05 s
+	const SCALE = 20;
+	const t = useBot({
+		timerScale: SCALE,
+	});
 	const waitForDelete = (msg: FakeMessage, timeout?: number) =>
 		waitForDeleteOf(t.discord, msg, timeout);
 	const expectNotDeleted = (
@@ -77,7 +80,8 @@ describe("autodelete", () => {
 		const msg = t.discord.userSends(s.auto, s.member, "hello");
 		const del = await waitForDelete(msg);
 		expect(del.status).toBe(204);
-		expect(del.at - sentAt).toBeGreaterThanOrEqual(900);
+		// after the rule's 1 s (0.05 s at this timerScale), not at once
+		expect(del.at - sentAt).toBeGreaterThanOrEqual(900 / SCALE);
 		expect(msg.deleted).toBe(true);
 	});
 
@@ -180,7 +184,8 @@ describe("autodelete", () => {
 
 	it("pinning a message cancels its pending autodelete", async () => {
 		const s = setup();
-		await addRule(s, { in: ["auto"], after: "2s" });
+		// 0.5 s at this timerScale: time enough to pin it first
+		await addRule(s, { in: ["auto"], after: "10s" });
 		const msg = t.discord.userSends(s.auto, s.member, "important");
 		await t.discord.barrier(s.auto);
 		t.discord.userPins(msg, s.owner);
@@ -258,7 +263,8 @@ describe("autodelete", () => {
 
 		const msg = t.discord.userSends(s.auto, s.member, "survives now");
 		// no rule is left that would delete a later message
-		await expectNotDeleted(msg, { windowMs: 1500 });
+		// outlasts the removed rule's 1 s (0.05 s at this timerScale)
+		await expectNotDeleted(msg, { windowMs: 300 });
 	});
 
 	it("a rule for a channel also deletes in the channel's threads", async () => {
@@ -334,7 +340,8 @@ describe("autodelete", () => {
 	it("a message deleted before its autodelete fires is not reported as an error", async () => {
 		// Unknown Message (10008) is expected here, not an error to report.
 		const s = setup();
-		await addRule(s, { in: ["auto"], after: "1s" });
+		// 0.5 s at this timerScale: time enough to delete it first
+		await addRule(s, { in: ["auto"], after: "10s" });
 		const msg = t.discord.userSends(
 			s.auto,
 			s.member,
@@ -344,7 +351,13 @@ describe("autodelete", () => {
 		t.discord.userDeletes(msg);
 		const del = await waitForDelete(msg);
 		expect(del.status).toBe(404);
-		await sleep(200);
+		// the delete has run, and its failure wasn't reported
+		const ran = await t.bot.waitForEvent({
+			event: "memoryTimedEventRan",
+			guild: s.guild.id,
+			kind: "delete_message",
+		});
+		expect(ran).toMatchObject({ ok: true });
 		expect(await errorsFor(s.guild.id)).toEqual([]);
 	});
 

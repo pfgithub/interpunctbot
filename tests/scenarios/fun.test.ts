@@ -15,7 +15,10 @@ const stableTimes = (s: string) =>
 	s.replace(/<t:\d+(:\w)?>/g, (_m, f) => `<t:TIME${f ?? ""}>`);
 
 describe("fun commands", () => {
-	const t = useBot();
+	const t = useBot({
+		// timers 10× faster: a reminder set for 1 s comes after 0.1 s
+		timerScale: 10,
+	});
 
 	/**
 	 * A guild with #general and a member, delivered. `prefix` and `fun: false` are stored
@@ -478,7 +481,8 @@ describe("fun commands", () => {
 
 		it("the setter cancels it: no DM comes", async () => {
 			const s = await setup();
-			const confirm = await setReminder(s, "2s");
+			// 0.5 s at this timerScale: time enough to press Cancel first
+			const confirm = await setReminder(s, "5s");
 			const r = await press(confirm, s.member);
 			expect(textOf(r.data)).toMatchInlineSnapshot(
 				`"Reminder canceled. I won't send it. To remind yourself at another time, set a new one."`,
@@ -488,7 +492,8 @@ describe("fun commands", () => {
 				[`REMINDME:${s.member.id}:%`],
 			);
 			expect(pending).toEqual([]);
-			await sleep(2500);
+			// outlasts the reminder's 5 s (0.5 s at this timerScale, counted from before the press)
+			await sleep(700);
 			expect(
 				t.discord.botMessagesIn(t.discord.dmChannelFor(s.member)),
 			).toEqual([]);

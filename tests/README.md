@@ -33,7 +33,7 @@ each kind of work to one of them:
 | `gateway.ts`                          | the shards' WebSocket connections, identify and READY, dispatching events in order                     |
 | `rest.ts`                             | answering REST calls: the route table, recording, latency, refusals, held answers, third-party stubs   |
 | `routes.ts`, `routes/`                | the REST routes, one file per kind of resource                                                         |
-| `waiting.ts`                          | `waitForCall`, `waitForBotMessage`, `barrier`, and `waitForBot` (the bot has gone quiet)               |
+| `waiting.ts`                          | `waitForCall`, `waitForBotMessage`, `barrier`, and `waitForBot` (the bot has nothing left to do)       |
 | `route-names.ts`                      | names for the REST routes tests look for                                                               |
 | `latency.ts`                          | the delays `discord.latency` adds to REST calls and gateway events                                     |
 | `protocol.ts`, `checks.ts`, `text.ts` | recorded calls, Discord's errors and pings; what Discord refuses in a body; a message's text           |
@@ -41,9 +41,25 @@ each kind of work to one of them:
 Because the tests only see the Discord protocol, they don't depend on which
 Discord library the bot uses or how its code is arranged.
 
-`useBot()` (in `tests/harness/bot.ts`) gives each test **file** its own fake
-Discord, temp config dir (`INTERPUNCT_CONFIG_DIR`), fresh migrated database (SQLite, or
-Postgres with `TEST_PG_URL`) and bot process. Tests in a file share the bot, so **each test creates its own guild**.
+`useBot()` (in `tests/harness/bot.ts`) gives each test **file** a fake Discord, temp config
+dir (`INTERPUNCT_CONFIG_DIR`), migrated database (SQLite, or Postgres with `TEST_PG_URL`) and
+bot process. The files a vitest worker runs with the same options share them, one file at a
+time (`tests/harness/shared-bots.ts`), as servers share one bot in production, so **each test
+creates its own guild**, and a file doesn't count on what the bot holds for every server:
+
+- `t.bot.events()` and `t.bot.output()` start where the file started; a wait for an event
+  with no `from` looks at every event since the bot started (its ready and slash command
+  sync).
+- The bot counts as busy (`waitForBot`, `discord.eventsHandled`) only with work for the
+  file's own guilds (the ones it created: `discord.beginScope()`), and an error the bot
+  logs about another file's guild doesn't fail the file's test.
+- A file that checks what the bot does as it starts or stops, or what it holds for every
+  server (a count over a whole table), takes a bot of its own: `useBot({ ownBot: true })`.
+  `beforeStart`, `shards`, `botProcesses`, `credentials` and `cwd` give one too; other
+  options (`env`, `extraFeatures`, …) are shared by the files that give the same ones.
+- The scenario files don't run isolated (`isolate: false`), so a file's module-level
+  changes to vitest (a snapshot serializer: `useCompactSnapshots()` in
+  `tests/harness/wire.ts`) are undone when it ends.
 
 A test talks to the bot with `tests/harness/conversation.ts` (`replyTo`, `postsAnswering`,
 `pressComponent`), names the routes it looks for with `sim/fake-discord/route-names.ts`,
@@ -54,7 +70,9 @@ builds slash options with `tests/harness/slash-options.ts` and reads layouts wit
 
 Unit tests (`tests/unit/`) are laid out like the code they test (`tests/unit/bot/framework/`
 for `src/bot/framework/`, `tests/unit/sim/` for `sim/`, …); what several of them share is in
-`tests/unit/helpers/`.
+`tests/unit/helpers/`. They share their worker's loaded node_modules, but each file loads the
+project's modules afresh (`tests/unit/setup/fresh-modules.ts`); a file that changes the
+environment or a global undoes it (`vi.stubEnv` with `vi.unstubAllEnvs()`).
 
 ### Things to know
 
@@ -112,10 +130,16 @@ for `src/bot/framework/`, `tests/unit/sim/` for `sim/`, …); what several of th
   code sets 60× shorter (`sim/start-bot/fast-timers.cjs`),
   so a 60 s timeout takes 1 s. Libraries' safety timeouts (database pool, REST requests, gateway)
   keep their length. `Date.now()` isn't scaled. It applies to the whole file, so keep such tests in their own file (`long-timers.test.ts`).
+  A shared bot starts unscaled and takes each file's scale for the timers set while the file
+  runs (`bot.setTimerScale`); a timer set as the bot starts needs `ownBot`.
+- **Restarts:** the edge leaves 20 ms between two identifies of a shard bucket in the tests
+  (`INTERPUNCT_TEST_IDENTIFY_INTERVAL_MS`, set by `sim/start-bot/edge.ts`) where Discord asks
+  for 5 s, so `bot.restart()` takes about half a second.
 - **Database:** `bot.query(sql, bindings)` reads the bot's database (SQLite, or Postgres with `TEST_PG_URL`). For example, the
   `error_reports` table shows what the bot would have reported in production (one row per
-  guild + fingerprint, with a `count`). To seed rows before the bot starts, pass
-  `useBot({ beforeStart: async query => { ... } })`. `openDb(bot)` gives a test its own
+  guild + fingerprint, with a `count`). To seed rows for the file's guilds before its tests,
+  pass `useBot({ seed: async query => { ... } })`; for rows the bot reads as it starts,
+  `useBot({ beforeStart: async query => { ... } })` (a bot of the file's own). `openDb(bot)` gives a test its own
   connection pool, e.g. to hold a transaction open while the bot works. Some writes come after
   the bot's reply (a button game's row: `savedGame()` in `tests/scenarios/games-buttons.test.ts`), so wait for
   the row rather than reading it right after the reply.

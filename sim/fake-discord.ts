@@ -198,6 +198,11 @@ export class FakeDiscord extends EventEmitter {
 	 * later, as Discord does in a Message Update.
 	 */
 	readonly fileScan = new Map<string, number>();
+	/**
+	 * The guilds of the test file running now, when several share this fake and its bot
+	 * (beginScope); what the waits and the harness's checks look at. Unset: every guild.
+	 */
+	private scope: Set<string> | undefined;
 	/** Shards whose identify gets no READY (the session never starts); for tests that need it. */
 	withholdReady = new Set<number>();
 	/** The bot's DM channel with each user, by user id. */
@@ -312,6 +317,42 @@ export class FakeDiscord extends EventEmitter {
 		this.contentScan.clear();
 	}
 
+	/**
+	 * A test file starts on a bot that earlier files used: from now on the waits (waitForBot,
+	 * eventsHandled) look only at the guilds it creates, and at what belongs to no guild, so
+	 * the earlier files' leftover work (a timer firing in their guilds) doesn't hold them up.
+	 */
+	beginScope(): void {
+		this.scope = new Set();
+	}
+	/** Whether something of `guildId` (none: a DM or the bot's own) is the running file's. */
+	inScope(guildId: string | undefined): boolean {
+		return guildId === undefined || !this.scope || this.scope.has(guildId);
+	}
+	/** The guild of a channel (none: a DM, or a channel the fake doesn't know). */
+	guildOfChannel(channelId: string): string | undefined {
+		return this.channels.get(channelId)?.guild_id;
+	}
+	/** The guild a REST call is about, from its route's parameters (none: the bot's own). */
+	guildOfCall(call: RecordedCall): string | undefined {
+		const { guild, channel, interaction, token } = call.params;
+		if (guild !== undefined) return guild;
+		if (channel !== undefined) return this.guildOfChannel(channel);
+		const id = interaction ?? token?.replace(/^itoken-/, "");
+		return id === undefined ? undefined : this.interactions.guildOf(id);
+	}
+
+	/**
+	 * What a test file changes about how the fake behaves and resetBetweenTests leaves, back
+	 * to the defaults: useBot calls it when a file is done with a fake the next file shares.
+	 */
+	resetBetweenFiles(): void {
+		this.resetBetweenTests();
+		this.withholdReady.clear();
+		this.fileScan.clear();
+		this.externalCalls.length = 0;
+	}
+
 	// ---------------------------------------------------------------- world
 
 	createUser(username: string, opts: { bot?: boolean } = {}): FakeUser {
@@ -380,6 +421,7 @@ export class FakeDiscord extends EventEmitter {
 		guild.ownBotRole = botRole;
 		guild.addMember(this.botUser, [botRole]);
 		this.guilds.set(guild.id, guild);
+		this.scope?.add(guild.id);
 		return guild;
 	}
 
@@ -695,6 +737,24 @@ export class FakeDiscord extends EventEmitter {
 		return this.handling.barrier(channel, timeout);
 	}
 
+	/**
+	 * Whether the bot has something of what happened left to do: an event waiting to go out
+	 * to it, a message or gateway event it hasn't finished handling, or a REST call in
+	 * flight (waitForBot). Only the running file's guilds count, and what belongs to none
+	 * (beginScope).
+	 */
+	botBusy(): boolean {
+		const inScope = (guildId: string | undefined) => this.inScope(guildId);
+		return (
+			this.gateway.pending(inScope) ||
+			!this.handling.idle((channelId) =>
+				inScope(this.guildOfChannel(channelId)),
+			) ||
+			!this.events.idle(inScope) ||
+			this.rest.busy((call) => inScope(this.guildOfCall(call)))
+		);
+	}
+
 	/** The bot finished handling a gateway event (its gatewayEventHandled event). */
 	gatewayEventHandled(seq: number): void {
 		this.events.handled(seq);
@@ -703,11 +763,12 @@ export class FakeDiscord extends EventEmitter {
 	 * Waits until the bot has handled every gateway event other than MESSAGE_CREATE
 	 * dispatched so far (a role, channel, member or reaction change): their handlers have run
 	 * and the work they started in the background has finished. Instead of a sleep after
-	 * such a change. Messages have barrier().
+	 * such a change. Messages have barrier(). Only the running file's guilds' events count
+	 * (beginScope).
 	 */
 	eventsHandled(timeout = 10_000): Promise<void> {
 		this.gateway.flush();
-		return this.events.settled(timeout);
+		return this.events.settled(timeout, (guildId) => this.inScope(guildId));
 	}
 
 	// ---------------------------------------------------------------- gateway (fake-discord/gateway.ts)

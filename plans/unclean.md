@@ -7,7 +7,7 @@
 
 ## 5. Tests
 
-- **About 110 fixed sleeps are left in the scenario tests** (each share's own; the ticket timers C's). Waits for the bot to finish a text command use `discord.barrier(channel)` (conversation.ts `postsAnswering`) now. Most of the rest are windows in which a test asserts that nothing happens (no barrier exists for reactions, restarts or timers); the long ones that aren't: `usage`/`games-usage`' waits for the usage flush (no event says it ran), and the ticket autoclose/delete timers (`ticket-create`, `ticket-commands`, `tickets`: real-time 1–3.5 s, their files don't run at a `timerScale`).
+- **About 50 fixed sleeps are left in the scenario tests.** Most are windows in which a test asserts that nothing happens, shortened with the `timerScale` of their file; the rest wait for something no test event reports. The longest left: the interaction tests (`interactions`, `styles`, the `fwtest` fixture of `framework-discord`) straddle the auto-defer (`src/bot/interactions/responder.ts`, 2–2.5 s) and Discord's 3 s deadline in real time, since `timerScale` doesn't reach timers under a second; a test setting for both would save about 8 s. Usage flushes report no event, so `usage`/`games-usage`' `settled()` waits for the totals to stop changing.
 
 # More issues
 

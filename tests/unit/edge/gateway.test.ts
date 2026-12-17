@@ -8,6 +8,7 @@ import type { RESTGetAPIGatewayBotResult } from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
 import {
 	createGatewayRelay,
+	IdentifyThrottler,
 	sharedIdentifyThrottler,
 } from "../../../src/edge/gateway";
 import { sleep } from "../../../src/lib/sleep";
@@ -259,5 +260,40 @@ describe("the shared identify throttler", () => {
 		await a.fetchGatewayInformation().catch(() => {});
 		const first = await get(a);
 		expect(await get(flakyManager())).toBe(first);
+	});
+});
+
+describe("the identify throttler", () => {
+	const never = new AbortController().signal;
+
+	it("lets a bucket's first identify through at once, the next after the interval", async () => {
+		const t = new IdentifyThrottler(1, 100);
+		const start = Date.now();
+		await t.waitForIdentify(0, never);
+		expect(Date.now() - start).toBeLessThan(50);
+		await t.waitForIdentify(0, never);
+		expect(Date.now() - start).toBeGreaterThanOrEqual(100);
+	});
+
+	it("keeps buckets apart", async () => {
+		const t = new IdentifyThrottler(2, 1000);
+		const start = Date.now();
+		await Promise.all([
+			t.waitForIdentify(0, never),
+			t.waitForIdentify(1, never),
+		]);
+		expect(Date.now() - start).toBeLessThan(500);
+	});
+
+	it("drops an aborted wait, and the next still waits its turn", async () => {
+		const t = new IdentifyThrottler(1, 100);
+		await t.waitForIdentify(0, never);
+		const abort = new AbortController();
+		const aborted = t.waitForIdentify(0, abort.signal);
+		abort.abort(new Error("shard closed"));
+		await expect(aborted).rejects.toThrow("shard closed");
+		const start = Date.now();
+		await t.waitForIdentify(0, never);
+		expect(Date.now() - start).toBeGreaterThanOrEqual(50);
 	});
 });

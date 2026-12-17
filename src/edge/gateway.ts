@@ -12,11 +12,7 @@
 
 import net from "net";
 import { REST } from "@discordjs/rest";
-import {
-	SimpleIdentifyThrottler,
-	type IIdentifyThrottler,
-	type WebSocketManager,
-} from "@discordjs/ws";
+import type { IIdentifyThrottler, WebSocketManager } from "@discordjs/ws";
 import * as metrics from "./edge-metrics";
 import { GuildCounter } from "./guild-counter";
 import { InteractionTracker } from "./interactions";
@@ -24,7 +20,8 @@ import { RateWindows } from "./rate-windows";
 import { logger, type Logger } from "../observability/log";
 import type { RESTGetAPIGatewayBotResult } from "discord-api-types/v10";
 import { testEvent } from "../observability/test-events";
-import { MINUTE } from "../lib/time-units";
+import { MINUTE, SECOND } from "../lib/time-units";
+import { env } from "../env";
 import { every } from "../lib/every";
 import { BotConnection, type Relay } from "./bot-connection";
 
@@ -41,6 +38,71 @@ export type GatewayRelayOptions = {
 /** How often the identify budget (session_start_limit) is read from GET /gateway/bot. */
 const SESSION_BUDGET_REFRESH_MS = 10 * MINUTE;
 
+/** Discord's rule: each bucket (shard id % max_concurrency) identifies once per 5 s. */
+const IDENTIFY_INTERVAL_MS = 5 * SECOND;
+
+/**
+ * Lets one identify of each bucket through every `intervalMs`, in the order they ask
+ * (@discordjs/ws's SimpleIdentifyThrottler, with the interval given).
+ */
+export class IdentifyThrottler implements IIdentifyThrottler {
+	/** Each bucket's queue (the last identify's turn) and when its next may go. */
+	private readonly buckets = new Map<
+		number,
+		{ turn: Promise<void>; nextAt: number }
+	>();
+	constructor(
+		private readonly maxConcurrency: number,
+		private readonly intervalMs: number,
+	) {}
+
+	waitForIdentify(shardId: number, signal: AbortSignal): Promise<void> {
+		const key = shardId % this.maxConcurrency;
+		let bucket = this.buckets.get(key);
+		if (!bucket) {
+			bucket = { turn: Promise.resolve(), nextAt: 0 };
+			this.buckets.set(key, bucket);
+		}
+		const b = bucket;
+		const mine = b.turn.then(async () => {
+			signal.throwIfAborted();
+			const wait = b.nextAt - Date.now();
+			// a little jitter, so shards that wait together don't identify in lockstep
+			if (wait > 0)
+				await sleepUnlessAborted(
+					wait + Math.random() * 0.3 * this.intervalMs,
+					signal,
+				);
+			b.nextAt = Date.now() + this.intervalMs;
+		});
+		// an aborted identify gives up its turn; the next one still waits for the interval
+		b.turn = mine.catch(() => undefined);
+		return mine;
+	}
+}
+
+function sleepUnlessAborted(ms: number, signal: AbortSignal): Promise<void> {
+	return new Promise((resolve, reject) => {
+		const done = () => {
+			clearTimeout(t);
+			signal.removeEventListener("abort", aborted);
+		};
+		const aborted = () => {
+			done();
+			reject(
+				signal.reason instanceof Error
+					? signal.reason
+					: new Error("identify aborted"),
+			);
+		};
+		const t = setTimeout(() => {
+			done();
+			resolve();
+		}, ms);
+		signal.addEventListener("abort", aborted, { once: true });
+	});
+}
+
 /**
  * The identify throttler for WebSocketManager's `buildIdentifyThrottler`, one for every
  * manager it is given to, made from the first manager's gateway information.
@@ -53,8 +115,9 @@ export function sharedIdentifyThrottler(): (
 		if (throttler) return throttler;
 		const made = (async () => {
 			const info = await manager.fetchGatewayInformation();
-			return new SimpleIdentifyThrottler(
+			return new IdentifyThrottler(
 				info.session_start_limit.max_concurrency,
+				env.testIdentifyIntervalMs ?? IDENTIFY_INTERVAL_MS,
 			);
 		})();
 		// a failed answer isn't kept: the next identify asks Discord again

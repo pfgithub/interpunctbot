@@ -102,6 +102,13 @@ export class MessageHandling {
 		for (const l of this.listeners) l();
 	}
 
+	/** Whether every message delivered to the channels `counts` takes has been handled. */
+	idle(counts: (channelId: string) => boolean = () => true): boolean {
+		for (const channelId of this.unhandled.keys())
+			if (counts(channelId)) return false;
+		return true;
+	}
+
 	/** See FakeDiscord.barrier. */
 	barrier(channel: { id: string }, timeout: number): Promise<void> {
 		return new Promise((resolve, reject) => {
@@ -136,12 +143,13 @@ export class MessageHandling {
  * left.
  */
 export class EventHandling {
-	private readonly unhandled = new Set<number>();
+	/** sequence number -> the guild the event belongs to (none: a DM or the bot's own) */
+	private readonly unhandled = new Map<number, string | undefined>();
 	private readonly listeners = new Set<() => void>();
 
-	/** An event went out to the bot. */
-	delivered(seq: number): void {
-		this.unhandled.add(seq);
+	/** An event of `guildId` went out to the bot. */
+	delivered(seq: number, guildId: string | undefined): void {
+		this.unhandled.set(seq, guildId);
 	}
 
 	/** The bot finished handling an event. */
@@ -150,10 +158,26 @@ export class EventHandling {
 		for (const l of this.listeners) l();
 	}
 
+	/** Whether every event delivered of the guilds `counts` takes has been handled. */
+	idle(
+		counts: (guildId: string | undefined) => boolean = () => true,
+	): boolean {
+		for (const guildId of this.unhandled.values())
+			if (counts(guildId)) return false;
+		return true;
+	}
+
 	/** See FakeDiscord.eventsHandled. */
-	settled(timeout: number): Promise<void> {
+	settled(
+		timeout: number,
+		counts: (guildId: string | undefined) => boolean = () => true,
+	): Promise<void> {
 		// the events delivered so far; later ones don't hold the wait up
-		const waiting = new Set(this.unhandled);
+		const waiting = new Set(
+			[...this.unhandled].flatMap(([seq, guildId]) =>
+				counts(guildId) ? [seq] : [],
+			),
+		);
 		return new Promise((resolve, reject) => {
 			const check = () => {
 				for (const seq of waiting)
@@ -184,42 +208,41 @@ export class EventHandling {
 export const MAX_WAIT_MS = 15_000;
 
 export type WaitOptions = {
-	/** how long the bot must be quiet (no REST calls, none in flight) to count as done */
-	quietMs?: number;
-	/** how long to wait for a first call before deciding the bot won't answer */
-	firstMs?: number;
+	/**
+	 * how long the bot must stay idle (FakeDiscord.botBusy) to count as done: what it starts
+	 * that long after its handlers finished is not waited for
+	 */
+	settleMs?: number;
 	/** give up after this long */
 	maxMs?: number;
 };
 
 /**
- * Wait until the bot has answered what happened after `after` (a mark()) and gone quiet.
- * The defaults grow with the fake's latency.
+ * Wait until the bot has finished what happened so far and stays idle: it has handled every
+ * message and gateway event delivered to it (their handlers and the work they started in
+ * the background), no echo of its own actions waits to go out, and none of its REST calls
+ * is in flight. The settle time grows with the fake's latency.
  */
 export async function waitForBot(
 	discord: FakeDiscord,
-	after: number,
 	opts: WaitOptions = {},
 ): Promise<{ timedOut: boolean }> {
 	const lat = discord.latency.restMs + discord.latency.gatewayMs;
-	const quietMs = opts.quietMs ?? 250 + 2 * lat;
-	const firstMs = opts.firstMs ?? 1000 + 2 * lat;
+	const settleMs = opts.settleMs ?? 20 + 2 * lat;
 	const maxMs = opts.maxMs ?? MAX_WAIT_MS;
 	const start = Date.now();
-	let last = start;
+	let idleSince: number | undefined;
 	let count = discord.calls.length;
-	let answered = false;
 	for (;;) {
-		await sleep(20);
 		const now = Date.now();
-		if (discord.calls.length !== count || discord.inflight > 0) {
+		if (discord.botBusy() || discord.calls.length !== count) {
 			count = discord.calls.length;
-			last = now;
-			answered = true;
+			idleSince = undefined;
+		} else {
+			idleSince ??= now;
+			if (now - idleSince >= settleMs) return { timedOut: false };
 		}
-		answered ||= discord.calls.length > after;
-		if (answered ? now - last >= quietMs : now - start >= firstMs)
-			return { timedOut: false };
 		if (now - start >= maxMs) return { timedOut: true };
+		await sleep(2);
 	}
 }

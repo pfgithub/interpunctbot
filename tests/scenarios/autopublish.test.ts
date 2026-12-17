@@ -20,7 +20,7 @@ const LIMITED = "300000000000000003";
 
 describe("/autopublish", () => {
 	const t = useBot({
-		beforeStart: async (query) => {
+		seed: async (query) => {
 			await query(
 				"insert into guilds (id, prefix, autodelete_limit) values (?, 'ip!', 1)",
 				[LIMITED],

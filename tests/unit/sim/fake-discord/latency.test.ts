@@ -42,19 +42,21 @@ async function connect(d: FakeDiscord) {
 }
 
 describe("latency model", () => {
+	// a call without latency is quick, but a busy machine (the scenario tests' bots run
+	// beside these) can take a few hundred ms: the delays here are longer than that
 	it("no latency by default", async () => {
 		discord = await FakeDiscord.start();
 		expect(discord.latency.rest("GET /users/:user")).toBe(0);
-		expect(await timed(() => getMe(discord!))).toBeLessThan(100);
+		expect(await timed(() => getMe(discord!))).toBeLessThan(400);
 	});
 
 	it("delays every REST call by restMs; a route's own delay replaces it", async () => {
 		discord = await FakeDiscord.start();
-		discord.latency.set({ restMs: 150 });
-		expect(await timed(() => getMe(discord!))).toBeGreaterThanOrEqual(140);
+		discord.latency.set({ restMs: 600 });
+		expect(await timed(() => getMe(discord!))).toBeGreaterThanOrEqual(590);
 		discord.latency.set({ routes: { "GET /users/:user": 0 } });
-		expect(await timed(() => getMe(discord!))).toBeLessThan(100);
-		expect(discord.latency.rest("GET /gateway/bot")).toBe(150);
+		expect(await timed(() => getMe(discord!))).toBeLessThan(400);
+		expect(discord.latency.rest("GET /gateway/bot")).toBe(600);
 	});
 
 	it("counts requests in flight", async () => {
