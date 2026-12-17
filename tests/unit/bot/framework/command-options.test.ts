@@ -136,7 +136,7 @@ describe("opting into user install or DMs", () => {
 			command({
 				name: "x",
 				docs,
-				args: { r: arg.role({ description: "r" }) },
+				args: { r: arg.roles({ description: "r" }) },
 				requires: { guild: true },
 				install: {
 					integrationTypes: ["guild"],
@@ -162,21 +162,18 @@ describe("opting into user install or DMs", () => {
 
 	it("a role argument takes the rest of the text, so it must be last", () => {
 		// a role's name can have spaces: in text it reads the rest of the message
-		const withAfter = (r: "role" | "roles") =>
+		const withAfter = () =>
 			command({
 				name: "x",
 				docs,
 				args: {
-					r: arg[r]({ description: "r" }),
+					r: arg.roles({ description: "r" }),
 					n: arg.words({ description: "n" }),
 				},
 				requires: { guild: true },
 				run: () => reply("x"),
 			});
-		expect(() => withAfter("role")).toThrow(
-			"x: r takes the rest, so it must be last",
-		);
-		expect(() => withAfter("roles")).toThrow(
+		expect(() => withAfter()).toThrow(
 			"x: r takes the rest, so it must be last",
 		);
 	});

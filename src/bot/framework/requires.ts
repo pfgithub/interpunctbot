@@ -1,7 +1,7 @@
 // Declared requirements of a command, route or element, checked before it runs (and on
 // every press of a component, against whoever pressed it and the guild as it is now).
 //
-// In this order: text only, fun, guild, the runner's permissions in the declared order,
+// In this order: fun, guild, the runner's permissions in the declared order,
 // the bot's. Permissions come from our own guild state with the member's roles:
 // guild-wide, except `manage_messages_here`, checked in the channel; the bot's are its permissions in the channel (or the channel argument, or
 // guild-wide).
@@ -15,7 +15,7 @@ import type { Command } from "./command";
 import { channelMention, slashMention, Text } from "./markup";
 import type { Catalog, PlainLike } from "./i18n";
 import { roleText } from "./role-display";
-import { callOf, code, typedCommand } from "./naming";
+import { callOf } from "./naming";
 import { textOf, Plain } from "./i18n";
 
 export type RunnerPerm =
@@ -32,7 +32,6 @@ export type BotPerm =
 	| "manage_emoji"
 	| "manage_messages"
 	| "ban_members"
-	| "add_reactions"
 	| "use_external_emojis";
 
 export type Requires = {
@@ -49,7 +48,7 @@ export type Requires = {
 		| readonly BotPerm[]
 		| { in: string; perms: readonly BotPerm[] }
 		| { guildWide: true; perms: readonly BotPerm[] };
-	/** not as a slash command */
+	/** a text command with no slash form (`slash: false`; command() checks), for its help page */
 	textOnly?: true;
 };
 
@@ -84,7 +83,6 @@ const PERMISSIONS: {
 	manage_messages: { bit: P.ManageMessages },
 	manage_messages_here: { bit: P.ManageMessages, inChannel: true },
 	ban_members: { bit: P.BanMembers },
-	add_reactions: { bit: P.AddReactions },
 	use_external_emojis: { bit: P.UseExternalEmojis },
 };
 
@@ -153,8 +151,9 @@ export async function checkRequires(
 					: t.doThat),
 		);
 	const guild = ctx.guild;
+	// a text-only command has no slash form (command() checks), so only text runs it
 	if (req.textOnly && ctx.surface !== "text")
-		return await textOnlyDenial(ctx, opts.command);
+		throw new Error("a text-only requirement checked on " + ctx.surface);
 	if (req.fun && guild && !(await guild.settings.loadFunEnabled()))
 		return t.funOff(slashMention("settings"));
 	const serverOnly = async () => t.serverOnly(await action());
@@ -172,18 +171,6 @@ export async function checkRequires(
 	}
 
 	return await botDenial(req.bot ?? [], ctx, opts.args, action, serverOnly);
-}
-
-/** What a text-only command says on another surface: the text form to type instead. */
-async function textOnlyDenial(
-	ctx: Ctx,
-	command: Command | undefined,
-): Promise<Text> {
-	const name = command?.textNames[0];
-	const t = ctx.t.framework.requires;
-	if (name === undefined) return t.textOnly;
-	const prefix = ctx.guild ? await ctx.guild.settings.loadPrefix() : "";
-	return t.textOnlyType(code(typedCommand(prefix, name)));
 }
 
 /**

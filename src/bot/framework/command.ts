@@ -2,7 +2,7 @@
 // the usage counter's names; `run` serves both forms.
 
 import type { Localized, LocalizedPlain, PlainLike } from "./i18n";
-import { ArgError, resolveArgs, type AnyArg, type Arg } from "./args/core";
+import type { AnyArg, Arg, ArgError } from "./args/core";
 import type { Ctx, CtxFor } from "./context";
 import type { Text } from "./markup";
 import { checkRequires, type Requires } from "./requires";
@@ -10,8 +10,7 @@ import { handlerResponse, type Response } from "./response";
 
 export type Args = { [name: string]: AnyArg };
 type ArgValues<A extends Args> = {
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- any parsed type
-	[K in keyof A]: A[K] extends Arg<infer T, any> ? T : never;
+	[K in keyof A]: A[K] extends Arg<infer T> ? T : never;
 };
 
 /**
@@ -224,6 +223,10 @@ function checkSurfaces(def: CommandDef<Args>): string[] | undefined {
 		);
 	if (def.slash !== false && argList.some((a) => a.kind === "tagged"))
 		throw new Error(`${def.name}: a tagged argument needs slash: false`);
+	if (def.slash !== false && def.requires?.textOnly)
+		throw new Error(
+			`${def.name}: requires.textOnly needs slash: false (text.requires for the text command alone)`,
+		);
 	const slashPath =
 		def.slash === false
 			? undefined
@@ -320,8 +323,7 @@ export async function runCommand<R extends ReadArgs>(
 	// only a reader that can leave words over returns it (Outcome<R>)
 	if ("leftover" in read) return { kind: "leftover" } as Outcome<R>;
 	if ("error" in read) return { kind: "usage", error: read.error };
-	const args = await resolveArgs(cmd.args, read.args, ctx);
-	if (args instanceof ArgError) return { kind: "usage", error: args };
+	const args = read.args;
 	if (inArg) {
 		const late = await checkRequires(inArg, ctx, {
 			ownerIds,

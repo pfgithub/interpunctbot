@@ -5,7 +5,7 @@
 import Fuse from "fuse.js";
 import { toPlain, toPlainNode } from "./helpers";
 import { Plain } from "../i18n";
-import { NOT_FOUND_PAGE, type DocsRegistry } from "./registry";
+import type { DocsRegistry } from "./registry";
 
 export type HelpIndexEntry = {
 	/** the docs path, which /help takes as it is */
@@ -43,7 +43,7 @@ export class HelpIndex {
 			}
 		}
 		this.entries = [...docs.pages()]
-			.filter((p) => !p.hidden && !p.error && p.path !== NOT_FOUND_PAGE)
+			.filter((p) => !p.hidden && !p.error)
 			.map((p) => {
 				this.shown.set(p.path, {
 					title: new Plain(toPlainNode(docs, p.summaries.title)),

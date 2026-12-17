@@ -9,7 +9,7 @@ import {
 	type ArgDescription,
 } from "./core";
 import { oneOf } from "./values";
-import { fixedText, type LocalizedPlain } from "../i18n";
+import { fixedText } from "../i18n";
 
 /**
  * `inner`, written before `separator` in text (`@role -> @other role`): the text up to the
@@ -17,15 +17,12 @@ import { fixedText, type LocalizedPlain } from "../i18n";
  * argument error on the page `page` (the command's own, which shows how to write it). On
  * slash it is `inner`.
  */
-export function before<T, P>(
+export function before<T>(
 	separator: string,
-	inner: Arg<T, P>,
+	inner: Arg<T>,
 	opts: { page: string },
-): Arg<T, P> {
-	const expected = () =>
-		new ArgError((t) => t.framework.args.expected(separator), {
-			page: opts.page,
-		});
+): Arg<T> {
+	const expected = () => new ArgError({ page: opts.page });
 	return {
 		...inner,
 		fromText(text, scope) {
@@ -61,12 +58,6 @@ export function tagged<K extends { [tag: string]: Arg<unknown> }>(opts: {
 	kinds: K;
 }): Arg<Tagged<K>> {
 	const tags = Object.keys(opts.kinds);
-	// the tagged value is what each kind parses; a kind that resolves would skip its resolve
-	for (const [tag, a] of Object.entries(opts.kinds))
-		if (a.resolve)
-			throw new Error(
-				`tagged: ${tag} (${a.kind}) resolves after parsing`,
-			);
 	const keyword = oneOf({
 		description: opts.description,
 		// a keyword is text syntax: its choice is the keyword
@@ -93,13 +84,9 @@ export function tagged<K extends { [tag: string]: Arg<unknown> }>(opts: {
 }
 
 /** The argument may be left out: `undefined` then. */
-export function optional<T, P>(
-	inner: Arg<T, P>,
-): Arg<T | undefined, P | undefined> {
+export function optional<T>(inner: Arg<T>): Arg<T | undefined> {
 	return {
 		...inner,
-		resolve:
-			inner.resolve && ((parsed, ctx) => inner.resolve!(parsed!, ctx)),
 		optional: true,
 		option: (t) => ({ ...inner.option(t), required: false }),
 		fromSlash: (value, resolved, scope) =>
@@ -117,22 +104,19 @@ export function optional<T, P>(
  * An argument only the text command takes (`undefined` in the slash command, which has no
  * such option), e.g. words that old text commands accepted and now ignore.
  */
-export function textOnly<T, P>(
-	inner: Arg<T, P>,
-): Arg<T | undefined, P | undefined> {
+export function textOnly<T>(inner: Arg<T>): Arg<T | undefined> {
 	const o = optional(inner);
 	return { ...o, textOnly: true, fromSlash: () => undefined };
 }
 
 /**
- * `inner`, then `parse` on its value: undefined refuses it as an argument error with the
- * message `error` (e.g. a number at the start of a word).
+ * `inner`, then `parse` on its value: undefined refuses it as an argument error on
+ * `page` (e.g. a number at the start of a word).
  */
 export function refine<T, U>(
 	inner: Arg<T>,
 	opts: {
 		parse: (value: T) => U | undefined;
-		error: LocalizedPlain;
 		/**
 		 * the docs page of every text error, the inner argument's included (default: the
 		 * inner kind's not-found page for this error, the inner argument's own pages)
@@ -140,16 +124,12 @@ export function refine<T, U>(
 		page?: string;
 	},
 ): Arg<U> {
-	if (inner.resolve)
-		throw new Error(`refine: ${inner.kind} resolves after parsing`);
-	const invalid = new ArgError(opts.error, {
+	const invalid = new ArgError({
 		page: opts.page ?? `/arg/${inner.kind}/not-found`,
 	});
 	const parse = (value: T) => opts.parse(value) ?? invalid;
 	return {
 		...inner,
-		// refines what parsing gives; a kind that resolves isn't refined
-		resolve: undefined,
 		fromSlash(value, resolved, scope) {
 			const v = inner.fromSlash(value, resolved, scope);
 			return v instanceof ArgError ? v : parse(v);

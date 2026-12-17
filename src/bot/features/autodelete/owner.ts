@@ -25,7 +25,6 @@ export const setautodeletelimit = command({
 			}),
 			{
 				parse: (id) => (isSnowflake(id) ? (id as GuildId) : undefined),
-				error: (t) => t.autodelete.owner.notAServerId,
 			},
 		),
 		limit: arg.refine(
@@ -37,7 +36,6 @@ export const setautodeletelimit = command({
 				// 1 or more: a stored 0 reads as unset (the default), as it has since 2020, and
 				// rows may hold one set that way
 				parse: (n) => (Number.isInteger(n) && n >= 1 ? n : undefined),
-				error: (t) => t.autodelete.owner.notALimit,
 			},
 		),
 	},

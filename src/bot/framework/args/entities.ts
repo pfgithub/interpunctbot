@@ -1,17 +1,12 @@
 // Arguments that name something on Discord: a channel, a user, one of the server's emojis,
-// an attached file, or a message by its link.
+// or an attached file.
 
 import { localize, userPlain, type Catalog } from "../i18n";
 import * as d from "discord-api-types/v10";
-import type { Ctx, FetchedMessage } from "../context";
+import type { Ctx } from "../context";
 import { MAX_AUTOCOMPLETE_CHOICES } from "../limits";
 import { ownGet } from "../../../lib/safekeys";
-import type {
-	ChannelId,
-	GuildId,
-	MessageId,
-	UserId,
-} from "../../../lib/snowflake";
+import type { ChannelId, UserId } from "../../../lib/snowflake";
 import {
 	ArgError,
 	firstAndRest,
@@ -19,7 +14,6 @@ import {
 	notFound,
 	slashString,
 	stringOption,
-	WORD,
 	type Arg,
 	type ArgDescription,
 	type ArgScope,
@@ -49,9 +43,7 @@ export function channel(opts: {
 }): Arg<ChannelArg> {
 	const allowed = (type: d.ChannelType) =>
 		opts.types ? opts.types.includes(type) : !THREAD_TYPES.includes(type);
-	const wrongType = new ArgError((t) => t.framework.args.channelKind, {
-		page: "/arg/channel/not-found",
-	});
+	const wrongType = new ArgError({ page: "/arg/channel/not-found" });
 	return {
 		kind: "channel",
 		description: opts.description,
@@ -79,7 +71,7 @@ export function channel(opts: {
 			const c = match && scope.guilds.channel(match[0] as ChannelId);
 			if (!c || c.guildId !== scope.guildId) return notFound("channel");
 			if (THREAD_TYPES.includes(c.type))
-				return new ArgError((t) => t.framework.args.thread, {
+				return new ArgError({
 					page: "/arg/channel/thread-not-allowed",
 				});
 			if (!allowed(c.type)) return wrongType;
@@ -181,6 +173,10 @@ export function attachment(opts: {
 	description: ArgDescription;
 	fileTypes?: ("image" | "video" | "audio" | `.${string}`)[];
 }): Arg<d.APIAttachment> {
+	// no /arg page: the reason in words
+	const noneGiven = new ArgError({
+		message: (t) => t.framework.args.noneGiven("attachment"),
+	});
 	return {
 		kind: "attachment",
 		description: opts.description,
@@ -197,68 +193,8 @@ export function attachment(opts: {
 				typeof id === "string"
 					? ownGet(resolved?.attachments ?? {}, id)
 					: undefined;
-			return a ?? notFound("attachment");
+			return a ?? noneGiven;
 		},
-		fromText: () => notFound("attachment"),
-	};
-}
-
-/** Where a message link points: guild, channel and message ids. */
-const MESSAGE_LINK_IDS = /[0-9]{5,}/g;
-
-/**
- * A message by its link (Copy Message Link), fetched when the command runs: a link to
- * another server, or to a channel or message the bot can't see, is an argument error.
- * In text it is one word.
- */
-export function messageLink(opts: {
-	description: ArgDescription;
-}): Arg<FetchedMessage, { channelId: ChannelId; messageId: MessageId }> {
-	const parse = (link: string, scope: ArgScope) => {
-		const [guildId, channelId, messageId, extra] = (link.match(
-			MESSAGE_LINK_IDS,
-		) ?? []) as [GuildId?, ChannelId?, MessageId?, string?];
-		if (
-			guildId === undefined ||
-			channelId === undefined ||
-			messageId === undefined ||
-			extra !== undefined
-		)
-			return notFound("message");
-		if (scope.guildId === undefined || scope.guildId !== guildId)
-			return new ArgError((t) => t.framework.args.otherServer, {
-				page: "/arg/message/different-server",
-			});
-		if (scope.guilds.channel(channelId)?.guildId !== guildId)
-			return ArgError.because(
-				(t) => t.framework.args.cantFindChannel(`<#${channelId}>`),
-				(t) => t.framework.args.channelNotFound,
-			);
-		return { channelId, messageId };
-	};
-	return {
-		kind: "message",
-		description: opts.description,
-		// the link names its server and parse checks it (outside a server it never matches),
-		// so the commands that take one don't need to require a guild
-		inGuild: false,
-		option: stringOption(opts.description),
-		fromSlash: (value, _resolved, scope) =>
-			parse(slashString(value) ?? "", scope),
-		fromText(text, scope) {
-			const match = firstAndRest(WORD, text.trim());
-			if (!match) return notFound("message");
-			const p = parse(match[0], scope);
-			return p instanceof ArgError ? p : { value: p, rest: match[1] };
-		},
-		async resolve({ channelId, messageId }, ctx) {
-			return (
-				(await ctx.discord.fetchMessage(channelId, messageId)) ??
-				ArgError.because(
-					(t) => t.framework.args.cantFindMessage(`<#${channelId}>`),
-					(t) => t.framework.args.messageNotFound,
-				)
-			);
-		},
+		fromText: () => noneGiven,
 	};
 }

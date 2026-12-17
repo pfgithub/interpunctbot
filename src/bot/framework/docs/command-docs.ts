@@ -205,11 +205,12 @@ function whatWentWrong(
 	t: Catalog,
 ): DocsText {
 	if (!error) return docsTextOf(t.framework.docs.extraArguments);
-	const page = error.page === undefined ? undefined : docs.page(error.page);
-	if (page) return page.overview ?? page.description;
-	if (error.reason !== undefined)
-		return docsTextOf(localize(error.reason, t));
-	const message = localize(error.message, t);
+	if ("page" in error.why) {
+		const page = docs.page(error.why.page);
+		if (!page) throw new Error("no docs page " + error.why.page);
+		return page.overview ?? page.description;
+	}
+	const message = localize(error.why.message, t);
 	return {
 		k: "rendered",
 		node: docsTextOf(message),

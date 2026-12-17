@@ -60,16 +60,23 @@ type CommandPageSummary = RegisteredPage & {
 	summaries: { usage: DocsText };
 };
 
-/** A command's docs page (every framework command's path has one). */
-function commandDocs(
-	docs: DocsRegistry,
-	name: string,
-): CommandPageSummary | undefined {
+/**
+ * The page a docs text links to. Docs that link to a missing page stop the bot at startup
+ * outside production and the website build (DocsRegistry.check), so it is there.
+ */
+function pageAt(docs: DocsRegistry, path: string): RegisteredPage {
+	const page = docs.page(path);
+	if (!page) throw new Error("docs link to a missing page " + path);
+	return page;
+}
+
+/** The docs page of the command a docs text summarises (DocsRegistry.check, as pageAt). */
+function commandDocs(docs: DocsRegistry, name: string): CommandPageSummary {
 	const path = docs.commandPath(name);
 	const page = path === undefined ? undefined : docs.page(path);
-	return page?.summaries.usage === undefined
-		? undefined
-		: (page as CommandPageSummary);
+	if (page?.summaries.usage === undefined)
+		throw new Error("docs summarise a command with no page " + name);
+	return page as CommandPageSummary;
 }
 
 /**
@@ -131,16 +138,12 @@ function markdownHelpers(docs: DocsRegistry, depth = 0): Helpers {
 				return said.you(inlineOrBlockQuote("ip!" + a)).node;
 			case "Mention":
 				return str(a);
-			case "Duration":
-				return said.duration.node;
 			case "Screenshot":
-				return said.screenshotImage(encodeURI(a)).node;
+				return said.screenshotLink(encodeURI(a)).node;
 			case "Emoji":
 				return str(`:${a}:`);
 			case "CmdSummary": {
 				const page = commandDocs(docs, a);
-				if (!page)
-					return docsSeq("- `ip!" + a + "` — ", said.noHelpPage.node);
 				return docsSeq(
 					"- ",
 					bind(page.summaries.usage),
@@ -150,9 +153,7 @@ function markdownHelpers(docs: DocsRegistry, depth = 0): Helpers {
 				);
 			}
 			case "LinkSummary": {
-				const page = docs.page(a);
-				if (!page)
-					return docsSeq("- " + a + " — ", said.noHelpPage.node);
+				const page = pageAt(docs, a);
 				if (depth >= 1)
 					return docsSeq(
 						"- [",
@@ -167,8 +168,7 @@ function markdownHelpers(docs: DocsRegistry, depth = 0): Helpers {
 				return str(blockquote(inner) + "\n");
 			}
 			case "LinkDocs": {
-				const page = docs.page(a);
-				if (!page) return said.noHelpPage.node;
+				const page = pageAt(docs, a);
 				return docsSeq(
 					"[",
 					bind(page.summaries.title),
@@ -208,17 +208,10 @@ function discordHelpers(docs: DocsRegistry, o: DiscordOpts): Helpers {
 					return said.you("`" + slash + "`").node;
 				return said.you(inlineOrBlockQuote(typed(a))).node;
 			}
-			case "Screenshot":
-				return said.screenshotLink(encodeURI(a)).node;
 			case "Emoji":
 				return str(emojiNamed(a));
 			case "CmdSummary": {
 				const page = commandDocs(docs, a);
-				if (!page)
-					return docsSeq(
-						"- " + command(a) + " — ",
-						said.noHelpPage.node,
-					);
 				return docsSeq(
 					"- ",
 					bind(page.summaries.usage),
@@ -227,9 +220,7 @@ function discordHelpers(docs: DocsRegistry, o: DiscordOpts): Helpers {
 				);
 			}
 			case "LinkSummary": {
-				const page = docs.page(a);
-				if (!page)
-					return docsSeq("- " + a + " — ", said.noHelpPage.node);
+				const page = pageAt(docs, a);
 				return docsSeq(
 					"- ",
 					bind(page.summaries.title),
@@ -238,8 +229,7 @@ function discordHelpers(docs: DocsRegistry, o: DiscordOpts): Helpers {
 				);
 			}
 			case "LinkDocs": {
-				const page = docs.page(a);
-				if (!page) return said.noHelpPage.node;
+				const page = pageAt(docs, a);
 				return str(helpCommand(page.path));
 			}
 			default:
@@ -276,8 +266,6 @@ function plainHelpers(
 				return str(title(a));
 			case "Emoji":
 				return str("");
-			case "Duration":
-				return docs.t.framework.render.durationPlain.node;
 			case "Mention":
 			case "Screenshot":
 			case "Example":

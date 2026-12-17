@@ -26,7 +26,6 @@ import {
 	plainBrackets,
 	siteUrl,
 } from "./html";
-import { plainOf } from "../framework";
 
 /** Where an HTML piece goes in the markdown: TOKEN, its number, TOKEN_END. */
 const TOKEN = "",
@@ -148,15 +147,12 @@ export class SiteDocs {
 					return html(this.command(a));
 				case "Mention":
 					return str(MENTION + a + MENTION_END);
-				// a placeholder even outside {Required|…}
-				case "Duration":
-					return str(RQ + plainOf(said.durationSite) + RQ_END);
 				case "Emoji":
 					return str((isDocsEmoji(a) && EMOJI[a]) || "");
+				// as help in Discord shows it, which is what the website shows of a topic page
+				// (its recorded panel)
 				case "Screenshot":
-					return html(
-						`<img src="${escapeHtml(encodeURI(a))}" alt="${escapeHtml(plainOf(docs.t.framework.site.screenshot))}">`,
-					);
+					return said.screenshotLink(encodeURI(a)).node;
 				case "LinkDocs":
 					return html(this.pageLink(a));
 				case "CmdSummary": {

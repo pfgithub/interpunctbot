@@ -185,9 +185,6 @@ describe("requires", () => {
 	});
 
 	it("text only, fun, guild, bot owner: the first that fails is the answer", async () => {
-		expect(await check({ textOnly: true }, { surface: "slash" })).toBe(
-			"This only works as a text command.",
-		);
 		expect(await check({ textOnly: true }, { surface: "text" })).toBe(
 			"allowed",
 		);

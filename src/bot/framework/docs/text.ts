@@ -47,7 +47,6 @@ const ARGUMENTS: Record<Helper, (args: readonly string[]) => void> = {
 	Required: one,
 	Example: one,
 	Mention: one,
-	Duration: count(0),
 	Emoji: (args) => {
 		one(args);
 		if (!isDocsEmoji(args[0]!)) throw new Error("Invalid emoji " + args[0]);

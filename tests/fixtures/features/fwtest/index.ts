@@ -42,7 +42,7 @@ const channelCommand = command({
 	name: "fwtest channel",
 	docs: {
 		...docs("Checks permissions in a channel."),
-		args: { channel: "{Mention|#channel}", time: "{Duration}" },
+		args: { channel: "{Mention|#channel}", time: "time" },
 	},
 	args: {
 		channel: arg.channel({ description: "a channel" }),

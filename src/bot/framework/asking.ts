@@ -52,7 +52,7 @@ export function confirmation<M = never>(
 		/** what will happen, as a question: "Delete the last 25 messages in this channel?" */
 		question: TextLike;
 		/** what is kept, or other facts that help decide; "You can't undo this." follows */
-		detail?: TextLike;
+		detail: TextLike;
 		/** the danger button's label: the action ("Delete 25 messages"), not "Yes" */
 		action: PlainLike;
 		confirm: Action<M>;
@@ -65,11 +65,7 @@ export function confirmation<M = never>(
 	const question = textOf(opts.question);
 	return layout([
 		container<M>({ accent: ACCENT.danger }, [
-			textBlock(
-				opts.detail
-					? asking.confirmWithDetail(question, textOf(opts.detail))
-					: asking.confirm(question),
-			),
+			textBlock(asking.confirmWithDetail(question, textOf(opts.detail))),
 			row<M>(
 				actionButton(opts.action, "danger", opts.confirm),
 				actionButton(asking.dontAskAgain, "secondary", opts.dontAsk),

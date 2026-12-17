@@ -172,19 +172,14 @@ describe("usage errors", () => {
 				: docs.page(path),
 	};
 
-	it("an argument error with a reason in words shows that reason", () => {
+	it("a command's own usage error shows its reason as a sentence", () => {
 		const answer = usageErrorText(
 			vote,
-			ArgError.because(
-				"I could not find the message you linked in <#1>.",
-				"message not found",
-			),
+			new ArgError({ message: "that board is too big" }),
 			voteDocs,
 			en,
 			{ slash: false, prefix: "ip!" },
 		);
-		expect(markdownOf(answer)).toBe(
-			"I could not find the message you linked in <#1>.\nUsage: vote",
-		);
+		expect(markdownOf(answer)).toBe("That board is too big.\nUsage: vote");
 	});
 });

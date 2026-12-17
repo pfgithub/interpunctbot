@@ -3,22 +3,13 @@
 
 import { describe, expect, it } from "vitest";
 import { arg } from "../../../../src/bot/framework/args";
-import {
-	ArgError,
-	resolveArgs,
-	type Arg,
-} from "../../../../src/bot/framework/args/core";
+import { ArgError, type Arg } from "../../../../src/bot/framework/args/core";
 import {
 	durationFromSlash,
 	durationFromText,
 } from "../../../../src/bot/framework/duration";
-import { fakeGuildState, testCtx } from "../../helpers/test-ctx";
-import {
-	asChannelId,
-	asGuildId,
-	asMessageId,
-	asUserId,
-} from "../../helpers/ids";
+import { fakeGuildState } from "../../helpers/test-ctx";
+import { asGuildId } from "../../helpers/ids";
 import { guildPayload, role } from "../../helpers/guild-payload";
 import { en } from "../../../../src/bot/catalogs";
 import { localize } from "../../../../src/bot/framework/i18n";
@@ -57,14 +48,8 @@ const guilds = fakeGuildState("100", [
 const scope = { guildId: asGuildId("1"), guilds };
 const text = <T>(a: Arg<T>, input: string) => a.fromText(input, scope);
 
-/** An argument error's docs page, or the reason it gives in words when it names no page. */
-const page = (r: unknown) =>
-	r instanceof ArgError
-		? (r.page ??
-			(r.reason === undefined
-				? undefined
-				: plainOf(localize(r.reason, en))))
-		: r;
+/** An argument error's docs page. */
+const page = (r: unknown) => (r instanceof ArgError ? r.page : r);
 /** An argument error's details, in English. */
 const details = (r: unknown) =>
 	plainOf(localize((r as ArgError).details ?? "", en));
@@ -90,26 +75,7 @@ describe("text arguments", () => {
 		);
 	});
 
-	it("role: by id or exact name (any case, optional @), taking the rest of the text", () => {
-		const r = arg.role({ description: "" });
-		expect(text(r, "<@&11111111111111111>")).toEqual({
-			value: { id: "11111111111111111", name: "Mods" },
-			rest: "",
-		});
-		expect(text(r, " @mods ")).toEqual({
-			value: { id: "11111111111111111", name: "Mods" },
-			rest: "",
-		});
-		expect(page(text(r, "mod"))).toBe("/arg/role/not-found");
-		const twins = text(r, "twins");
-		expect(twins).toBeInstanceOf(ArgError);
-		expect((twins as ArgError).page).toBe("/arg/role/multiple-found");
-		expect(details(twins)).toBe(
-			"There are 2 roles named twins. Either rename the others or use a Role ID.\n> @Twins (`22222222222222222`), <@&33333333333333333> (`33333333333333333`)",
-		);
-	});
-
-	it("role with fuzzy, over many names: exact names win, then the nearest match from the start of the name", () => {
+	it("roles with fuzzy, over many names: exact names win, then the nearest matches from the start of the name", () => {
 		const names = [
 			"Gold Pot",
 			"Golden",
@@ -136,8 +102,7 @@ describe("text arguments", () => {
 				channels: [],
 			}),
 		]);
-		const r = arg.role({ description: "", fuzzy: true });
-		const nameOf = (id: string) => names[Number(id.slice(1))] ?? id;
+		const r = arg.roles({ description: "", fuzzy: true });
 		const results = [
 			"mod",
 			"@golden",
@@ -163,16 +128,11 @@ describe("text arguments", () => {
 				guildId: asGuildId("4"),
 				guilds: manyGuilds,
 			});
-			if (!(found instanceof ArgError))
-				return `${query} → ${found.value.name}`;
-			if (found.page === "/arg/role/not-found")
-				return `${query} → not found`;
-			const ids = [
-				...plainOf(localize(found.details ?? "", en)).matchAll(
-					/`(\d+)`/g,
-				),
-			];
-			return `${query} → several: ${ids.map((m) => nameOf(m[1]!)).join(", ")}`;
+			if (found instanceof ArgError) return `${query} → not found`;
+			const [only, ...more] = found.value;
+			return more.length
+				? `${query} → several: ${found.value.map((f) => f.name).join(", ")}`
+				: `${query} → ${only?.name}`;
 		});
 		expect(results).toEqual([
 			"mod → Mod",
@@ -196,7 +156,7 @@ describe("text arguments", () => {
 		]);
 	});
 
-	it("role with fuzzy: a name that matches no role exactly is looked up by similar names, highest role first", () => {
+	it("roles with fuzzy: a name that matches no role exactly is looked up by similar names, highest role first", () => {
 		const fuzzyGuilds = fakeGuildState("100", [
 			guildPayload({
 				id: "3",
@@ -211,28 +171,30 @@ describe("text arguments", () => {
 				channels: [],
 			}),
 		]);
-		const r = arg.role({ description: "", fuzzy: true });
+		const r = arg.roles({ description: "", fuzzy: true });
 		const at = (input: string) =>
 			r.fromText(input, { guildId: asGuildId("3"), guilds: fuzzyGuilds });
 		// an exact name still wins
 		expect(at("mod")).toEqual({
-			value: { id: "44444444444444444", name: "Mod" },
+			value: [{ id: "44444444444444444", name: "Mod" }],
 			rest: "",
 		});
 		expect(at("moderater")).toEqual({
-			value: { id: "44444444444444443", name: "Moderator" },
+			value: [{ id: "44444444444444443", name: "Moderator" }],
 			rest: "",
 		});
-		const gold = at("gold");
-		expect((gold as ArgError).page).toBe("/arg/role/multiple-found");
-		expect(details(gold)).toBe(
-			"There are 2 roles with names similar to gold. Either be more specific or use a Role ID.\n> @Golden (`44444444444444442`), @Gold Pot (`44444444444444441`)",
-		);
+		expect(at("gold")).toEqual({
+			value: [
+				{ id: "44444444444444442", name: "Golden" },
+				{ id: "44444444444444441", name: "Gold Pot" },
+			],
+			rest: "",
+		});
 		expect(page(at("xyz"))).toBe("/arg/role/not-found");
 		// without fuzzy, only exact names
 		expect(
 			page(
-				arg.role({ description: "" }).fromText("moderater", {
+				arg.roles({ description: "" }).fromText("moderater", {
 					guildId: asGuildId("3"),
 					guilds: fuzzyGuilds,
 				}),
@@ -294,15 +256,15 @@ describe("text arguments", () => {
 		expect(text(o, "> 5m")).toEqual({ value: ">", rest: "5m" });
 		const bad = text(o, "10m");
 		expect((bad as ArgError).page).toBe("/arg/enum/not-found");
-		expect(details(bad)).toBe("Expected \\< | \\>");
+		expect(details(bad)).toBe("");
 	});
 
 	it("before: the argument up to a separator, the rest after it", () => {
-		const b = arg.before("->", arg.role({ description: "" }), {
+		const b = arg.before("->", arg.roles({ description: "" }), {
 			page: "/help/x",
 		});
 		expect(text(b, "Mods -> Twins")).toEqual({
-			value: { id: "11111111111111111", name: "Mods" },
+			value: [{ id: "11111111111111111", name: "Mods" }],
 			rest: "Twins",
 		});
 		expect((text(b, "Mods Twins") as ArgError).page).toBe("/help/x");
@@ -326,7 +288,7 @@ describe("text arguments", () => {
 		const bad = text(o, "sometimes");
 		expect((bad as ArgError).page).toBe("/arg/enum/not-found");
 		expect(details(bad)).toBe("Expected always | never, got sometimes");
-		expect(details(text(o, ""))).toBe("Expected always | never");
+		expect(details(text(o, ""))).toBe("");
 		expect(o.option(en)).toEqual({
 			type: 3,
 			description: "",
@@ -495,15 +457,12 @@ describe("text arguments", () => {
 	it("refine: parses the inner argument's value further, on both surfaces", () => {
 		const leadingNumber = arg.refine(arg.word({ description: "" }), {
 			parse: (w) => (/^[0-9]+/.exec(w) ? parseInt(w, 10) : undefined),
-			error: "no number",
 		});
 		expect(text(leadingNumber, "12abc rest")).toEqual({
 			value: 12,
 			rest: "rest",
 		});
-		const bad = text(leadingNumber, "abc");
-		expect(bad).toBeInstanceOf(ArgError);
-		expect((bad as ArgError).message).toBe("no number");
+		expect(page(text(leadingNumber, "abc"))).toBe("/arg/word/not-found");
 		expect(page(text(leadingNumber, ""))).toBe("/arg/word/not-found");
 		const slash = (value: string) =>
 			leadingNumber.fromSlash(
@@ -512,13 +471,12 @@ describe("text arguments", () => {
 				scope,
 			);
 		expect(slash("3 - a rule")).toBe(3);
-		expect((slash("a rule") as ArgError).message).toBe("no number");
+		expect(page(slash("a rule"))).toBe("/arg/word/not-found");
 		expect(leadingNumber.option(en)).toEqual(
 			arg.word({ description: "" }).option(en),
 		);
 		const withPage = arg.refine(arg.word({ description: "" }), {
 			parse: () => undefined,
-			error: "no number",
 			page: "/arg/number/not-found",
 		});
 		expect(page(text(withPage, "abc"))).toBe("/arg/number/not-found");
@@ -618,146 +576,5 @@ describe("durations", () => {
 		expect(slashPage("5 parsecs")).toBe("/arg/duration/bad-unit");
 		expect(slashPage("5")).toBe("/arg/duration/bad-unit");
 		expect(slashPage("-1h")).toBe("/arg/duration/in-the-past");
-	});
-});
-
-describe("message links", () => {
-	const message = arg.message({ description: "" });
-	// ids in links have at least 5 digits
-	const G = asGuildId("10000000000000001");
-	const linkGuilds = fakeGuildState("100", [
-		guildPayload({
-			id: G,
-			ownerId: "9",
-			roles: [role(G, "@everyone", 0, 0n)],
-			channels: [{ id: "20000000000000001", name: "general" }],
-		}),
-	]);
-	const here = { guildId: G, guilds: linkGuilds };
-	const link = (g: string, c: string, m: string) =>
-		`https://discord.com/channels/${g}/${c}/${m}`;
-
-	it("parse to a channel and message of this guild", () => {
-		expect(
-			message.fromText(
-				link(G, "20000000000000001", "30000000000000001") + " rest",
-				here,
-			),
-		).toEqual({
-			value: {
-				channelId: "20000000000000001",
-				messageId: "30000000000000001",
-			},
-			rest: "rest",
-		});
-		expect(page(message.fromText("", here))).toBe("/arg/message/not-found");
-		expect(page(message.fromText("nonsense", here))).toBe(
-			"/arg/message/not-found",
-		);
-		expect(
-			page(
-				message.fromText(
-					link("20000000000000002", "20000000000000009", "3"),
-					here,
-				),
-			),
-		).toBe("/arg/message/not-found"); // "3" is too short for an id
-		expect(
-			page(
-				message.fromText(
-					link(
-						"20000000000000002",
-						"20000000000000009",
-						"30000000000000001",
-					),
-					here,
-				),
-			),
-		).toBe("/arg/message/different-server");
-		// in a DM there's no server it could be on
-		expect(
-			page(
-				message.fromText(
-					link(G, "20000000000000001", "30000000000000001"),
-					{ guildId: undefined, guilds: linkGuilds },
-				),
-			),
-		).toBe("/arg/message/different-server");
-		expect(
-			page(
-				message.fromSlash(
-					{
-						type: 3,
-						name: "m",
-						value: link(
-							G,
-							"29999999999999999",
-							"30000000000000001",
-						),
-					},
-					undefined,
-					here,
-				),
-			),
-		).toBe(
-			"I could not find the channel <#29999999999999999>. Maybe I don't have permission to view it?",
-		);
-	});
-
-	it("resolve to the message, fetched; a message the bot can't fetch is an argument error", async () => {
-		const found = {
-			id: asMessageId("30000000000000001"),
-			channelId: asChannelId("20000000000000001"),
-			authorId: asUserId("9"),
-			content: "hi",
-		};
-		const ctx = testCtx({ fetchable: [found] });
-		const parsed = {
-			m: {
-				channelId: "20000000000000001",
-				messageId: "30000000000000001",
-			},
-			n: undefined,
-			w: "word",
-		};
-		const args = {
-			m: message,
-			n: arg.optional(message),
-			w: arg.word({ description: "" }),
-		};
-		expect(await resolveArgs(args, parsed, ctx)).toEqual({
-			m: found,
-			n: undefined,
-			w: "word",
-		});
-		expect(
-			page(
-				await resolveArgs(
-					args,
-					{ ...parsed, n: { ...parsed.m, messageId: "4" } },
-					ctx,
-				),
-			),
-		).toBe(
-			"I could not find the message you linked in <#20000000000000001>. Maybe I don't have permission to view it? Make sure I have permission to Read Messages and View Message History.",
-		);
-	});
-
-	it("can't be tagged", () => {
-		expect(() =>
-			arg.tagged({
-				description: "",
-				kinds: {
-					message: message as never,
-					word: arg.word({ description: "" }),
-				},
-			}),
-		).toThrow("tagged: message (message) resolves after parsing");
-	});
-
-	it("can't be refined", () => {
-		expect(() =>
-			arg.refine(message as never, { parse: () => 1, error: "" }),
-		).toThrow("message resolves after parsing");
 	});
 });
