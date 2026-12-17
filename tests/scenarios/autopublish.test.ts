@@ -288,6 +288,45 @@ describe("/autopublish", () => {
 		`);
 	});
 
+	it("a channel deleted, or made a text channel, since: the page and the rule's card say so", async () => {
+		const s = setup();
+		await storePublish(s, [
+			{ type: "publish", id: 2, channel: s.updates.id, disabled: false },
+		]);
+		t.discord.userDeletesChannel(s.news);
+		s.guild.setChannelType(s.updates, 0);
+		await sleep(200);
+		expect((await open(s)).page).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used /autopublish):
+			  ## 📣 Publish announcements
+			  -# Every new message in these announcement channels is published to the servers that follow them, the moment it's sent. Messages someone published already are skipped.
+			  Published: #news, #updates
+			  ⚠️ That channel is gone: remove it from the list
+			  ⚠️ #updates isn't an announcement channel any more: messages there can't be published
+			  [‹ Back]
+			  ⟨select: Choose announcement channels⟩"
+		`);
+		const session = panelSession(t.discord, s.guild);
+		await play(session, [
+			{ as: "owner", in: "general", slash: "autodelete" },
+		]);
+		expect(lastMessage(session, "general", "owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used /autodelete):
+			  ## 🗑️ Autodelete
+			  -# 2 rules · ⚠️ 2 need fixing
+			  📣 #news · published automatically
+			  -# Every new message goes to the servers following it
+			  ⚠️ That channel is gone: remove it from the list
+			  📣 #updates · published automatically
+			  -# Every new message goes to the servers following it
+			  ⚠️ #updates isn't an announcement channel any more: messages there can't be published
+			  [‹ All settings]
+			  [Edit]
+			  [Edit]
+			  [➕ Add a rule] [📣 Publish announcements]"
+		`);
+	});
+
 	it("shows on the autodelete panel; its Edit opens the publishing page", async () => {
 		const s = setup();
 		await storePublish(s);

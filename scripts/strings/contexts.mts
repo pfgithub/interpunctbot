@@ -291,9 +291,22 @@ function payloadOf(c: Context): unknown {
 	}
 }
 
-/** The keys of the entries in `tree`. */
+/**
+ * The keys of the entries in `tree`. A text in a list of objects (`samples: [{ what, body }]`)
+ * is keyed by its field (`….samples.what`, with `items`), while the string is the whole list
+ * (`….samples`): such a key counts for each key it is under.
+ */
 function keysIn(tree: TextNode, out: Set<string>): void {
-	if (tree.k === "entry") out.add(tree.key);
+	if (tree.k === "entry") {
+		out.add(tree.key);
+		if (tree.items)
+			for (
+				let at = tree.key.lastIndexOf(".");
+				at > 0;
+				at = tree.key.lastIndexOf(".", at - 1)
+			)
+				out.add(tree.key.slice(0, at));
+	}
 	for (const c of childrenOf(tree)) keysIn(c, out);
 }
 

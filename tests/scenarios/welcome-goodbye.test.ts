@@ -357,6 +357,118 @@ describe("welcome / goodbye messages", () => {
 		expect(greet.content).toBe("Hello there!");
 	});
 
+	/**
+	 * `user` opens Edit on the posted `message` (Apps → interpunct) and submits its form with
+	 * `channel` (none: no channel chosen) and `text`: the private answer.
+	 */
+	async function editPosted(
+		s: S,
+		message: FakeMessage,
+		channel: FakeChannel | undefined,
+		text: string,
+	) {
+		const ix = t.discord.messageCommand(message, s.owner, "interpunct");
+		await t.discord.waitForInteractionResponse(ix);
+		const menu = t.discord.replyMessage(ix);
+		const form = await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(menu, s.owner, buttonIds(menu, "Edit")[0]!),
+		);
+		const answer = await t.discord.waitForInteractionResponse(
+			t.discord.submitLabelledModal(
+				s.welcome,
+				s.owner,
+				form.data.custom_id,
+				{
+					channel: { type: 8, values: channel ? [channel.id] : [] },
+					message: { type: 4, value: text },
+				},
+				{ message: menu },
+			),
+		);
+		await waitForBot(t.discord);
+		return t.discord.redact(textOf(answer.data));
+	}
+
+	it("Edit on a welcome as posted, saved without a channel: the welcome is off, and that message stays", async () => {
+		const s = setup();
+		await save(s, "welcome", s.welcome, "Welcome {Mention}");
+		const { greet } = await join(s, s.welcome);
+		const posted = t.discord.botMessagesIn(s.welcome).at(-1)!;
+		expect(
+			await editPosted(s, posted, undefined, "Welcome {Mention}"),
+		).toMatchInlineSnapshot(
+			`"<:warning:0> Saved: the welcome message is off (it has no channel)."`,
+		);
+		expect(t.discord.redact(posted.content)).toBe(
+			t.discord.redact(greet.body.content),
+		);
+		await nothingSent(() =>
+			s.guild.addMember(t.discord.createUser("later")),
+		);
+	});
+
+	it("Edit on a goodbye as posted: saving changes that message too; saved empty, the goodbye is off", async () => {
+		const s = setup();
+		const leaver = t.discord.createUser("leaver");
+		s.guild.addMember(leaver);
+		await save(s, "goodbye", s.welcome, "Bye {Name}");
+		const start = t.discord.mark();
+		t.discord.memberLeaves(s.guild, leaver);
+		await t.discord.waitForBotMessage(s.welcome, { after: start });
+		const bye = t.discord.botMessagesIn(s.welcome).at(-1)!;
+		expect(
+			await editPosted(s, bye, s.welcome, "So long, {Name}"),
+		).toMatchInlineSnapshot(
+			`"<:success:0> Saved: the goodbye message is posted in <#<channel:welcome>> when someone leaves. I changed this one too."`,
+		);
+		expect(bye.content).toBe("So long, leaver");
+		expect(await editPosted(s, bye, s.welcome, "")).toMatchInlineSnapshot(
+			`"<:warning:0> Saved: the goodbye message is off (it has no text)."`,
+		);
+		expect(bye.content).toBe("So long, leaver");
+	});
+
+	it("goodbye: members who left while it couldn't be posted show on the panel", async () => {
+		const s = setup();
+		await save(s, "goodbye", s.welcome, "Bye {Name}");
+		// someone takes Send Messages away from the bot in #welcome
+		s.guild.setOverwrites(s.welcome, [
+			{
+				id: t.discord.botUser.id,
+				type: 1,
+				allow: 0n,
+				deny: Perm.SendMessages,
+			},
+		]);
+		await waitForBot(t.discord);
+		const card = async () =>
+			t.discord
+				.redact(textOf(await openPanel(s)))
+				.replace(/<t:\d+:R>/g, "<t:…:R>")
+				.split("\n")
+				.slice(-2);
+		const leavers = ["first", "second"].map((name) => {
+			const user = t.discord.createUser(name);
+			s.guild.addMember(user);
+			return user;
+		});
+		await waitForBot(t.discord);
+		await nothingSent(() => t.discord.memberLeaves(s.guild, leavers[0]!));
+		expect(await card()).toMatchInlineSnapshot(`
+			[
+			  "-# Bye inter·punct",
+			  "⚠️ I can't send messages in <#<channel:welcome>>: give me **Send Messages** there, or choose another channel. A member left without it <t:…:R>",
+			]
+		`);
+		await nothingSent(() => t.discord.memberLeaves(s.guild, leavers[1]!));
+		expect(await card()).toMatchInlineSnapshot(`
+			[
+			  "-# Bye inter·punct",
+			  "⚠️ I can't send messages in <#<channel:welcome>>: give me **Send Messages** there, or choose another channel. 2 members left without it since <t:…:R>",
+			]
+		`);
+	});
+
 	it("welcome: a config stored by the old bot keeps pinging what it mentions", async () => {
 		t.discord.allowPings(); // the role ping is the point
 		const guild = t.discord.createGuild();

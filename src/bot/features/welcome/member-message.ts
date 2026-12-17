@@ -97,7 +97,7 @@ export function form(
 				key: "message",
 				input: textInput({
 					style: "paragraph",
-					value: plainOf(code ?? (s.message || words.start)),
+					value: code ?? (s.message || words.start),
 					required: false,
 					maxLength: MAX_MODAL_TEXT,
 				}),

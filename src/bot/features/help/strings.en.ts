@@ -97,7 +97,7 @@ export const en = defineCatalog({
 		examples: ["help purge"],
 		arg: "A command or topic, like purge or slowmode (leave empty for the list)",
 		/** a suggestion while typing: the page's title and summary */
-		suggestion: (title: string, summary: string): Plain =>
+		suggestion: (title: Plain | string, summary: Plain | string): Plain =>
 			plain`${title}: ${summary}`,
 	},
 	about: {

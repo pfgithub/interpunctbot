@@ -47,6 +47,9 @@ import {
 	userMarkdown,
 	type Catalog,
 	type Plain,
+	type Text,
+	type TextNode,
+	treeText,
 } from "../../framework";
 import { globalConfig } from "../../../config";
 import {
@@ -56,7 +59,6 @@ import {
 	saveUnknownCommandsAudience,
 } from "./storage";
 import { markdownOf } from "../../framework";
-import { plainOf } from "../../framework";
 
 /** The General area: the settings feature's own. */
 export const generalArea: SettingsArea = {
@@ -91,14 +93,24 @@ async function areaDenial(d: SettingsArea, ctx: GuildCtx) {
 		: undefined;
 }
 
+/**
+ * An area's summary as the first page's state holds it: its tree, or markdown (an area's
+ * summary is markdown: code spans, channels).
+ */
+const storedLine = (line: TextNode | string): Text =>
+	typeof line === "string" ? userMarkdown(line) : treeText(line);
+
 const areaOfTag = (ctx: GuildCtx, tag: string | undefined) =>
 	ctx.features.settingsAreas.find((a) => a.tag === tag);
 
 // ---------------------------------------------------------------- the first page
 
 type HomeState = {
-	/** each area's summary, by its id */
-	lines: Partial<Record<string, string>>;
+	/**
+	 * each area's summary, by its id: its tree, or its markdown in a panel opened before
+	 * they were stored as trees
+	 */
+	lines: Partial<Record<string, TextNode | string>>;
 	/** /quickrank as the reader types it (nameCommand); older stored panels have none */
 	example?: string;
 };
@@ -109,8 +121,13 @@ async function homeState(ctx: GuildCtx): Promise<HomeState> {
 	const lines: HomeState["lines"] = {};
 	await Promise.all(
 		ctx.features.settingsAreas.map(async (d) => {
-			// stored in the panel's state, which holds strings
-			if (d.summary) lines[d.id] = plainOf(await d.summary(ctx));
+			if (!d.summary) return;
+			const summary = await d.summary(ctx);
+			// an Unlocalized summary (a test feature's) is markdown as written
+			lines[d.id] =
+				typeof summary === "string"
+					? userMarkdown(summary).node
+					: summary.node;
 		}),
 	);
 	return {
@@ -153,10 +170,9 @@ export const settingsHome = element<HomeState, HomeMsg, InServer>({
 								ctx.t.settings.home.area(
 									d.icon,
 									localize(d.name, ctx.t),
-									// an area's summary is markdown (code spans, channels)
 									line === undefined
 										? localize(d.about, ctx.t)
-										: userMarkdown(line),
+										: storedLine(line),
 								),
 							],
 							button({

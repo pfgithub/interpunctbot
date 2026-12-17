@@ -3,7 +3,8 @@
 // website (src/bot/site/sitegen.ts writes it as /help-index.json).
 
 import Fuse from "fuse.js";
-import { toPlain } from "./helpers";
+import { toPlain, toPlainNode } from "./helpers";
+import { Plain } from "../i18n";
 import { NOT_FOUND_PAGE, type DocsRegistry } from "./registry";
 
 export type HelpIndexEntry = {
@@ -17,10 +18,17 @@ export type HelpIndexEntry = {
 	names: string[];
 };
 
+/** A page the search found, with its title and summary as texts that keep their trees. */
+export type HelpIndexMatch = HelpIndexEntry & {
+	shown: { title: Plain; summary: Plain };
+};
+
 export class HelpIndex {
 	/** Every page that isn't hidden or an error page, commands' and topics'. */
 	readonly entries: readonly HelpIndexEntry[];
 	private fuse: Fuse<HelpIndexEntry> | undefined;
+	/** each entry's title and summary as texts, by its path */
+	private readonly shown = new Map<string, HelpIndexMatch["shown"]>();
 
 	constructor(private readonly docs: DocsRegistry) {
 		const names = new Map<string, string[]>();
@@ -37,6 +45,12 @@ export class HelpIndex {
 		this.entries = [...docs.pages()]
 			.filter((p) => !p.hidden && !p.error && p.path !== NOT_FOUND_PAGE)
 			.map((p) => {
+				this.shown.set(p.path, {
+					title: new Plain(toPlainNode(docs, p.summaries.title)),
+					summary: new Plain(
+						toPlainNode(docs, p.summaries.description),
+					),
+				});
 				return {
 					path: p.path,
 					title: toPlain(docs, p.summaries.title),
@@ -48,7 +62,15 @@ export class HelpIndex {
 	}
 
 	/** The pages that best match what's typed, best first; with nothing typed, the topics. */
-	search(typed: string, limit = 25): HelpIndexEntry[] {
+	search(typed: string, limit = 25): HelpIndexMatch[] {
+		return this.find(typed, limit).map((e) => ({
+			...e,
+			// every entry has its texts (the constructor)
+			shown: this.shown.get(e.path)!,
+		}));
+	}
+
+	private find(typed: string, limit: number): HelpIndexEntry[] {
 		const q = typed.trim();
 		if (!q)
 			return this.entries

@@ -203,6 +203,37 @@ describe("speedrun", () => {
 			});
 		});
 
+		it("a game whose full-game categories are gone since: the page says it has none", async () => {
+			const s = await play(
+				[
+					...SET_GAME,
+					{ as: "owner", slash: "speedrun" },
+					{ expect: { last: { contains: "Celeste" } } },
+				],
+				{
+					...WORLD,
+					external: {
+						...EXTERNAL,
+						// what the page reads once the game is chosen: only a level category left
+						[`${API}/games/${game.id}?embed=categories`]: {
+							data: { ...game, categories: { data: [ilCat] } },
+						},
+					},
+				},
+			);
+			expect(s.transcript("general", "owner").split("\n").slice(-6))
+				.toMatchInlineSnapshot(`
+				[
+				  "  **Game:** [Celeste](https://www.speedrun.com/celeste)",
+				  "  -# /wr shows its records.",
+				  "  -# This game has no full-game categories, so there are no records to show.",
+				  "  [‹ All settings]",
+				  "  [Change game]",
+				  "  [Turn off]",
+				]
+			`);
+		});
+
 		it("needs Manage Server, and is in /settings", async () => {
 			const s = await play([
 				{ as: "member", in: "general", slash: "speedrun" },
@@ -300,6 +331,75 @@ describe("speedrun", () => {
 			).toMatchInlineSnapshot(
 				`"<@<user:member>>, <:error:0> nobody has no run in Any%. Give their speedrun.com username."`,
 			);
+		});
+
+		it("leaderboard: past the top 10, how many more; a runner the board doesn't list; a category without runs", async () => {
+			const many = [
+				// speedrun.com left the first place's runner out of the board's players
+				run(1, "gone", 1500),
+				...Array.from({ length: 11 }, (_, i) =>
+					run(i + 2, "p2", 1600 + i),
+				),
+			];
+			const s = await play(SET_GAME, {
+				...WORLD,
+				external: {
+					...EXTERNAL,
+					[boardUrl(anyPct)]: leaderboard(anyPct, many),
+				},
+			});
+			const top = await text(s, "member", "ip!leaderboard");
+			expect(top.split("\n").slice(0, 3)).toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>, ",
+				  "## 🏆 Any%",
+				  "1. [25m:00.000s](https://www.speedrun.com/celeste/run/run1) an unknown runner",
+				]
+			`);
+			expect(top.split("\n").at(-1)).toMatchInlineSnapshot(
+				`"-# and 2 more"`,
+			);
+			const empty = await play(SET_GAME, {
+				...WORLD,
+				external: {
+					...EXTERNAL,
+					[boardUrl(anyPct)]: leaderboard(anyPct, []),
+				},
+			});
+			expect(await text(empty, "member", "ip!leaderboard"))
+				.toMatchInlineSnapshot(`
+				"<@<user:member>>, 
+				## 🏆 Any%
+				-# No runs yet."
+			`);
+		});
+
+		it("Rules on a category without rules says so", async () => {
+			const s = await play(
+				[
+					...SET_GAME,
+					{ as: "member", slash: "wr" },
+					{ click: "Rules" },
+				],
+				{
+					...WORLD,
+					external: {
+						...EXTERNAL,
+						[`${API}/categories/${anyPct.id}`]: {
+							data: { ...anyPct, rules: "" },
+						},
+					},
+				},
+			);
+			expect(shown(s, "member").split("\n").slice(-4))
+				.toMatchInlineSnapshot(`
+				[
+				  "inter·punct (only member, edited, member used a component):",
+				  "  ## 📜 Any% rules",
+				  "  -# This category has no rules written on speedrun.com.",
+				  "  [Rules on speedrun.com](<https://www.speedrun.com/celeste#Any>)",
+				]
+			`);
 		});
 
 		it("a category name with brackets keeps its link; a guest runner has no link", async () => {
