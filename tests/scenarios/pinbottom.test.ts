@@ -12,6 +12,7 @@ import type { Step, World } from "../../sim/flow/format";
 import { sleep } from "../../src/lib/sleep";
 import { ROUTES } from "../../sim/fake-discord/route-names";
 import { waitForBot } from "../../sim/fake-discord/waiting";
+import { lastMessage } from "../harness/features/panels";
 
 const WORLD: World = {
 	roles: [{ name: "Mod", permissions: ["ManageGuild"] }],
@@ -181,6 +182,40 @@ describe("pinbottom", () => {
 			},
 		});
 		expect(t.discord.botMessagesIn(voice)).toEqual([]);
+	}, 30_000);
+
+	it("a channel the bot can't see is refused", async () => {
+		const s = await setup();
+		const hidden = s.guild.addChannel("hidden", {
+			overwrites: [
+				{
+					id: t.discord.botUser.id,
+					type: 1,
+					allow: 0n,
+					deny: Perm.ViewChannel,
+				},
+			],
+		});
+		await play(s, ...keep("hidden", "rules"));
+		expect(lastMessage(s, "general", "owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  :warning: I can't see #hidden: give me **View Channel** and **Send Messages** there, or choose another channel."
+		`);
+		expect(t.discord.botMessagesIn(hidden)).toEqual([]);
+	}, 30_000);
+
+	it("a channel deleted while the form was open is refused", async () => {
+		const s = await setup();
+		const other = s.channel("other");
+		const [open, click] = keep("other", "rules");
+		await play(s, open!, click!);
+		t.discord.userDeletesChannel(other);
+		await play(s, { submit: { Channel: [other.id], Message: "rules" } });
+		expect(lastMessage(s, "general", "owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  :warning: That channel is gone: choose another channel."
+		`);
+		expect(t.discord.botMessagesIn(other)).toEqual([]);
 	}, 30_000);
 
 	it("Edit: saving posts the new text in place of the old copy", async () => {

@@ -2,6 +2,7 @@
 // Apps → interpunct → Edit and View source on a message; the old commands that did these
 // by a link say where they went.
 
+import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import {
@@ -15,6 +16,7 @@ import { postsAnswering } from "../harness/conversation";
 import { buttonsOf } from "../harness/layout";
 import type { Component } from "../../sim/flow/view";
 import { ROUTES } from "../../sim/fake-discord/route-names";
+import { waitForBot } from "../../sim/fake-discord/waiting";
 
 const EPHEMERAL = 1 << 6;
 
@@ -257,6 +259,118 @@ describe("message tools", () => {
 					.map((c) => c.body.content),
 			).toEqual(["hi"]);
 		});
+
+		it("a design code that doesn't check out is refused, saying what's wrong with it", async () => {
+			const s = setup();
+			t.discord.deliverGuild(s.guild);
+			const link = {
+				type: 2,
+				style: 5,
+				url: "https://interpunct.info",
+				label: "Site",
+			};
+			const text = { type: 10, content: "hi" };
+			/** a row holding one of the bot's own blocks, as the editor places it */
+			const block = (name: string) => ({
+				type: 1,
+				components: [
+					{
+						type: 2,
+						style: 2,
+						label: name,
+						custom_id: "ipslot:" + name,
+					},
+				],
+			});
+			const designs: unknown[] = [
+				[],
+				[{ type: 14 }],
+				Array.from({ length: 41 }, () => ({ type: 14 })),
+				[{ type: 12, items: [{ media: { url: "" } }] }],
+				[{ type: 1, components: [{ ...link, url: "not a link" }] }],
+				[
+					{
+						type: 12,
+						items: [
+							{ media: { url: "https://example.com/a.png" } },
+						],
+					},
+				],
+				[{ type: 9, components: [{ type: 2 }], accessory: link }],
+				[{ type: 10, content: "x".repeat(4001) }],
+				[{ type: 1, components: [text] }],
+				[
+					{
+						type: 1,
+						components: [
+							{ type: 2, style: 1, custom_id: "x", label: "x" },
+						],
+					},
+				],
+				[
+					{
+						type: 1,
+						components: [{ ...link, label: undefined }],
+					},
+				],
+				[{ type: 9, components: [], accessory: link }],
+				[text, block("nosuchblock")],
+				[{ type: 1, components: [] }],
+				[{ type: 12, items: [] }],
+				[{ type: 17, components: [{ type: 17, components: [] }] }],
+				[{ type: 99 }],
+				...["ticket", "rank", "open", "buttons", "row"].map((name) => [
+					text,
+					block(name),
+				]),
+			];
+			const codeOf = (d: unknown) =>
+				"ipd1." +
+				deflateRawSync(JSON.stringify(d)).toString("base64url");
+			const codes = [
+				...designs.map(codeOf),
+				// cut short when copied
+				codeOf([text]).slice(0, -6),
+			];
+			const answers: string[] = [];
+			for (const code of codes) {
+				const { r, sent } = await submitForm(
+					s,
+					s.owner,
+					[s.general],
+					code,
+				);
+				expect(sent).toEqual([]);
+				answers.push(t.discord.redact(r.data.content));
+			}
+			expect(answers).toMatchInlineSnapshot(`
+				[
+				  "<:error:0> That design has nothing in it.",
+				  "<:error:0> That design has no text or pictures.",
+				  "<:error:0> That design has more than 40 parts.",
+				  "<:error:0> A picture in that design has no web address.",
+				  "<:error:0> A button in that design has no web address.",
+				  "<:error:0> Pictures in a design have to be posted in Discord first: post the picture in any channel, then use its Copy Media Link (on a phone: hold it, Share, Copy Link).",
+				  "<:error:0> A section in that design has something that isn't text.",
+				  "<:error:0> That design has more than 4000 characters of text.",
+				  "<:error:0> That design has something that isn't a part.",
+				  "<:error:0> Buttons in a design can only be links, or inter·punct's own blocks from the editor: the bot doesn't know what another button would do.",
+				  "<:error:0> A link button in that design has no label.",
+				  "<:error:0> A section in that design needs 1 to 3 texts.",
+				  "<:error:0> That design has a block of inter·punct's that this version doesn't know.",
+				  "<:error:0> A row in that design needs 1 to 5 buttons.",
+				  "<:error:0> A gallery in that design needs 1 to 10 pictures.",
+				  "<:error:0> A box in that design has another box in it.",
+				  "<:error:0> That design has a part the bot can't show (only text, sections, pictures, separators, boxes and link buttons).",
+				  "<:error:0> The **Close and Claim** block in that design isn't part of this message: take it out in the editor.",
+				  "<:error:0> The **Rank menu** block in that design isn't part of this message: take it out in the editor.",
+				  "<:error:0> The **Open a ticket** block in that design isn't part of this message: take it out in the editor.",
+				  "<:error:0> The **Role buttons** block in that design isn't part of this message: take it out in the editor.",
+				  "<:error:0> The **inter·punct's buttons** block in that design isn't part of this message: take it out in the editor.",
+				  "<:error:0> That design code is cut short or changed: copy it from the website again.",
+				]
+			`);
+		});
 	});
 
 	// ---------------------------------------------------------------- Edit, View source
@@ -411,6 +525,48 @@ describe("message tools", () => {
 			expect(t.discord.redact(r.data.content)).toBe(
 				"<:error:0> That message has 4001 characters, more than the editor holds (4000).",
 			);
+		});
+
+		it("Discord slow to give me the message: too late to open the editor, says so", async () => {
+			const s = setup();
+			const { prompt, button } = await editPrompt(s);
+			// past the auto-defer (2 s): a modal has to be the first response
+			t.discord.slowRoutes.set(ROUTES.getMessage, 2600);
+			try {
+				const ix = t.discord.clickButton(
+					prompt,
+					s.owner,
+					button.custom_id,
+				);
+				await t.discord.waitForInteractionResponse(ix, {
+					nth: 1,
+					timeout: 8_000,
+				});
+				await waitForBot(t.discord);
+				const responses = t.discord.interactionResponses.get(ix.id)!;
+				expect(
+					responses.map((r) => [
+						r.kind,
+						r.type,
+						t.discord.redact(r.data?.content ?? ""),
+					]),
+				).toMatchInlineSnapshot(`
+					[
+					  [
+					    "callback",
+					    6,
+					    "",
+					  ],
+					  [
+					    "followup",
+					    undefined,
+					    "<:error:0> That took too long. Please try again.",
+					  ],
+					]
+				`);
+			} finally {
+				t.discord.slowRoutes.delete(ROUTES.getMessage);
+			}
 		});
 
 		it("the message was deleted before Edit was pressed", async () => {
