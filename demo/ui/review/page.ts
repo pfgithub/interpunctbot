@@ -26,6 +26,7 @@ import type {
 } from "../../review-api.ts";
 import { liftMarks, mapShown, marksToHtml, withTrees } from "./preview.ts";
 import { sidebarHtml, sitePageHtml } from "./site-page.ts";
+import { START } from "./marks.ts";
 
 /** How many contexts a string shows before "Show all". */
 const FIRST_CONTEXTS = 6;
@@ -360,9 +361,37 @@ function drawMarked(
 ): string {
 	const drawn = withTrees(c, placed(c, trees), placeOf);
 	return marksToHtml(
-		drawContext(mapShown(drawn, liftMarks) as Context),
+		drawContext(mapShown(drawn, liftMarks) as Context) + linksIn(drawn),
 		new Set(keysShown(s).map(placeOf)),
 	);
+}
+
+/**
+ * The links in a drawn context that have strings in them (a reason in a link's query),
+ * each under it as where its button goes, its query read as the page it opens reads it.
+ */
+function linksIn(drawn: unknown): string {
+	const out: string[] = [];
+	const walk = (v: unknown) => {
+		if (Array.isArray(v)) return v.forEach(walk);
+		if (typeof v !== "object" || v == null) return;
+		const o = v as Record<string, unknown>;
+		if (typeof o.url === "string" && o.url.includes(START)) {
+			let url = o.url;
+			try {
+				url = decodeURIComponent(url);
+			} catch {
+				// shown as it is
+			}
+			const label = typeof o.label === "string" ? o.label : "A link";
+			out.push(
+				`<div class="before-line">↳ <b>${escapeHtml(label)}</b> opens ${escapeHtml(url)}</div>`,
+			);
+		}
+		Object.values(o).forEach(walk);
+	};
+	walk(drawn);
+	return out.join("");
 }
 
 /** The keys whose text is `s`'s: its own, or the entries that use it. */

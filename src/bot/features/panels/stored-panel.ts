@@ -25,7 +25,7 @@ import {
 	inertButton,
 } from "../../framework";
 import { everyoneRole, type RoleId } from "../../../lib/snowflake";
-import { markdownOf } from "../../framework";
+import { joinPlain, renderedPlain } from "../../framework";
 
 /** A panel button's stored color, the button style it is, and Discord's number for that. */
 const COLORS = [
@@ -197,10 +197,15 @@ function panelButton(
 		const bad = urlProblem(t, action.url ?? "");
 		return {
 			...common,
+			// the website's page that says what's wrong, with the reason in its query
 			url: bad
-				? docsUrl("/invalid-url.html") +
-					"?reason=" +
-					encodeURIComponent(markdownOf(bad))
+				? joinPlain(
+						[
+							docsUrl("/invalid-url.html") + "?reason=",
+							renderedPlain(bad, encodeURIComponent),
+						],
+						"",
+					)
 				: action.url!,
 		};
 	}

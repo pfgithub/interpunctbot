@@ -24,7 +24,7 @@ import * as d from "discord-api-types/v10";
 import { wireEmbeds, type Embed } from "./embed";
 import type { ModalItem } from "./modal";
 import { Text } from "./markup";
-import { textOf, type PlainLike, type TextLike } from "./i18n";
+import { textOf, type Plain, type PlainLike, type TextLike } from "./i18n";
 import { markdownField, plainField } from "./wire-text";
 import { optional } from "../../lib/optional";
 
@@ -42,7 +42,8 @@ export type Button<M> = {
 	disabled?: boolean;
 } & (
 	| ({ style?: ButtonStyle } & Action<M>)
-	| { url: string }
+	/** a link; a catalog text in it (a reason in its query) keeps its tree */
+	| { url: string | Plain }
 	/** a premium button: Discord shows the SKU's name and price (no label or emoji) */
 	| { skuId: string }
 );
@@ -313,7 +314,9 @@ export function wireComponent(
 		return {
 			type: d.ComponentType.Button,
 			style: d.ButtonStyle.Link,
-			url: c.url,
+			...(typeof c.url === "string"
+				? { url: c.url }
+				: plainField("url", c.url)),
 			...common,
 		};
 	return {

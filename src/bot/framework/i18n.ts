@@ -51,11 +51,18 @@ export function plainOf(p: Plain | string): string {
 }
 
 /**
- * `p` made into other text by `fn`: the result keeps `p`'s tree as its source, for the
- * string review.
+ * `p` (a Plain, or a Text as its markdown) made into other text by `fn`: the result keeps
+ * `p`'s tree as its source, for the string review.
  */
-export function renderedPlain(p: Plain, fn: (s: string) => string): Plain {
-	return new Plain({ k: "rendered", node: p.node, s: fn(plainOf(p)) });
+export function renderedPlain(
+	p: { readonly node: TextNode },
+	fn: (s: string) => string,
+): Plain {
+	return new Plain({
+		k: "rendered",
+		node: p.node,
+		s: fn(renderNode(p.node)),
+	});
 }
 
 /** `p` as markdown that shows it as it is (escaped). */

@@ -396,6 +396,51 @@ describe("/panel builder", () => {
 			);
 		}
 
+		it("a saved link longer than Discord takes: the button opens the website's page that says so", async () => {
+			const { guild, session } = await server();
+			await savePanel(
+				guild.id,
+				"long",
+				{
+					content: "Our links",
+					rows: [
+						[
+							{
+								color: "secondary",
+								label: "Docs",
+								action: {
+									kind: "link",
+									url:
+										"https://example.com/" +
+										"a".repeat(600),
+								},
+							},
+						],
+					],
+				},
+				guild.owner.id,
+			);
+			await play(session, [
+				{ as: "owner", in: "general", slash: "panel" },
+				{ select: ["long"], placeholder: "Or open a saved panel" },
+				{ click: "Post" },
+			]);
+			const posted = session
+				.messagesFor(session.channel("general"), guild.owner)
+				.findLast((m) => m.content === "Our links")!;
+			const link = allComponents(posted.components as Component[]).find(
+				(c) => c.label === "Docs",
+			)!;
+			const url = new URL(link.url!);
+			expect([url.origin + url.pathname, url.searchParams.get("reason")])
+				.toMatchInlineSnapshot(`
+					[
+					  "https://interpunct.info/invalid-url.html",
+					  "URL must be less than 512 characters",
+					]
+				`);
+		});
+
 		it("open from the builder's menu; each button's page says what it does", async () => {
 			const { guild, session, builder } = await server();
 			await saved(guild);
