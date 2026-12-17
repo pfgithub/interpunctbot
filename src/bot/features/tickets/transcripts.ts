@@ -20,7 +20,10 @@ import {
 	mention,
 	message,
 	type MessagePayload,
-	splitAtNewlines,
+	joinText,
+	MAX_CONTENT,
+	splitText,
+	type Text,
 	userMarkdown,
 	userPlain,
 	type Upload,
@@ -33,7 +36,6 @@ import { isRecord } from "../../../lib/is-record";
 import { topicOwner } from "./channel";
 import { whoseTicket } from "./logs";
 import type { ChannelId } from "../../../lib/snowflake";
-import { markdownOf } from "../../framework";
 
 const log = logger("tickets");
 
@@ -121,17 +123,15 @@ function cardText(components: unknown): string {
 	return out.join("\n");
 }
 
-const leftOut = (t: Catalog, file: Plain | string) => {
+const leftOut = (t: Catalog, file: Plain | string): Text => {
 	const name = plainOf(file);
-	return markdownOf(
-		t.tickets.transcripts.leftOut(
-			code(name.startsWith(SPOILER) ? name.slice(SPOILER.length) : name),
-		),
+	return t.tickets.transcripts.leftOut(
+		code(name.startsWith(SPOILER) ? name.slice(SPOILER.length) : name),
 	);
 };
 
 /** The copies of a message: its text, then its files in as few messages as fit. */
-type Copy = { text: string; embeds: Embed[]; files: Upload[] };
+type Copy = { text: Text; embeds: Embed[]; files: Upload[] };
 
 /** The files in groups that fit a message: at most 10, and 10 MB together. */
 function inGroups(files: Upload[]): Upload[][] {
@@ -158,11 +158,11 @@ function inGroups(files: Upload[]): Upload[][] {
 async function copyOf(
 	t: Catalog,
 	msg: MessagePayload,
-	label: string,
+	label: Text,
 ): Promise<Copy> {
 	const body =
 		msg.content || (msg.components?.length ? cardText(msg.components) : "");
-	const notes: string[] = [];
+	const notes: Text[] = [];
 	const files: Upload[] = [];
 	for (const a of msg.attachments) {
 		if ((a.flags ?? 0) & SENSITIVE) {
@@ -175,22 +175,22 @@ async function copyOf(
 			return "failed" as const;
 		});
 		if (file === "failed")
-			notes.push(
-				markdownOf(t.tickets.transcripts.failed(code(a.filename))),
-			);
+			notes.push(t.tickets.transcripts.failed(code(a.filename)));
 		else if (file) files.push(file);
 		else
 			notes.push(
-				markdownOf(
-					t.tickets.transcripts.tooLarge(
-						code(a.filename),
-						MAX_COPIED_BYTES / 1024 / 1024,
-					),
+				t.tickets.transcripts.tooLarge(
+					code(a.filename),
+					MAX_COPIED_BYTES / 1024 / 1024,
 				),
 			);
 	}
 	return {
-		text: [label, ...(body ? [body] : []), ...notes].join("\n"),
+		// the message's own markdown, as it is
+		text: joinText(
+			[label, ...(body ? [userMarkdown(body)] : []), ...notes],
+			"\n",
+		),
 		embeds: msg.embeds.slice(0, MAX_EMBEDS).map(copyEmbed),
 		files,
 	};
@@ -215,15 +215,13 @@ export async function transcribe(
 	ctx.count("message_content", "ticket_transcript");
 	// the copies are the server's: in its words
 	const t = ctx.guildT;
-	const label = markdownOf(
-		t.tickets.transcripts.label(
-			whoseTicket(t, topicOwner(topic)),
-			mention({ user: msg.author.id, ping: false }),
-		),
+	const label = t.tickets.transcripts.label(
+		whoseTicket(t, topicOwner(topic)),
+		mention({ user: msg.author.id, ping: false }),
 	);
 	try {
 		const copy = await copyOf(t, msg, label);
-		const parts = splitAtNewlines(copy.text);
+		const parts = splitText(copy.text, MAX_CONTENT);
 		const groups = inGroups(copy.files);
 		// the text, its last part with the embeds and the first files
 		for (const [n, part] of parts.entries()) {
@@ -255,9 +253,9 @@ async function send(
 	channel: ChannelId,
 	copy: Copy,
 ): Promise<void> {
-	// the copy's text: the ticket's own markdown, and the lines made above
-	const view = (text: string): View => ({
-		...message(userMarkdown(text)),
+	// the copy's text: the lines made above, and the ticket's own markdown
+	const view = (text: Text): View => ({
+		...message(text),
 		...(copy.embeds.length ? { embeds: copy.embeds } : {}),
 	});
 	await ctx.discord.send(
@@ -270,12 +268,15 @@ async function send(
 			? {
 					ifMarked: (marked) =>
 						view(
-							[
-								copy.text,
-								...marked.map((name) =>
-									leftOut(ctx.guildT, name),
-								),
-							].join("\n"),
+							joinText(
+								[
+									copy.text,
+									...marked.map((name) =>
+										leftOut(ctx.guildT, name),
+									),
+								],
+								"\n",
+							),
 						),
 				}
 			: {},

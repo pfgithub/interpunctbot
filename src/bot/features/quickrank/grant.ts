@@ -19,7 +19,6 @@ import {
 import { roleList, withAlsoGiven } from "./ranks";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 import type { GuildId, RoleId, UserId } from "../../../lib/snowflake";
-import { plainOf } from "../../framework";
 
 /** Whether the member has the quickrank role (`managerRole`). */
 function hasQuickrankRole(
@@ -133,7 +132,7 @@ export async function giveRoles(
 	giver: { id: string; name: string },
 ): Promise<void> {
 	const reason = ctx.guildT.framework.format.auditReason(
-		plainOf(ctx.guildT.quickrank.grant.given),
+		ctx.guildT.quickrank.grant.given,
 		giver,
 	);
 	for (const role of give)

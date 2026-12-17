@@ -315,6 +315,37 @@ describe("quickrank: ranks from a ticket header", () => {
 		).toEqual(["SUB-10"]);
 	});
 
+	it("a moderator whose highest role is below every rank: no ranks to give", async () => {
+		const s = await setup();
+		const helperRole = s.guild.addRole("helper", Perm.ManageRoles);
+		s.guild.updateRole(helperRole, { position: 2 });
+		const helper = s.guild.addUser("helper", [helperRole]);
+		await t.discord.eventsHandled();
+		const { header } = await openTicket(s);
+		const menu = await pressRank(header, helper);
+		expect(t.discord.redact(menu.data.content)).toBe(
+			"<:error:0> There are no ranks you can give.",
+		);
+	});
+
+	it("an older header's Rank button in a channel that isn't a ticket any more says so", async () => {
+		const s = await setup();
+		// an older ticket's header, in a channel that is no longer a ticket
+		const old = t.discord.botMessageWith(s.config, [
+			"#0#TICKET_CLOSE",
+			"#1#QUICKRANK_TICKET",
+		]);
+		const click = t.discord.clickButton(
+			old,
+			s.owner,
+			"#1#QUICKRANK_TICKET",
+		);
+		const r = await t.discord.waitForInteractionResponse(click);
+		expect(t.discord.redact(r.data.content)).toBe(
+			"<:error:0> This isn't a ticket any more.",
+		);
+	});
+
 	it("someone without Manage Roles or the quickrank role is refused", async () => {
 		const s = await setup();
 		const { header } = await openTicket(s);

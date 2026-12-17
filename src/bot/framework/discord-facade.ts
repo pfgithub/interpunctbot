@@ -3,7 +3,8 @@
 // the framework's types. Messages the bot sends with pictures go to the sensitive picture
 // check (sensitive.ts).
 
-import { plainField } from "./wire-text";
+import { markdownField, plainField } from "./wire-text";
+import { Plain } from "./i18n";
 import * as d from "discord-api-types/v10";
 import type { DiscordRest } from "../../transport/discord-rest";
 import { discordErrorCode } from "../../lib/discord-errors";
@@ -24,7 +25,6 @@ import type { SensitivePictures } from "./sensitive";
 import type { Overwrite } from "../../transport/guilds";
 import { stripPosition, wireFiles, wireMentions } from "./message";
 import { wireView } from "./view";
-import { markdownOf } from "./markup";
 
 function userOf(cdn: DiscordRest["cdn"], u: d.APIUser): DiscordUser {
 	return {
@@ -50,6 +50,28 @@ function wireOverwrite(o: Overwrite): d.RESTAPIChannelPatchOverwrite {
 		allow: String(o.allow),
 		deny: String(o.deny),
 	};
+}
+
+/**
+ * A channel's name or topic: a catalog text as plain text, with its tree for the string
+ * review (plainField); a string of the bot's own (like ticket-<id>) as it is.
+ */
+function nameField<K extends string>(
+	field: K,
+	value: Plain | string,
+): { [P in K]: string };
+function nameField<K extends string>(
+	field: K,
+	value: Plain | string | undefined,
+): { [P in K]?: string };
+function nameField<K extends string>(
+	field: K,
+	value: Plain | string | undefined,
+): { [P in K]?: string } {
+	if (value instanceof Plain) return plainField(field, value);
+	return value === undefined
+		? {}
+		: ({ [field]: value } as { [P in K]?: string });
 }
 
 /** What fetching a message the bot can't see (any more) answers. */
@@ -131,7 +153,7 @@ export function createDiscordFacade(
 			await rest.call("PATCH /channels/:channel/messages/:message", {
 				params: { channel: channelId, message: messageId },
 				body: {
-					content: markdownOf(text),
+					...markdownField("content", text),
 					allowed_mentions: wireMentions(text.pings),
 				},
 			});
@@ -243,10 +265,10 @@ export function createDiscordFacade(
 			const created = await rest.call("POST /guilds/:guild/channels", {
 				params: { guild: guildId },
 				body: {
-					name: c.name,
+					...nameField("name", c.name),
 					type: c.type,
 					parent_id: c.parentId,
-					topic: c.topic,
+					...nameField("topic", c.topic),
 					permission_overwrites: c.overwrites?.map(wireOverwrite),
 				},
 			});
@@ -278,11 +300,12 @@ export function createDiscordFacade(
 				throw e;
 			}
 		},
-		async editChannel(channelId, { overwrites, ...edit }, reason) {
+		async editChannel(channelId, { overwrites, name, topic }, reason) {
 			await rest.call("PATCH /channels/:channel", {
 				params: { channel: channelId },
 				body: {
-					...edit,
+					...nameField("name", name),
+					...nameField("topic", topic),
 					...(overwrites
 						? {
 								permission_overwrites:

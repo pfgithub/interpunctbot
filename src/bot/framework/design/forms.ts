@@ -22,7 +22,15 @@ import {
 import { Plain, plainText } from "../i18n";
 
 /** What a message box in a form starts with: the design's code, or the text. */
-export function boxValue(text: string, design: Design | undefined): string {
+export function boxValue(text: string, design: Design | undefined): string;
+export function boxValue(
+	text: Plain | string,
+	design: Design | undefined,
+): Plain | string;
+export function boxValue(
+	text: Plain | string,
+	design: Design | undefined,
+): Plain | string {
 	return design ? designCode(design) : text;
 }
 

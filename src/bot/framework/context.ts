@@ -29,7 +29,7 @@ import type { Input } from "./input";
 import type { Response } from "./response";
 import type { Text } from "./markup";
 import type { TextNode } from "./text-tree";
-import type { Catalog, PlainLike } from "./i18n";
+import type { Catalog, Plain, PlainLike } from "./i18n";
 import type { Feature } from "./feature";
 import { settingsAreasOf, type SettingsArea } from "./settings-area";
 import type { View } from "./view";
@@ -114,10 +114,11 @@ export interface GuildSettings {
 
 /** A channel to create (POST /guilds/:guild/channels). */
 export type NewChannel = {
-	name: string;
+	/** a catalog text, or a name of the bot's own (like ticket-<id>) */
+	name: Plain | string;
 	type: NonNullable<RESTPostAPIGuildChannelJSONBody["type"]>;
 	parentId?: ChannelId;
-	topic?: string;
+	topic?: Plain | string;
 	overwrites?: readonly Overwrite[];
 };
 
@@ -273,8 +274,8 @@ export interface DiscordFacade {
 		channelId: ChannelId,
 		/** overwrites: all of the channel's, replacing the ones it has */
 		edit: {
-			name?: string;
-			topic?: string;
+			name?: Plain | string;
+			topic?: Plain | string;
 			overwrites?: readonly Overwrite[];
 		},
 		reason?: PlainLike,

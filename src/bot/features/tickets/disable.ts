@@ -17,11 +17,12 @@ import {
 	type Layout,
 	type InServer,
 	type Text,
+	type TextNode,
+	treeText,
 } from "../../framework";
 import { TICKET_COMMAND } from "./name";
 import { MANAGES_TICKETS } from "./manages-tickets";
 import { saveTicketConfig } from "./storage";
-import { markdownOf } from "../../framework";
 
 type State = {
 	/** who asked */
@@ -29,8 +30,11 @@ type State = {
 	/** when it was asked (a row without it never expires) */
 	at?: number;
 	answer?: "disabled" | "canceled";
-	/** the result's text (markdown, in the words of whoever answered), once answered */
-	said?: string;
+	/**
+	 * the result's text (in the words of whoever answered), once answered: its tree, or its
+	 * markdown in a row stored before they were stored as trees
+	 */
+	said?: TextNode | string;
 };
 type Msg = "disable" | "always" | "cancel";
 
@@ -38,9 +42,10 @@ type Msg = "disable" | "always" | "cancel";
 export const DISABLE_ASK = "ticket-disable" satisfies Ask;
 
 /** The answer's text kept in the state (`said`): the catalog's words, shown again as they were. */
-function storedText(markdown: string): Text {
+function storedText(said: TextNode | string): Text {
+	if (typeof said !== "string") return treeText(said);
 	// eslint-disable-next-line local/no-unlocalized-text -- the catalog's text, kept in the state
-	return raw(markdown);
+	return raw(said);
 }
 
 const done = (text: Text): Layout<Msg> =>
@@ -85,9 +90,7 @@ export const disableConfirmation = element<State, Msg, InServer>({
 				state: {
 					...state,
 					answer: "canceled",
-					said: markdownOf(
-						expiredText(ctx.t, { use, nothing: t.nothing }),
-					),
+					said: expiredText(ctx.t, { use, nothing: t.nothing }).node,
 				},
 			};
 		}
@@ -98,7 +101,7 @@ export const disableConfirmation = element<State, Msg, InServer>({
 			state: {
 				...state,
 				answer: "disabled",
-				said: markdownOf(await turnTicketsOff(ctx)),
+				said: (await turnTicketsOff(ctx)).node,
 			},
 		};
 	},

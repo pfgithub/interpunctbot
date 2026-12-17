@@ -115,7 +115,7 @@ export function postForm(
 				input: textInput({
 					style: "paragraph",
 					maxLength: MAX_MODAL_TEXT,
-					value: boxValue(plainOf(text), posted?.design),
+					value: boxValue(text, posted?.design),
 				}),
 			}),
 			modalText(designHint(t, plainOf(text), posted?.design, ["open"])),
@@ -124,7 +124,7 @@ export function postForm(
 				key: "label",
 				input: textInput({
 					maxLength: 80,
-					value: plainOf(posted?.label ?? form.label),
+					value: posted?.label ?? form.label,
 				}),
 			}),
 		],

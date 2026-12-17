@@ -17,6 +17,9 @@ import {
 	select,
 	textBlock,
 	textInput,
+	treeText,
+	type Text,
+	type TextNode,
 	userMarkdown,
 	userPlain,
 } from "../../framework";
@@ -53,12 +56,21 @@ export type Target = {
 	member: UserId;
 };
 
+/**
+ * Text worked out when the panel was opened, as stored in its state: its tree, or its
+ * markdown in a panel opened before they were stored as trees.
+ */
+type Stored = TextNode | string;
+
+const stored = (s: Stored): Text =>
+	typeof s === "string" ? userMarkdown(s) : treeText(s);
+
 export type State = Target & {
-	/** the member's message, quoted (markdown, in the words of whoever opened the panel) */
-	snippet: string;
+	/** the member's message, quoted (in the words of whoever opened the panel) */
+	snippet: Stored;
 	ranks: Choice[];
-	/** "SUB-10 also gives SUB-15 and SUB-20", one per rank that gives more (markdown, with the role names as they are) */
-	also: string[];
+	/** "SUB-10 also gives SUB-15 and SUB-20", one per rank that gives more (with the role names as they are) */
+	also: Stored[];
 	timed: boolean;
 	/** given: the roles, and the announcement unless Discord refused it */
 	given?: Given;
@@ -166,12 +178,12 @@ export function renderGive(s: State, ctx: Pick<Ctx, "t">) {
 		...(s.ranks.length > MAX_IN_SELECTS
 			? [t.onlyFirst(MAX_IN_SELECTS)]
 			: []),
-		...s.also.map(userMarkdown),
+		...s.also.map(stored),
 		...(s.ranks.some((r) => r.has) ? [t.greyedOut] : []),
 	];
 	return layout<Msg>([
 		container<Msg>({}, [
-			textBlock(t.pick(member, userMarkdown(s.snippet), notes)),
+			textBlock(t.pick(member, stored(s.snippet), notes)),
 			...rows,
 		]),
 		...(s.timed

@@ -374,6 +374,59 @@ describe("tickets", () => {
 		]);
 	});
 
+	it("Open a test ticket after the category was deleted says so", async () => {
+		const s = await setup({ stored: {} });
+		const panel = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!ticket",
+		);
+		t.discord.userDeletesChannel(s.category);
+		await t.discord.eventsHandled();
+		const said = (await panel.press("Open a test ticket"))
+			.filter((r) => r.kind !== "callback" || r.type === 4)
+			.map((r) => textOf(r.data));
+		expect(said).toEqual([
+			"I couldn't open a ticket: the category is gone. Choose another one above.",
+		]);
+	});
+
+	it("a category where @everyone can't send messages: the panel says members couldn't write", async () => {
+		const s = await setup({ stored: {} });
+		s.guild.setOverwrites(s.category, [
+			...s.category.permission_overwrites.filter(
+				(o) => o.id !== s.guild.id,
+			),
+			{
+				id: s.guild.id,
+				type: 0,
+				allow: 0n,
+				deny: Perm.ViewChannel | Perm.SendMessages,
+			},
+		]);
+		await t.discord.eventsHandled();
+		const panel = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!ticket",
+		);
+		expect(
+			t.discord.redact(
+				panel.text.split("\n").filter((l) => l.startsWith("⚠️")),
+			),
+		).toEqual([
+			"⚠️ @everyone can't send messages in <#<channel:TICKETS>>, so members couldn't write in their ticket. In the category's permissions, set **Send Messages** for @everyone to neutral.",
+		]);
+	});
+
+	it("help on tickets shows someone who can set them up that they're on, and in which category", async () => {
+		const s = await setup({ stored: {} });
+		const page = await cmd(s, "ip!help ticket");
+		expect(page).toContain("On, in <#<channel:TICKETS>>");
+	});
+
 	it("the panel says what's wrong with a category, and Fix it fixes it", async () => {
 		const problem = async (s: Setup) => {
 			const panel = await Panel.open(
