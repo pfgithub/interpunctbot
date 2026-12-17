@@ -379,6 +379,36 @@ describe("autoban", () => {
 			expect(s.guild.bans.has(spammer.id)).toBe(true);
 		});
 
+		it("Unban after I lost Ban Members says to give it back, and unbans nobody", async () => {
+			const s = await withChannel();
+			const spammer = t.discord.createUser("twitch.tv/spam");
+			const start = t.discord.mark();
+			s.guild.addMember(spammer);
+			await t.discord.waitForCall(
+				(c) =>
+					c.route === "POST /channels/:channel/messages" &&
+					c.params.channel === s.mods.id,
+				{ after: start },
+			);
+			const notice = new Panel(
+				t.discord,
+				t.discord.botMessagesIn(s.mods).at(-1)!,
+				s.owner,
+			);
+			s.guild.setRolePermissions(
+				s.guild.botRole,
+				ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.BanMembers,
+			);
+			const replies = await notice.press("Unban", s.owner);
+			expect(replies.map((r) => t.discord.redact(r.data?.content)))
+				.toMatchInlineSnapshot(`
+				[
+				  "<:error:0> I need the **Ban Members** permission in this server to do that. Give it to my role in Server Settings → Roles, then try again.",
+				]
+			`);
+			expect(s.guild.bans.has(spammer.id)).toBe(true);
+		});
+
 		it("when it can't ban them, it says so there, and why", async () => {
 			const s = await withChannel();
 			const high = s.guild.addRole("above the bot"); // created after the bot's role: higher

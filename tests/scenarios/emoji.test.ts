@@ -91,6 +91,25 @@ describe("emoji", () => {
 		);
 	});
 
+	it("a member without Manage Expressions pressing the public page's button is refused", async () => {
+		const s = setup();
+		s.emoji.roles = [s.vip.id];
+		const page = await Panel.open(
+			t.discord,
+			s.channel,
+			s.owner,
+			`ip!emoji ${s.emoji.id}`,
+		);
+		const replies = await page.press("Let everyone use it", s.member);
+		expect(replies.map((r) => t.discord.redact(r.data?.content)))
+			.toMatchInlineSnapshot(`
+			[
+			  "<:error:0> You need the **Manage Expressions** permission to do that.",
+			]
+		`);
+		expect(s.emoji.roles).toEqual([s.vip.id]);
+	});
+
 	it("without Manage Expressions for the bot: says so, and has no menu", async () => {
 		const s = setup({
 			botPermissions:

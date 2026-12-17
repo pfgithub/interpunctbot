@@ -14,6 +14,7 @@ import {
 } from "../../sim/fake-discord";
 import { postsAnswering } from "../harness/conversation";
 import { ROUTES } from "../../sim/fake-discord/route-names";
+import { allComponents } from "../../sim/flow/view";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -305,6 +306,26 @@ describe("channel management", () => {
 			]);
 			const asked = await ask(s, 1, admin);
 			expect(asked.confirm.button("Delete 1 message")).toBeDefined();
+		});
+
+		it("Delete pressed after 5 minutes: the question expired, and nothing is deleted", async () => {
+			const s = setup();
+			const start = t.discord.mark();
+			const { confirm } = await ask(s, 2);
+			// the bot's clock can't be moved: the question's buttons say it was asked 6
+			// minutes ago, as they would 6 minutes from now
+			const asked = (Date.now() - 6 * 60_000).toString(36);
+			for (const c of allComponents(confirm.components))
+				if (c.custom_id)
+					c.custom_id = c.custom_id.replace(
+						/^(.*PURGE\|\w+\|\d+\|\d+\|)[0-9a-z]+/,
+						`$1${asked}`,
+					);
+			await confirm.press("Delete 2 messages");
+			expect(t.discord.redact(confirm.text)).toMatchInlineSnapshot(
+				`"This confirmation expired after 5 minutes, so nothing was deleted. To try again, use </purge:<id>>."`,
+			);
+			expect(deleted(start)).toEqual([]);
 		});
 
 		it("/purge asks privately; Delete answers in place", async () => {

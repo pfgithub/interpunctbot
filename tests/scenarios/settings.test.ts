@@ -8,6 +8,7 @@ import {
 	playSettings,
 	settingsColumn,
 } from "../harness/features/settings";
+import { lastMessage } from "../harness/features/panels";
 
 describe("settings", () => {
 	const t = useBot();
@@ -109,6 +110,30 @@ describe("settings", () => {
 			).toMatchInlineSnapshot(
 				`"<@<user:owner>>, \`hey bot set prefix\` has a new home. Open </settings:<id>>, then **General**."`,
 			);
+		}, 60_000);
+
+		it("Keep editing on an empty prefix whose draft is gone asks to open the form again", async () => {
+			const s = await play([
+				...openGeneral,
+				{ click: "Change" },
+				{ submit: { "Prefix for text commands": "   " } },
+			]);
+			expect(lastMessage(s.session, "general", "owner"))
+				.toMatchInlineSnapshot(`
+				"inter·punct (only owner, owner used a component):
+				  :warning: The prefix can't be empty.
+				  [Keep editing]"
+			`);
+			// nobody pressed it for 90 days: retention deleted the draft
+			await t.bot.query("delete from elements where kind = 'DRAFT'");
+			const pressed = await s.session.run({ click: "Keep editing" });
+			expect(pressed.ok).toBe(true);
+			expect(lastMessage(s.session, "general", "owner"))
+				.toMatchInlineSnapshot(`
+				"inter·punct (only owner, owner used a component):
+				  :error: This form is out of date. Press the button on the message again to open a new one."
+			`);
+			expect(await column(s.guild.id, "prefix")).toBe("ip!");
 		}, 60_000);
 
 		it("the mention prefix still works after changing it", async () => {
