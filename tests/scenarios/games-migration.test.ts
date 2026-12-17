@@ -146,4 +146,77 @@ describe("games posted before the move to elements", () => {
 			}
 		`);
 	});
+	it("an old tic tac toe that ended without saying how, or was canceled without saying by whom, redraws as such", async () => {
+		const guild = t.discord.createGuild();
+		const general = guild.addChannel("general");
+		const alice = t.discord.createUser("alice");
+		const bob = t.discord.createUser("bob");
+		guild.addMember(alice);
+		guild.addMember(bob);
+		t.discord.deliverGuild(guild);
+
+		const X = "X" as const;
+		const O = "O" as const;
+		// [id, stage, state, a button of its message from before]: the old code's states
+		const games: [number, number, unknown, string][] = [
+			[
+				201,
+				6,
+				{
+					mode: "won",
+					board: {
+						grid: [
+							[X, X, X],
+							[O, O, " "],
+							[" ", " ", " "],
+						],
+					},
+					player: X,
+					players: { X: alice.id, O: bob.id },
+				},
+				// alice's last move
+				"T,2,0",
+			],
+			[202, 1, { mode: "canceled", initiator: alice.id }, "join"],
+		];
+		await t.bot.restart(async () => {
+			const knex = openDb(t.bot);
+			try {
+				await knex("elements").insert(
+					games.map(([id, stage, state]) => ({
+						id,
+						kind: "TTT",
+						stage,
+						state: JSON.stringify(state),
+						last_used: Date.now(),
+					})),
+				);
+			} finally {
+				await knex.destroy();
+			}
+		});
+
+		const shown: string[] = [];
+		for (const [id, stage, , name] of games) {
+			// the game has moved on since the button was drawn: the press redraws it
+			const button = `#0#GAME|${gameId(id)}|TTT|${stage - 1}|${name}`;
+			const msg = t.discord.olderRender(
+				t.discord.botMessageWith(general, [button]),
+			);
+			const r = await t.discord.waitForInteractionResponse(
+				t.discord.clickButton(msg, bob, button),
+			);
+			expect(r.type).toBe(7);
+			shown.push(t.discord.redact(textOf(r.data)));
+		}
+		expect(shown).toMatchInlineSnapshot(`
+			[
+			  "### Tic Tac Toe
+			This game is over.
+			-# X <@<user:alice>> vs O <@<user:bob>>",
+			  "### Tic Tac Toe
+			Canceled.",
+			]
+		`);
+	});
 });

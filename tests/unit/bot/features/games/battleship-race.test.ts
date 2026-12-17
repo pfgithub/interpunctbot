@@ -66,7 +66,7 @@ describe("battleship boards", () => {
 		expect((await elements.load(gameId))!.state).toMatchObject({
 			phase: "playing",
 			ready: [true, true],
-			last: "Both players are ready.",
+			last: { said: "bothReady" },
 		});
 		expect((await elements.load(gameId))!.stage).toBe(2);
 	});

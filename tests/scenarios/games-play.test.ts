@@ -115,8 +115,36 @@ describe("/play and the games' lobby", () => {
 		);
 	});
 
-	it("Rematch posts a new challenge to the other player, once", async () => {
+	it("an opponent only for a two-player game, a word only for the random word", async () => {
+		const { step, text } = await open();
+		await step("alice", {
+			slash: "play",
+			options: { game: "trivia", opponent: "bob" },
+		});
+		expect(text("alice")).toContain(
+			"Trivia is for everyone in the channel, so leave opponent out.",
+		);
+		await step("alice", {
+			slash: "play",
+			options: { game: "tictactoe", word: "banana" },
+		});
+		expect(text("alice")).toContain(
+			"Only the random word game takes a word.",
+		);
+	});
+
+	it("giving up a game against yourself: the other player gave up", async () => {
 		const { step, post } = await open();
+		await step("alice", {
+			slash: "play",
+			options: { game: "tictactoe", opponent: "alice" },
+		});
+		await step("alice", { click: "Give Up" });
+		expect(post()).toContain("🏆 @alice won: other player gave up.");
+	});
+
+	it("Rematch posts a new challenge to the other player, once", async () => {
+		const { step, text, post } = await open();
 		await step("alice", {
 			slash: "play",
 			options: { game: "tictactoe", opponent: "bob" },
@@ -124,6 +152,11 @@ describe("/play and the games' lobby", () => {
 		await step("bob", { click: "Join" });
 		await step("alice", { click: "Give Up" });
 		expect(post()).toContain("[Rematch]");
+		// only the players can start one
+		await step("cara", { click: "Rematch" });
+		expect(text("cara")).toContain(
+			"Only @alice and @bob can start a rematch. To start a game of your own, use",
+		);
 		await step("bob", { click: "Rematch" });
 		expect(post()).toMatchSnapshot("rematch");
 		// the finished game has no Rematch any more

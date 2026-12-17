@@ -2,7 +2,7 @@
 // places ships and fires from their own board, a message only they see. Nothing public,
 // and nothing on the other player's board, shows where the ships are.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 import { buttonsOf, idNamed, textOf } from "../harness/layout";
 import {
@@ -312,6 +312,120 @@ describe("battleship", () => {
 		expect(answers.map((r) => r.type)).toEqual([7, 7]);
 		expect(t.discord.redact(textOf(game)).split("\n")[2]).toBe(
 			"Both players are ready.",
+		);
+	});
+
+	/** Starts a game of alice's that bob joins: its public message. */
+	async function started(s: ReturnType<typeof setup>) {
+		const game = await start(s.general, s.alice);
+		await press(game, s.bob, "join");
+		return game;
+	}
+
+	/** The line under a board's title: what the board says to its player. */
+	const statusOf = (board: FakeMessage) =>
+		t.discord.redact(textOf(board)).split("\n")[1];
+
+	it("a give-up ends the game on both boards, and a shot aimed before can't be fired", async () => {
+		const s = setup();
+		const game = await started(s);
+		const aliceBoard = await openBoard(s.general, game, s.alice);
+		const bobBoard = await openBoard(s.general, game, s.bob);
+		await placeFleet(aliceBoard, s.alice);
+		await placeFleet(bobBoard, s.bob);
+		// alice aims at bob's board on her turn
+		await press(aliceBoard, s.alice, "refresh");
+		await press(aliceBoard, s.alice, "view");
+		await press(aliceBoard, s.alice, "num,x,9");
+		await press(aliceBoard, s.alice, "num,y,9");
+		// bob gives up on the game's message before she fires
+		expect((await press(game, s.bob, "give_up")).type).toBe(7);
+		const fire = await press(aliceBoard, s.alice, "fire");
+		expect(t.discord.redact(textOf(fire.data))).toBe(
+			"<:error:0> You can't fire now.",
+		);
+		expect(fire.data.flags).toBe(EPHEMERAL);
+		await press(aliceBoard, s.alice, "refresh");
+		expect(statusOf(aliceBoard)).toBe("🏆 You won: <@<user:bob>> gave up.");
+		await press(bobBoard, s.bob, "refresh");
+		expect(statusOf(bobBoard)).toBe("🏆 <@<user:alice>> won: you gave up.");
+	});
+
+	it("a second board of the same player shows the game as it was: its presses are checked on the game", async () => {
+		const s = setup();
+		const game = await started(s);
+		const aliceBoard = await openBoard(s.general, game, s.alice);
+		// alice opens her board again, and picks a ship to place at A1 on it
+		const second = await openBoard(s.general, game, s.alice);
+		for (const name of ["num,x,0", "num,y,0", "ships", "ship,2"])
+			await press(second, s.alice, name);
+		// meanwhile, on her first board, she places her fleet from A1
+		await placeFleet(aliceBoard, s.alice, { ready: false });
+		const overlap = await press(second, s.alice, "put,1,0");
+		expect(t.discord.redact(textOf(overlap.data))).toBe(
+			"<:error:0> That ship doesn't fit there.",
+		);
+		await press(aliceBoard, s.alice, "ready");
+		const afterReady = await press(second, s.alice, "put,1,0");
+		expect(t.discord.redact(textOf(afterReady.data))).toBe(
+			"<:error:0> You can't move your ships now.",
+		);
+
+		const bobBoard = await openBoard(s.general, game, s.bob);
+		await placeFleet(bobBoard, s.bob);
+		// both of alice's boards go to bob's board on her turn
+		await press(second, s.alice, "back");
+		for (const board of [aliceBoard, second]) {
+			await press(board, s.alice, "refresh");
+			await press(board, s.alice, "view");
+		}
+		expect((await fireAt(aliceBoard, s.alice, 9, 9)).type).toBe(7);
+		await press(bobBoard, s.bob, "refresh");
+		await press(bobBoard, s.bob, "view");
+		expect((await fireAt(bobBoard, s.bob, 9, 9)).type).toBe(7);
+		// her second board doesn't show her shot at J10 yet
+		const again = await fireAt(second, s.alice, 9, 9);
+		expect(t.discord.redact(textOf(again.data))).toBe(
+			"<:error:0> You already fired there.",
+		);
+		expect(t.discord.redact(textOf(game))).toMatchInlineSnapshot(`
+			"### Battleship
+			It's <@<user:alice>>'s turn.
+			<@<user:bob>> fired at J10: miss.
+			Ships left: <@<user:alice>> 5, <@<user:bob>> 5
+			-# <@<user:alice>> vs <@<user:bob>>
+			-# Press Your board to fire. Only you see your board."
+		`);
+	});
+
+	it("a board whose game was deleted after 90 days unused says so", async () => {
+		const s = setup();
+		const game = await started(s);
+		const board = await openBoard(s.general, game, s.alice);
+		// alice keeps pressing her board, which doesn't touch the game: after 90 days
+		// without a press on the game, the next start deletes it
+		const [row] = await t.bot.query<{ id: number | string }>(
+			"select id from elements where kind = 'BSG' order by id desc limit 1",
+		);
+		const id = Number(row!.id);
+		await t.bot.query("update elements set last_used = ? where id = ?", [
+			Date.now() - 91 * 24 * 60 * 60 * 1000,
+			id,
+		]);
+		await t.bot.restart();
+		await vi.waitFor(
+			async () => {
+				const left = await t.bot.query(
+					"select id from elements where id = ?",
+					[id],
+				);
+				expect(left).toEqual([]);
+			},
+			{ timeout: 10_000 },
+		);
+		const r = await press(board, s.alice, "refresh");
+		expect(t.discord.redact(textOf(r.data))).toBe(
+			"<:error:0> This game no longer exists.",
 		);
 	});
 
