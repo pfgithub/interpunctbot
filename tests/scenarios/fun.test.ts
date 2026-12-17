@@ -1,6 +1,6 @@
 // The fun commands' replies: their answers, argument errors, DMs, fun turned off, what
 // each raw send allows to ping, and the joke commands' fixed answers.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 import type { FakeChannel, FakeUser } from "../../sim/fake-discord";
 import { postsAnswering } from "../harness/conversation";
@@ -622,6 +622,29 @@ describe("fun commands", () => {
 			`);
 	});
 
+	it("minesweeper names each difficulty in the heading", async () => {
+		const s = await setup();
+		const headings: string[] = [];
+		for (const difficulty of ["hard", "veryhard", "epic"]) {
+			const [board = ""] = await run(
+				s.general,
+				s.member,
+				`ip!minesweeper 4x4 ${difficulty}`,
+			);
+			// how many mines is random
+			headings.push(
+				board.split("\n")[1]!.replace(/\d+ mines?$/, "N mines"),
+			);
+		}
+		expect(headings).toMatchInlineSnapshot(`
+			[
+			  "-# 4×4 · hard (20% mines) · N mines",
+			  "-# 4×4 · very hard (25% mines) · N mines",
+			  "-# 4×4 · epic (30% mines) · N mines",
+			]
+		`);
+	});
+
 	it("botdev, notdev and cube name the server's prefix", async () => {
 		const s = await setup({ prefix: "!" });
 		expect(await run(s.general, s.member, "!botdev"))
@@ -996,4 +1019,59 @@ describe("fun commands", () => {
 				.filter((u) => !u.includes("inspirobot.me")),
 		).toEqual([]);
 	});
+});
+
+describe("fun commands, with seeded randomness, and while starting", () => {
+	// ctx.random gives the same numbers each run: each server's from the start of the sequence
+	const t = useBot({ env: { INTERPUNCT_TEST_RANDOM_SEED: "1" } });
+
+	function setup() {
+		const guild = t.discord.createGuild();
+		const general = guild.addChannel("general");
+		const member = guild.addUser("member");
+		t.discord.deliverGuild(guild);
+		return { guild, general, member };
+	}
+
+	it("pong misses one time in ten", async () => {
+		const s = setup();
+		const answers: string[] = [];
+		for (let i = 0; i < 4; i++)
+			for (const c of await postsAnswering(
+				t.discord,
+				s.general,
+				s.member,
+				"ip!pong",
+			))
+				answers.push(t.discord.redact(textOf(c.body)));
+		expect(answers).toMatchInlineSnapshot(`
+			[
+			  "<@<user:member>>, Ping!",
+			  "<@<user:member>>, Ping!",
+			  "<@<user:member>>, Ping!",
+			  "<@<user:member>>, \\*misses\\*",
+			]
+		`);
+	});
+
+	it("stats while the bot is still waiting for a server after a restart: the uptime is not ready yet", async () => {
+		const s = setup();
+		// another server is in an outage: after READY the bot waits for it before it's ready
+		const waiting = setup();
+		t.discord.guildOutage(waiting.guild);
+		const identifies = t.discord.identifies.length;
+		const restarted = t.bot.restart();
+		await vi.waitFor(
+			() => expect(t.discord.identifies.length).toBe(identifies + 1),
+			{ timeout: 15_000 },
+		);
+		const [stats = ""] = (
+			await postsAnswering(t.discord, s.general, s.member, "ip!stats")
+		).map((c) => t.discord.redact(textOf(c.body)));
+		expect(stats.split("\n")[2]).toBe("> **Uptime**: not ready yet");
+		// the server is back: the bot is ready
+		waiting.guild.unavailable = false;
+		t.discord.botRejoinsGuild(waiting.guild);
+		await restarted;
+	}, 60_000);
 });

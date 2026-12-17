@@ -12,6 +12,7 @@ import {
 	play as playOn,
 } from "../harness/features/panels";
 import { idOf, textOf } from "../harness/layout";
+import { Perm, type FakeMessage, type FakeUser } from "../../sim/fake-discord";
 
 const world = {
 	roles: [{ name: "Mod", permissions: ["ManageGuild"] }],
@@ -456,5 +457,170 @@ describe("saved replies: /command and the message menu", () => {
 			after: mark,
 		});
 		expect(posted.body.content).toMatch(/^reply 27\n-# Answered by/);
+		// a name that isn't one of them
+		const again = t.discord.clickButton(
+			actions,
+			s.owner,
+			idOf(actions, "Answer with a saved reply"),
+		);
+		const form2 = (await t.discord.waitForInteractionResponse(again))
+			.data as { custom_id: string };
+		const r = await t.discord.waitForInteractionResponse(
+			t.discord.submitLabelledModal(s.channel, s.owner, form2.custom_id, {
+				name: { type: 4, value: "ip!nope" },
+			}),
+		);
+		expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
+			`"<:warning:0> There's no saved reply by that name."`,
+		);
+	});
+
+	it("the panel refuses a name of only spaces, a reply longer than a message, and an edit of a reply removed meanwhile", async () => {
+		await play([
+			{ as: "mod", in: "help", slash: "command" },
+			{ click: "Add a reply" },
+			{ submit: { Name: "   ", Reply: "Be nice" } },
+			{ expect: { last: { contains: "Give it a name" } } },
+			{ click: "Add a reply" },
+			{ submit: { Name: "long", Reply: "y".repeat(2001) } },
+			{
+				expect: {
+					last: { contains: "can have at most 2000 characters" },
+				},
+			},
+			{ click: "Add a reply" },
+			{ submit: { Name: "apply", Reply: "Fill in the form" } },
+			// the mod opens its form; the owner deletes the reply meanwhile
+			{ click: "Edit" },
+			{ as: "owner", in: "help", slash: "command" },
+			{ click: "Edit" },
+			{ submit: { Reply: "" } },
+			{ as: "mod", submit: { Reply: "New text" } },
+			{
+				expect: {
+					last: { contains: "That one was removed meanwhile." },
+				},
+			},
+		]);
+	}, 60_000);
+
+	it("Answer with a saved reply after its reply was removed: the menu's button and the open form say so", async () => {
+		const added: Step[] = [
+			{ as: "mod", in: "help", slash: "command" },
+			{ click: "Add a reply" },
+			{ submit: { Name: "apply", Reply: "Fill in the form" } },
+		];
+		const removed: Step[] = [
+			{ as: "owner", in: "help", slash: "command" },
+			{ click: "Edit" },
+			{ submit: { Reply: "" } },
+		];
+		const menu: Step = {
+			as: "member",
+			menu: "interpunct",
+			on: { contains: "how do I apply" },
+		};
+		// removed while the menu was open: the server has none now
+		await play([
+			...added,
+			menu,
+			...removed,
+			{ as: "member", click: "Answer with a saved reply" },
+			{
+				expect: {
+					last: {
+						contains:
+							"This server has no saved replies. Add them with",
+					},
+				},
+			},
+		]);
+		// removed while the form was open
+		await play([
+			...added,
+			menu,
+			{ click: "Answer with a saved reply" },
+			...removed,
+			{ as: "member", submit: { Reply: ["ip!apply"] } },
+			{
+				expect: {
+					last: { contains: "That reply was removed meanwhile." },
+				},
+			},
+		]);
+	}, 60_000);
+
+	describe("Save as a saved reply, from the message menu", () => {
+		/** `user` opens Apps → interpunct on `target` and presses Save as a saved reply. */
+		async function save(
+			s: Awaited<ReturnType<typeof seeded>>,
+			target: FakeMessage,
+			user: FakeUser,
+			before?: () => void,
+		) {
+			const menu = t.discord.messageCommand(target, user, "interpunct");
+			await t.discord.waitForInteractionResponse(menu);
+			const actions = t.discord.replyMessage(menu);
+			before?.();
+			return await t.discord.waitForInteractionResponse(
+				t.discord.clickButton(
+					actions,
+					user,
+					idOf(actions, "Save as a saved reply"),
+				),
+			);
+		}
+
+		it("a message of the bot's own design: the form has its design code", async () => {
+			const s = await seeded({});
+			// /diagnose answers with a design everyone in the channel sees
+			const diagnose = t.discord.slashCommand(
+				s.channel,
+				s.owner,
+				"diagnose",
+			);
+			await t.discord.waitForInteractionResponse(diagnose);
+			const form = await save(
+				s,
+				t.discord.replyMessage(diagnose),
+				s.owner,
+			);
+			expect(form.type).toBe(9);
+			expect(JSON.stringify(form.data)).toContain(
+				"The message's design code. Mentions in it don't ping.",
+			);
+		});
+
+		it("refused when Manage Server or the message's text went meanwhile", async () => {
+			const s = await seeded({});
+			const modRole = s.guild.addRole("mod", Perm.ManageGuild);
+			const mod = t.discord.createUser("mod");
+			s.guild.addMember(mod, [modRole]);
+			const message = t.discord.userSends(s.channel, mod, "Be nice");
+			let r = await save(s, message, mod, () =>
+				s.guild.setRolePermissions(modRole, 0n),
+			);
+			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
+				`"<:error:0> You need the **Manage Server** permission to save replies."`,
+			);
+			// its author took its text away, keeping the picture
+			const picture = t.discord.userSends(s.channel, s.owner, "Look", {
+				attachments: [
+					{
+						id: "1",
+						filename: "a.png",
+						size: 1,
+						url: "https://cdn.example/a.png",
+						proxy_url: "https://cdn.example/a.png",
+					},
+				],
+			});
+			r = await save(s, picture, s.owner, () => {
+				picture.content = "";
+			});
+			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
+				`"<:error:0> That message has no text to save."`,
+			);
+		});
 	});
 });

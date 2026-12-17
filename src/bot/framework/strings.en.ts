@@ -410,7 +410,7 @@ export const en = defineCatalog({
 		 * The audit log shows text as it is, so a mention would show as `<@123>`.
 		 */
 		auditReason: (
-			done: string,
+			done: Plain | string,
 			by: { id: string; name?: string },
 		): Plain =>
 			by.name
