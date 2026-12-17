@@ -26,8 +26,8 @@ import {
 import { gameButton, rulesButton } from "./buttons";
 import {
 	gameMessage,
+	notDrawn,
 	refuse,
-	unsupported,
 	type Game,
 	type GameUpdate,
 } from "./game";
@@ -62,14 +62,10 @@ export function seatOf(j: Joining): Seat {
 	};
 }
 
-/** What the lobby needs to know of a game. */
+/** What /play, Rematch and a canceled game's message need to know of a game. */
 export type Lobby<S> = {
 	/** the game's name, as /play lists it */
 	title: Localized<Plain>;
-	/** one line on how to win */
-	goal: Localized<Plain>;
-	/** the lobby has a Rules button (the game answers it) */
-	rules?: true;
 	/** a game you can't play against yourself */
 	forTwo?: true;
 	/** a new lobby */
@@ -78,6 +74,14 @@ export type Lobby<S> = {
 	begin(host: string, guest: string, ctx: Ctx): S;
 	/** the lobby, closed by `by` */
 	canceled(seat: Seat, by: string): S;
+};
+
+/** A game whose lobby is this one (stageView, stagePress), which says how to win. */
+export type SharedLobby<S> = Lobby<S> & {
+	/** one line on how to win */
+	goal: Localized<Plain>;
+	/** the lobby has a Rules button (the game answers it) */
+	rules?: true;
 };
 
 const at = (id: string, ping = false) => mention({ user: id, ping });
@@ -90,7 +94,11 @@ export function whoCanCancel(t: Catalog, seat: Seat): Text {
 }
 
 /** The lobby's message. The member challenged is pinged when it's posted. */
-function lobbyView<S>(t: Catalog, l: Lobby<S>, seat: Seat): Layout<string> {
+function lobbyView<S>(
+	t: Catalog,
+	l: SharedLobby<S>,
+	seat: Seat,
+): Layout<string> {
 	const lt = t.games.lobby;
 	const who =
 		seat.invited === undefined
@@ -133,7 +141,7 @@ async function lobbyPress<S>(
 	ctx: Ctx,
 	press: {
 		game: Game<S>;
-		lobby: Lobby<S>;
+		lobby: SharedLobby<S>;
 		state: S;
 		seat: Seat;
 		/** the button pressed */
@@ -269,14 +277,10 @@ export function overStage<S extends { rematch?: boolean }>(
 export const over = <S>(t: Catalog): GameUpdate<S> =>
 	refuse(t.games.shared.over);
 
-/** The answer to a press on a lobby that was canceled. */
-export const canceledGame = <S>(t: Catalog): GameUpdate<S> =>
-	refuse(t.games.lobby.canceledGame(slashMention("play")));
-
 /** The lobby's and a canceled game's message; undefined once the game has started. */
 export function stageView<S>(
 	t: Catalog,
-	l: Lobby<S>,
+	l: SharedLobby<S>,
 	stage: Stage<S>,
 ): Layout<string> | undefined {
 	if (stage.is === "joining") return lobbyView(t, l, stage.seat);
@@ -285,14 +289,14 @@ export function stageView<S>(
 }
 
 /**
- * The presses every two-player game answers alike: the lobby's buttons, any press on a
- * canceled game, and Rematch on a finished one. Undefined for the game's own presses.
+ * The presses every two-player game answers alike: the lobby's buttons and Rematch on a
+ * finished one. Undefined for the game's own presses. A canceled game has no buttons.
  */
 export async function stagePress<S>(
 	ctx: Ctx,
 	press: {
 		game: Game<S>;
-		lobby: Lobby<S>;
+		lobby: SharedLobby<S>;
 		state: S;
 		stage: Stage<S>;
 		/** the button pressed */
@@ -308,9 +312,9 @@ export async function stagePress<S>(
 				state,
 				seat: stage.seat,
 				name,
-			})) ?? unsupported(ctx.t)
+			})) ?? notDrawn(name)
 		);
-	if (stage.is === "canceled") return canceledGame(ctx.t);
+	if (stage.is === "canceled") notDrawn(name);
 	if (stage.is === "over" && name === REMATCH.name)
 		return stage.rematched
 			? over(ctx.t)

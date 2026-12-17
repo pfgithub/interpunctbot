@@ -117,13 +117,10 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		small: (text: string | Text | Plain) => md`-# ${text}`,
 		// prettier-ignore
 		rematchPosted: md`-# A rematch was posted below.`,
-		unsupported: "This button doesn't do anything in this game.",
 		// prettier-ignore
 		over: md`This game is over.`,
 		/** the link under a game's rules */
 		moreHelp: "More Help",
-		/** a board game's move button that isn't the presser's to press now */
-		cantMove: "You can't make that move now.",
 	},
 	/** how every two-player game starts: its lobby */
 	lobby: {
@@ -159,19 +156,14 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		both: (a: Text, b: Text) => md`${a} and ${b}`,
 		notYourTurn: (turn: Text) =>
 			md`It's ${turn}'s turn. Wait for them to move.`,
-		canceledGame: (play: Text) =>
-			md`This game was canceled. To start another, use ${play}.`,
 	},
 	/** whose turn it is, who plays what, and how a game ended */
 	result: {
 		turn: (player: Text) => md`It's ${player}'s turn.`,
 		turnWithMark: (player: Text, mark: Text) =>
 			md`It's ${player}'s turn (${mark}).`,
-		won: (winner: Text) => md`🏆 ${winner} won.`,
 		wonBecause: (winner: Text, reason: string | Text | Plain) =>
 			md`🏆 ${winner} won: ${reason}.`,
-		// prettier-ignore
-		tie: md`It's a tie.`,
 		tieBecause: (reason: string | Text | Plain) =>
 			md`It's a tie: ${reason}.`,
 		/** why a game ended: the other player gave up */
@@ -374,9 +366,7 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		// a board press's errors
 		cantMoveShips: "You can't move your ships now.",
 		doesntFit: "That ship doesn't fit there.",
-		placeAllFirst: "Place all five ships first.",
 		cantFire: "You can't fire now.",
-		aimFirst: "Pick a letter and a number first.",
 		alreadyFired: "You already fired there.",
 		noGame: "This game no longer exists.",
 		notYourBoard: "This isn't your board.",
@@ -393,7 +383,6 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 	},
 	rockPaperScissors: {
 		title: "Rock Paper Scissors",
-		goal: "Rock beats scissors, scissors beat paper, paper beats rock.",
 		about: "Both pick at once; the picks show when both are in.",
 		/** each pick's button, and its name in a sentence */
 		choices: {
@@ -416,7 +405,6 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 			md`${winner} beats ${loser}`,
 		// prettier-ignore
 		hidden: md`-# Picks stay hidden until both players have picked.`,
-		alreadyJoined: "Someone already joined this game.",
 		alreadyPicked: (choice: Plain | string) =>
 			md`You already picked ${choice}. Picks can't be changed.`,
 		docs: {
@@ -515,7 +503,6 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 			md`-# ${player} climbs: press an arrow to move.`,
 		/** a stored game's level that goi.json doesn't have */
 		noLevel: (level: Text) => md`Level ${level} doesn't exist.`,
-		noLevelPress: "This level doesn't exist.",
 		/** what only the player can do */
 		onlyPlayer: "play this game",
 		yourOwn: (play: Text) => md`To start your own, use ${play}.`,

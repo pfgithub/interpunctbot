@@ -47,7 +47,7 @@ describe("goi", () => {
 	});
 
 	it("KNOWN BUG: two outcomes go to levels that don't exist", () => {
-		// the player is then stuck on "This level doesn't exist."; which levels were meant
+		// the player is then stuck on "Level `boxes` doesn't exist."; which levels were meant
 		// (boxestop or boxesbottom; one of the furni… levels) is the owner's call
 		const raw: unknown = JSON.parse(
 			fs.readFileSync(

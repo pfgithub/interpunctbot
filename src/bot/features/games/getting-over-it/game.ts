@@ -225,7 +225,8 @@ function build(
 							),
 						);
 					const outcomes = level?.[dir];
-					if (!outcomes) return refuse(pg.noLevelPress);
+					// the arrow is enabled only when the level has outcomes that way
+					if (!outcomes) return {};
 					happen(state, outcomes, ctx.random());
 					return { state };
 				},
