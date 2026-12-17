@@ -86,8 +86,8 @@ export function urlProblem(t: Catalog, url: string): Text | undefined {
 	let parsed: URL;
 	try {
 		parsed = new URL(url);
-	} catch (e) {
-		return p.invalidUrl(String(e));
+	} catch {
+		return p.invalidUrl;
 	}
 	if (parsed.protocol !== "http:" && parsed.protocol !== "https:")
 		return p.notHttp;

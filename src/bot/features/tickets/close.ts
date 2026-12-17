@@ -244,8 +244,11 @@ async function close(
 			: t.tickets.logs.closedUnwritten(whoseTicket(t, owner), unwritten),
 	);
 	if (owner && config.dmOnClose) {
-		const name = ctx.guilds.guildName(ctx.guild.id);
-		const server = name === undefined ? said.theServer : userPlain(name);
+		// the process that runs a stored autoclose may not hold the server
+		const server = userPlain(
+			ctx.guilds.guildName(ctx.guild.id) ??
+				(await ctx.discord.fetchGuildName(ctx.guild.id)),
+		);
 		const opener = config.button?.channel;
 		const again = opener ? channelMention(opener) : undefined;
 		await ctx.discord

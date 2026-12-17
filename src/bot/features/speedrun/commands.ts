@@ -254,7 +254,7 @@ const leaderboard: Command = command({
 		examples: (t) => t.speedrun.commands.leaderboard.examples,
 	},
 	args: {
-		place: arg.optional(arg.number({})),
+		place: arg.optionalFirst(arg.number({})),
 		category: categoryArg(),
 	},
 	requires: { guild: true },

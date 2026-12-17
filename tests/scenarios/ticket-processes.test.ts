@@ -88,13 +88,13 @@ describe("tickets with two bot processes", () => {
 		expect(t.discord.redact(closed.body.content)).toBe(
 			"🔒 <@<user:member>>'s ticket closed: nothing was written in it for 10 minutes.",
 		);
-		// and the member is told; process 0 doesn't hold the guild, so it doesn't know its name
+		// and the member is told, by the server's name, which process 0 fetches as it doesn't hold the guild
 		const dm = await t.discord.waitForBotMessage(
 			t.discord.dmChannelFor(member),
 			{ after: start },
 		);
 		expect(t.discord.redact(dm.body.content)).toBe(
-			"Your ticket on **the server** closed because nothing was written in it for 10 minutes. To open another, use the button in <#<channel:config>>.",
+			"Your ticket on **test guild** closed because nothing was written in it for 10 minutes. To open another, use the button in <#<channel:config>>.",
 		);
 
 		// and process 0 hasn't taken the guild into its cache: the same servers in all

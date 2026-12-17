@@ -100,8 +100,8 @@ A role button keeps checking the member who posted it: it works only while they 
 		noUrl: md`No URL`,
 		urlTooLong: (max: number) =>
 			md`URL must be less than ${max} characters`,
-		invalidUrl: (error: string) =>
-			md`Invalid URL. URL must start with \`http://\` or \`https://\`. ${error}`,
+		// prettier-ignore
+		invalidUrl: md`Invalid URL. URL must start with \`http://\` or \`https://\``,
 		// prettier-ignore
 		notHttp: md`URL must start with \`http://\` or \`https://\``,
 	},

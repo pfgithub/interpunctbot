@@ -176,6 +176,9 @@ export function testCtx(
 		async editText(channelId, messageId, msg) {
 			edited.push({ channelId, messageId, msg });
 		},
+		async fetchGuildName(id) {
+			return `server ${id}`;
+		},
 		async fetchMessage(channelId, messageId) {
 			return opts.fetchable?.find(
 				(m) => m.id === messageId && m.channelId === channelId,

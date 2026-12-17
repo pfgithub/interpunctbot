@@ -929,7 +929,7 @@
 				},
 				{
 					"msg": "*You pull yourself from the slide to the boxes with great force.*",
-					"goto": "boxes",
+					"goto": "boxesbottom",
 					"chance": 2
 				}
 			],
@@ -1108,7 +1108,7 @@
 				},
 				{
 					"msg": "*You pogo up from the couch and fling yourself all the way down the stairs.*",
-					"goto": "furnihouse",
+					"goto": "slidehouse",
 					"chance": 20
 				},
 				{

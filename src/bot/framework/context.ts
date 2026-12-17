@@ -213,6 +213,11 @@ export interface DiscordFacade {
 		messageId: MessageId,
 		text: Text,
 	): Promise<void>;
+	/**
+	 * A server's name, asked of Discord: for a server another bot process holds, whose name
+	 * this one doesn't keep (GuildState.guildName)
+	 */
+	fetchGuildName(guildId: GuildId): Promise<string>;
 	/** undefined if it doesn't exist (any more) or the bot can't read it */
 	fetchMessage(
 		channelId: ChannelId,

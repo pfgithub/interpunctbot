@@ -5,7 +5,14 @@
 // `arg` below lists every kind. args/core.ts has what they are made of (Arg, ArgError);
 // the kinds are in args/: entities.ts, roles.ts, values.ts and combinators.ts.
 
-import { before, optional, refine, tagged, textOnly } from "./args/combinators";
+import {
+	before,
+	optional,
+	optionalFirst,
+	refine,
+	tagged,
+	textOnly,
+} from "./args/combinators";
 import { attachment, channel, emoji, user } from "./args/entities";
 import { roles } from "./args/roles";
 import { duration, number, oneOf, word, words } from "./args/values";
@@ -24,6 +31,7 @@ export const arg = {
 	number,
 	duration,
 	optional,
+	optionalFirst,
 	refine,
 	textOnly,
 };

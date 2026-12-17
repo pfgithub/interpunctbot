@@ -168,8 +168,6 @@ export const en = defineCatalog({
 			opener
 				? md`Your ticket on **${server}** closed because nothing was written in it for ${duration}. To open another, use the button in ${opener}.`
 				: md`Your ticket on **${server}** closed because nothing was written in it for ${duration}.`,
-		/** the server's name where Discord didn't say it */
-		theServer: "the server",
 	},
 	/** reopening a closed ticket (reopen.ts) */
 	reopen: {

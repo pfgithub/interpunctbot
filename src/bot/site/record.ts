@@ -67,7 +67,8 @@ export type SiteFile = {
 
 /**
  * Mark the texts of the catalogs' entries from now on; the function returned records
- * what was written to `outDir` into `recordDir`.
+ * what was written to `outDir` into `recordDir`, then takes the marks out of its files and
+ * renders as before, so the website and what renders after are as a build without recording.
  */
 export function startSiteRecording(
 	recordDir: string,
@@ -88,8 +89,8 @@ export function startSiteRecording(
 			close: END,
 		},
 	};
-	setRenderOptions(options);
-	setDocsRenderOptions(options);
+	const was = setRenderOptions(options);
+	const docsWas = setDocsRenderOptions(options);
 	return async (outDir) => {
 		const generated = path.join(outDir, "src/generated");
 		const records: { website: SiteFile; trees: PlacedTree[] }[] = [];
@@ -137,6 +138,14 @@ export function startSiteRecording(
 			path.join(recordDir, "site.jsonl"),
 			records.map((r) => JSON.stringify(r) + "\n").join(""),
 		);
+		setRenderOptions(was);
+		setDocsRenderOptions(docsWas);
+		for (const file of await filesIn(outDir)) {
+			if (!/\.(md|json|html|txt)$/.test(file)) continue;
+			const text = await fs.readFile(file, "utf-8");
+			if (text.includes(START))
+				await fs.writeFile(file, withoutMarks(text));
+		}
 	};
 }
 

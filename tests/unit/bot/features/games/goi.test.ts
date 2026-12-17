@@ -5,7 +5,6 @@ import fs from "node:fs";
 import {
 	gettingOverIt,
 	createGettingOverIt,
-	missingLevels,
 	parseGoiData,
 } from "../../../../../src/bot/features/games/getting-over-it/game";
 import { testCtx } from "../../../helpers/test-ctx";
@@ -46,18 +45,25 @@ describe("goi", () => {
 		);
 	});
 
-	it("KNOWN BUG: two outcomes go to levels that don't exist", () => {
-		// the player is then stuck on "Level `boxes` doesn't exist."; which levels were meant
-		// (boxestop or boxesbottom; one of the furni… levels) is the owner's call
-		const raw: unknown = JSON.parse(
-			fs.readFileSync(
-				"src/bot/features/games/getting-over-it/goi.json",
-				"utf-8",
-			),
+	it("an outcome that goes to a level goi.json doesn't have is refused, naming it", () => {
+		const raw = {
+			emojis: {},
+			start: "a",
+			levels: { a: { text: "", up: [{ msg: "x", goto: "b" }] } },
+		};
+		expect(() => parseGoiData(raw)).toThrow(
+			"goi.json: outcomes go to levels it doesn't have: a.up → b",
 		);
-		expect(missingLevels(parseGoiData(raw))).toEqual([
-			"sliderake.up → boxes",
-			"furnicouch.up → furnihouse",
-		]);
+	});
+
+	it("a game stored on a level an older goi.json didn't have is on the level that move goes to now", async () => {
+		const stuck = { ...createGettingOverIt("1"), level: "furnihouse" };
+		const r = await gettingOverIt.update(
+			stuck,
+			"GO_up",
+			testCtx({ userId: "1", random: [0] }),
+		);
+		if (!("state" in r) || !r.state) throw new Error("no state");
+		expect(r.state.events).toHaveLength(1);
 	});
 });

@@ -1,7 +1,7 @@
 // Preloaded (node -r) into the bot by genDocs("renders") (run.ts), for
 // tests/gen-docs/docs-output.test.ts. The site generator is given the bot's docs; once the
-// website is generated and the process exits, writes every docs page as each of the docs
-// markup renderers shows it (Discord for text and slash help, Markdown, plain text).
+// website is generated and the process exits, writes every docs page as each place shows it
+// (Discord for text and slash help, Markdown, plain text, slash descriptions).
 "use strict";
 const path = require("node:path");
 const { built, onSitegen, writeDump } = require("./preload-lib.cjs");
@@ -17,23 +17,23 @@ onSitegen((exports) => ({
 
 process.on("exit", () => {
 	if (!docs) return;
-	const discord = require(
-		path.join(built, "bot", "framework", "docs", "markup", "discord.js"),
+	const helpers = require(
+		path.join(built, "bot", "framework", "docs", "helpers.js"),
 	);
-	const plain = require(
-		path.join(built, "bot", "framework", "docs", "markup", "plain.js"),
+	const { renderNode } = require(
+		path.join(built, "bot", "framework", "markup.js"),
 	);
 	const renders = {};
 	for (const page of docs.pages()) {
-		const docsPath = page.path;
 		const out = {};
 		for (const [part, text] of Object.entries({
 			body: page.body,
+			more: page.more,
 			title: page.summaries.title,
 			description: page.summaries.description,
 			usage: page.summaries.usage,
 		})) {
-			if (typeof text !== "string") continue;
+			if (text === undefined) continue;
 			const render = (fn) => {
 				try {
 					return fn(text);
@@ -44,29 +44,25 @@ process.on("exit", () => {
 					);
 				}
 			};
+			const discord = (slash, prefix) => (t) =>
+				renderNode(
+					helpers.toDiscord(docs, t, {
+						slash,
+						prefix,
+						botMention: "@me",
+					}),
+				);
 			out[part] = {
-				text: render((t) =>
-					discord.markupToDiscord(docs, t, {
-						slash: false,
-						prefix: "ip!",
-						botMention: "@me",
-					}),
-				),
-				slash: render((t) =>
-					discord.markupToDiscord(docs, t, {
-						slash: true,
-						prefix: "!",
-						botMention: "@me",
-					}),
-				),
-				md: render((t) => discord.markupToMarkdown(docs, t)),
+				text: render(discord(false, "ip!")),
+				slash: render(discord(true, "!")),
+				md: render((t) => helpers.toMarkdown(docs, t)),
 				plain: render((t) =>
-					plain.markupToPlain(docs, t, (c) => "ip!" + c),
+					helpers.toPlain(docs, t, (c) => "ip!" + c),
 				),
-				slashPlain: render((t) => plain.slashPlainText(docs, t)),
+				slashPlain: render((t) => helpers.slashPlainText(docs, t)),
 			};
 		}
-		renders[docsPath] = out;
+		renders[page.path] = out;
 	}
 	writeDump(renders);
 });

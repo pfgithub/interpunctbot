@@ -4,7 +4,6 @@
 import { GAME_KINDS } from "../shared/kinds";
 import fs from "node:fs";
 import {
-	code,
 	element,
 	emoji,
 	fixedText,
@@ -113,11 +112,18 @@ export function parseGoiData(raw: unknown): GoiData {
 	}
 	if (typeof raw.start !== "string" || !Object.hasOwn(levels, raw.start))
 		throw new Error("goi.json: start is not a level");
-	return { emojis, levels, start: raw.start };
+	const data = { emojis, levels, start: raw.start };
+	const missing = missingLevels(data);
+	if (missing.length)
+		throw new Error(
+			"goi.json: outcomes go to levels it doesn't have: " +
+				missing.join(", "),
+		);
+	return data;
 }
 
 /** The levels outcomes go to that don't exist, as "<level>.<arrow> → <goto>". */
-export function missingLevels(data: GoiData): string[] {
+function missingLevels(data: GoiData): string[] {
 	const missing: string[] = [];
 	for (const [name, level] of Object.entries(data.levels))
 		for (const dir of ["left", "up", "right"] as const)
@@ -162,6 +168,25 @@ function happen(
 	if (typeof outcome !== "string" && outcome.goto) state.level = outcome.goto;
 }
 
+/**
+ * Levels a game stored by an older goi.json can be on, which it didn't have (two outcomes
+ * went to them), and where those outcomes go now.
+ */
+const MOVED_LEVELS: ReadonlyMap<string, string> = new Map([
+	["boxes", "boxesbottom"],
+	["furnihouse", "slidehouse"],
+]);
+
+/** The level a stored game is on (every level goi.json's outcomes name exists: parseGoiData). */
+function levelOf(levels: GoiData["levels"], name: string) {
+	const level = ownGet(levels, MOVED_LEVELS.get(name) ?? name);
+	if (!level)
+		throw new Error(
+			`goi: a game is on level ${name}, which goi.json doesn't have`,
+		);
+	return level;
+}
+
 /** How many of the last things that happened the board shows. */
 const SHOWN_EVENTS = 5;
 
@@ -182,21 +207,19 @@ function build(
 	const g = t.games.gettingOverIt;
 	const s = t.games.shared;
 	const { levels, emojis } = goiData();
-	const level = ownGet(levels, state.level);
-	const scene = level
-		? userMarkdown(
-				level.text
-					.replace(/{(.+?)}/g, (_, name: string) => {
-						const v = name.trim();
-						const key = v === "player" ? "normalcharacter" : v;
-						// the bot's own emoji of that name, or one of goi.json's;
-						// a name neither has is marked as an error in the scene
-						if (hasEmoji(key)) return emoji(key);
-						return ownGet(emojis, key) ?? "{err`" + v + "`}";
-					})
-					.trimEnd(),
-			)
-		: g.noLevel(code(state.level));
+	const level = levelOf(levels, state.level);
+	const scene = userMarkdown(
+		level.text
+			.replace(/{(.+?)}/g, (_, name: string) => {
+				const v = name.trim();
+				const key = v === "player" ? "normalcharacter" : v;
+				// the bot's own emoji of that name, or one of goi.json's;
+				// a name neither has is marked as an error in the scene
+				if (hasEmoji(key)) return emoji(key);
+				return ownGet(emojis, key) ?? "{err`" + v + "`}";
+			})
+			.trimEnd(),
+	);
 	return {
 		content: joinText(
 			[
@@ -211,7 +234,7 @@ function build(
 			DIRECTIONS.map(([dir, label]): BoardButton<GettingOverItState> => ({
 				label: fixedText(label),
 				style: "secondary",
-				disabled: level?.[dir] === undefined,
+				disabled: level[dir] === undefined,
 				name: "GO_" + dir,
 				press(ctx) {
 					const pg = ctx.t.games.gettingOverIt;
@@ -224,7 +247,7 @@ function build(
 								pg.yourOwn(slashMention("play")),
 							),
 						);
-					const outcomes = level?.[dir];
+					const outcomes = level[dir];
 					// the arrow is enabled only when the level has outcomes that way
 					if (!outcomes) return {};
 					happen(state, outcomes, ctx.random());

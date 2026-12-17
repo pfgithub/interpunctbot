@@ -101,6 +101,22 @@ export function optional<T>(inner: Arg<T>): Arg<T | undefined> {
 }
 
 /**
+ * An argument that may be left out before others (`ip!leaderboard 2 any%`, `ip!leaderboard
+ * any%`): when the text doesn't start with one, `undefined`, and all of the text is the next
+ * argument's. On slash it is `optional`.
+ */
+export function optionalFirst<T>(inner: Arg<T>): Arg<T | undefined> {
+	const o = optional(inner);
+	return {
+		...o,
+		fromText(text, scope) {
+			const r = o.fromText(text, scope);
+			return r instanceof ArgError ? { value: undefined, rest: text } : r;
+		},
+	};
+}
+
+/**
  * An argument only the text command takes (`undefined` in the slash command, which has no
  * such option), e.g. words that old text commands accepted and now ignore.
  */

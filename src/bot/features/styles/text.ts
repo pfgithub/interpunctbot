@@ -70,8 +70,8 @@ export const mentionsTopic: Topic = {
 		// the bot's own mention, once it knows its id
 		const bot =
 			botId === undefined
-				? m.noBot
-				: m.bot(mention({ user: botId, ping: false }));
+				? undefined
+				: mention({ user: botId, ping: false });
 		const role = someRole(ctx);
 		await postSample(ctx, {
 			text: m.mentions(sampleLabel(t, "mentions", 1, m.mentionsLabel), {

@@ -242,7 +242,7 @@ describe("quickrank / rank", () => {
 		expect(
 			await cmd(s, s.member, `ip!rank <@${other.id}> sub-10`),
 		).toMatchInlineSnapshot(
-			`"<@<user:member>>, <:error:0> You need the \\*\\*Manage Roles\\*\\* permission or the quickrank role to give ranks."`,
+			`"<@<user:member>>, <:error:0> You need the **Manage Roles** permission or the quickrank role to give ranks."`,
 		);
 		expect(
 			t.discord.callsSince(start, (c) => c.route === ROUTES.putRole),
@@ -724,9 +724,8 @@ describe("quickrank / rank", () => {
 		s.guild.setRolePermissions(modRole, 0n);
 		await t.discord.eventsHandled();
 		const undone = await given.press("Undo");
-		// KNOWN BUG: the catalog's text is plain, so its bold shows as asterisks
 		expect(undone.map((r) => t.discord.redact(textOf(r.data)))).toEqual([
-			"<:error:0> You need the \\*\\*Manage Roles\\*\\* permission or the quickrank role to take ranks back.",
+			"<:error:0> You need the **Manage Roles** permission or the quickrank role to take ranks back.",
 		]);
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
 	});
@@ -799,9 +798,8 @@ describe("quickrank / rank", () => {
 		await deliver(s, { times: [[15, s.sub15]] });
 		const { ix } = await messageMenu(s);
 		deleteRole(s, s.sub15);
-		// KNOWN BUG: the catalog's text is plain, so the command's mention is escaped
 		expect((await pressGiveARank(ix, s.owner)).answer).toBe(
-			"<:error:0> There are no ranks you can give. To set them up, use \\</quickrank:<id>>.",
+			"<:error:0> There are no ranks you can give. To set them up, use </quickrank:<id>>.",
 		);
 	});
 

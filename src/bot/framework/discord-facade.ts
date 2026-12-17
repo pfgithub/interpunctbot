@@ -158,6 +158,12 @@ export function createDiscordFacade(
 				},
 			});
 		},
+		async fetchGuildName(guildId) {
+			const g = await rest.call("GET /guilds/:guild", {
+				params: { guild: guildId },
+			});
+			return g.name;
+		},
 		async fetchMessage(channelId, messageId) {
 			try {
 				const m = await rest.call(

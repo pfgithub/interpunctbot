@@ -1,17 +1,16 @@
 // Getting Over It (games/getting-over-it): a climb whose every move has a random outcome,
-// played with seeded outcomes so a climb is the same on every run. A few outcomes in goi.json
-// go to a level it doesn't have; the game then says so and its arrows stop.
+// played with seeded outcomes so a climb is the same on every run.
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { pressComponent } from "../harness/conversation";
-import { buttonsOf, idOf, labelRows, rowsOf, textOf } from "../harness/layout";
+import { idOf, labelRows, rowsOf, textOf } from "../harness/layout";
 
 describe("goi (Getting Over It), with seeded outcomes", () => {
 	// each server's outcomes come from this seed, in order
 	const t = useBot({ env: { INTERPUNCT_TEST_RANDOM_SEED: "1" } });
 
-	it("a move that falls to a level goi.json doesn't have: the game says so, and its arrows stop", async () => {
+	it("a climb to the couch, whose fling drops you down the stairs to the slide's house", async () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const alice = guild.addUser("alice");
@@ -23,7 +22,7 @@ describe("goi (Getting Over It), with seeded outcomes", () => {
 		});
 		const msg = t.discord.botMessagesIn(general).at(-1)!;
 		// the arrows pressed, in order (l ←, u ↑, r →): with this seed, the climb ends
-		// on the couch, from which ↑ can fling you to "furnihouse"
+		// on the couch, from which ↑ can fling you all the way down the stairs
 		const climb =
 			"lllruuuuluuuuuuuuuuuuuuuuuuuuuuuuuuuululululululuuruuulluullullluulurruuururrru";
 		const ARROWS = { l: "←", u: "↑", r: "→" } as const;
@@ -42,7 +41,10 @@ describe("goi (Getting Over It), with seeded outcomes", () => {
 		}
 		expect(text).toMatchInlineSnapshot(`
 			"### Getting Over It
-			Level \`furnihouse\` doesn't exist.
+			<:skyblue:0><:slidehouseroof:0><:slidehouseroof:0><:slidehouseroof:0>
+			<:slidesecbg:0><:window1:0><:normalcharacter:0><:slidehousebg:0>
+			<:poolstairs:0><:slidehousefloor:0><:slidehousefloor:0><:slidehousefloor:0>
+			<:skyblue:0><:skyblue:0><:skyblue:0><:skyblue:0>
 			-# 75 - *You pull up and fail to grab the toilet and bounce back to the couch.*
 			-# 76 - *You smack your hammer into the couch wall and pull yourself back up to the couch.*
 			-# 77 - *You smack your hammer into the couch wall and pull yourself back up to the couch.*
@@ -50,7 +52,10 @@ describe("goi (Getting Over It), with seeded outcomes", () => {
 			-# 79 - *You pogo up from the couch and fling yourself all the way down the stairs.*
 			-# <@<user:alice>> climbs: press an arrow to move."
 		`);
-		expect(labelRows(rows)).toEqual(["←(off) | ↑(off) | →(off)"]);
-		expect(buttonsOf(rows).every((b) => b.disabled)).toBe(true);
+		expect(labelRows(rows)).toMatchInlineSnapshot(`
+			[
+			  "← | ↑ | →",
+			]
+		`);
 	});
 });

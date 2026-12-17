@@ -310,6 +310,13 @@ describe("speedrun", () => {
 			expect(await text(s, "member", "ip!leaderboard 2")).toContain(
 				"Slower",
 			);
+			// a category without a place: its top runs
+			expect(
+				await text(s, "member", "ip!leaderboard all red berries"),
+			).toContain("## 🏆 All Red Berries");
+			expect(
+				await text(s, "member", "ip!leaderboard 2 all red berries"),
+			).toContain("Slower");
 			expect(
 				await text(s, "member", "ip!leaderboard 5"),
 			).toMatchInlineSnapshot(

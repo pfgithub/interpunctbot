@@ -35,7 +35,6 @@ import {
 	type Response,
 	type Text,
 	type Plain,
-	markdownOf,
 	mention,
 	userMarkdown,
 	warning,
@@ -190,7 +189,7 @@ export const giveAction = messageAction({
 		if (!ranks.length)
 			return fail(
 				ctx.t.quickrank.give.noRanks(
-					markdownOf(await callOf(ctx, quickrankCommand)),
+					await callOf(ctx, quickrankCommand),
 				),
 			);
 		const member = await authorMember(ctx, m);

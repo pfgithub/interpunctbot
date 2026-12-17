@@ -55,9 +55,14 @@ Object.defineProperty(Text.prototype, "toString", {
 /** How the framework renders texts where it sends them (the tests' pseudo-locale). */
 let renderOptions: RenderOptions = {};
 
-/** Render every text with `o` from now on (src/bot/catalogs.ts: the pseudo-locale). */
-export function setRenderOptions(o: RenderOptions): void {
+/**
+ * Render every text with `o` from now on (src/bot/catalogs.ts: the pseudo-locale); returns
+ * the options it replaces.
+ */
+export function setRenderOptions(o: RenderOptions): RenderOptions {
+	const was = renderOptions;
 	renderOptions = o;
+	return was;
 }
 
 /**
@@ -67,9 +72,14 @@ export function setRenderOptions(o: RenderOptions): void {
  */
 let docsRenderOptions: RenderOptions = {};
 
-/** The docs render texts with `o` from now on (src/bot/site/record.ts). */
-export function setDocsRenderOptions(o: RenderOptions): void {
+/**
+ * The docs render texts with `o` from now on (src/bot/site/record.ts); returns the options it
+ * replaces.
+ */
+export function setDocsRenderOptions(o: RenderOptions): RenderOptions {
+	const was = docsRenderOptions;
 	docsRenderOptions = o;
+	return was;
 }
 
 /** A text's tree rendered as the docs render it (docsRenderOptions). */

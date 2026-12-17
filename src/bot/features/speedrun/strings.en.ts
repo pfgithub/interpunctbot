@@ -64,7 +64,7 @@ export const en = defineCatalog({
 			description:
 				"Show the top runs on the server's speedrun leaderboard, or the run in one place.",
 			extendedDescription:
-				'Without a place, it lists the top 10 runs. With a place, it shows that run: time, runner, category and comment. Without a category, it uses the server\'s default category. {Command|wr} has the leaderboard too: press Leaderboard on its answer.\n\n### Common problems\n- "I need a number here" → Write the place as digits, without # or "nd": `leaderboard 2`, not `leaderboard #2`.',
+				'Without a place, it lists the top 10 runs. With a place, it shows that run: time, runner, category and comment. Without a category, it uses the server\'s default category. {Command|wr} has the leaderboard too: press Leaderboard on its answer.\n\n### Common problems\n- "The game has no category called #2" → Write the place as digits, without # or "nd": `leaderboard 2`, not `leaderboard #2`.',
 			examples: ["leaderboard", "leaderboard 2"],
 		},
 		pb: {

@@ -165,13 +165,11 @@ export const en = defineCatalog({
 		action: "Give a rank",
 		/** a rank's own button in the menu */
 		giveRank: (rank: string): Plain => plain`Give ${rank}`,
-		cantRank:
-			"You need the **Manage Roles** permission or the quickrank role to give ranks.",
-		cantTakeBack:
-			"You need the **Manage Roles** permission or the quickrank role to take ranks back.",
-		/** `call` is /quickrank, as markdown */
-		noRanks: (call: string): Plain =>
-			plain`There are no ranks you can give. To set them up, use ${call}.`,
+		cantRank: md`You need the **Manage Roles** permission or the quickrank role to give ranks.`,
+		cantTakeBack: md`You need the **Manage Roles** permission or the quickrank role to take ranks back.`,
+		/** `call` is /quickrank */
+		noRanks: (call: Text) =>
+			md`There are no ranks you can give. To set them up, use ${call}.`,
 		memberLeft: "The member who sent that message left the server.",
 		gone: "That rank can't be given any more.",
 		/** a role's name when the server doesn't have it */

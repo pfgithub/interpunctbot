@@ -360,7 +360,8 @@ export function linkForm(t: Catalog, b?: PanelButton) {
 				input: textInput({
 					maxLength: MAX_URL,
 					placeholder: v.linkSample,
-					...(url ? { value: url } : {}),
+					// a stored panel's address can be longer than the field, which Discord would refuse the form for
+					...(url && url.length <= MAX_URL ? { value: url } : {}),
 				}),
 			}),
 		],

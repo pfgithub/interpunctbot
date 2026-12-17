@@ -191,7 +191,7 @@ describe("styles: samples of every message feature", () => {
 			  "Role: (this server has no role to mention)",
 			  "Channel: <#<channel:general>>",
 			  "Everyone: @everyone · @here",
-			  "In a sentence: <@<user:owner>> asked  · <@<user:bot>> to post in <#<channel:general>>.",
+			  "In a sentence: <@<user:owner>> asked <@<user:bot>> to post in <#<channel:general>>.",
 			]
 		`);
 	});

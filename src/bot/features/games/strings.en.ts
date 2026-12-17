@@ -502,7 +502,6 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		climbs: (player: Text) =>
 			md`-# ${player} climbs: press an arrow to move.`,
 		/** a stored game's level that goi.json doesn't have */
-		noLevel: (level: Text) => md`Level ${level} doesn't exist.`,
 		/** what only the player can do */
 		onlyPlayer: "play this game",
 		yourOwn: (play: Text) => md`To start your own, use ${play}.`,

@@ -293,7 +293,7 @@ describe("/panel builder", () => {
 		expect(answers).toMatchInlineSnapshot(`
 			[
 			  "inter·punct (only owner, owner used a component):
-			  :warning: Invalid URL. URL must start with \`http://\` or \`https://\`. TypeError: Invalid URL",
+			  :warning: Invalid URL. URL must start with \`http://\` or \`https://\`",
 			  "inter·punct (only owner, owner used a component):
 			  :warning: URL must start with \`http://\` or \`https://\`",
 			  "inter·punct (only owner, owner used a component):
@@ -324,7 +324,7 @@ describe("/panel builder", () => {
 		await play(session, [{ submit: { Link: "example.com" } }]);
 		expect(last()).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: Invalid URL. URL must start with \`http://\` or \`https://\`. TypeError: Invalid URL"
+			  :warning: Invalid URL. URL must start with \`http://\` or \`https://\`"
 		`);
 		await play(session, [{ click: "Change the text" }]);
 		expect(form(session)).toMatchInlineSnapshot(`
@@ -439,6 +439,16 @@ describe("/panel builder", () => {
 					  "URL must be less than 512 characters",
 					]
 				`);
+			// its link's form starts empty: Discord refuses a form whose value is longer than the field takes
+			await play(session, [
+				{ click: "🔗 Docs" },
+				{ click: "Change the link" },
+			]);
+			const input = JSON.stringify(
+				session.modals.get("owner")!.data.components,
+			);
+			expect(input).toContain('"max_length":512');
+			expect(input).not.toContain('"value"');
 		});
 
 		it("open from the builder's menu; each button's page says what it does", async () => {

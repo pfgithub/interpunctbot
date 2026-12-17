@@ -183,20 +183,17 @@ empty lines too, to the end of the message.`,
 		summary:
 			"member, role, channel and @everyone mentions (nobody is pinged), slash command mentions, timestamps, custom and unicode emoji, emoji-only messages",
 		mentionsLabel: "mentions; none of them pings anyone",
-		/** the bot's own mention after the member's */
-		bot: (bot: Text) => md` · ${bot}`,
-		/** no bot mention: the bot doesn't know its id yet */
-		noBot: md``,
 		noRole: md`(this server has no role to mention)`,
+		/** `bot`: the bot's own mention, left out while it doesn't know its id yet */
 		mentions: (
 			label: Text,
-			m: { me: Text; bot: Text; role: Text; channel: Text },
+			m: { me: Text; bot?: Text; role: Text; channel: Text },
 		) => md`${label}
-Members: ${m.me}${m.bot}
+Members: ${m.me}${m.bot ? md` · ${m.bot}` : ""}
 Role: ${m.role}
 Channel: ${m.channel}
 Everyone: @everyone · @here
-In a sentence: ${m.me} asked ${m.bot} to post in ${m.channel}.`,
+In a sentence: ${m.bot ? md`${m.me} asked ${m.bot} to post in ${m.channel}.` : md`${m.me} posted in ${m.channel}.`}`,
 		slashLabel:
 			"slash command mentions: click one to put the command in the message box",
 		slash: (
