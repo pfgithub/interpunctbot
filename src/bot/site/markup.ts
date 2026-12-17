@@ -9,7 +9,9 @@ import { slashPathWords } from "../framework/slash-mentions";
 import { slashDocsPath } from "../framework/docs/slash-forms";
 import { toPlain, type Helpers } from "../framework/docs/helpers";
 import { docsSeq, isDocsEmoji, type DocsText } from "../framework/docs/text";
-import { bindCalls, render, str, type TextNode } from "../framework/text-tree";
+import { bindCalls, str, type TextNode } from "../framework/text-tree";
+import { renderDocs } from "../framework/markup";
+import { marksAfterLineStarts, withoutMarks } from "./record";
 import { headingId, renderMarkdown } from "../../lib/discord-markdown";
 import {
 	EMOJI,
@@ -55,11 +57,11 @@ export class SiteDocs {
 			pieces.push(h);
 			return str(TOKEN + (pieces.length - 1) + TOKEN_END);
 		};
-		const markdown = render(bindCalls(text, this.helpers(html)));
-		const drawn = renderMarkdown(markdown, {
+		const markdown = renderDocs(bindCalls(text, this.helpers(html)));
+		const drawn = renderMarkdown(marksAfterLineStarts(markdown), {
 			// every heading the same size under the page's title, with an id to link to
 			heading: (_level, inner, written) =>
-				`<h2 id="${escapeHtml(headingId(written.replace(TOKENS, "")))}">${inner}</h2>`,
+				`<h2 id="${escapeHtml(headingId(withoutMarks(written.replace(TOKENS, ""))))}">${inner}</h2>`,
 			// the website's own pages open in place
 			newTab: (url) => !url.startsWith("/"),
 		})
@@ -72,7 +74,7 @@ export class SiteDocs {
 
 	/** Docs text as a command's text (a usage line, an example), for command(). */
 	commandText(text: DocsText): string {
-		return render(
+		return renderDocs(
 			bindCalls(
 				text,
 				this.helpers((h) => str(h)),

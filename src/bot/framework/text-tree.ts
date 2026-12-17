@@ -44,9 +44,16 @@ export type TextNode =
 	  }
 	/**
 	 * text made from `node` by a function the tree doesn't know (a slash description cut
-	 * to a sentence): `s`, the strings in `node` its source
+	 * to a sentence): `s`, the strings in `node` its source; `shown`, `s` as a tree with
+	 * the entries in it, where it is known (a website page's text made into HTML,
+	 * src/bot/site/record.ts)
 	 */
-	| { readonly k: "rendered"; readonly node: TextNode; readonly s: string }
+	| {
+			readonly k: "rendered";
+			readonly node: TextNode;
+			readonly s: string;
+			readonly shown?: TextNode;
+	  }
 	/**
 	 * a catalog text with helper calls in it ({Command|ticket}: HELPERS) as one place shows
 	 * it (bindCalls): `out` is its text there, made of its text, `call`s and `slot`s
@@ -81,6 +88,7 @@ export type TextNode =
 	  };
 
 type Piece = Extract<TextNode, { k: "piece" }>;
+export type EntryNode = Extract<TextNode, { k: "entry" }>;
 
 /**
  * A value a catalog function was given, as JSON: a Text's or a Plain's tree, a list, an
@@ -119,8 +127,11 @@ export function escapeMarkdown(text: string): string {
 
 /** How a tree is rendered. */
 export type RenderOptions = {
-	/** what goes around an entry's text (the tests' pseudo-locale: ⟦ ⟧) */
-	entry?: { open: string; close: string };
+	/**
+	 * what goes around an entry's text (the tests' pseudo-locale: ⟦ ⟧; the website's
+	 * recording: a mark that names the entry, src/bot/site/record.ts)
+	 */
+	entry?: { open: string | ((entry: EntryNode) => string); close: string };
 };
 
 /** `node` as text. */
@@ -152,7 +163,13 @@ function walk(
 			return;
 		case "entry": {
 			const inner = [...owners, node];
-			if (o.entry) out.push({ text: o.entry.open, owners: inner });
+			if (o.entry) {
+				const { open } = o.entry;
+				out.push({
+					text: typeof open === "string" ? open : open(node),
+					owners: inner,
+				});
+			}
 			walk(node.node, inner, o, out);
 			if (o.entry) out.push({ text: o.entry.close, owners: inner });
 			return;
@@ -185,8 +202,12 @@ function walk(
 				walk(node.node, owners, o, out);
 				return;
 			}
-			// the text is its entry's, when its source is one entry's text
 			const inner = [...owners, node];
+			if (node.shown) {
+				walk(node.shown, inner, o, out);
+				return;
+			}
+			// the text is its entry's, when its source is one entry's text
 			const entries = entriesIn(node.node);
 			out.push({
 				text: node.s,
@@ -287,6 +308,8 @@ export function childrenOf(node: TextNode): readonly TextNode[] {
 			return node.nodes;
 		case "bound":
 			return [node.node, ...node.values, node.out];
+		case "rendered":
+			return node.shown ? [node.node, node.shown] : [node.node];
 		default:
 			return [node.node];
 	}

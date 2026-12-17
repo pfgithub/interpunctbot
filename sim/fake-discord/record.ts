@@ -168,7 +168,7 @@ export function recordEvent(fake: FakeDiscord, t: string, d: unknown): void {
  * The id the bot writes a status's trees under: a status goes over the gateway, where no
  * header can name them, so they are named by its text (src/transport/text-trees.ts).
  */
-export function presenceTreesId(name: string): string {
+function presenceTreesId(name: string): string {
 	return `presence:${name}`;
 }
 

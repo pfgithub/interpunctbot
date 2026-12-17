@@ -2,11 +2,13 @@
 // choices and slash commands the bot sent while the scenario tests ran
 // (`npm run strings:record`, sim/fake-discord/record.ts), each kept once, with the trees
 // of its texts (src/transport/text-trees.ts), which have each catalog text under its key
-// (an `entry` node) with what its function was given.
+// (an `entry` node) with what its function was given; and the website's pages, made from
+// the same catalogs (src/bot/site/record.ts).
 
 import fs from "node:fs";
 import path from "node:path";
 import type { Sent } from "../../sim/fake-discord/record.ts";
+import type { SiteFile } from "../../src/bot/site/record.ts";
 import {
 	childrenOf,
 	parseCalls,
@@ -21,7 +23,7 @@ type Names = Record<string, { kind: string; name: string }>;
 export type PlacedTree = { path: (string | number)[]; tree: TextNode };
 
 /** A recorded message as the page draws it. */
-export type SentMessage = {
+type SentMessage = {
 	content: string;
 	embeds: unknown[];
 	components: unknown[];
@@ -34,7 +36,7 @@ export type SentMessage = {
  * What came before something the bot sent, as the page draws it above it: what the test's
  * user did that it answers, and the bot's message they did it on.
  */
-export type Before =
+type Before =
 	/** a user's message */
 	| { kind: "said"; user: string; content: string }
 	/** a slash command as typed (`/remindme when:5m`), or a message or user command */
@@ -78,6 +80,8 @@ export type Context = {
 				isCategory: boolean;
 			};
 	  }
+	/** a page of the website, its sidebar, or its description on top.gg (src/bot/site/record.ts) */
+	| { kind: "website"; website: SiteFile }
 );
 
 type Obj = Record<string, unknown>;
@@ -136,7 +140,7 @@ function actionOf(route: string): string {
  * The audit log entry of a send with a reason: the reason's tree, from the path the bot
  * recorded it at (src/transport/text-trees.ts).
  */
-export function auditContextOf(
+function auditContextOf(
 	s: Sent,
 	layers: { trees: PlacedTree[]; keys: string[] }[] = [],
 ): Context | undefined {
@@ -282,6 +286,8 @@ function payloadOf(c: Context): unknown {
 			return c.audit;
 		case "channel":
 			return c.channel;
+		case "website":
+			return c.website;
 	}
 }
 
@@ -303,6 +309,8 @@ export function keysOf(c: Context): Set<string> {
  * or text the bot built some other way (a gap in the recording).
  */
 export function untraced(c: Context): string[] {
+	// a page's HTML is the website's own; the panels on it are recorded as messages
+	if (c.kind === "website") return [];
 	const trees = new Map(c.trees.map((t) => [JSON.stringify(t.path), t.tree]));
 	const out: string[] = [];
 	const words = (s: string) => {
@@ -443,6 +451,7 @@ export function readRecorded(
 			}
 		}
 	}
+	contexts.push(...readSite(dir));
 	if (contexts.length === 0) return undefined;
 	const byKey = new Map<string, number[]>();
 	contexts.forEach((c, i) => {
@@ -450,6 +459,29 @@ export function readRecorded(
 			byKey.set(key, [...(byKey.get(key) ?? []), i]);
 	});
 	return { at: fs.statSync(dir).mtimeMs, contexts, byKey };
+}
+
+/** The website's pages as recorded (src/bot/site/record.ts), if it was. */
+function readSite(dir: string): Context[] {
+	const file = path.join(dir, "site.jsonl");
+	if (!fs.existsSync(file)) return [];
+	return fs
+		.readFileSync(file, "utf8")
+		.split("\n")
+		.filter(Boolean)
+		.map((line) => {
+			const { website, trees } = JSON.parse(line) as {
+				website: SiteFile;
+				trees: PlacedTree[];
+			};
+			return {
+				label: "the website",
+				names: {},
+				trees,
+				kind: "website",
+				website,
+			};
+		});
 }
 
 /** How many records back a send's trigger may be. */

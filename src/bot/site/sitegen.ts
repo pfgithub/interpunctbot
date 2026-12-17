@@ -37,6 +37,8 @@ import {
 	type Page,
 } from "./pages";
 import { plainOf } from "../framework";
+import { env } from "../../env";
+import { startSiteRecording } from "./record";
 
 const log = logger("docs");
 
@@ -53,6 +55,12 @@ export async function generateSite(
 	const drift = helpDrift(docs, slashCommands);
 	if (drift.length)
 		throw new Error("sitegen: help is out of step:\n" + drift.join("\n"));
+	// the string review's recording: the texts of the catalogs' entries marked, once the
+	// checks have read them as they are (./record.ts)
+	const record =
+		env.stringsRecordDir === undefined
+			? undefined
+			: startSiteRecording(env.stringsRecordDir);
 
 	const site = new SiteDocs(docs);
 	const contentDir = path.join(outDir, "src/generated/pages");
@@ -86,6 +94,7 @@ export async function generateSite(
 	);
 	await writeLists(generatedDir, docs, paths);
 	await writeTopgg(generatedDir, docs);
+	await record?.(outDir);
 	log.info("pages generated", { pages: pages.length, dir: contentDir });
 }
 

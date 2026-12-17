@@ -60,6 +60,23 @@ export function setRenderOptions(o: RenderOptions): void {
 	renderOptions = o;
 }
 
+/**
+ * How the docs render the texts they put together (a page's text, the website's pages):
+ * without the tests' pseudo-locale, except while the website is recorded
+ * (src/bot/site/record.ts), when an entry's text is marked with its key.
+ */
+let docsRenderOptions: RenderOptions = {};
+
+/** The docs render texts with `o` from now on (src/bot/site/record.ts). */
+export function setDocsRenderOptions(o: RenderOptions): void {
+	docsRenderOptions = o;
+}
+
+/** A text's tree rendered as the docs render it (docsRenderOptions). */
+export function renderDocs(node: TextNode): string {
+	return render(node, docsRenderOptions);
+}
+
 /** A text's tree rendered as the framework renders what it sends. */
 export function renderNode(node: TextNode): string {
 	return render(node, renderOptions);

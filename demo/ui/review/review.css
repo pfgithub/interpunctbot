@@ -461,3 +461,82 @@
 	color: var(--muted);
 	font-size: 14px;
 }
+/* a page of the website (site-page.ts) */
+.site {
+	max-width: 760px;
+	background: #fff;
+	color: #1f2328;
+	border-radius: 6px;
+	overflow: hidden;
+}
+.site-where {
+	padding: 6px 12px;
+	font-size: 12px;
+	background: #eef0f3;
+	color: #57606a;
+}
+.site-page {
+	padding: 4px 20px 16px;
+	line-height: 1.5;
+}
+.site-page h1 {
+	font-size: 26px;
+	margin: 12px 0 4px;
+}
+.site-page h2,
+.site-page h3 {
+	margin: 18px 0 6px;
+}
+.site-description {
+	color: #57606a;
+	margin: 0 0 12px;
+}
+.site-page table {
+	border-collapse: collapse;
+}
+.site-page th,
+.site-page td {
+	border: 1px solid #d0d7de;
+	padding: 4px 8px;
+	text-align: left;
+}
+.site-page code {
+	font-family: var(--mono);
+	background: #eef0f3;
+	padding: 0 3px;
+	border-radius: 3px;
+}
+.site-page .ip-cmd .ip-form-text {
+	display: none;
+}
+.site-page .ip-arg {
+	font-style: italic;
+}
+.site-page .ip-badge {
+	font-size: 12px;
+	padding: 0 6px;
+	border-radius: 8px;
+	background: #ddf4ff;
+}
+.site-page .mention {
+	background: #e6e8fd;
+	color: #3c45a5;
+	border-radius: 3px;
+	padding: 0 2px;
+}
+.site-side {
+	padding: 8px 12px;
+	font-size: 14px;
+}
+.site-side ul {
+	list-style: none;
+	margin: 0;
+	padding-left: 14px;
+}
+.site-side-title {
+	margin-top: 8px;
+	font-size: 12px;
+	font-weight: 700;
+	text-transform: uppercase;
+	color: #57606a;
+}

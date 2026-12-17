@@ -82,27 +82,43 @@ code as it is now (mentions as names, without markdown's marks), and the last pa
 key; a function or value beside a catalog shows the words of its code.
 
 Pick one to edit its code. Above the editor are its key, where it is, the catalog's
-comments on it and the code approved before. Below are the messages, forms and command
-lists that show it, drawn as the demo draws them, made again as you type (the server runs
+comments on it and the code approved before. Below are the messages, forms, command
+lists and other places that show it, drawn as the demo draws them, made again as you type (the server runs
 the edited strings file), with the string marked; a function or value beside a catalog
 shows the messages of the entries that use it. The other strings in them are underlined
 (yellow: waiting, green: approved): click one to edit it, with that message shown first, to
 go through a message's strings one after another.
 
-A string no test made the bot send shows in made-up examples (`scripts/strings/examples.mts`,
-marked _example_, with a dashed border): its function is called with values made up from
-its parameters' types and names (a `channel` is #general, an `n` both 1 and 3, a boolean or
-a union of words each way, one example each), and drawn where it shows. Where is read from
-the code that uses it (`scripts/strings/usage.mts`, which follows `t.area.key` and aliases of
-it out to a field such as `label:` or `reason:`, a call such as `.ban(…)`, or an argument of
-another entry): the bot's status in the member list, an audit log entry's reason, a
-channel's name, category or topic, a page of the website, a help page, a slash command's or
-option's description, a button, a select menu, an embed's title, a form, an error reply, or
-a message. A string given to another entry (a game's tie reason) shows in that entry, in one
-of its recorded contexts where it has one. A made-up help text's helper calls
-(`{Command|purge}`) read roughly as Discord shows them, since no place bound them. What the
-code says about where a string goes is a guess: when an example is drawn in the wrong
-place, the fix is in `surfaceOf`.
+Every context is something the bot really sent, or a page of the website it really made;
+nothing is made up. Besides messages, forms, autocomplete choices and slash commands, the
+recording has:
+
+- the bot's status, drawn in the member list (`src/bot/activity.ts` records its tree, named
+  by its text, since it goes over the gateway);
+- an audit log entry's reason, with what the bot did (the request's `reason`, recorded with
+  the request's trees);
+- a channel the bot made or changed: its name in the channel list, under its category, and
+  its topic in its header;
+- the website: `strings:record` then runs `--gen-docs` into the recording's `site/` with
+  `STRINGS_RECORD_DIR` set (`src/bot/site/record.ts`). Each entry's text is written with a
+  mark around it, characters the page's escaping, Markdown and JSON leave alone. Each page
+  it wrote (frontmatter title and description, body), the sidebar and top.gg's text is then
+  read back: each marked part is its entry again (as the code gave it, a `rendered` node),
+  and the part as the page shows it (`shown`). The files are the same as the website build's
+  once the marks are taken out. The review draws a page roughly as the website does, and
+  shows the page's text until the entry's code is edited, when that entry shows its new
+  code's text as it is.
+
+Above each context is what came before it in the same channel (`before`): the user's
+message or the slash command they used (`/remindme when:5m`), the bot's message and the
+button pressed or option chosen on it, a submitted form, a reaction, a member joining or
+leaving. The fake Discord records these from the events it dispatches.
+
+A string none of this shows needs a scenario test that makes the bot send it, or its text
+kept as a tree on its way to Discord: a text made a string with `plainOf`/`markdownOf`
+before it is sent loses its entries. `npm run strings:record -- --dir <dir> --missing
+<key> <test files>` records some tests into a directory of their own and lists the
+entries under `<key>` they don't show, with where each is.
 
 - **Save and approve** (Ctrl+Enter) writes the code into its strings file, approves it, and
   goes to the next string.

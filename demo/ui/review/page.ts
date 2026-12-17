@@ -25,6 +25,7 @@ import type {
 	SaveResponse,
 } from "../../review-api.ts";
 import { liftMarks, mapShown, marksToHtml, withTrees } from "./preview.ts";
+import { sidebarHtml, sitePageHtml } from "./site-page.ts";
 
 /** How many contexts a string shows before "Show all". */
 const FIRST_CONTEXTS = 6;
@@ -100,7 +101,7 @@ function drawProgress(): void {
 		(s) => s.status === "approved",
 	).length;
 	const recorded = state.recordedAt
-		? `Recorded ${new Date(state.recordedAt).toLocaleString()}; ${state.strings.filter((s) => !recordedIn(s)).length} strings not in any recording, shown in made-up examples.`
+		? `Recorded ${new Date(state.recordedAt).toLocaleString()}; ${state.strings.filter((s) => !recordedIn(s)).length} strings not in any recording (Not recorded lists them).`
 		: "No recording: run npm run strings:record to see the strings where they show.";
 	progress.innerHTML =
 		`${approved} of ${total} approved` +
@@ -266,6 +267,15 @@ function drawContext(c: Context): string {
 				return `<div class="surface channel-view"><div class="cv-side"><div class="cv-category">⌄ ${escapeHtml(ch.name)}</div></div><div></div></div>`;
 			return `<div class="surface channel-view"><div class="cv-side">${ch.category ? `<div class="cv-category">⌄ ${escapeHtml(ch.category)}</div>` : ""}<div class="cv-channel"><span class="cv-hash">#</span>${escapeHtml(ch.name)}</div></div><div class="cv-header"><span class="cv-hash">#</span><b>${escapeHtml(ch.name)}</b>${ch.topic ? `<span class="cv-topic">${inline(ch.topic, ctx)}</span>` : ""}</div></div>`;
 		}
+		case "website": {
+			const w = c.website;
+			if (w.sidebar)
+				return `<div class="surface site"><nav class="site-side">${sidebarHtml(w.sidebar)}</nav></div>`;
+			// top.gg's page of the bot: its description alone
+			if (!w.title)
+				return `<div class="surface site"><div class="site-where">top.gg</div><article class="site-page">${sitePageHtml(w.body)}</article></div>`;
+			return `<div class="surface site"><div class="site-where">interpunct.info · ${escapeHtml(w.file.replace(/^pages\//, ""))}</div><article class="site-page"><h1>${escapeHtml(w.title)}</h1><p class="site-description">${escapeHtml(w.description)}</p>${sitePageHtml(w.body)}</article></div>`;
+		}
 	}
 }
 
@@ -359,6 +369,7 @@ function placed(c: Context, trees: readonly PlacedTree[]): PlacedTree[] {
 		presence: "presence",
 		audit: "audit",
 		channel: "channel",
+		website: "website",
 	}[c.kind];
 	return trees.map((t) => ({ ...t, path: [field, ...t.path] }));
 }

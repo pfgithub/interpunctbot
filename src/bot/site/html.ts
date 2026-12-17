@@ -7,6 +7,7 @@ import type { DocsEmoji } from "../framework/docs/text";
 import { nullProto } from "../../lib/safekeys";
 import type { Catalog } from "../framework/i18n";
 import { plainOf } from "../framework";
+import { peelMarks } from "./record";
 
 // Markers that survive until the end, where they become HTML or plain text: the
 // {Required|…} / {Optional|…} argument placeholders, and mention chips.
@@ -87,9 +88,11 @@ function siteSlashParts(
  */
 export function commandHtml(
 	docs: DocsRegistry,
-	textCommand: string,
+	marked: string,
 	href?: string,
 ): string {
+	// what the string review's recording marks goes around both forms (./record.ts)
+	const { open, text: textCommand, close } = peelMarks(marked);
 	const text = "ip!" + argHtml(docs.t, textCommand.trim());
 	const slash = siteSlashParts(docs, textCommand);
 	const inner = slash
@@ -103,7 +106,7 @@ export function commandHtml(
 				)
 				.join("")}</span><span class="ip-form-text">${text}</span>`
 		: text;
-	const code = `<code class="ip-cmd">${inner}</code>`;
+	const code = `<code class="ip-cmd">${open}${inner}${close}</code>`;
 	return href ? `<a href="${escapeHtml(siteUrl(href))}">${code}</a>` : code;
 }
 

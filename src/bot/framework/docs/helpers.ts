@@ -5,7 +5,7 @@
 // Discord markdown with these calls in it; each place binds the calls (text-tree.ts
 // bindCalls) and keeps the rest as written.
 
-import { escapeDocsText as safe, renderNode } from "../markup";
+import { escapeDocsText as safe, renderDocs, renderNode } from "../markup";
 import { typedCommand } from "../naming";
 import { slashCommandLink, slashFormText } from "./slash-forms";
 import { nullProto } from "../../../lib/safekeys";
@@ -17,7 +17,6 @@ import { emoji as botEmoji } from "../app-emojis";
 import { docsSeq, isDocsEmoji, type DocsEmoji, type DocsText } from "./text";
 import {
 	bindCalls,
-	render,
 	str,
 	type CallArg,
 	type Helper,
@@ -162,7 +161,7 @@ function markdownHelpers(docs: DocsRegistry, depth = 0): Helpers {
 						bind(page.summaries.description),
 						"\n",
 					);
-				const inner = render(
+				const inner = renderDocs(
 					bindCalls(page.body, markdownHelpers(docs, depth + 1)),
 				);
 				return str(blockquote(inner) + "\n");
@@ -298,7 +297,7 @@ export function toDiscord(
 
 /** A docs text as Markdown (`ip!` commands, links to the website). */
 export function toMarkdown(docs: DocsRegistry, text: DocsText): string {
-	return render(bindCalls(text, markdownHelpers(docs)));
+	return renderDocs(bindCalls(text, markdownHelpers(docs)));
 }
 
 function toPlainWith(

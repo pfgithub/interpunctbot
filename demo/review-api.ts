@@ -32,9 +32,8 @@ export type ReviewString = {
 	/** for a function or value beside a catalog: the entries whose code uses it */
 	usedBy?: string[];
 	/**
-	 * the contexts it is in (indexes into ReviewState.contexts), recorded or, where none
-	 * is, made up (Context.example): for a function or value beside a catalog, those of the
-	 * entries that use it
+	 * the recorded contexts it is in (indexes into ReviewState.contexts): for a function or
+	 * value beside a catalog, those of the entries that use it
 	 */
 	contexts: number[];
 };
@@ -42,8 +41,8 @@ export type ReviewString = {
 export type ReviewState = {
 	strings: ReviewString[];
 	/**
-	 * as recorded, then the examples made for the strings with none: the page asks for
-	 * their trees as the code is now (RenderRequest)
+	 * as recorded (npm run strings:record): the page asks for their trees as the code is
+	 * now (RenderRequest)
 	 */
 	contexts: Context[];
 	/** when the tests were recorded (ms), or undefined if they haven't been */
