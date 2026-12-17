@@ -79,7 +79,7 @@ export class DiscordRest {
 			body: req.body,
 			files: req.files,
 			reason: req.reason,
-			headers: recordTrees(req.body),
+			headers: recordTrees(req.body, req),
 			query:
 				req.query === undefined
 					? undefined

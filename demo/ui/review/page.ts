@@ -8,7 +8,7 @@ import {
 	type Names,
 	type ViewMessage,
 } from "../../../sim/flow/view.ts";
-import { escapeHtml, inline, renderMarkdown } from "../markdown.ts";
+import { escapeHtml, inline } from "../markdown.ts";
 import {
 	avatarColor,
 	renderMessage,
@@ -24,13 +24,7 @@ import type {
 	ReviewString,
 	SaveResponse,
 } from "../../review-api.ts";
-import {
-	bindLoosely,
-	liftMarks,
-	mapShown,
-	marksToHtml,
-	withTrees,
-} from "./preview.ts";
+import { liftMarks, mapShown, marksToHtml, withTrees } from "./preview.ts";
 
 /** How many contexts a string shows before "Show all". */
 const FIRST_CONTEXTS = 6;
@@ -69,9 +63,8 @@ const folded = new Set<string>(
 	JSON.parse(localStorage.getItem("review-folded") ?? "[]") as string[],
 );
 
-/** Whether a test made the bot send `s` (its contexts aren't all made-up examples). */
-const recordedIn = (s: ReviewString): boolean =>
-	s.contexts.some((i) => !state.contexts[i]!.example);
+/** Whether a test made the bot send `s`. */
+const recordedIn = (s: ReviewString): boolean => s.contexts.length > 0;
 
 function filter(): string {
 	return (
@@ -266,15 +259,57 @@ function drawContext(c: Context): string {
 		case "presence":
 			return `<div class="surface member-list"><div class="ml-head">Online — 1</div><div class="ml-member"><div class="avatar" style="background:${avatarColor(BOT_NAME)}">${escapeHtml(BOT_NAME.slice(0, 1).toUpperCase())}<span class="ml-status"></span></div><div class="ml-who"><div class="ml-name">${escapeHtml(BOT_NAME)}<span class="app-tag">APP</span></div><div class="ml-activity">Watching <b>${escapeHtml(c.presence.name)}</b></div></div></div></div>`;
 		case "audit":
-			return `<div class="surface audit-log"><div class="al-entry"><div class="avatar" style="background:${avatarColor(BOT_NAME)}">${escapeHtml(BOT_NAME.slice(0, 1).toUpperCase())}</div><div><div><b>${escapeHtml(BOT_NAME)}</b> made changes</div><div class="al-reason">Reason: ${escapeHtml(c.audit.reason)}</div></div></div></div>`;
-		case "channel":
-			return `<div class="surface channel-view"><div class="cv-side"><div class="cv-category">⌄ ${escapeHtml(c.channel.category)}</div><div class="cv-channel"><span class="cv-hash">#</span>${escapeHtml(c.channel.name)}</div></div><div class="cv-header"><span class="cv-hash">#</span><b>${escapeHtml(c.channel.name)}</b>${c.channel.topic ? `<span class="cv-topic">${inline(c.channel.topic, ctx)}</span>` : ""}</div></div>`;
-		case "website":
-			return `<div class="surface website"><div class="ws-bar">interpunct.info</div><div class="ws-page">${renderMarkdown(c.page.body, ctx)}</div></div>`;
+			return `<div class="surface audit-log"><div class="al-entry"><div class="avatar" style="background:${avatarColor(BOT_NAME)}">${escapeHtml(BOT_NAME.slice(0, 1).toUpperCase())}</div><div><div><b>${escapeHtml(BOT_NAME)}</b> ${escapeHtml(c.audit.action)}</div><div class="al-reason">Reason: ${escapeHtml(c.audit.reason)}</div></div></div></div>`;
+		case "channel": {
+			const ch = c.channel;
+			if (ch.isCategory)
+				return `<div class="surface channel-view"><div class="cv-side"><div class="cv-category">⌄ ${escapeHtml(ch.name)}</div></div><div></div></div>`;
+			return `<div class="surface channel-view"><div class="cv-side">${ch.category ? `<div class="cv-category">⌄ ${escapeHtml(ch.category)}</div>` : ""}<div class="cv-channel"><span class="cv-hash">#</span>${escapeHtml(ch.name)}</div></div><div class="cv-header"><span class="cv-hash">#</span><b>${escapeHtml(ch.name)}</b>${ch.topic ? `<span class="cv-topic">${inline(ch.topic, ctx)}</span>` : ""}</div></div>`;
+		}
 	}
 }
 
-/** The contexts to show for `s`: different tests' first. */
+/** A user's message, as the UI's renderer takes it. */
+function userMessage(user: string, content: string): ViewMessage {
+	return {
+		...viewOf({
+			content,
+			embeds: [],
+			components: [],
+			flags: 0,
+			attachments: [],
+		}),
+		author: { id: "user", name: user, bot: false },
+	};
+}
+
+/**
+ * What came before a context, drawn above it: the bot's message a user pressed on, the
+ * user's message or command, a join; dimmed, its strings not marked.
+ */
+function drawBefore(c: Context): string {
+	const ctx: RenderContext = { names: c.names as Names, me: "me" };
+	const parts = (c.before ?? []).map((b) => {
+		switch (b.kind) {
+			case "bot":
+				return renderMessage(viewOf(b.message), ctx);
+			case "said":
+				return renderMessage(userMessage(b.user, b.content), ctx);
+			case "used":
+				return `<div class="before-line">↱ <b>${escapeHtml(b.user)}</b> used <code>${escapeHtml(b.command)}</code></div>`;
+			case "pressed":
+				return `<div class="before-line">↱ <b>${escapeHtml(b.user)}</b> ${escapeHtml(b.what)}</div>`;
+			case "reacted":
+				return `<div class="before-line">↱ <b>${escapeHtml(b.user)}</b> reacted with ${escapeHtml(b.emoji)}</div>`;
+			case "joined":
+				return `<div class="before-line">→ <b>${escapeHtml(b.user)}</b> joined the server</div>`;
+			case "left":
+				return `<div class="before-line">← <b>${escapeHtml(b.user)}</b> left the server</div>`;
+		}
+	});
+	return parts.length ? `<div class="before">${parts.join("")}</div>` : "";
+}
+
 /** The contexts to show for `s` (indexes): the pinned one, then different tests' first. */
 function contextsFor(s: ReviewString): number[] {
 	const seen = new Set<string>();
@@ -302,10 +337,8 @@ function drawMarked(
 	s: ReviewString,
 ): string {
 	const drawn = withTrees(c, placed(c, trees), placeOf);
-	// a made-up example's docs text: its helper calls as they'd read (no place bound them)
-	const shownText = (t: string) => liftMarks(c.example ? bindLoosely(t) : t);
 	return marksToHtml(
-		drawContext(mapShown(drawn, shownText) as Context),
+		drawContext(mapShown(drawn, liftMarks) as Context),
 		new Set(keysShown(s).map(placeOf)),
 	);
 }
@@ -326,7 +359,6 @@ function placed(c: Context, trees: readonly PlacedTree[]): PlacedTree[] {
 		presence: "presence",
 		audit: "audit",
 		channel: "channel",
-		website: "page",
 	}[c.kind];
 	return trees.map((t) => ({ ...t, path: [field, ...t.path] }));
 }
@@ -352,7 +384,7 @@ async function drawContexts(): Promise<void> {
 	if (!s) return;
 	if (s.contexts.length === 0) {
 		contextsEl.innerHTML =
-			'<div class="s-hint">None of the tests made the bot send this string, and no example of it could be made.</div>';
+			'<div class="s-hint">None of the tests made the bot send this string: a scenario test that does is what shows it here.</div>';
 		return;
 	}
 	const all = contextsFor(s);
@@ -372,7 +404,7 @@ async function drawContexts(): Promise<void> {
 	if (n !== renders || current !== s) return;
 	const parts = some.map((i, at) => {
 		const c = state.contexts[i]!;
-		return `<div class="context${c.example ? " example" : ""}" data-context="${i}"><div class="context-label">${c.example ? '<span class="example-tag">example</span>' : ""}${escapeHtml(c.label || "when the bot starts (commands)")}</div><div class="context-body">${drawMarked(c, res.trees[at] ?? c.trees, s)}</div></div>`;
+		return `<div class="context" data-context="${i}"><div class="context-label">${escapeHtml(c.label || "when the bot starts (commands)")}</div><div class="context-body">${drawBefore(c)}${drawMarked(c, res.trees[at] ?? c.trees, s)}</div></div>`;
 	});
 	if (all.length > some.length)
 		parts.push(

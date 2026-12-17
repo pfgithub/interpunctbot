@@ -6,23 +6,52 @@
 import fs from "node:fs";
 import path from "node:path";
 import { env } from "../env";
-import { treesIn } from "../lib/text-trees";
+import { treesIn, type PlacedTree } from "../lib/text-trees";
 
 const TREES_HEADER = "x-interpunct-text-trees";
 
 let count = 0;
 
-/** The header that names the trees of `body`'s texts, recorded; none when not recording. */
-export function recordTrees(body: unknown): Record<string, string> {
-	const dir = env.stringsRecordDir;
-	if (dir === undefined || body === undefined) return {};
-	const trees = treesIn(body);
-	if (!trees.length) return {};
-	const id = `${process.pid}-${++count}`;
+/** Append `trees` under `id` to this process's trees file. */
+function write(dir: string, id: string, trees: PlacedTree[]): void {
 	fs.mkdirSync(dir, { recursive: true });
 	fs.appendFileSync(
 		path.join(dir, `trees-${process.pid}.jsonl`),
 		JSON.stringify({ id, trees }) + "\n",
 	);
+}
+
+/**
+ * The header that names the trees of `body`'s texts, and of the audit log reason the
+ * request carries (`request`'s `reason` field, at the path `["auditLogReason"]`),
+ * recorded; none when not recording.
+ */
+export function recordTrees(
+	body: unknown,
+	request?: object,
+): Record<string, string> {
+	const dir = env.stringsRecordDir;
+	if (dir === undefined) return {};
+	const trees = body === undefined ? [] : treesIn(body);
+	const reason =
+		request &&
+		treesIn(request).find(
+			(t) => t.path.length === 1 && t.path[0] === "reason",
+		);
+	if (reason) trees.push({ path: ["auditLogReason"], tree: reason.tree });
+	if (!trees.length) return {};
+	const id = `${process.pid}-${++count}`;
+	write(dir, id, trees);
 	return { [TREES_HEADER]: id };
+}
+
+/**
+ * Record the tree of the bot's status, named `name`: it goes over the gateway, where no
+ * header can name it, so its trees are named by its text, as the fake Discord names them
+ * (sim/fake-discord/record.ts presenceTreesId).
+ */
+export function recordStatusTree(name: string, tree: unknown): void {
+	const dir = env.stringsRecordDir;
+	if (dir !== undefined)
+		write(dir, `presence:${name}`, [{ path: ["name"], tree }]);
 }

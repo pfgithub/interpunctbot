@@ -11,22 +11,14 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import ts from "typescript";
 import {
 	type Entry,
 	readCatalog,
 	wordsOf,
 } from "../scripts/strings/catalog.mts";
 import { Checker } from "../scripts/strings/check.mts";
-import {
-	keysOf,
-	readRecorded,
-	type Context,
-	type Recorded,
-} from "../scripts/strings/contexts.mts";
+import { readRecorded, type Recorded } from "../scripts/strings/contexts.mts";
 import { Evaluator } from "../scripts/strings/evaluate.mts";
-import { exampleContexts } from "../scripts/strings/examples.mts";
-import { readUsages, type Usage } from "../scripts/strings/usage.mts";
 import {
 	render as renderTree,
 	type TextNode,
@@ -116,78 +108,15 @@ export class Review {
 	private recorded: Recorded | undefined;
 	private evaluator: Evaluator;
 	private checker: Checker | undefined;
-	/** where the code uses each key, read once */
-	private usages: Map<string, Usage[]> | undefined;
-	/** the recorded contexts, then the examples made for the entries with none */
-	private contexts: Context[] = [];
-	/** an entry's key → its contexts (indexes into `contexts`) */
-	private byKey = new Map<string, number[]>();
-	/** the entries the examples were made for, with their code */
-	private examplesOf = "";
 	constructor(private readonly root = REPO) {
 		this.recorded = readRecorded(root);
 		this.evaluator = new Evaluator(root);
 		this.reload();
-		this.makeContexts();
 	}
 
-	/**
-	 * The contexts: the recorded ones and, for each entry with none, examples made up
-	 * (scripts/strings/examples.mts), made again when those entries or their code change.
-	 */
-	private makeContexts(): void {
-		const recorded = this.recorded?.contexts ?? [];
-		const recordedByKey =
-			this.recorded?.byKey ?? new Map<string, number[]>();
-		const missing = this.catalog.filter(
-			(e) => !e.key.includes("@") && !recordedByKey.has(e.key),
-		);
-		const signature = missing
-			.map((e) => e.key + "\0" + e.source)
-			.join("\0");
-		if (signature === this.examplesOf && this.contexts.length) return;
-		this.examplesOf = signature;
-		this.usages ??= readUsages(
-			this.root,
-			this.catalog.filter((e) => !e.key.includes("@")).map((e) => e.key),
-		);
-		const files = new Map<string, ts.SourceFile>();
-		for (const e of this.catalog)
-			if (!files.has(e.location.file))
-				files.set(
-					e.location.file,
-					ts.createSourceFile(
-						e.location.file,
-						this.read(e.location.file),
-						ts.ScriptTarget.Latest,
-						true,
-					),
-				);
-		const examples = exampleContexts(
-			{
-				catalog: this.catalog,
-				files,
-				usages: this.usages,
-				recorded,
-				byKey: recordedByKey,
-			},
-			missing.map((e) => e.key),
-		);
-		// their texts made once here, so each holds the entries it shows (an argument's too)
-		const { catalogOf } = this.catalogs();
-		const made = examples.map((c) => ({
-			...c,
-			trees: c.trees.map((t) => ({
-				...t,
-				tree: this.evaluator.rebuild(t.tree, catalogOf).tree,
-			})),
-		}));
-		this.contexts = [...recorded, ...made];
-		this.byKey = new Map();
-		this.contexts.forEach((c, i) => {
-			for (const key of keysOf(c))
-				this.byKey.set(key, [...(this.byKey.get(key) ?? []), i]);
-		});
+	/** The recorded contexts. */
+	private get contexts() {
+		return this.recorded?.contexts ?? [];
 	}
 
 	/** Each area's catalog as its code is now (`changed`: one file's code as edited), and what failed. */
@@ -259,12 +188,13 @@ export class Review {
 		const { pending } = status(this.catalog, readLedger(this.root));
 		const waiting = new Map(pending.map((p) => [p.key, p]));
 		const users = usersOf(this.all);
-		this.makeContexts();
 		const contextsOf = (key: string): number[] => {
+			const byKey = this.recorded?.byKey;
+			if (!byKey) return [];
 			const keys = users.get(key) ?? [key];
-			return [
-				...new Set(keys.flatMap((k) => this.byKey.get(k) ?? [])),
-			].sort((a, b) => a - b);
+			return [...new Set(keys.flatMap((k) => byKey.get(k) ?? []))].sort(
+				(a, b) => a - b,
+			);
 		};
 		const { catalogOf } = this.catalogs();
 		const strings = this.catalog.map((e): ReviewString => {

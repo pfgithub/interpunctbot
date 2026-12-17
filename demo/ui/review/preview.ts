@@ -144,45 +144,6 @@ export function marksToHtml(
 		.replace(/<span class="[^"]*" data-place="\d+"><\/span>/g, "");
 }
 
-/** What each docs helper call ({Command|purge}: text-tree.ts HELPERS) reads as, roughly. */
-const LOOSE_CALLS: Record<string, (arg: string) => string> = {
-	Command: (a) => `\`ip!${a.split("|")[0]}\``,
-	Example: (a) => `\`ip!${a}\``,
-	Slash: (a) => `\`/${a}\``,
-	Interpunct: () => "inter·punct",
-	Optional: (a) => `[${a}]`,
-	Required: (a) => `<${a}>`,
-	Mention: (a) => a,
-	Duration: (a) => `<${a || "duration"}>`,
-	Emoji: (a) =>
-		({ success: "✅", failure: "❌", warning: "⚠️" })[a] ?? `:${a}:`,
-	Screenshot: () => "🖼️",
-	CmdSummary: (a) => `- \`ip!${a}\``,
-	LinkSummary: (a) => `- ${a}`,
-};
-
-/**
- * `text` with its docs helper calls ({Command|purge}) as they roughly read in Discord: for
- * a made-up example, whose calls no place bound. Unknown calls stay as written.
- */
-export function bindLoosely(text: string): string {
-	let out = text;
-	for (let i = 0; i < 4; i++) {
-		const next = out.replace(
-			/\{([A-Z][A-Za-z]*)(?:\|([^{}]*))?\}/g,
-			(all, fn: string, arg: string | undefined) =>
-				// a welcome message's {Mention} is the member's, filled in when it's sent
-				Object.hasOwn(LOOSE_CALLS, fn) && (arg || fn !== "Mention")
-					? // eslint-disable-next-line local/no-proto-key-lookup -- checked with Object.hasOwn
-						LOOSE_CALLS[fn]!(arg ?? "")
-					: all,
-		);
-		if (next === out) break;
-		out = next;
-	}
-	return out;
-}
-
 /**
  * A text's rendered markdown as a line of the list of strings: mentions as names, without
  * markdown's marks, on one line.
@@ -193,7 +154,7 @@ export function previewLine(
 ): string {
 	const name = (id: string, fallback: string) =>
 		Object.hasOwn(names, id) ? names[id]!.name : fallback;
-	return bindLoosely(markdown)
+	return markdown
 		.replace(/<@!?(\d+)>/g, (_, id: string) => `@${name(id, "someone")}`)
 		.replace(/<@&(\d+)>/g, (_, id: string) => `@${name(id, "role")}`)
 		.replace(/<#(\d+)>/g, (_, id: string) => `#${name(id, "channel")}`)

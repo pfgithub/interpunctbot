@@ -2,7 +2,6 @@
 // drawn as elements.
 import { expect, test } from "vitest";
 import {
-	bindLoosely,
 	liftMarks,
 	markedText,
 	marksToHtml,
@@ -81,14 +80,6 @@ test("marks become spans in text only, closed and opened again around tags", () 
 	expect(marksToHtml(html, new Set([2]))).toBe(
 		'<button title="Go">a <span class="str current" data-place="2">b </span><b><span class="str current" data-place="2">c</span></b><span class="str current" data-place="2"> d</span> e</button>',
 	);
-});
-
-test("a made-up example's docs helper calls read roughly as Discord shows them", () => {
-	expect(
-		bindLoosely(
-			"Use {Command|purge {Required|count}} with {Interpunct}: {Emoji|success}. Welcome {Mention}!",
-		),
-	).toBe("Use `ip!purge <count>` with inter·punct: ✅. Welcome {Mention}!");
 });
 
 test("a line of the list of strings: names for mentions, no markdown, one line", () => {

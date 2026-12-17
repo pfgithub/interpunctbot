@@ -8,6 +8,7 @@ import type { WebSocket } from "ws";
 import type { FakeDiscord } from "../fake-discord.ts";
 import { memberToApi, shardOf } from "./world.ts";
 import type { EventHandling, MessageHandling } from "./waiting.ts";
+import { recordEvent, recordPresence } from "./record.ts";
 
 export class Gateway {
 	/** connected, identified gateway sockets and their [shard id, shard count] */
@@ -92,6 +93,7 @@ export class Gateway {
 	}
 
 	private dispatchNow(t: string, d: unknown): void {
+		recordEvent(this.fake, t, d);
 		const payload = this.payload(t, d);
 		const text = JSON.stringify(payload);
 		// like Discord: guild events go to the guild's shard, everything else (DMs) to shard 0
@@ -172,6 +174,7 @@ export class Gateway {
 					break;
 				}
 				case Op.PresenceUpdate:
+					recordPresence(fake, msg.d);
 					fake.presence = msg.d;
 					fake.emit("presence", msg.d);
 					break;

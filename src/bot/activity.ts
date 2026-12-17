@@ -9,6 +9,7 @@ import { logger } from "../observability/log";
 import { env } from "../env";
 import { catalogFor } from "./catalogs";
 import { plainOf } from "./framework";
+import { recordStatusTree } from "../transport/text-trees";
 
 const log = logger("activity");
 
@@ -82,6 +83,10 @@ export async function updateActivity({
 	const botId = guildState.botUserId;
 	if (botId) {
 		const count = await processStats.totalGuildCount();
+		// everyone sees it: the default locale's
+		const status = catalogFor(undefined).framework.activity(count);
+		const name = plainOf(status);
+		recordStatusTree(name, status.node);
 		for (const shard of gateway.shardIds)
 			gateway.send(shard, {
 				op: GatewayOpcodes.PresenceUpdate,
@@ -89,10 +94,7 @@ export async function updateActivity({
 					activities: [
 						{
 							type: ActivityType.Watching,
-							// everyone sees it: the default locale's
-							name: plainOf(
-								catalogFor(undefined).framework.activity(count),
-							),
+							name,
 							url: "https://interpunct.info/",
 						},
 					],

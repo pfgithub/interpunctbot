@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { layoutText } from "../harness/layout";
+import { dumpDocs } from "../harness/gen-docs/pages";
 
 describe("help", () => {
 	const t = useBot();
@@ -273,4 +274,20 @@ describe("help", () => {
 			"[On the website](<https://interpunct.info/help/ticket/setup>)",
 		);
 	});
+
+	it("every docs page answers ip!help and /help with its page", async () => {
+		const s = setup();
+		const unknown = [
+			await text(s, "ip!help nonsense"),
+			await slash(s, "nonsense"),
+		];
+		const failed: string[] = [];
+		for (const page of dumpDocs().pages) {
+			const asText = await text(s, `ip!help ${page.path}`);
+			const asSlash = await slash(s, page.path);
+			if (asText === unknown[0] || asSlash === unknown[1])
+				failed.push(page.path);
+		}
+		expect(failed).toEqual([]);
+	}, 120_000);
 });

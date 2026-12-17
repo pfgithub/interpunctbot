@@ -322,20 +322,23 @@
 	tab-size: 4;
 }
 
-/* a made-up example (no test sent the string): marked as one */
-.context.example .context-body {
-	border-style: dashed;
+/* what came before a context: what a user did that it answers, dimmed */
+.before {
+	opacity: 0.6;
+	padding-bottom: 4px;
 }
-.example-tag {
-	display: inline-block;
-	margin-right: 6px;
-	padding: 0 5px;
-	border-radius: 3px;
-	background: var(--bg-3);
+.before .str {
+	text-decoration: none;
+	cursor: default;
+}
+.before-line {
+	margin: 2px 16px 2px 72px;
+	font-size: 13px;
 	color: var(--muted);
-	font-weight: 700;
-	text-transform: uppercase;
-	font-size: 10px;
+}
+.before-line code {
+	font-family: var(--mono);
+	color: var(--text);
 }
 
 /* the places a string shows outside a message, drawn roughly as Discord draws them */
@@ -457,27 +460,4 @@
 	border-left: 1px solid var(--border-strong);
 	color: var(--muted);
 	font-size: 14px;
-}
-.website {
-	border-radius: 6px;
-	overflow: hidden;
-	background: #fff;
-	color: #222;
-}
-.ws-bar {
-	padding: 6px 12px;
-	background: #e8e8ec;
-	color: #555;
-	font-size: 12px;
-	font-family: var(--mono);
-}
-.ws-page {
-	padding: 12px 20px;
-	font-size: 15px;
-	line-height: 1.5;
-}
-.ws-page h1,
-.ws-page h2,
-.ws-page h3 {
-	color: #111;
 }

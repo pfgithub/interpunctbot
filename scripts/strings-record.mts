@@ -3,16 +3,31 @@
 // trees of their texts, with each catalog text under its key
 // (sim/fake-discord/record.ts, src/transport/text-trees.ts). The string review (npm run strings:review) shows each string in
 // what was recorded. A failing test still leaves what it recorded. Extra arguments go to
-// vitest (a test file, to record one).
+// vitest (a test file, to record one); `--dir <dir>` records there instead (several
+// recordings at once), and `--missing <key>` lists the entries under a key (`tickets`,
+// `framework.args`) that nothing recorded shows.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 import { RECORD_DIR, readRecorded, untraced } from "./strings/contexts.mts";
 import { readCatalog } from "./strings/catalog.mts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const dir = path.join(root, RECORD_DIR);
+const { values: opts, positionals } = parseArgs({
+	options: {
+		/** record here, not to RECORD_DIR (several recordings at once) */
+		dir: { type: "string" },
+		/** list the entries under this key (`tickets`, `framework.args`) none of it shows */
+		missing: { type: "string" },
+	},
+	allowPositionals: true,
+	strict: false,
+});
+const dir = path.resolve(
+	typeof opts.dir === "string" ? opts.dir : path.join(root, RECORD_DIR),
+);
 
 fs.rmSync(dir, { recursive: true, force: true });
 fs.mkdirSync(dir, { recursive: true });
@@ -25,13 +40,13 @@ const result = spawnSync(
 		"run",
 		"--project",
 		"scenarios",
-		...process.argv.slice(2),
+		...positionals,
 	],
 	{ stdio: "inherit", env: { ...process.env, STRINGS_RECORD_DIR: dir } },
 );
 if (result.error) throw result.error;
 
-const rec = readRecorded(root);
+const rec = readRecorded(root, dir);
 // a function or value beside a catalog is in no tree: only the entries count
 const entries = catalog.filter((e) => !e.key.includes("@"));
 const seen = entries.filter((e) => rec?.byKey.has(e.key)).length;
@@ -40,7 +55,7 @@ const bare = new Set(rec?.contexts.flatMap(untraced) ?? []);
 console.log(
 	[
 		"",
-		`strings:record: ${rec?.contexts.length ?? 0} different things the bot sent, in ${RECORD_DIR}.`,
+		`strings:record: ${rec?.contexts.length ?? 0} different things the bot sent, in ${path.relative(root, dir)}.`,
 		`${seen} of ${entries.length} catalog entries are in them.`,
 		`${bare.size} different texts in them have no string (text the bot built without a catalog)${
 			bare.size
@@ -53,5 +68,22 @@ console.log(
 		...(result.status !== 0 ? ["Some tests failed."] : []),
 	].join("\n"),
 );
+if (typeof opts.missing === "string") {
+	const under = opts.missing;
+	const missing = entries.filter(
+		(e) =>
+			(e.key === under || e.key.startsWith(under + ".")) &&
+			!rec?.byKey.has(e.key),
+	);
+	console.log(
+		`${missing.length} entries under ${under} not in what was recorded:` +
+			missing
+				.map(
+					(e) =>
+						`\n  ${e.key}  (${e.location.file}:${e.location.line})`,
+				)
+				.join(""),
+	);
+}
 // what was recorded is what this is for: no recording is the failure
 process.exit(rec && rec.contexts.length > 0 ? 0 : 1);
