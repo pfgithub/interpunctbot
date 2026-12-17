@@ -62,9 +62,11 @@ export class Gateway {
 		this.dispatchNow(t, d);
 	}
 
-	/** Whether any event is waiting to go out (dispatchSoon). */
-	pending(): boolean {
-		return this.pendingDispatches.length > 0;
+	/** Whether an event of a guild `counts` takes is waiting to go out (dispatchSoon). */
+	pending(
+		counts: (guildId: string | undefined) => boolean = () => true,
+	): boolean {
+		return this.pendingDispatches.some(([t, d]) => counts(guildOf(t, d)));
 	}
 
 	/** Whether a MESSAGE_CREATE in the channel is waiting to go out (dispatchSoon). */
@@ -111,7 +113,7 @@ export class Gateway {
 		}
 		if (delivered && message)
 			this.handling.delivered(message.channel_id, message.id);
-		else if (delivered) this.events.delivered(payload.s);
+		else if (delivered) this.events.delivered(payload.s, guildId);
 	}
 
 	/** A shard connected. */

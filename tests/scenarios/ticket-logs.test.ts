@@ -15,7 +15,7 @@ import { sleep } from "../../src/lib/sleep";
 // discontinued: Discord's attachment links expire, so the viewer couldn't load them. Servers
 // that set them up before keep the opened/closed notices in their logs channel, but nothing
 // is uploaded any more. Their config can't be created through the /ticket panel, so it is
-// seeded before the bot starts (with a delete time of a second, which the old bot allowed);
+// seeded before the guild arrives (with a delete time of a second, which the old bot allowed);
 // the panel then sets up the category and posts the button.
 const GUILD = "900000000000000001";
 const LOGS = "900000000000000002";
@@ -28,7 +28,7 @@ const LOGS_STOP = "900000000000000022";
 
 describe("tickets: servers with the old ticket logs", () => {
 	const t = useBot({
-		async beforeStart(query) {
+		async seed(query) {
 			await query(
 				"insert into guilds (id, prefix, ticket) values (?, 'ip!', ?)",
 				[

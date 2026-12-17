@@ -69,6 +69,11 @@ export type BotProcess = {
 		match: EventMatch<E>,
 		opts?: WaitOptions,
 	): Promise<ReceivedEvent>;
+	/**
+	 * Divide the timers of 1 s or more the bot sets from now on by `scale` (BotOptions
+	 * timerScale); timers already set keep their length.
+	 */
+	setTimerScale(scale: number): void;
 	/** Run a query against the bot's database (read-only use, please). */
 	query<T = any>(
 		sql: string,
@@ -109,7 +114,7 @@ export type BotOptions = {
 	owners?: string[];
 	/** Bot users the bot answers anyway (config `testing.users`). */
 	testingUsers?: string[];
-	/** Divide the bot's timers of 1 s or more by this (see fast-timers.cjs). */
+	/** Divide the bot's timers of 1 s or more by this (see fast-timers.cjs); default 1. */
 	timerScale?: number;
 	/** Run the bot from this cwd instead of the repo root (production runs it from elsewhere). */
 	cwd?: string;
@@ -160,6 +165,7 @@ export async function startBot(
 	];
 	try {
 		writeConfig(configDir, db, opts);
+		setTimerScale(configDir, opts.timerScale);
 		await migrateTestDb(db, root);
 		await opts.beforeStart?.((sql, bindings) =>
 			queryTestDb(db, sql, bindings),
@@ -196,6 +202,15 @@ export async function startBot(
 	}
 }
 
+/** The file the bot's fast-timers.cjs reads its timer scale from. */
+function timerScaleFile(configDir: string): string {
+	return path.join(configDir, "timer-scale");
+}
+
+function setTimerScale(configDir: string, scale = 1): void {
+	fs.writeFileSync(timerScaleFile(configDir), String(scale));
+}
+
 /** The bot process's command line: its node flags, preloads and entry. */
 function botArgs(o: {
 	root: string;
@@ -207,9 +222,8 @@ function botArgs(o: {
 		...botFlags(Boolean(PG_URL)),
 		"-r",
 		path.join(PRELOADS, "no-network.cjs"),
-		...(o.opts.timerScale
-			? ["-r", path.join(PRELOADS, "fast-timers.cjs")]
-			: []),
+		"-r",
+		path.join(PRELOADS, "fast-timers.cjs"),
 		o.opts.botProcesses
 			? path.join(o.root, "built", "src", "launcher.js")
 			: o.entry,
@@ -238,9 +252,7 @@ function botEnv(o: {
 		...(COVERAGE_DIR
 			? { NODE_V8_COVERAGE: path.join(configDir, "coverage") }
 			: {}),
-		...(opts.timerScale
-			? { TEST_TIMER_SCALE: String(opts.timerScale) }
-			: {}),
+		TEST_TIMER_SCALE_FILE: timerScaleFile(configDir),
 		INTERPUNCT_EDGE_SOCKET_DIR: o.edge.socketDir,
 		...(opts.extraFeatures?.length
 			? {
@@ -360,6 +372,7 @@ function runBot(o: {
 				output: () => out,
 			}),
 		query: (sql, bindings) => queryTestDb(o.db, sql, bindings),
+		setTimerScale: (scale) => setTimerScale(o.configDir, scale),
 		async kill(signal) {
 			if (exited === undefined) {
 				const gone = new Promise((r) => proc.once("exit", r));

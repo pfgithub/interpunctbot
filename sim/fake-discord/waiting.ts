@@ -102,9 +102,11 @@ export class MessageHandling {
 		for (const l of this.listeners) l();
 	}
 
-	/** Whether every message delivered has been handled. */
-	idle(): boolean {
-		return this.unhandled.size === 0;
+	/** Whether every message delivered to the channels `counts` takes has been handled. */
+	idle(counts: (channelId: string) => boolean = () => true): boolean {
+		for (const channelId of this.unhandled.keys())
+			if (counts(channelId)) return false;
+		return true;
 	}
 
 	/** See FakeDiscord.barrier. */
@@ -141,12 +143,13 @@ export class MessageHandling {
  * left.
  */
 export class EventHandling {
-	private readonly unhandled = new Set<number>();
+	/** sequence number -> the guild the event belongs to (none: a DM or the bot's own) */
+	private readonly unhandled = new Map<number, string | undefined>();
 	private readonly listeners = new Set<() => void>();
 
-	/** An event went out to the bot. */
-	delivered(seq: number): void {
-		this.unhandled.add(seq);
+	/** An event of `guildId` went out to the bot. */
+	delivered(seq: number, guildId: string | undefined): void {
+		this.unhandled.set(seq, guildId);
 	}
 
 	/** The bot finished handling an event. */
@@ -155,15 +158,26 @@ export class EventHandling {
 		for (const l of this.listeners) l();
 	}
 
-	/** Whether every event delivered has been handled. */
-	idle(): boolean {
-		return this.unhandled.size === 0;
+	/** Whether every event delivered of the guilds `counts` takes has been handled. */
+	idle(
+		counts: (guildId: string | undefined) => boolean = () => true,
+	): boolean {
+		for (const guildId of this.unhandled.values())
+			if (counts(guildId)) return false;
+		return true;
 	}
 
 	/** See FakeDiscord.eventsHandled. */
-	settled(timeout: number): Promise<void> {
+	settled(
+		timeout: number,
+		counts: (guildId: string | undefined) => boolean = () => true,
+	): Promise<void> {
 		// the events delivered so far; later ones don't hold the wait up
-		const waiting = new Set(this.unhandled);
+		const waiting = new Set(
+			[...this.unhandled].flatMap(([seq, guildId]) =>
+				counts(guildId) ? [seq] : [],
+			),
+		);
 		return new Promise((resolve, reject) => {
 			const check = () => {
 				for (const seq of waiting)

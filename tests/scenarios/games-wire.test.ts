@@ -20,10 +20,10 @@ import {
 	rowsOf,
 	type FlatRow,
 } from "../harness/layout";
-import { wireSince, compactSnapshots } from "../harness/wire";
+import { wireSince, useCompactSnapshots } from "../harness/wire";
 
 // one line per component: reviewable wire snapshots (harness/wire.ts compactJson)
-expect.addSnapshotSerializer(compactSnapshots);
+useCompactSnapshots();
 
 describe("games on the wire", () => {
 	const t = useBot();

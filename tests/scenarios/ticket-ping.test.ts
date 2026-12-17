@@ -82,7 +82,7 @@ function addPingedRoles(guild: FakeGuild): void {
 
 describe("tickets: the staff ping after the creator's first message", () => {
 	const t = useBot({
-		async beforeStart(query) {
+		async seed(query) {
 			for (const c of cases) {
 				await query(
 					"insert into guilds (id, prefix, ticket) values (?, 'ip!', ?)",

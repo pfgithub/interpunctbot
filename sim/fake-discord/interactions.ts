@@ -68,6 +68,11 @@ export class Interactions {
 		};
 	}
 
+	/** The guild an interaction came from (none: one the fake didn't send). */
+	guildOf(interactionId: string): string | undefined {
+		return this.interactionSources.get(interactionId)?.channel.guild_id;
+	}
+
 	interactionBase(
 		type: InteractionType,
 		channel: FakeChannel,

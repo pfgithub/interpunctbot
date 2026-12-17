@@ -29,7 +29,11 @@ export default defineConfig({
 				test: {
 					name: "unit",
 					include: ["tests/unit/**/*.test.ts"],
-					setupFiles: ["tests/unit/setup/text-snapshots.ts"],
+					setupFiles: [
+						"tests/unit/setup/fresh-modules.ts",
+						"tests/unit/setup/text-snapshots.ts",
+					],
+					isolate: false,
 					testTimeout: 20_000,
 				},
 			},
@@ -42,8 +46,10 @@ export default defineConfig({
 						"tests/gen-docs/**/*.test.ts",
 					],
 					globalSetup: ["tests/harness/global-setup.ts"],
-					// each file boots its own bot process
+					// the bot processes: a worker's files share them when they can
+					// (tests/harness/shared-bots.ts), so its modules stay loaded between files
 					pool: "forks",
+					isolate: false,
 					testTimeout: 20_000,
 					hookTimeout: 60_000,
 				},

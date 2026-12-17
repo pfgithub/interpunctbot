@@ -20,6 +20,7 @@ import type {
 	FakeRoute,
 	RecordedCall,
 } from "../../sim/fake-discord";
+import { afterAll, beforeAll, expect } from "vitest";
 
 const WIRE_ROUTES: ReadonlySet<CallRoute> = new Set<FakeRoute>([
 	"POST /channels/:channel/messages",
@@ -193,8 +194,20 @@ function wordsAndBlocks(
 	return { words, blocks };
 }
 
-/** A snapshot serializer for whole test files of wire snapshots: everything as compactJson. */
-export const compactSnapshots = {
-	test: (): boolean => true,
+/** Whether the running file snapshots everything as compactJson (useCompactSnapshots). */
+let compact = false;
+// once per worker: its files share the serializers, so each file turns it on for itself
+expect.addSnapshotSerializer({
+	test: (): boolean => compact,
 	serialize: (value: unknown): string => compactJson(value).trimEnd(),
-};
+});
+
+/** For a whole test file of wire snapshots: every snapshot of the file as compactJson. */
+export function useCompactSnapshots(): void {
+	beforeAll(() => {
+		compact = true;
+	});
+	afterAll(() => {
+		compact = false;
+	});
+}

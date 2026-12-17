@@ -8,7 +8,8 @@ import { useBot } from "../harness/bot";
 import { sleep } from "../../src/lib/sleep";
 
 describe("usage counters on shutdown", () => {
-	const t = useBot();
+	// the test stops the bot
+	const t = useBot({ ownBot: true });
 
 	it("no database write per command; SIGTERM flushes, then the bot exits", async () => {
 		const guild = t.discord.createGuild();

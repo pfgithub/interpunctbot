@@ -7,7 +7,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { Knex as KnexT } from "knex";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { GuildRow as GuildRowT } from "../../../src/db/guild-row";
 import {
 	createTestDb,
@@ -39,8 +39,8 @@ beforeAll(async () => {
 		path.join(dir, "knexfile.json"),
 		JSON.stringify({ test: db.config }),
 	);
-	process.env.INTERPUNCT_CONFIG_DIR = dir;
-	process.env.NODE_ENV = "test";
+	vi.stubEnv("INTERPUNCT_CONFIG_DIR", dir);
+	vi.stubEnv("NODE_ENV", "test");
 	GuildRow = (await import("../../../src/db/guild-row")).GuildRow;
 	({ deleteGuildData } = await import("../../../src/db/guild-data"));
 	ad = await import("../../../src/bot/features/autodelete/storage");
@@ -51,6 +51,7 @@ afterAll(async () => {
 	await knex.destroy();
 	await dropTestDb(db);
 	fs.rmSync(dir, { recursive: true, force: true });
+	vi.unstubAllEnvs();
 });
 
 async function stored(guild: string) {

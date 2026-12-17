@@ -448,7 +448,8 @@ describe("styles: samples of every message feature", () => {
 		);
 		// a sample: nothing was reported
 		const [reports] = await t.bot.query(
-			"select count(*) as n from error_reports",
+			"select count(*) as n from error_reports where guild_id = ?",
+			[s.guild.id],
 		);
 		expect(Number(reports.n)).toBe(0);
 		const usage = await post(s, "ip!styles errors oops", 1);
