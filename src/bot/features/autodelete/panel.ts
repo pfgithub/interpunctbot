@@ -1220,7 +1220,6 @@ export const autodeleteArea: SettingsArea = {
 	tag: "d",
 	icon: "🗑️",
 	name: (t) => t.autodelete.area.name,
-	about: (t) => t.autodelete.area.about,
 	order: 40,
 	open: autodeletePage,
 	summary: autodeleteSummary,

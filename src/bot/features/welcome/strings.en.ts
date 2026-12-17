@@ -142,7 +142,6 @@ A new member sees, for example, "Welcome {Mention|@newbie} (newbie)!" in {Mentio
 	/** its part of /settings */
 	area: {
 		name: "Welcome and goodbye",
-		about: "Messages when someone joins or leaves.",
 		/** one message's summary, on: its channel (a mention), and whether it isn't posted */
 		on: (title: Plain, channelId: string, notPosted: boolean) =>
 			notPosted

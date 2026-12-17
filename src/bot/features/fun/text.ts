@@ -35,7 +35,7 @@ export const tiny = command({
 		description: (t) => t.fun.tiny.description,
 		examples: (t) => t.fun.tiny.examples,
 	},
-	args: { text: arg.words({ description: (t) => t.fun.tiny.text }) },
+	args: { text: arg.words({}) },
 	requires: funOn,
 	// the member's text, escaped so it pings nobody, then rewritten
 	run: (_ctx, { text }) =>
@@ -50,7 +50,7 @@ export const small = command({
 		description: (t) => t.fun.small.description,
 		examples: (t) => t.fun.small.examples,
 	},
-	args: { text: arg.words({ description: (t) => t.fun.small.text }) },
+	args: { text: arg.words({}) },
 	requires: funOn,
 	// the member's text, escaped so it pings nobody, then rewritten
 	run: (_ctx, { text }) =>

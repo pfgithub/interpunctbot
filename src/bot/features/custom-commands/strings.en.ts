@@ -199,7 +199,6 @@ To point a list at another paste, rename it or delete it, press **Edit** on it i
 					md`-# It posts the role buttons saved. To make a new message of role buttons, use /panel.`,
 		/** /settings */
 		areaName: "Saved replies",
-		areaAbout: "Answers anyone can type after the prefix.",
 		/** the /settings summary: "2 replies, 1 quote list" */
 		summary: (replies: number, lists: number) => {
 			const parts = [

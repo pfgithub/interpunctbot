@@ -140,6 +140,7 @@ Each kind in `args.ts` has: the slash option it produces (type, `channel_types`,
 - **Arguments that resolve after parsing.** `Arg<T, P>`: parsing gives `P`, and an optional `resolve(parsed, ctx)` turns it into the value with a call to Discord (an `ArgError` is an argument error). `runCommand` resolves every argument in order once all have parsed, before the bot's permissions in a channel argument. `refine` refuses a kind that resolves; `optional` passes it through.
 - `message({ description })`: a message link (one word in text, a string option on slash), checked against this server (`/arg/message/not-found`, `/arg/message/different-server`; in a DM it's always a different server) and its channels, then fetched (`ctx.discord.fetchMessage`); the value is a `FetchedMessage`. The channel and fetch errors are argumentparser.ts's texts.
 - `textOnly(kind)`: an argument only the text command takes (not in the slash payload, `undefined` on slash), e.g. `send`'s channel mentions and text.
+- `description` is the slash option's description, so only an argument that becomes a slash option has one: a `slash: false` command's arguments and `textOnly` ones leave it out, and registering a slash option without one throws (`src/bot/framework/slash.ts`).
 
 Ports add what they need: `member` (user + roles: interaction data or a REST fetch), `integer`.
 

@@ -329,7 +329,6 @@ describe("text arguments", () => {
 		expect(details(text(o, ""))).toBe("Expected always | never");
 		expect(o.option(en)).toEqual({
 			type: 3,
-			description: "",
 			required: true,
 			choices: [
 				{ name: "Everyone", value: "always" },
@@ -446,7 +445,6 @@ describe("text arguments", () => {
 		expect(page(text(n, ""))).toBe("/arg/number/not-found");
 		expect(n.option(en)).toEqual({
 			type: 4,
-			description: "how many",
 			required: true,
 		});
 		expect(arg.number({ description: "" }).option(en).type).toBe(10);

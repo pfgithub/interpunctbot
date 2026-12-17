@@ -66,7 +66,6 @@ export const generalArea: SettingsArea = {
 	tag: "g",
 	icon: "⚙️",
 	name: (t) => t.settings.general.name,
-	about: (t) => t.settings.general.about,
 	order: 90,
 	open: (ctx) => generalPage(ctx),
 	summary: (ctx) => generalSummary(ctx),
@@ -99,6 +98,18 @@ async function areaDenial(d: SettingsArea, ctx: GuildCtx) {
  */
 const storedLine = (line: TextNode | string): Text =>
 	typeof line === "string" ? userMarkdown(line) : treeText(line);
+
+/** An area's summary in the state: homeState gives one for each area that has a summary. */
+function summaryIn(state: HomeState, d: SettingsArea): TextNode | string {
+	const line = Object.hasOwn(state.lines, d.id)
+		? state.lines[d.id]
+		: undefined;
+	if (line === undefined)
+		throw new Error(
+			`settings area ${d.id}: its summary isn't in the state`,
+		);
+	return line;
+}
 
 const areaOfTag = (ctx: GuildCtx, tag: string | undefined) =>
 	ctx.features.settingsAreas.find((a) => a.tag === tag);
@@ -160,9 +171,6 @@ export const settingsHome = element<HomeState, HomeMsg, InServer>({
 			container<HomeMsg>(
 				{},
 				ctx.features.settingsAreas.flatMap((d) => {
-					const line = Object.hasOwn(state.lines, d.id)
-						? state.lines[d.id]
-						: undefined;
 					return [
 						...(d === generalArea ? [separator()] : []),
 						section<HomeMsg>(
@@ -170,9 +178,9 @@ export const settingsHome = element<HomeState, HomeMsg, InServer>({
 								ctx.t.settings.home.area(
 									d.icon,
 									localize(d.name, ctx.t),
-									line === undefined
-										? localize(d.about, ctx.t)
-										: storedLine(line),
+									d.about === undefined
+										? storedLine(summaryIn(state, d))
+										: localize(d.about, ctx.t),
 								),
 							],
 							button({

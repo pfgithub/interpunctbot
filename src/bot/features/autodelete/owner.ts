@@ -19,18 +19,12 @@ export const setautodeletelimit = command({
 		},
 	},
 	args: {
-		guild: arg.refine(
-			arg.word({
-				description: (t) => t.autodelete.owner.args.guildDescription,
-			}),
-			{
-				parse: (id) => (isSnowflake(id) ? (id as GuildId) : undefined),
-				error: (t) => t.autodelete.owner.notAServerId,
-			},
-		),
+		guild: arg.refine(arg.word({}), {
+			parse: (id) => (isSnowflake(id) ? (id as GuildId) : undefined),
+			error: (t) => t.autodelete.owner.notAServerId,
+		}),
 		limit: arg.refine(
 			arg.number({
-				description: (t) => t.autodelete.owner.args.limitDescription,
 				integer: true,
 			}),
 			{

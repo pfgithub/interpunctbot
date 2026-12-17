@@ -28,7 +28,6 @@ export const en = defineCatalog({
 	/** the General area */
 	general: {
 		name: "General",
-		about: "The prefix, who can change settings, error messages, fun.",
 		/** its line on the first page */
 		summary: (prefix: string, fun: boolean): Plain =>
 			fun

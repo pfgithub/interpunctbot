@@ -288,11 +288,7 @@ export const pinbottomCommand: Command = command({
 		noExamples: "The list is interactive.",
 	},
 	args: {
-		old: arg.textOnly(
-			arg.words({
-				description: (t) => t.pinbottom.command.args.old,
-			}),
-		),
+		old: arg.textOnly(arg.words({})),
 	},
 	requires: manageServer,
 	async run(ctx, { old }) {
@@ -326,7 +322,6 @@ export const pinbottomArea: SettingsArea = {
 	tag: "p",
 	icon: "📌",
 	name: (t) => t.pinbottom.area.name,
-	about: (t) => t.pinbottom.area.about,
 	order: 50,
 	open: pinbottomPage,
 	summary: pinbottomSummary,

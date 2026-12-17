@@ -42,11 +42,7 @@ export const send: Command = command({
 		examples: (t) => t.channels.send.examples,
 	},
 	args: {
-		message: arg.textOnly(
-			arg.words({
-				description: (t) => t.channels.send.args.message,
-			}),
-		),
+		message: arg.textOnly(arg.words({})),
 	},
 	requires: sending,
 	async run(ctx, { message: typed }) {

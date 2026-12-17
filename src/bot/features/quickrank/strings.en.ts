@@ -259,7 +259,6 @@ export const en = defineCatalog({
 		/** the settings area */
 		area: {
 			name: "Ranks",
-			about: "Roles moderators give with a reaction or from the menu.",
 		},
 		/** /settings' line for it */
 		summary: (n: number): Plain =>

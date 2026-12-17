@@ -36,7 +36,7 @@ export const evalCommand = command({
 		examples: (t) => t.fun.eval.examples,
 	},
 	args: {
-		code: arg.words({ description: (t) => t.fun.eval.code }),
+		code: arg.words({}),
 	},
 	requires: { ...funOn, textOnly: true },
 	run(ctx, { code: typed }) {

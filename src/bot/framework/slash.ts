@@ -79,19 +79,27 @@ function clamp(text: PlainLike): { description: string } {
 	return plainField("description", text, MAX_SLASH_DESCRIPTION);
 }
 
+/** The command's slash options; an argument that becomes one without a description throws. */
 function argOptions(
 	cmd: Command,
 	t: Catalog,
 ): d.APIApplicationCommandBasicOption[] {
 	return Object.entries(cmd.args)
 		.filter(([, a]) => !a.textOnly)
-		.map(
-			([name, a]) =>
-				({
-					...a.option(t),
-					name,
-				}) as d.APIApplicationCommandBasicOption,
-		);
+		.map(([name, a]) => {
+			if (a.description === undefined)
+				throw new Error(
+					`${cmd.name}: the slash option ${name} has no description`,
+				);
+			const { type, ...option } = a.option(t);
+			// the description after the type, where Discord's own listing has it
+			return {
+				type,
+				...plainField("description", localize(a.description, t)),
+				...option,
+				name,
+			} as d.APIApplicationCommandBasicOption;
+		});
 }
 
 /**

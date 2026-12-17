@@ -300,7 +300,6 @@ export const welcomeArea: SettingsArea = {
 	tag: "w",
 	icon: "👋",
 	name: (t) => t.welcome.area.name,
-	about: (t) => t.welcome.area.about,
 	order: 10,
 	open: welcomePage,
 	summary: welcomeSummary,

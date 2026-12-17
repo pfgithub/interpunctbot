@@ -50,8 +50,8 @@ export const award = command({
 		examples: (t) => t.fun.award.examples,
 	},
 	args: {
-		user: arg.user({ description: (t) => t.fun.award.user }),
-		award: arg.words({ description: (t) => t.fun.award.award }),
+		user: arg.user({}),
+		award: arg.words({}),
 	},
 	requires: { ...funOn, guild: true },
 	async run(ctx, { user, award: text }) {

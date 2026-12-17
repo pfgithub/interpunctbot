@@ -77,13 +77,11 @@ const stylesCommand: Command = command({
 	args: {
 		topic: arg.optional(
 			arg.oneOf({
-				description: (t) => t.styles.command.args.topic,
 				values: names(keysOf(TOPICS)),
 			}),
 		),
 		error: arg.optional(
 			arg.oneOf({
-				description: (t) => t.styles.command.args.error,
 				values: names(ERRORS),
 			}),
 		),

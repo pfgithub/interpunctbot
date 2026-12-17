@@ -324,7 +324,6 @@ export const en = defineCatalog({
 		/** the settings area */
 		area: {
 			name: "Tickets",
-			about: "Private channels for members to talk to staff.",
 		},
 		/** /settings' line for it; `category` is its mention */
 		summaryOn: (category: string): Plain => plain`On, in ${category}`,

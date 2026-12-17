@@ -88,8 +88,6 @@ Manage Server and Manage Messages. {Interpunct} needs Manage Messages in the cha
 		args: {
 			guild: "server id",
 			limit: "new limit",
-			guildDescription: "The server's id",
-			limitDescription: "The new limit",
 		},
 		notAServerId: "That isn't a server id.",
 		notALimit: "The limit must be a whole number, 1 or more.",
@@ -294,7 +292,6 @@ Manage Server and Manage Messages. {Interpunct} needs Manage Messages in the cha
 	/** its part of /settings */
 	area: {
 		name: "Autodelete",
-		about: "Delete messages a set time after they're sent.",
 		none: "No rules yet.",
 		rules: (n: number) =>
 			plural(n, { one: plain`${n} rule`, other: plain`${n} rules` }),

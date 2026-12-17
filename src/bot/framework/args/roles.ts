@@ -1,7 +1,6 @@
 // Role arguments: one role, or every role a text names, by mention, id or name (fuzzy:
 // similar names too).
 
-import { localize, type Catalog } from "../i18n";
 import * as d from "discord-api-types/v10";
 import Fuse from "fuse.js";
 import { escapeNoPings } from "../markup";
@@ -15,7 +14,6 @@ import {
 	type ArgDescription,
 	type ArgScope,
 } from "./core";
-import { plainField } from "../wire-text";
 
 export type RoleArg = { id: RoleId; name: string };
 
@@ -59,7 +57,7 @@ function rolesNamed(
  * an error that lists them.
  */
 export function role(opts: {
-	description: ArgDescription;
+	description?: ArgDescription;
 	fuzzy?: true;
 }): Arg<RoleArg> {
 	return {
@@ -67,7 +65,7 @@ export function role(opts: {
 		takesRest: true,
 		description: opts.description,
 		inGuild: true,
-		option: roleOption(opts.description),
+		option: roleOption,
 		fromSlash(value, resolved) {
 			const id = value?.value;
 			const r =
@@ -122,7 +120,7 @@ export function role(opts: {
  * with the name, or with `fuzzy` several similar names, are all taken. On slash, one role.
  */
 export function roles(opts: {
-	description: ArgDescription;
+	description?: ArgDescription;
 	fuzzy?: true;
 }): Arg<RoleArg[]> {
 	return {
@@ -130,7 +128,7 @@ export function roles(opts: {
 		takesRest: true,
 		description: opts.description,
 		inGuild: true,
-		option: roleOption(opts.description),
+		option: roleOption,
 		fromSlash(value, resolved) {
 			const id = value?.value;
 			const r =
@@ -146,12 +144,11 @@ export function roles(opts: {
 	};
 }
 
-function roleOption(description: ArgDescription) {
-	return (t: Catalog) => ({
+function roleOption() {
+	return {
 		type: d.ApplicationCommandOptionType.Role as const,
-		...plainField("description", localize(description, t)),
 		required: true,
-	});
+	};
 }
 
 /** Roles whose names are similar to `name`, highest first (comparePositions), by fuse.js. */

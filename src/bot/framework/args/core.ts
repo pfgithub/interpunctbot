@@ -5,13 +5,7 @@ import * as d from "discord-api-types/v10";
 import type { Ctx, GuildLookup } from "../context";
 import { ownGet } from "../../../lib/safekeys";
 import type { GuildId } from "../../../lib/snowflake";
-import {
-	localize,
-	type Catalog,
-	type LocalizedPlain,
-	type PlainLike,
-} from "../i18n";
-import { plainField } from "../wire-text";
+import type { Catalog, LocalizedPlain, PlainLike } from "../i18n";
 
 /** Why an argument didn't parse: a docs page (text) and a short message (slash). */
 export class ArgError {
@@ -67,14 +61,22 @@ export type Autocomplete = (
  */
 export type Arg<T, P = T> = {
 	readonly kind: string;
-	/** the slash option's description */
-	readonly description: ArgDescription;
+	/**
+	 * the slash option's description: needed where the argument is a slash option
+	 * (registration fails without one), not for a text-only argument or command
+	 */
+	readonly description?: ArgDescription;
 	/** it may be left out (optional()) */
 	readonly optional?: true;
 	/** needs a guild to resolve (the command must require one) */
 	readonly inGuild: boolean;
-	/** the slash option, with its texts in the locale of `t` */
-	option(t: Catalog): Omit<d.APIApplicationCommandBasicOption, "name">;
+	/**
+	 * the slash option with its texts in the locale of `t`, but for its name and
+	 * description (src/bot/framework/slash.ts adds them)
+	 */
+	option(
+		t: Catalog,
+	): Omit<d.APIApplicationCommandBasicOption, "name" | "description">;
 	fromSlash(
 		value: SlashValue | undefined,
 		resolved: Resolved,
@@ -139,12 +141,11 @@ export function firstAndRest(
 /** An argument's description, from the catalog. */
 export type ArgDescription = LocalizedPlain;
 
-export function stringOption(description: ArgDescription) {
-	return (t: Catalog) => ({
+export function stringOption() {
+	return {
 		type: d.ApplicationCommandOptionType.String as const,
-		...plainField("description", localize(description, t)),
 		required: true,
-	});
+	};
 }
 export function slashString(value: SlashValue | undefined): string | undefined {
 	return typeof value?.value === "string" ? value.value : undefined;

@@ -66,7 +66,6 @@ export const en = defineCatalog({
 			extendedDescription:
 				'Without a place, it lists the top 10 runs. With a place, it shows that run: time, runner, category and comment. Without a category, it uses the server\'s default category. {Command|wr} has the leaderboard too: press Leaderboard on its answer.\n\n### Common problems\n- "I need a number here" → Write the place as digits, without # or "nd": `leaderboard 2`, not `leaderboard #2`.',
 			examples: ["leaderboard", "leaderboard 2"],
-			place: "The place on the leaderboard, like 2 for second place (leave empty for the top 10)",
 		},
 		pb: {
 			description:
@@ -74,7 +73,6 @@ export const en = defineCatalog({
 			extendedDescription:
 				"Give the runner's speedrun.com username (not their Discord name); case doesn't matter. Without a category, it uses the server's default category.",
 			examples: ["pb fast", "pb nobody"],
-			username: "The runner's speedrun.com username",
 		},
 		/** what the old speedrun set and speedrun disable answer */
 		// prettier-ignore
@@ -88,7 +86,6 @@ export const en = defineCatalog({
 	/** /speedrun's page, in /settings too */
 	panel: {
 		name: "Speedrun",
-		about: "Show records from one speedrun.com game with /wr.",
 		on: "On",
 		off: "Off",
 		/** under the page's heading */
