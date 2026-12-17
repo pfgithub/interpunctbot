@@ -34,6 +34,8 @@ import {
 	reply,
 	type Response,
 	type Text,
+	type Plain,
+	markdownOf,
 	mention,
 	userMarkdown,
 	warning,
@@ -71,7 +73,6 @@ import type {
 	RoleId,
 	UserId,
 } from "../../../lib/snowflake";
-import { markdownOf } from "../../framework";
 import { plainOf } from "../../framework";
 
 const log = logger("quickrank");
@@ -89,20 +90,16 @@ function ranksFor(ctx: Ctx, r: Ranker): Rank[] {
 	);
 }
 
-const roleName = (ctx: Ctx, guildId: GuildId, id: RoleId): string =>
-	plainOf(
-		ctx.guilds.role(guildId, id)?.name ?? ctx.t.quickrank.give.deletedRole,
-	);
+const roleName = (ctx: Ctx, guildId: GuildId, id: RoleId): Plain | string =>
+	ctx.guilds.role(guildId, id)?.name ?? ctx.t.quickrank.give.deletedRole;
 
 /** The first line of the message, short enough for the form, quoted (markdown). */
-function quotedLine(t: Catalog, m: FetchedMessage): string {
+function quotedLine(t: Catalog, m: FetchedMessage): Text {
 	const short = firstLine(m.content);
 	// the member's own markdown, as it is
-	return markdownOf(
-		short
-			? t.quickrank.give.quoted(userMarkdown(short))
-			: t.quickrank.give.noText,
-	);
+	return short
+		? t.quickrank.give.quoted(userMarkdown(short))
+		: t.quickrank.give.noText;
 }
 
 async function authorMember(ctx: GuildCtx, m: FetchedMessage) {
@@ -129,7 +126,7 @@ async function initialState(
 		channel: m.channelId,
 		message: m.id,
 		member: m.authorId,
-		snippet: quotedLine(ctx.t, m),
+		snippet: quotedLine(ctx.t, m).node,
 		ranks: ranks.map((x, i) => ({
 			role: x.role,
 			label: plainOf(name(x.role)).slice(0, 80),
@@ -139,15 +136,13 @@ async function initialState(
 		also: ranks
 			.filter((x) => x.gives.length)
 			.slice(0, 5)
-			// stored in the panel's state, which holds strings
-			.map((x) =>
-				plainOf(
+			// stored in the panel's state as its tree
+			.map(
+				(x) =>
 					ctx.t.quickrank.give.alsoGives(
-						name(x.role),
-
+						plainOf(name(x.role)),
 						ctx.t.framework.format.list(x.gives.map(name), "and"),
-					),
-				),
+					).node,
 			),
 		timed: ranks.some((x) => x.time !== undefined),
 	};
@@ -375,7 +370,7 @@ async function takeBack(
 				s.member,
 				id,
 				ctx.guildT.framework.format.auditReason(
-					plainOf(ctx.guildT.quickrank.grant.takenBack),
+					ctx.guildT.quickrank.grant.takenBack,
 					taker,
 				),
 			);

@@ -160,6 +160,7 @@ export {
 	mention,
 	raw,
 	slashMention,
+	splitText,
 	Text,
 	timestamp,
 	treeText,

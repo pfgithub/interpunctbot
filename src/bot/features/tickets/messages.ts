@@ -22,6 +22,9 @@ import {
 	type Row,
 	type View,
 	type BackgroundCtx,
+	renderedPlain,
+	treeText,
+	type Text,
 } from "../../framework";
 import { withUsers, type AllowedMentions } from "../../../lib/allowed-mentions";
 import { markdownOf } from "../../framework";
@@ -54,10 +57,18 @@ export function ticketText(
 	kind: TicketTextKind,
 	user: { id: string; name?: string },
 	older: OlderMentions,
-): { content: string; allowed: AllowedMentions } {
-	const template = config.texts?.[kind] || t.tickets.messages[kind];
+): { content: Text; allowed: AllowedMentions } {
+	const stored = config.texts?.[kind];
+	const template = stored || t.tickets.messages[kind];
 	return {
-		content: fillIn(plainOf(template), user),
+		// the server's markdown, as it is; the default keeps its tree
+		content: stored
+			? userMarkdown(fillIn(stored, user))
+			: treeText(
+					renderedPlain(t.tickets.messages[kind], (x) =>
+						fillIn(x, user),
+					).node,
+				),
 		allowed: withUsers(
 			older(plainOf(template)),
 			kind !== "claimed" && plainOf(template).includes("{Mention}")

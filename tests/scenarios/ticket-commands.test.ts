@@ -243,6 +243,38 @@ describe("ticket commands", () => {
 		expect((await stored(s))?.button?.channel).toBe(s.requests.id);
 	});
 
+	it("Post the button in another channel: the one posted before keeps opening tickets, and the reply says so", async () => {
+		const s = await setup({ stored: {} });
+		const panel = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!ticket",
+		);
+		await panel.press("Post the button");
+		await panel.submit({ Channel: [s.requests.id] });
+		const first = t.discord.botMessagesIn(s.requests).at(-1)!;
+		// the form starts with the default message and label, and they're posted as they are
+		expect(first.content).toBe(
+			"**Need help?** Press the button to open a ticket: a private channel where you can talk to the staff.",
+		);
+		expect(
+			(first.components as any[])[0].components.map(
+				(b: { label: string }) => b.label,
+			),
+		).toEqual(["Open a ticket"]);
+		await panel.press("Change the button");
+		expect(
+			t.discord.redact(
+				replies(await panel.submit({ Channel: [s.config.id] })),
+			),
+		).toEqual([
+			`Posted in <#<channel:config>>. The button in <#<channel:rank-requests>> still opens tickets too: delete [its message](https://discord.com/channels/<guild:test guild>/<channel:rank-requests>/<id>) if you don't want it there.`,
+		]);
+		expect(t.discord.messages.has(first.id)).toBe(true);
+		expect((await stored(s))?.button?.channel).toBe(s.config.id);
+	});
+
 	it("an invitation set up before the button: the panel says so; Stop the reactions turns it off until Turn reactions back on", async () => {
 		const s = await setup({ stored: {} });
 		const panel = await Panel.open(
@@ -416,6 +448,57 @@ describe("ticket commands", () => {
 			t.discord.storeInteractionReplies = false;
 		}
 		expect(await stored(s))?.toBeUndefined();
+	});
+
+	/** The newest Turn tickets off confirmation's stored row. */
+	async function confirmationRow(): Promise<number> {
+		const [row] = await t.bot.query<{ id: number | string }>(
+			"select id from elements where kind = ? order by id desc limit 1",
+			["TICKET_DISABLE"],
+		);
+		return Number(row!.id);
+	}
+
+	it("Turn tickets off: an answer after the question expired turns nothing off", async () => {
+		const s = await setup({ stored: {} });
+		t.discord.storeInteractionReplies = true;
+		try {
+			const confirm = await turnOff(s);
+			// asked six minutes ago: a confirmation lasts five
+			await t.bot.query("update elements set state = ? where id = ?", [
+				JSON.stringify({ by: s.owner.id, at: Date.now() - 6 * 60_000 }),
+				await confirmationRow(),
+			]);
+			await confirm.press("Turn tickets off");
+			expect(t.discord.redact(confirm.text)).toBe(
+				"This confirmation expired after 5 minutes, so tickets are still on. To try again, use </ticket:<id>>.",
+			);
+		} finally {
+			t.discord.storeInteractionReplies = false;
+		}
+		expect(await stored(s))?.toBeTruthy();
+	});
+
+	it("Turn tickets off: a confirmation answered before its result was stored is redrawn as Tickets are off", async () => {
+		const s = await setup({ stored: {} });
+		t.discord.storeInteractionReplies = true;
+		try {
+			const confirm = await turnOff(s);
+			// the state the code before stored once tickets were turned off: no result text
+			await t.bot.query(
+				"update elements set state = ?, stage = 1 where id = ?",
+				[
+					JSON.stringify({ by: s.owner.id, answer: "disabled" }),
+					await confirmationRow(),
+				],
+			);
+			// a press on the older render only redraws it
+			await confirm.press("Cancel");
+			expect(confirm.text).toBe("Tickets are off.");
+		} finally {
+			t.discord.storeInteractionReplies = false;
+		}
+		expect(await stored(s))?.toBeTruthy();
 	});
 
 	// ---------------------------------------------------------------- the controls
@@ -721,6 +804,111 @@ describe("ticket commands", () => {
 				c.params.channel === channel.id,
 			{ after: start },
 		);
+	});
+
+	it("Reopen pressed on a notice someone reopened meanwhile: the ticket is open already", async () => {
+		const s = await setup({ stored: { deleteAfter: 5 * 60_000 } });
+		const { channel, header } = await openTicket(s);
+		const start = t.discord.mark();
+		t.discord.clickButton(header, s.owner, headerButton(channel, 0));
+		await t.discord.waitForBotMessage(channel, {
+			after: start,
+			matchText: /^🔒 Closed/,
+		});
+		const noticeMessage = t.discord.botMessagesIn(channel).at(-1)!;
+		// the owner's client still shows the notice with its Reopen button
+		const ownersView = new Panel(
+			t.discord,
+			t.discord.olderRender(noticeMessage),
+			s.owner,
+		);
+		await new Panel(t.discord, noticeMessage, s.member).press("Reopen");
+		expect(channel.name).toBe("ticket-" + s.member.id);
+		expect(replies(await ownersView.press("Reopen"))).toEqual([
+			"<:error:0> This ticket is open already.",
+		]);
+		expect(channel.name).toBe("ticket-" + s.member.id);
+	});
+
+	it("Claim on an older header: outside a ticket, with claiming off, and on a closing ticket, says why not", async () => {
+		const s = await setup({ stored: { deleteAfter: 5 * 60_000 } });
+		const helper = t.discord.createUser("helper");
+		s.guild.addMember(helper);
+		const claim = async (where: FakeChannel) => {
+			// a header posted while claiming was on
+			const old = t.discord.botMessageWith(where, [
+				"#0#TICKET_CLOSE",
+				"#1#TICKET_CLAIM",
+			]);
+			const click = t.discord.clickButton(old, helper, "#1#TICKET_CLAIM");
+			return t.discord.redact(
+				(await t.discord.waitForInteractionResponse(click)).data
+					?.content,
+			);
+		};
+		expect(await claim(s.config)).toBe(
+			"<:error:0> This isn't a ticket any more.",
+		);
+		const { channel } = await openTicket(s);
+		expect(await claim(channel)).toBe(
+			"<:error:0> Claiming tickets is off on this server.",
+		);
+		const claiming = await setup({
+			stored: { claiming: true, deleteAfter: 5 * 60_000 },
+		});
+		claiming.guild.addMember(helper);
+		const ticket = await openTicket(claiming);
+		const start = t.discord.mark();
+		t.discord.clickButton(
+			ticket.header,
+			claiming.owner,
+			headerButton(ticket.channel, 0),
+		);
+		await t.discord.waitForBotMessage(ticket.channel, {
+			after: start,
+			matchText: /^🔒 Closed/,
+		});
+		await waitForBot(t.discord);
+		expect(await claim(ticket.channel)).toBe(
+			"<:error:0> This ticket is closing.",
+		);
+	});
+
+	it("a close Discord refuses: the ticket says there was an error, and it stays open", async () => {
+		t.bot.allowErrorLogs(); // the failure is reported
+		const s = await setup({ stored: {} });
+		const { channel, header } = await openTicket(s);
+		t.discord.refuseRoutes.set(ROUTES.editChannel, 1);
+		const start = t.discord.mark();
+		t.discord.clickButton(header, s.owner, headerButton(channel, 0));
+		const said = await t.discord.waitForBotMessage(channel, {
+			after: start,
+		});
+		expect(t.discord.redact(said.body.content)).toBe(
+			"<:error:0> There was an error closing the ticket.",
+		);
+		expect(channel.name).toBe("ticket-" + s.member.id);
+		await t.bot.waitForEvent({
+			event: "errorReportSaved",
+			guild: s.guild.id,
+			source: "route:TICKET_CLOSE",
+		});
+	});
+
+	it("a delete Discord refuses: the closed ticket says so", async () => {
+		const s = await setup({ stored: { deleteAfter: 3000 } });
+		const { channel, header } = await openTicket(s);
+		t.discord.refuseRoutes.set(ROUTES.deleteChannel, 1);
+		const start = t.discord.mark();
+		t.discord.clickButton(header, s.owner, headerButton(channel, 0));
+		const said = await t.discord.waitForBotMessage(channel, {
+			after: start,
+			matchText: /error deleting/,
+		});
+		expect(t.discord.redact(said.body.content)).toBe(
+			"<:error:0> There was an error deleting this channel. Maybe I don't have permissions?",
+		);
+		expect(channel.name).toBe("closing-ticket-" + s.member.id);
 	});
 
 	it("the invitation: the first reaction is copied by the bot; with others there, it isn't", async () => {

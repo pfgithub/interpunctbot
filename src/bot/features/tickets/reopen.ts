@@ -17,7 +17,6 @@ import { isClosingName, reopenedName, topicOwner, withMark } from "./channel";
 import { logNotice, whoseTicket } from "./logs";
 import { loadTicketConfig } from "./storage";
 import { deleteKey, REOPEN_ID } from "./close";
-import { plainOf } from "../../framework";
 
 export const reopenButton = route({
 	prefix: REOPEN_ID,
@@ -37,7 +36,7 @@ export const reopenButton = route({
 				name: reopenedName(name),
 				topic: withMark(channel.topic ?? "", "written"),
 			},
-			t.framework.format.auditReason(plainOf(t.tickets.audit.reopened), {
+			t.framework.format.auditReason(t.tickets.audit.reopened, {
 				id: ctx.user.id,
 				name: ctx.user.displayName ?? ctx.user.name,
 			}),

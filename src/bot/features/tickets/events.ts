@@ -24,7 +24,6 @@ import { claimRefusal, claimTicket } from "./controls";
 import { createTicket } from "./create";
 import { olderMentions, staffPing } from "./messages";
 import { loadTicketConfig } from "./storage";
-import { plainOf } from "../../framework";
 
 const log = logger("tickets");
 
@@ -68,7 +67,7 @@ export function createTicketMessageHook(): (
 				msg.channel_id,
 				{ topic: withMark(topic, "written") },
 				ctx.guildT.framework.format.auditReason(
-					plainOf(ctx.guildT.tickets.audit.writtenIn),
+					ctx.guildT.tickets.audit.writtenIn,
 					{ id: msg.author.id, name: msg.author.username },
 				),
 			);

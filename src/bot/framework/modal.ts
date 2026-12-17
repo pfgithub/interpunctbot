@@ -6,7 +6,7 @@
 
 import * as d from "discord-api-types/v10";
 import type { Text } from "./markup";
-import { textOf, type Plain, type PlainLike, type TextLike } from "./i18n";
+import { Plain, textOf, type PlainLike, type TextLike } from "./i18n";
 import { markdownField, plainField } from "./wire-text";
 import {
 	checkCustomId,
@@ -37,7 +37,7 @@ export type ModalInput =
 	| {
 			type: "textInput";
 			style?: "short" | "paragraph";
-			/** what it starts with: the catalog's text, or text a user wrote */
+			/** what it starts with: a catalog text, or the user's own */
 			value?: Plain | string;
 			placeholder?: PlainLike;
 			required?: boolean;
@@ -144,9 +144,9 @@ function wireInput(input: ModalInput, key: string): d.APIComponentInLabel {
 					input.style === "paragraph"
 						? d.TextInputStyle.Paragraph
 						: d.TextInputStyle.Short,
-				...(typeof input.value === "string"
-					? optional("value", input.value)
-					: plainField("value", input.value)),
+				...(input.value instanceof Plain
+					? plainField("value", input.value)
+					: optional("value", input.value)),
 				...plainField("placeholder", input.placeholder),
 				...optional("required", input.required),
 				...optional("min_length", input.minLength),

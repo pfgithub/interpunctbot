@@ -220,10 +220,14 @@ export function testCtx(
 			return { id: asChannelId("c" + createdChannels.length) };
 		},
 		fetchChannel: notFaked("fetchChannel"),
-		async editChannel(channelId, edit, reason) {
+		async editChannel(channelId, { name, topic }, reason) {
+			// as Discord gets them
 			editedChannels.push({
 				channelId,
-				edit,
+				edit: {
+					...(name !== undefined && { name: plainOf(name) }),
+					...(topic !== undefined && { topic: plainOf(topic) }),
+				},
 				reason: reason && plainOf(reason),
 			});
 		},

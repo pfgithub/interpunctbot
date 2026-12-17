@@ -353,12 +353,50 @@ describe("quickrank / rank", () => {
 		expect(rolesOf(s.guild, s.member)).toEqual([]);
 	});
 
-	/** The owner opens Apps → interpunct on the member's message: the menu. */
-	async function messageMenu(s: S) {
-		const target = t.discord.userSends(s.channel, s.member, "run 9:41");
-		const ix = t.discord.messageCommand(target, s.owner, "interpunct");
+	/** `by` (the owner) opens Apps → interpunct on the member's message (`content`): the menu. */
+	async function messageMenu(
+		s: S,
+		opts: { content?: string; by?: FakeUser } = {},
+	) {
+		const target = t.discord.userSends(
+			s.channel,
+			s.member,
+			opts.content ?? "run 9:41",
+		);
+		const ix = t.discord.messageCommand(
+			target,
+			opts.by ?? s.owner,
+			"interpunct",
+		);
 		const menu = await t.discord.waitForInteractionResponse(ix);
 		return { ix, menu };
+	}
+
+	/**
+	 * Presses Give a rank in the menu the interaction `ix` answered with: the answer, and
+	 * the panel it opened (when it opened one).
+	 */
+	async function pressGiveARank(ix: { id: string }, by: FakeUser) {
+		const menu = new Panel(t.discord, t.discord.replyMessage(ix), by);
+		const press = t.discord.clickButton(
+			menu.message,
+			by,
+			menu.button("Give a rank")!.custom_id!,
+		);
+		const answer = await t.discord.waitForInteractionResponse(press);
+		return {
+			answer: t.discord.redact(textOf(answer.data)),
+			give: () => new Panel(t.discord, t.discord.replyMessage(press), by),
+		};
+	}
+
+	/** Deletes `role` from the server, as Discord tells the bot. */
+	function deleteRole(s: S, role: FakeRole) {
+		t.discord.dispatch("GUILD_ROLE_DELETE", {
+			guild_id: s.guild.id,
+			role_id: role.id,
+		});
+		s.guild.roles.splice(s.guild.roles.indexOf(role), 1);
 	}
 	/** The menu's buttons: label and emoji name. */
 	const menuButtons = (menu: any) =>
@@ -632,6 +670,214 @@ describe("quickrank / rank", () => {
 		expect(rolesOf(s.guild, s.member)).toEqual([last]);
 	});
 
+	it("Undo crosses out the announcement and says who took the roles back", async () => {
+		const s = setup();
+		await deliver(s, { bare: [s.sub10] });
+		const { ix } = await messageMenu(s);
+		const menu = new Panel(t.discord, t.discord.replyMessage(ix), s.owner);
+		const press = t.discord.clickButton(
+			menu.message,
+			s.owner,
+			menu.button("Give SUB-10")!.custom_id!,
+		);
+		await t.discord.waitForInteractionResponse(press);
+		const given = new Panel(
+			t.discord,
+			t.discord.replyMessage(press),
+			s.owner,
+		);
+		const announcement = t.discord
+			.botMessagesIn(s.channel)
+			.find((m) => m.content.includes("for this"))!;
+		const start = t.discord.mark();
+		await given.press("Undo");
+		expect(rolesOf(s.guild, s.member)).toEqual([]);
+		expect(t.discord.redact(announcement.content)).toBe(
+			"~~<@<user:member>> got <@&<role:SUB-10>> for this.~~ Taken back by <@<user:owner>>.",
+		);
+		const removed = t.discord.callsSince(
+			start,
+			(c) =>
+				c.route === "DELETE /guilds/:guild/members/:user/roles/:role",
+		);
+		expect(
+			removed.map((c) => t.discord.redact(c.auditLogReason ?? "")),
+		).toEqual(["Taken back by owner (<user:owner>)"]);
+	});
+
+	it("Undo by a moderator who lost Manage Roles since: refused, the roles stay", async () => {
+		const s = setup();
+		const modRole = s.guild.addRole("mod", Perm.ManageRoles);
+		modRole.position = 50;
+		const mod = t.discord.createUser("mod");
+		s.guild.addMember(mod, [modRole]);
+		await deliver(s, { bare: [s.sub10] });
+		const { ix } = await messageMenu(s, { by: mod });
+		const menu = new Panel(t.discord, t.discord.replyMessage(ix), mod);
+		const press = t.discord.clickButton(
+			menu.message,
+			mod,
+			menu.button("Give SUB-10")!.custom_id!,
+		);
+		await t.discord.waitForInteractionResponse(press);
+		const given = new Panel(t.discord, t.discord.replyMessage(press), mod);
+		s.guild.setRolePermissions(modRole, 0n);
+		await t.discord.eventsHandled();
+		const undone = await given.press("Undo");
+		// KNOWN BUG: the catalog's text is plain, so its bold shows as asterisks
+		expect(undone.map((r) => t.discord.redact(textOf(r.data)))).toEqual([
+			"<:error:0> You need the \\*\\*Manage Roles\\*\\* permission or the quickrank role to take ranks back.",
+		]);
+		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
+	});
+
+	it("Give a rank: the member's message quoted, ranks they have greyed out, what ranks also give", async () => {
+		const s = setup();
+		const gone = s.guild.addRole("gone");
+		// 21 ranks: more than the buttons hold, so a select
+		const many = Array.from({ length: 19 }, (_, i) =>
+			s.guild.addRole(`R${i + 1}`),
+		);
+		s.guild.members.get(s.member.id)!.roles.push(s.sub15.id);
+		await deliver(s, {
+			bare: [s.sub15, ...many],
+			provides: [
+				[s.sub10, s.sub20],
+				[s.sub10, gone],
+			],
+		});
+		deleteRole(s, gone);
+		// a message with no text (a picture alone)
+		const { ix } = await messageMenu(s, { content: "" });
+		const { give } = await pressGiveARank(ix, s.owner);
+		const panel = give();
+		expect(t.discord.redact(panel.text)).toBe(
+			"Give <@<user:member>> a rank for their message:\n" +
+				"> *(no text)*\n" +
+				"-# SUB-10 also gives SUB-20 and deleted role · Greyed out: they have it already.",
+		);
+		const select = panel.select("Choose a rank")!;
+		expect(
+			select
+				.options!.filter((o) => o.description)
+				.map((o) => [o.label, o.description]),
+		).toEqual([["SUB-15", "They have it already"]]);
+	});
+
+	it("Give a rank with more than 100 ranks: the first 100, and a note to give the others with rank", async () => {
+		const s = setup();
+		const many = Array.from({ length: 101 }, (_, i) =>
+			s.guild.addRole(`R${i + 1}`),
+		);
+		await deliver(s, { bare: many });
+		const { ix } = await messageMenu(s);
+		const { give } = await pressGiveARank(ix, s.owner);
+		const panel = give();
+		expect(
+			buttonsOf(panel.message)
+				.filter((c) => c.options)
+				.reduce((n, c) => n + c.options!.length, 0),
+		).toBe(100);
+		expect(panel.text.split("\n").at(-1)).toBe(
+			"-# Only the first 100 ranks fit here: give the others with `rank`.",
+		);
+	});
+
+	it("Give a rank after the member left the server: says so", async () => {
+		const s = setup();
+		await deliver(s, { times: [[15, s.sub15]] });
+		const { ix } = await messageMenu(s);
+		t.discord.memberLeaves(s.guild, s.member);
+		await t.discord.eventsHandled();
+		expect((await pressGiveARank(ix, s.owner)).answer).toBe(
+			"<:error:0> The member who sent that message left the server.",
+		);
+	});
+
+	it("Give a rank after its only rank's role was deleted: no ranks to give, and where to set them up", async () => {
+		const s = setup();
+		await deliver(s, { times: [[15, s.sub15]] });
+		const { ix } = await messageMenu(s);
+		deleteRole(s, s.sub15);
+		// KNOWN BUG: the catalog's text is plain, so the command's mention is escaped
+		expect((await pressGiveARank(ix, s.owner)).answer).toBe(
+			"<:error:0> There are no ranks you can give. To set them up, use \\</quickrank:<id>>.",
+		);
+	});
+
+	it("Give a rank, a rank deleted in /quickrank meanwhile: it can't be given any more", async () => {
+		const s = setup();
+		await deliver(s, { times: [[15, s.sub15]] });
+		const { ix } = await messageMenu(s);
+		const { give } = await pressGiveARank(ix, s.owner);
+		const panel = give();
+		const settings = await Panel.open(
+			t.discord,
+			s.channel,
+			s.owner,
+			"ip!quickrank",
+		);
+		await settings.press("Edit");
+		await settings.press("Delete this rank");
+		const answer = await panel.press("SUB-15");
+		expect(answer.map((r) => t.discord.redact(textOf(r.data)))).toEqual([
+			"<:error:0> That rank can't be given any more.",
+		]);
+		expect(rolesOf(s.guild, s.member)).toEqual([]);
+	});
+
+	it("the /quickrank panel: a rank whose role was deleted, and a bot without Manage Roles, say what to fix", async () => {
+		const s = setup();
+		const gone = s.guild.addRole("gone");
+		await deliver(s, { named: [["gone", gone]] });
+		deleteRole(s, gone);
+		const panel = await Panel.open(
+			t.discord,
+			s.channel,
+			s.owner,
+			"ip!quickrank",
+		);
+		expect(panel.text).toContain(
+			"⚠️ One of its roles was deleted: Edit it to choose another.",
+		);
+		const other = setup();
+		await deliver(other, { named: [["sub-10", other.sub10]] });
+		other.guild.setRolePermissions(
+			other.botRole,
+			ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.ManageRoles,
+		);
+		await t.discord.eventsHandled();
+		const refused = await Panel.open(
+			t.discord,
+			other.channel,
+			other.owner,
+			"ip!quickrank",
+		);
+		expect(refused.text).toContain(
+			"⚠️ I need the **Manage Roles** permission to give ranks. Give it to my role in Server Settings → Roles.",
+		);
+	});
+
+	it("Add many ranks at once: a role whose name another rank has isn't added, and the reply says to add it with Add a rank", async () => {
+		const s = setup();
+		await deliver(s, { named: [["SUB-10", s.sub15]] });
+		const panel = await Panel.open(
+			t.discord,
+			s.channel,
+			s.owner,
+			"ip!quickrank",
+		);
+		const answer = await panel.choose("Choose roles", [s.sub10.id]);
+		expect(
+			answer
+				.filter((r) => r.kind !== "callback" || r.type !== 7)
+				.map((r) => t.discord.redact(textOf(r.data))),
+		).toEqual([
+			"<@&<role:SUB-10>>: another rank has that name, so add it with **Add a rank**.",
+		]);
+		expect(panel.text).toContain("-# 1 rank\n");
+	});
+
 	it("reaction ranking: react with the rank emoji, then ✅, gives the role", async () => {
 		const s = setup();
 		const emoji = t.discord.addEmoji(s.guild, "sub10");
@@ -870,6 +1116,35 @@ describe("quickrank / rank", () => {
 				await rankByReaction(s, target, mod, emoji),
 			).toMatchInlineSnapshot(
 				`"<@<user:mod>>, <:error:0> @SUB-20 is above your highest role, so you can't give it. | pings {"parse":[],"users":["<user:mod>"],"roles":[]}"`,
+			);
+			expect(rolesOf(s.guild, s.member)).toEqual([]);
+		});
+
+		it("a moderator who lost Manage Roles before their ✅: told they need it", async () => {
+			const s = setup();
+			const mod = t.discord.createUser("mod");
+			const modRole = s.guild.addRole("mod", Perm.ManageRoles);
+			modRole.position = 50;
+			s.guild.addMember(mod, [modRole]);
+			const emoji = rankEmoji(s);
+			await deliver(s, { emojis: [[emoji, s.sub10]] });
+			const target = t.discord.userSends(s.channel, s.member, "my run");
+			const start = t.discord.mark();
+			t.discord.userReacts(target, mod, emoji);
+			await t.discord.waitForCall(
+				(c) =>
+					c.route === ROUTES.putMyReaction &&
+					c.params.message === target.id,
+				{ after: start },
+			);
+			s.guild.setRolePermissions(modRole, 0n);
+			await t.discord.eventsHandled();
+			t.discord.userReacts(target, mod, "✅");
+			const answer = await t.discord.waitForBotMessage(s.channel, {
+				after: start,
+			});
+			expect(t.discord.redact(answer.body.content)).toBe(
+				"<@<user:mod>>, <:error:0> You need the **Manage Roles** permission to give @SUB-10.",
 			);
 			expect(rolesOf(s.guild, s.member)).toEqual([]);
 		});

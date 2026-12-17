@@ -20,7 +20,6 @@ import type { Overwrite } from "../../../transport/guilds";
 import { hasPermissions } from "../../../lib/permissions";
 import type { TicketConfig } from "./storage";
 import type { ChannelId, RoleId } from "../../../lib/snowflake";
-import { plainOf } from "../../framework";
 
 /** the channels the panel makes when asked */
 export type Made = "category" | "transcripts";
@@ -149,7 +148,7 @@ export async function createChannel(
 	try {
 		if (what === "category") {
 			const made = await ctx.discord.createChannel(guildId, {
-				name: plainOf(named.categoryName),
+				name: named.categoryName,
 				type: ChannelType.GuildCategory,
 				overwrites: ticketOverwrites(ctx, [], staffRoles(config)),
 			});
@@ -162,9 +161,9 @@ export async function createChannel(
 			? ctx.guilds.overwrites(config.category)
 			: undefined;
 		const made = await ctx.discord.createChannel(guildId, {
-			name: plainOf(named.transcriptsName),
+			name: named.transcriptsName,
 			type: ChannelType.GuildText,
-			topic: plainOf(named.transcriptsTopic),
+			topic: named.transcriptsTopic,
 			overwrites: ticketOverwrites(
 				ctx,
 				category ?? [],

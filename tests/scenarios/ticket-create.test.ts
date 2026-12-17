@@ -753,6 +753,37 @@ describe("ticket creation: the CREATETICKET button", () => {
 		`);
 	});
 
+	it("a question taken out while the member had its form open: their answer still starts the ticket", async () => {
+		const s = await setup({
+			ticket: (ids) => ({
+				category: ids.category,
+				welcome: "Hi.",
+				question: "What's your account name?",
+			}),
+		});
+		const button = new Panel(t.discord, s.button, s.member);
+		await button.press("Ticket");
+		const panel = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!ticket",
+		);
+		// the panel's second Edit: the welcome message's is first
+		await panel.press("Edit", { nth: 1 });
+		await panel.submit({ Question: "" });
+		const start = t.discord.mark();
+		await button.submit({ "What's your account name?": "speedy" });
+		const channel = ticketOf(s);
+		const answer = await t.discord.waitForBotMessage(channel, {
+			after: start,
+			matchText: /speedy/,
+		});
+		expect(shown(answer.body).content).toBe(
+			"**Their answer** · <@<user:member>>\n> speedy",
+		);
+	});
+
 	// ---------------------------------------------------------------- autoclose
 
 	it("autoclose: a quarter of the time before (at most an hour), the creator is told when it closes", async () => {

@@ -6,8 +6,15 @@ import {
 	speedrunTimeFormat,
 	uptimeFormat,
 } from "../../lib/duration-format";
-import { humanList, ordinal } from "../../lib/text";
-import { defineCatalog, md, plain, pluralsOf, type Plain } from "./i18n";
+import { ordinal } from "../../lib/text";
+import {
+	defineCatalog,
+	joinPlain,
+	md,
+	plain,
+	pluralsOf,
+	type Plain,
+} from "./i18n";
 import { Text } from "./markup";
 
 const plural = pluralsOf("en");
@@ -382,10 +389,18 @@ export const en = defineCatalog({
 		uptime: (ms: number): Plain => plain`${uptimeFormat(ms)}`,
 		/** "a", "a and b", "a, b, and c" ("or": "a, b, or c"); `empty` for none */
 		list: (
-			items: readonly string[],
+			items: readonly (Plain | string)[],
 			joiner: "and" | "or",
 			empty = "",
-		): Plain => plain`${humanList(items, joiner, empty)}`,
+		): Plain => {
+			if (!items.length) return plain`${empty}`;
+			if (items.length <= 2) return joinPlain(items, ` ${joiner} `);
+			const last = items.length - 1;
+			return joinPlain(
+				items.map((a, i) => (i === last ? plain`${joiner} ${a}` : a)),
+				", ",
+			);
+		},
 		/** a list of markdown (mentions, emojis): "a, b, and c", with every item's pings */
 		listText: (items: readonly Text[], joiner: "and" | "or"): Text => {
 			const [first, ...rest] = items;

@@ -95,7 +95,6 @@ import {
 } from "./category";
 import { DAY, HOUR, MINUTE } from "../../../lib/time-units";
 import { markdownOf } from "../../framework";
-import { plainOf } from "../../framework";
 
 type State = TicketConfig;
 
@@ -793,8 +792,10 @@ async function postButton(
 	// the channel menu's value
 	const channel = ctx.input.channels("channel")[0];
 	// posted for everyone: the server's words when the box is empty
-	const label =
-		ctx.input.text("label").trim() || ctx.guildT.tickets.forms.post.label;
+	const typed = ctx.input.text("label").trim();
+	const label = typed
+		? userPlain(typed)
+		: ctx.guildT.tickets.forms.post.label;
 	const box = readBox(ctx.t, ctx.input.text("text"), (t) => t, ["open"]);
 	if ("problem" in box) return { response: warning(box.problem) };
 	const tooLong = box.design ? undefined : tooLongToPost(ctx.t, box.text);
@@ -811,7 +812,7 @@ async function postButton(
 	// the button is the bot's, under the text or where the design puts it
 	const open: Row<never> = [
 		button({
-			label: userPlain(plainOf(label)),
+			label,
 			emoji: "🎫",
 			style: "primary",
 			customId: createTicketButton.id(),
