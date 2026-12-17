@@ -17,19 +17,34 @@ export type ReviewString = {
 	note?: string;
 	/** the catalog area it's in, to group the list by */
 	group: string;
+	/**
+	 * the part of its key between the area and its name (`rule.which` for
+	 * `autodelete.rule.which.all`), to group the area's strings by; "" for none, and for a
+	 * function or value beside the catalog
+	 */
+	section: string;
+	/**
+	 * its text as it shows, from its first context (as the code is now), or its code's
+	 * words where it has none
+	 */
+	preview: string;
 	place: { file: string; line: number };
 	/** for a function or value beside a catalog: the entries whose code uses it */
 	usedBy?: string[];
 	/**
-	 * the recorded contexts it is in (indexes into ReviewState.contexts): for a function
-	 * or value beside a catalog, those of the entries that use it
+	 * the contexts it is in (indexes into ReviewState.contexts), recorded or, where none
+	 * is, made up (Context.example): for a function or value beside a catalog, those of the
+	 * entries that use it
 	 */
 	contexts: number[];
 };
 
 export type ReviewState = {
 	strings: ReviewString[];
-	/** as recorded: the page asks for their trees as the code is now (RenderRequest) */
+	/**
+	 * as recorded, then the examples made for the strings with none: the page asks for
+	 * their trees as the code is now (RenderRequest)
+	 */
 	contexts: Context[];
 	/** when the tests were recorded (ms), or undefined if they haven't been */
 	recordedAt?: number;

@@ -55,18 +55,43 @@
 	flex: 1;
 	min-height: 0;
 }
+/* an area's heading: sticks to the top while its strings scroll; pressed, it folds */
 .s-group {
-	margin: 12px 0 4px;
-	font-size: 12px;
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+	width: 100%;
+	margin-top: 8px;
+	padding: 6px 4px;
+	background: var(--bg-2);
+	border: 0;
+	border-bottom: 1px solid var(--border);
+	font-size: 13px;
 	font-weight: 700;
-	text-transform: uppercase;
+	color: var(--header);
+	text-align: left;
+	cursor: pointer;
+}
+.s-group .chev {
+	width: 10px;
 	color: var(--muted);
 }
 .s-group small {
-	display: inline;
+	margin-left: auto;
 	font-weight: 400;
-	text-transform: none;
-	margin-left: 6px;
+	color: var(--muted);
+}
+/* a section of an area's keys (`rule.which`) */
+.s-section {
+	margin: 10px 0 2px 18px;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+	color: var(--muted);
 }
 .s-row {
 	display: flex;
@@ -295,4 +320,164 @@
 	margin: 4px 0 0;
 	white-space: pre-wrap;
 	tab-size: 4;
+}
+
+/* a made-up example (no test sent the string): marked as one */
+.context.example .context-body {
+	border-style: dashed;
+}
+.example-tag {
+	display: inline-block;
+	margin-right: 6px;
+	padding: 0 5px;
+	border-radius: 3px;
+	background: var(--bg-3);
+	color: var(--muted);
+	font-weight: 700;
+	text-transform: uppercase;
+	font-size: 10px;
+}
+
+/* the places a string shows outside a message, drawn roughly as Discord draws them */
+.surface {
+	margin: 0 16px;
+	font-size: 15px;
+	color: var(--text);
+}
+.surface .avatar {
+	position: relative;
+	flex: none;
+	width: 32px;
+	height: 32px;
+	border-radius: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: #fff;
+	font-weight: 700;
+}
+.member-list {
+	width: 240px;
+	padding: 8px;
+	background: var(--bg-2);
+	border-radius: 6px;
+}
+.ml-head {
+	font-size: 12px;
+	font-weight: 700;
+	text-transform: uppercase;
+	color: var(--muted);
+	margin: 4px 4px 8px;
+}
+.ml-member {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	padding: 4px;
+	border-radius: 4px;
+}
+.ml-status {
+	position: absolute;
+	right: -2px;
+	bottom: -2px;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background: #23a55a;
+	border: 3px solid var(--bg-2);
+}
+.ml-who {
+	min-width: 0;
+}
+.ml-name {
+	font-weight: 600;
+	color: var(--header);
+}
+.ml-activity {
+	font-size: 12px;
+	color: var(--muted);
+}
+.ml-activity b {
+	font-weight: 600;
+}
+.audit-log .al-entry {
+	display: flex;
+	gap: 12px;
+	align-items: flex-start;
+	padding: 12px;
+	background: var(--bg-2);
+	border-radius: 6px;
+}
+.al-reason {
+	margin-top: 4px;
+	font-size: 14px;
+	color: var(--muted);
+}
+.channel-view {
+	display: grid;
+	grid-template-columns: 200px 1fr;
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	overflow: hidden;
+}
+.cv-side {
+	padding: 8px;
+	background: var(--bg-2);
+}
+.cv-category {
+	font-size: 12px;
+	font-weight: 700;
+	text-transform: uppercase;
+	color: var(--muted);
+	margin: 4px 0;
+}
+.cv-channel {
+	padding: 4px 8px;
+	border-radius: 4px;
+	background: var(--bg-active);
+	color: var(--header);
+}
+.cv-hash {
+	color: var(--faint);
+	margin-right: 6px;
+	font-size: 18px;
+}
+.cv-header {
+	display: flex;
+	align-items: baseline;
+	gap: 0;
+	padding: 10px 16px;
+	border-bottom: 1px solid var(--border);
+	color: var(--header);
+	min-width: 0;
+}
+.cv-topic {
+	margin-left: 12px;
+	padding-left: 12px;
+	border-left: 1px solid var(--border-strong);
+	color: var(--muted);
+	font-size: 14px;
+}
+.website {
+	border-radius: 6px;
+	overflow: hidden;
+	background: #fff;
+	color: #222;
+}
+.ws-bar {
+	padding: 6px 12px;
+	background: #e8e8ec;
+	color: #555;
+	font-size: 12px;
+	font-family: var(--mono);
+}
+.ws-page {
+	padding: 12px 20px;
+	font-size: 15px;
+	line-height: 1.5;
+}
+.ws-page h1,
+.ws-page h2,
+.ws-page h3 {
+	color: #111;
 }

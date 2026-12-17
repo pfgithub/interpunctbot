@@ -170,7 +170,15 @@ export class Evaluator {
 			open();
 			const node = nodeOf(v, fw);
 			if (!node) throw new Error("it gives no text now");
-			return rebind(node, n);
+			const out = rebind(node, n);
+			// what it was given stays with it, so it can be made again from this tree
+			return out.k === "entry" && out.key === n.key
+				? {
+						...out,
+						...(n.args ? { args: n.args } : {}),
+						...(n.items ? { items: n.items } : {}),
+					}
+				: out;
 		};
 		const walk = (n: TextNode): TextNode => {
 			if (n.k === "entry") {

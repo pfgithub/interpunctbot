@@ -170,6 +170,29 @@ function stringsIn(node: ts.Node): StringNode[] {
 	return out;
 }
 
+/**
+ * The words of an entry's code, without the code: its strings, a template's values as "…",
+ * one after another (`"Deletes … from …"`), for where the code itself is too much to read.
+ */
+export function wordsOf(entry: Pick<Entry, "source" | "kind">): string {
+	const code =
+		entry.kind === "method" ? `({ ${entry.source} })` : `(${entry.source})`;
+	const file = ts.createSourceFile(
+		"entry.ts",
+		entry.kind === "function" ? entry.source : code,
+		ts.ScriptTarget.Latest,
+		true,
+	);
+	return stringsIn(file)
+		.map((n) =>
+			ts.isTemplateExpression(n)
+				? n.head.text +
+					n.templateSpans.map((s) => "…" + s.literal.text).join("")
+				: n.text,
+		)
+		.join(" / ");
+}
+
 /** The text of the `/** … *\/` comments right before `node`, one line. */
 function docComment(node: ts.Node, source: ts.SourceFile): string | undefined {
 	const text = source.getFullText();

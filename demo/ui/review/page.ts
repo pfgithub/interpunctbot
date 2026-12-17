@@ -8,8 +8,13 @@ import {
 	type Names,
 	type ViewMessage,
 } from "../../../sim/flow/view.ts";
-import { escapeHtml } from "../markdown.ts";
-import { renderMessage, renderModal, type RenderContext } from "../render.ts";
+import { escapeHtml, inline, renderMarkdown } from "../markdown.ts";
+import {
+	avatarColor,
+	renderMessage,
+	renderModal,
+	type RenderContext,
+} from "../render.ts";
 import type {
 	Context,
 	PlacedTree,
@@ -19,7 +24,13 @@ import type {
 	ReviewString,
 	SaveResponse,
 } from "../../review-api.ts";
-import { liftMarks, mapShown, marksToHtml, withTrees } from "./preview.ts";
+import {
+	bindLoosely,
+	liftMarks,
+	mapShown,
+	marksToHtml,
+	withTrees,
+} from "./preview.ts";
 
 /** How many contexts a string shows before "Show all". */
 const FIRST_CONTEXTS = 6;
@@ -53,6 +64,14 @@ let showAll = false;
 /** the context the current string was reached from (by clicking it there): shown first */
 let pinned: number | undefined;
 let busy = false;
+/** the areas whose strings the list hides (their heading pressed), kept between visits */
+const folded = new Set<string>(
+	JSON.parse(localStorage.getItem("review-folded") ?? "[]") as string[],
+);
+
+/** Whether a test made the bot send `s` (its contexts aren't all made-up examples). */
+const recordedIn = (s: ReviewString): boolean =>
+	s.contexts.some((i) => !state.contexts[i]!.example);
 
 function filter(): string {
 	return (
@@ -70,12 +89,13 @@ function shown(): ReviewString[] {
 			f === "waiting"
 				? s.status === "waiting"
 				: f === "unseen"
-					? s.contexts.length === 0
+					? !recordedIn(s)
 					: true,
 		)
 		.filter(
 			(s) =>
 				!q ||
+				s.preview.toLowerCase().includes(q) ||
 				s.source.toLowerCase().includes(q) ||
 				s.key.toLowerCase().includes(q),
 		);
@@ -87,7 +107,7 @@ function drawProgress(): void {
 		(s) => s.status === "approved",
 	).length;
 	const recorded = state.recordedAt
-		? `Recorded ${new Date(state.recordedAt).toLocaleString()}; ${state.strings.filter((s) => s.contexts.length === 0).length} strings not in any recording.`
+		? `Recorded ${new Date(state.recordedAt).toLocaleString()}; ${state.strings.filter((s) => !recordedIn(s)).length} strings not in any recording, shown in made-up examples.`
 		: "No recording: run npm run strings:record to see the strings where they show.";
 	progress.innerHTML =
 		`${approved} of ${total} approved` +
@@ -95,28 +115,80 @@ function drawProgress(): void {
 		`<small>${escapeHtml(recorded)}</small>`;
 }
 
+/** A key's part as words: `customCommands` → `custom commands`. */
+function words(part: string): string {
+	return part
+		.replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+		.replace(/_/g, " ")
+		.toLowerCase();
+}
+
+/** A heading for a key's area or section: `which.welcome` → `Which › welcome`. */
+function heading(path: string): string {
+	const w = path.split(".").map(words).join(" › ");
+	return w.charAt(0).toUpperCase() + w.slice(1);
+}
+
+/**
+ * The list: each area under its heading (pressed, it folds), and in it each section of
+ * keys (`rule.which`) under a smaller one, the area's own strings and the functions and
+ * values beside its catalog first. Each row is the string's text as it shows.
+ */
 function drawList(): void {
 	const rows: string[] = [];
-	let group = "";
 	const items = shown();
-	const counts = new Map<string, number>();
-	for (const s of items) counts.set(s.group, (counts.get(s.group) ?? 0) + 1);
+	const searching = search.value.trim() !== "";
+	const counts = new Map<string, { all: number; waiting: number }>();
 	for (const s of items) {
-		if (s.group !== group) {
-			group = s.group;
-			rows.push(
-				`<div class="s-group">${escapeHtml(group)}<small>${counts.get(group)}</small></div>`,
-			);
-		}
-		const cls = [
-			"s-row",
-			s.status,
-			s.contexts.length ? "" : "unseen",
-			s.key === current?.key ? "current" : "",
-		].join(" ");
+		const c = counts.get(s.group) ?? { all: 0, waiting: 0 };
+		c.all++;
+		if (s.status === "waiting") c.waiting++;
+		counts.set(s.group, c);
+	}
+	// within an area: its own strings (no section) first, then sections in the code's order
+	const byArea = new Map<string, ReviewString[]>();
+	for (const s of items)
+		byArea.set(s.group, [...(byArea.get(s.group) ?? []), s]);
+	for (const [group, inArea] of byArea) {
+		const c = counts.get(group)!;
+		const open =
+			searching ||
+			!folded.has(group) ||
+			inArea.some((s) => s.key === current?.key);
 		rows.push(
-			`<button class="${cls}" data-key="${escapeHtml(s.key)}" title="${escapeHtml(s.source)}"><span class="dot"></span><span class="t">${escapeHtml(s.source.replace(/\s+/g, " "))}</span><span class="k">${escapeHtml(s.key.slice(s.group.length))}</span></button>`,
+			`<button class="s-group${open ? "" : " folded"}" data-group="${escapeHtml(group)}"><span class="chev">${open ? "▾" : "▸"}</span>${escapeHtml(heading(group))}<small>${c.waiting ? `${c.waiting} waiting · ` : ""}${c.all}</small></button>`,
 		);
+		if (!open) continue;
+		const sections = new Map<string, ReviewString[]>();
+		for (const s of inArea) {
+			const k = s.key.includes("@") ? "@" : s.section;
+			sections.set(k, [...(sections.get(k) ?? []), s]);
+		}
+		const order = [...sections.keys()].sort(
+			(a, b) => Number(a !== "") - Number(b !== ""),
+		);
+		for (const section of order) {
+			if (section === "@")
+				rows.push(`<div class="s-section">Shared by its strings</div>`);
+			else if (section)
+				rows.push(
+					`<div class="s-section">${escapeHtml(heading(section))}</div>`,
+				);
+			for (const s of sections.get(section)!) {
+				const cls = [
+					"s-row",
+					s.status,
+					recordedIn(s) ? "" : "unseen",
+					s.key === current?.key ? "current" : "",
+				].join(" ");
+				const name = s.key.includes("@")
+					? s.key.slice(s.key.indexOf("@") + 1)
+					: s.key.split(".").at(-1)!;
+				rows.push(
+					`<button class="${cls}" data-key="${escapeHtml(s.key)}" title="${escapeHtml(s.key)}"><span class="dot"></span><span class="t">${escapeHtml(s.preview) || "<i>(no text)</i>"}</span><span class="k">${escapeHtml(words(name))}</span></button>`,
+				);
+			}
+		}
 	}
 	list.innerHTML = rows.length
 		? rows.join("")
@@ -191,6 +263,14 @@ function drawContext(c: Context): string {
 				"/",
 				0,
 			)}</div>`;
+		case "presence":
+			return `<div class="surface member-list"><div class="ml-head">Online — 1</div><div class="ml-member"><div class="avatar" style="background:${avatarColor(BOT_NAME)}">${escapeHtml(BOT_NAME.slice(0, 1).toUpperCase())}<span class="ml-status"></span></div><div class="ml-who"><div class="ml-name">${escapeHtml(BOT_NAME)}<span class="app-tag">APP</span></div><div class="ml-activity">Watching <b>${escapeHtml(c.presence.name)}</b></div></div></div></div>`;
+		case "audit":
+			return `<div class="surface audit-log"><div class="al-entry"><div class="avatar" style="background:${avatarColor(BOT_NAME)}">${escapeHtml(BOT_NAME.slice(0, 1).toUpperCase())}</div><div><div><b>${escapeHtml(BOT_NAME)}</b> made changes</div><div class="al-reason">Reason: ${escapeHtml(c.audit.reason)}</div></div></div></div>`;
+		case "channel":
+			return `<div class="surface channel-view"><div class="cv-side"><div class="cv-category">⌄ ${escapeHtml(c.channel.category)}</div><div class="cv-channel"><span class="cv-hash">#</span>${escapeHtml(c.channel.name)}</div></div><div class="cv-header"><span class="cv-hash">#</span><b>${escapeHtml(c.channel.name)}</b>${c.channel.topic ? `<span class="cv-topic">${inline(c.channel.topic, ctx)}</span>` : ""}</div></div>`;
+		case "website":
+			return `<div class="surface website"><div class="ws-bar">interpunct.info</div><div class="ws-page">${renderMarkdown(c.page.body, ctx)}</div></div>`;
 	}
 }
 
@@ -222,8 +302,10 @@ function drawMarked(
 	s: ReviewString,
 ): string {
 	const drawn = withTrees(c, placed(c, trees), placeOf);
+	// a made-up example's docs text: its helper calls as they'd read (no place bound them)
+	const shownText = (t: string) => liftMarks(c.example ? bindLoosely(t) : t);
 	return marksToHtml(
-		drawContext(mapShown(drawn, liftMarks) as Context),
+		drawContext(mapShown(drawn, shownText) as Context),
 		new Set(keysShown(s).map(placeOf)),
 	);
 }
@@ -235,12 +317,16 @@ function keysShown(s: ReviewString): string[] {
 
 /** A context's trees, at their paths in what drawContext draws. */
 function placed(c: Context, trees: readonly PlacedTree[]): PlacedTree[] {
-	// a command list draws the command (Context["command"]); the rest draw what they say
+	// each draws the field its kind names (a command list, Context["command"])
 	const field = {
 		message: "message",
 		modal: "modal",
 		choices: "choices",
 		command: "command",
+		presence: "presence",
+		audit: "audit",
+		channel: "channel",
+		website: "page",
 	}[c.kind];
 	return trees.map((t) => ({ ...t, path: [field, ...t.path] }));
 }
@@ -266,7 +352,7 @@ async function drawContexts(): Promise<void> {
 	if (!s) return;
 	if (s.contexts.length === 0) {
 		contextsEl.innerHTML =
-			'<div class="s-hint">None of the tests made the bot send this string.</div>';
+			'<div class="s-hint">None of the tests made the bot send this string, and no example of it could be made.</div>';
 		return;
 	}
 	const all = contextsFor(s);
@@ -286,7 +372,7 @@ async function drawContexts(): Promise<void> {
 	if (n !== renders || current !== s) return;
 	const parts = some.map((i, at) => {
 		const c = state.contexts[i]!;
-		return `<div class="context" data-context="${i}"><div class="context-label">${escapeHtml(c.label || "when the bot starts (commands)")}</div><div class="context-body">${drawMarked(c, res.trees[at] ?? c.trees, s)}</div></div>`;
+		return `<div class="context${c.example ? " example" : ""}" data-context="${i}"><div class="context-label">${c.example ? '<span class="example-tag">example</span>' : ""}${escapeHtml(c.label || "when the bot starts (commands)")}</div><div class="context-body">${drawMarked(c, res.trees[at] ?? c.trees, s)}</div></div>`;
 	});
 	if (all.length > some.length)
 		parts.push(
@@ -424,7 +510,16 @@ async function approveAsIs(): Promise<void> {
 }
 
 list.addEventListener("click", (e) => {
-	const row = (e.target as HTMLElement).closest<HTMLElement>(".s-row");
+	const target = e.target as HTMLElement;
+	const group = target.closest<HTMLElement>(".s-group")?.dataset.group;
+	if (group !== undefined) {
+		if (folded.has(group)) folded.delete(group);
+		else folded.add(group);
+		localStorage.setItem("review-folded", JSON.stringify([...folded]));
+		drawList();
+		return;
+	}
+	const row = target.closest<HTMLElement>(".s-row");
 	if (row) select(row.dataset.key);
 });
 contextsEl.addEventListener("click", (e) => {

@@ -72,15 +72,37 @@ catalog, which the review can't show. Those known now:
 - texts kept in a panel's state as strings (`said` of an answered question), shown again
   later as text with no tree. The help panel keeps trees in its state.
 
-The review page (`demo/review.ts`, `demo/ui/review/`) lists every string on the left, by
-area, in the catalogs' order: the waiting ones, all of them, or the ones no test made the
-bot send, with a search of code and keys. Pick one to edit its code. Above the editor are
-its key, where it is, the catalog's comments on it and the code approved before. Below are
-the recorded messages, forms and command lists that show it, drawn as the demo draws them,
-made again as you type (the server runs the edited strings file), with the string marked;
-a function or value beside a catalog shows the messages of the entries that use it. The
-other strings in them are underlined (yellow: waiting, green: approved): click one to edit
-it, with that message shown first, to go through a message's strings one after another.
+The review page (`demo/review.ts`, `demo/ui/review/`) lists every string on the left: the
+waiting ones, all of them, or the ones no test made the bot send, with a search of their
+text, code and keys. Each area has a heading (press it to fold the area), and in it each
+section of keys (`rule.which` for `autodelete.rule.which.all`) its own smaller one, in the
+catalogs' order; the area's own strings come first, then the functions and values beside
+its catalog. A row shows the string's text as it shows in its first context, made with the
+code as it is now (mentions as names, without markdown's marks), and the last part of its
+key; a function or value beside a catalog shows the words of its code.
+
+Pick one to edit its code. Above the editor are its key, where it is, the catalog's
+comments on it and the code approved before. Below are the messages, forms and command
+lists that show it, drawn as the demo draws them, made again as you type (the server runs
+the edited strings file), with the string marked; a function or value beside a catalog
+shows the messages of the entries that use it. The other strings in them are underlined
+(yellow: waiting, green: approved): click one to edit it, with that message shown first, to
+go through a message's strings one after another.
+
+A string no test made the bot send shows in made-up examples (`scripts/strings/examples.mts`,
+marked _example_, with a dashed border): its function is called with values made up from
+its parameters' types and names (a `channel` is #general, an `n` both 1 and 3, a boolean or
+a union of words each way, one example each), and drawn where it shows. Where is read from
+the code that uses it (`scripts/strings/usage.mts`, which follows `t.area.key` and aliases of
+it out to a field such as `label:` or `reason:`, a call such as `.ban(…)`, or an argument of
+another entry): the bot's status in the member list, an audit log entry's reason, a
+channel's name, category or topic, a page of the website, a help page, a slash command's or
+option's description, a button, a select menu, an embed's title, a form, an error reply, or
+a message. A string given to another entry (a game's tie reason) shows in that entry, in one
+of its recorded contexts where it has one. A made-up help text's helper calls
+(`{Command|purge}`) read roughly as Discord shows them, since no place bound them. What the
+code says about where a string goes is a guess: when an example is drawn in the wrong
+place, the fix is in `surfaceOf`.
 
 - **Save and approve** (Ctrl+Enter) writes the code into its strings file, approves it, and
   goes to the next string.

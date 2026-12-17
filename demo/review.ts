@@ -11,10 +11,26 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { type Entry, readCatalog } from "../scripts/strings/catalog.mts";
+import ts from "typescript";
+import {
+	type Entry,
+	readCatalog,
+	wordsOf,
+} from "../scripts/strings/catalog.mts";
 import { Checker } from "../scripts/strings/check.mts";
-import { readRecorded, type Recorded } from "../scripts/strings/contexts.mts";
+import {
+	keysOf,
+	readRecorded,
+	type Context,
+	type Recorded,
+} from "../scripts/strings/contexts.mts";
 import { Evaluator } from "../scripts/strings/evaluate.mts";
+import { exampleContexts } from "../scripts/strings/examples.mts";
+import { readUsages, type Usage } from "../scripts/strings/usage.mts";
+import {
+	render as renderTree,
+	type TextNode,
+} from "../src/bot/framework/text-tree.ts";
 import { approve, readLedger, status } from "../scripts/strings/ledger.mts";
 import {
 	dedent,
@@ -31,12 +47,36 @@ import type {
 	SaveResponse,
 } from "./review-api.ts";
 import { serveStatic } from "./static.ts";
+import { previewLine } from "./ui/review/preview.ts";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 /** A key's area: `autodelete` for `autodelete.rule.sentence` and `autodelete@sentenceRest`. */
 function groupOf(key: string): string {
 	return /^[^.@]+/.exec(key)?.[0] ?? key;
+}
+
+/** A key's section: `rule.which` for `autodelete.rule.which.all`; "" for none. */
+function sectionOf(key: string): string {
+	if (key.includes("@")) return "";
+	return key.split(".").slice(1, -1).join(".");
+}
+
+/** The first entry node of `key` in `tree`. */
+function findEntry(
+	tree: TextNode,
+	key: string,
+): Extract<TextNode, { k: "entry" }> | undefined {
+	if (tree.k === "entry" && tree.key === key) return tree;
+	for (const v of Object.values(tree) as unknown[]) {
+		const kids = Array.isArray(v) ? v : [v];
+		for (const kid of kids)
+			if (typeof kid === "object" && kid && "k" in kid) {
+				const found = findEntry(kid as TextNode, key);
+				if (found) return found;
+			}
+	}
+	return undefined;
 }
 
 /**
@@ -76,10 +116,133 @@ export class Review {
 	private recorded: Recorded | undefined;
 	private evaluator: Evaluator;
 	private checker: Checker | undefined;
+	/** where the code uses each key, read once */
+	private usages: Map<string, Usage[]> | undefined;
+	/** the recorded contexts, then the examples made for the entries with none */
+	private contexts: Context[] = [];
+	/** an entry's key → its contexts (indexes into `contexts`) */
+	private byKey = new Map<string, number[]>();
+	/** the entries the examples were made for, with their code */
+	private examplesOf = "";
 	constructor(private readonly root = REPO) {
 		this.recorded = readRecorded(root);
 		this.evaluator = new Evaluator(root);
 		this.reload();
+		this.makeContexts();
+	}
+
+	/**
+	 * The contexts: the recorded ones and, for each entry with none, examples made up
+	 * (scripts/strings/examples.mts), made again when those entries or their code change.
+	 */
+	private makeContexts(): void {
+		const recorded = this.recorded?.contexts ?? [];
+		const recordedByKey =
+			this.recorded?.byKey ?? new Map<string, number[]>();
+		const missing = this.catalog.filter(
+			(e) => !e.key.includes("@") && !recordedByKey.has(e.key),
+		);
+		const signature = missing
+			.map((e) => e.key + "\0" + e.source)
+			.join("\0");
+		if (signature === this.examplesOf && this.contexts.length) return;
+		this.examplesOf = signature;
+		this.usages ??= readUsages(
+			this.root,
+			this.catalog.filter((e) => !e.key.includes("@")).map((e) => e.key),
+		);
+		const files = new Map<string, ts.SourceFile>();
+		for (const e of this.catalog)
+			if (!files.has(e.location.file))
+				files.set(
+					e.location.file,
+					ts.createSourceFile(
+						e.location.file,
+						this.read(e.location.file),
+						ts.ScriptTarget.Latest,
+						true,
+					),
+				);
+		const examples = exampleContexts(
+			{
+				catalog: this.catalog,
+				files,
+				usages: this.usages,
+				recorded,
+				byKey: recordedByKey,
+			},
+			missing.map((e) => e.key),
+		);
+		// their texts made once here, so each holds the entries it shows (an argument's too)
+		const { catalogOf } = this.catalogs();
+		const made = examples.map((c) => ({
+			...c,
+			trees: c.trees.map((t) => ({
+				...t,
+				tree: this.evaluator.rebuild(t.tree, catalogOf).tree,
+			})),
+		}));
+		this.contexts = [...recorded, ...made];
+		this.byKey = new Map();
+		this.contexts.forEach((c, i) => {
+			for (const key of keysOf(c))
+				this.byKey.set(key, [...(this.byKey.get(key) ?? []), i]);
+		});
+	}
+
+	/** Each area's catalog as its code is now (`changed`: one file's code as edited), and what failed. */
+	private catalogs(changed?: { file: string; code: string }): {
+		catalogOf: (area: string) => unknown;
+		problems: string[];
+	} {
+		const problems: string[] = [];
+		const files = new Map<string, string>();
+		for (const e of this.catalog)
+			if (!files.has(groupOf(e.key)))
+				files.set(groupOf(e.key), e.location.file);
+		const catalogs = new Map<string, unknown>();
+		const failed = new Set<string>();
+		const catalogOf = (area: string): unknown => {
+			if (catalogs.has(area)) return catalogs.get(area);
+			const file = files.get(area);
+			if (!file || failed.has(area)) throw new Error("its area is gone");
+			try {
+				const code =
+					changed?.file === file ? changed.code : this.read(file);
+				const c = this.evaluator.catalog(area, file, code);
+				catalogs.set(area, c);
+				return c;
+			} catch (e) {
+				failed.add(area);
+				problems.push(
+					`${file}: ${e instanceof Error ? e.message : String(e)}`,
+				);
+				throw new Error("its strings file doesn't run", { cause: e });
+			}
+		};
+		return { catalogOf, problems };
+	}
+
+	/**
+	 * Entry `key`'s text in the first of `contexts` it is in, as the code is now, as a line
+	 * of the list; undefined where it is in none, or can't be made.
+	 */
+	private previewOf(
+		key: string,
+		contexts: readonly number[],
+		catalogOf: (area: string) => unknown,
+	): string | undefined {
+		for (const i of contexts.slice(0, 3)) {
+			const c = this.contexts[i]!;
+			for (const t of c.trees) {
+				const node = findEntry(t.tree, key);
+				if (!node) continue;
+				const r = this.evaluator.rebuild(node, catalogOf);
+				const line = previewLine(renderTree(r.tree), c.names);
+				if (line) return line.slice(0, 300);
+			}
+		}
+		return undefined;
 	}
 
 	private reload(): void {
@@ -96,16 +259,22 @@ export class Review {
 		const { pending } = status(this.catalog, readLedger(this.root));
 		const waiting = new Map(pending.map((p) => [p.key, p]));
 		const users = usersOf(this.all);
+		this.makeContexts();
 		const contextsOf = (key: string): number[] => {
-			const byKey = this.recorded?.byKey;
-			if (!byKey) return [];
 			const keys = users.get(key) ?? [key];
-			return [...new Set(keys.flatMap((k) => byKey.get(k) ?? []))].sort(
-				(a, b) => a - b,
-			);
+			return [
+				...new Set(keys.flatMap((k) => this.byKey.get(k) ?? [])),
+			].sort((a, b) => a - b);
 		};
+		const { catalogOf } = this.catalogs();
 		const strings = this.catalog.map((e): ReviewString => {
 			const p = waiting.get(e.key);
+			const contexts = contextsOf(e.key);
+			const preview =
+				(users.has(e.key)
+					? undefined
+					: this.previewOf(e.key, contexts, catalogOf)) ??
+				wordsOf(e).replace(/\s+/g, " ");
 			return {
 				key: e.key,
 				source: dedent(this.read(e.location.file), e).code,
@@ -113,14 +282,16 @@ export class Review {
 				...(p?.was !== undefined ? { was: p.was } : {}),
 				...(e.note ? { note: e.note } : {}),
 				group: groupOf(e.key),
+				section: sectionOf(e.key),
+				preview,
 				place: { file: e.location.file, line: e.location.line },
 				...(users.has(e.key) ? { usedBy: users.get(e.key) } : {}),
-				contexts: contextsOf(e.key),
+				contexts,
 			};
 		});
 		return {
 			strings,
-			contexts: this.recorded?.contexts ?? [],
+			contexts: this.contexts,
 			...(this.recorded ? { recordedAt: this.recorded.at } : {}),
 		};
 	}
@@ -146,10 +317,6 @@ export class Review {
 	/** The trees of contexts `contexts` with the code now, and `edit` written in. */
 	render({ contexts, edit }: RenderRequest): RenderResponse {
 		const problems: string[] = [];
-		const files = new Map<string, string>();
-		for (const e of this.catalog)
-			if (!files.has(groupOf(e.key)))
-				files.set(groupOf(e.key), e.location.file);
 		let changed: { file: string; code: string } | undefined;
 		if (edit) {
 			try {
@@ -158,34 +325,19 @@ export class Review {
 				problems.push(e instanceof Error ? e.message : String(e));
 			}
 		}
-		const catalogs = new Map<string, unknown>();
-		const failed = new Set<string>();
-		const catalogOf = (area: string): unknown => {
-			if (catalogs.has(area)) return catalogs.get(area);
-			const file = files.get(area);
-			if (!file || failed.has(area)) throw new Error("its area is gone");
-			try {
-				const code =
-					changed?.file === file ? changed.code : this.read(file);
-				const c = this.evaluator.catalog(area, file, code);
-				catalogs.set(area, c);
-				return c;
-			} catch (e) {
-				failed.add(area);
-				problems.push(
-					`${file}: ${e instanceof Error ? e.message : String(e)}`,
-				);
-				throw new Error("its strings file doesn't run", { cause: e });
-			}
-		};
+		const made = this.catalogs(changed);
+		const catalogOf = made.catalogOf;
 		const trees = contexts.map((i) =>
-			(this.recorded?.contexts[i]?.trees ?? []).map((t) => {
+			(this.contexts[i]?.trees ?? []).map((t) => {
 				const r = this.evaluator.rebuild(t.tree, catalogOf);
 				problems.push(...r.problems);
 				return { path: t.path, tree: r.tree };
 			}),
 		);
-		return { trees, problems: [...new Set(problems)] };
+		return {
+			trees,
+			problems: [...new Set([...problems, ...made.problems])],
+		};
 	}
 
 	/** What keeps entry `key` from being saved as `source`: its type errors. */

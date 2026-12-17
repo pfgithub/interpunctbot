@@ -20,8 +20,16 @@ type Names = Record<string, { kind: string; name: string }>;
 /** A text's tree at its place in what the page draws: `["content"]`, `["components", 0, …]`. */
 export type PlacedTree = { path: (string | number)[]; tree: TextNode };
 
-/** Something the bot sent, as the review page draws it, with its texts' trees. */
-export type Context = { label: string; names: Names; trees: PlacedTree[] } & (
+/**
+ * Something the bot sent, as the review page draws it, with its texts' trees. `example`:
+ * made up by the review for a string no test sent (examples.mts), not recorded.
+ */
+export type Context = {
+	label: string;
+	names: Names;
+	trees: PlacedTree[];
+	example?: true;
+} & (
 	| {
 			kind: "message";
 			message: {
@@ -39,6 +47,17 @@ export type Context = { label: string; names: Names; trees: PlacedTree[] } & (
 			kind: "command";
 			command: { name: string; description: string; options: unknown[] };
 	  }
+	/** the bot's status in the member list ("Watching …") */
+	| { kind: "presence"; presence: { name: string } }
+	/** an entry of the server's audit log, with the reason the bot gave */
+	| { kind: "audit"; audit: { reason: string } }
+	/** a channel in the channel list (its category and name) and its header (its topic) */
+	| {
+			kind: "channel";
+			channel: { name: string; topic: string; category: string };
+	  }
+	/** a page of the website (Markdown) */
+	| { kind: "website"; page: { body: string } }
 );
 
 type Obj = Record<string, unknown>;
@@ -154,6 +173,14 @@ function payloadOf(c: Context): unknown {
 			return c.choices;
 		case "command":
 			return c.command;
+		case "presence":
+			return c.presence;
+		case "audit":
+			return c.audit;
+		case "channel":
+			return c.channel;
+		case "website":
+			return c.page;
 	}
 }
 
