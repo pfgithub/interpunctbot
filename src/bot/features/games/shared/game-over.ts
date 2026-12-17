@@ -67,18 +67,16 @@ export function reasonText(
 }
 
 /**
- * "🏆 <@winner> won: three in a row.", or "It's a tie: all spaces filled." with no winner;
- * the reason is optional. `players` (both players) lets a give-up name who gave up.
+ * "🏆 <@winner> won: three in a row.", or "It's a tie: all spaces filled." with no winner.
+ * `players` (both players) lets a give-up name who gave up.
  */
 export function resultLine(
 	t: Catalog,
 	winner: string | undefined,
-	reason?: string | Text,
+	reason: string | Text,
 	players: readonly string[] = [],
 ): Text {
 	const r = t.games.result;
-	if (reason === undefined)
-		return winner === undefined ? r.tie : r.won(at(winner));
 	const why = reasonText(t, winner, reason, players);
 	return winner === undefined
 		? r.tieBecause(why)

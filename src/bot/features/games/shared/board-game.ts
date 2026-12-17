@@ -17,8 +17,7 @@ import {
 	GAME_OPENED_BY,
 	answerPrivately,
 	buttonNameCodec,
-	refuse,
-	unsupported,
+	notDrawn,
 	type Game,
 	type GameUpdate,
 } from "./game";
@@ -32,7 +31,7 @@ import {
 	stageView,
 	turnOf,
 	type Joining,
-	type Lobby,
+	type SharedLobby,
 	type Stage,
 	overStage,
 } from "./lobby";
@@ -87,7 +86,7 @@ type BoardGameDef<T> = {
 /** A board game's element and lobby, from its rules and how it draws its board. */
 export function boardGame<T>(
 	def: BoardGameDef<T>,
-): [Game<BoardGameState<T>>, Lobby<BoardGameState<T>>] {
+): [Game<BoardGameState<T>>, SharedLobby<BoardGameState<T>>] {
 	const lobby = boardLobby(def);
 	const stageOf = (state: BoardGameState<T>) => boardStage(def, state);
 	const el: Game<BoardGameState<T>> = element<BoardGameState<T>, string>({
@@ -164,7 +163,7 @@ export function boardGame<T>(
 }
 
 /** A board game's lobby: open for a second player, then the rules' first position. */
-function boardLobby<T>(def: BoardGameDef<T>): Lobby<BoardGameState<T>> {
+function boardLobby<T>(def: BoardGameDef<T>): SharedLobby<BoardGameState<T>> {
 	return {
 		title: def.title,
 		goal: def.goal,
@@ -208,7 +207,7 @@ function playPress<T>(
 		return { state };
 	}
 	const pressed = valueOf(name, MOVE);
-	if (pressed === undefined) return unsupported(t);
+	if (pressed === undefined) notDrawn(name);
 	const moves = def.game.moves(state.state);
 	const status = def.game.status(state.state);
 	const notYours =
@@ -216,8 +215,9 @@ function playPress<T>(
 			? turnOf<BoardGameState<T>>(t, players, status.turn, by)
 			: undefined;
 	if (notYours) return notYours;
-	const move = moves.find((m) => m.button === pressed);
-	if (!move || move.player.id !== by) return refuse(t.games.shared.cantMove);
+	// a move button is enabled only for a move there is, and every move is the turn's
+	const move = moves.find((m) => m.button === pressed && m.player.id === by);
+	if (!move) throw new Error(`no move ${pressed} for the player to move`);
 	return { state: { mode: "playing", state: move.apply(state.state) } };
 }
 

@@ -43,7 +43,7 @@ import {
 	refuse,
 	type Game,
 	type GameUpdate,
-	unsupported,
+	notDrawn,
 } from "../shared/game";
 import {
 	gameButton,
@@ -59,7 +59,7 @@ import {
 	stagePress,
 	stageView,
 	type Joining,
-	type Lobby,
+	type SharedLobby,
 	type Stage,
 	overStage,
 } from "../shared/lobby";
@@ -218,7 +218,7 @@ function lastText(t: Catalog, last: Last): Text {
 	}
 }
 
-export const battleshipLobby: Lobby<BattleshipState> = {
+export const battleshipLobby: SharedLobby<BattleshipState> = {
 	title: (t) => t.games.battleship.title,
 	goal: (t) => t.games.battleship.goal,
 	rules: true,
@@ -357,7 +357,7 @@ export const battleship: Game<BattleshipState> = element({
 				},
 			};
 		}
-		return unsupported(ctx.t);
+		notDrawn(name);
 	},
 });
 
@@ -548,7 +548,7 @@ function move(
 ): Move {
 	const direction = pairOf(name, PUT);
 	if (direction) return putShip(ctx.t, game, s, direction);
-	if (name === "ready") return ready(ctx, game, s.seat);
+	if (name === "ready") return ready(game, s.seat);
 	if (name === "fire") return fireAt(ctx, game, s);
 	return undefined;
 }
@@ -578,11 +578,12 @@ function putShip(
 	return game;
 }
 
-/** The player is done placing; the game starts when both are. */
-function ready(ctx: Ctx, game: Started, seat: Seat): Move {
+/**
+ * The player is done placing; the game starts when both are. Ready is enabled only on a
+ * board that shows every ship placed, and a placed ship stays placed (it can only move).
+ */
+function ready(game: Started, seat: Seat): Move {
 	if (game.phase !== "placing" || game.ready[seat]) return undefined;
-	if (placed(game.grids[seat]).size !== FLEET.length)
-		return { error: ctx.t.games.battleship.placeAllFirst };
 	game.ready[seat] = true;
 	if (game.ready[other(seat)]) {
 		game.phase = "playing";
@@ -602,7 +603,9 @@ function fireAt(ctx: Ctx, game: Started, s: BattleshipPlayerBoardState): Move {
 		return {
 			error: ctx.t.games.lobby.notYourTurn(at(game.players[other(seat)])),
 		};
-	if (x === undefined || y === undefined) return { error: bt.aimFirst };
+	// Fire is enabled only once the board's crosshair is set
+	if (x === undefined || y === undefined)
+		throw new Error("Fire pressed with no crosshair");
 	const target = game.grids[other(seat)];
 	// the crosshair is set by the 0 to 9 buttons, inside the grid
 	if (target.tiles[y]![x]!.attacked) return { error: bt.alreadyFired };

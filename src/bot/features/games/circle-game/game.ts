@@ -12,7 +12,7 @@ import {
 	GAME_OPENED_BY,
 	buttonNameCodec,
 	type GameUpdate,
-	unsupported,
+	notDrawn,
 	markOf,
 	otherMark,
 } from "../shared/game";
@@ -25,7 +25,7 @@ import {
 	stageView,
 	turnOf,
 	type Joining,
-	type Lobby,
+	type SharedLobby,
 	type Stage,
 	overStage,
 } from "../shared/lobby";
@@ -58,7 +58,7 @@ const STYLE = { " ": "secondary", X: "primary", O: "accept" } as const;
 /** The colour each player's taken circles show in (STYLE). */
 const COLOR = { X: "🟦", O: "🟩" } as const;
 
-export const circleGameLobby: Lobby<CircleGameState> = {
+export const circleGameLobby: SharedLobby<CircleGameState> = {
 	title: (t) => t.games.circleGame.title,
 	goal: (t) => t.games.circleGame.goal,
 	open: (seat) => ({
@@ -188,7 +188,7 @@ export const circleGame: Game<CircleGameState> = element({
 				};
 			return { state: { ...state, player: otherMark(state.player) } };
 		}
-		return unsupported(ctx.t);
+		notDrawn(name);
 	},
 });
 

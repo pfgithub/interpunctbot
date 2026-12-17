@@ -76,11 +76,9 @@ describe("rock paper scissors' stored rows", () => {
 			"picked, A picks again": await press("player 1 picked", "rock", A),
 			"playing, B picks": await press("playing", "paper", B),
 			"playing, C picks": await press("playing", "paper", C),
-			"playing, cancel": await press("playing", "end", A),
 			"open, B cancels": await press("open", "end", B),
 			"challenge, B cancels": await press("challenge", "end", B),
 			"over, a pick": await press("over", "rock", A),
-			"canceled, a pick": await press("canceled", "rock", A),
 		}).toMatchSnapshot();
 	});
 });

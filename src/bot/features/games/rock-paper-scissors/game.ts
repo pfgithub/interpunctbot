@@ -31,10 +31,9 @@ import {
 	type Text,
 	type TextLike,
 } from "../../../framework";
-import { GAME_OPENED_BY, type GameUpdate } from "../shared/game";
+import { GAME_OPENED_BY, notDrawn, type GameUpdate } from "../shared/game";
 import { resultLine } from "../shared/game-over";
 import {
-	canceledGame,
 	canceledView,
 	notInGame,
 	rematch,
@@ -139,7 +138,6 @@ const who = (id: string, ping = false) => mention({ user: id, ping });
 
 export const rockPaperScissorsLobby: Lobby<RockPaperScissorsState> = {
 	title: (t) => t.games.rockPaperScissors.title,
-	goal: (t) => t.games.rockPaperScissors.goal,
 	forTwo: true,
 	open: (seat) => ({
 		p1: { id: seat.host, choice: null },
@@ -268,7 +266,8 @@ export const rockPaperScissors: Element<RockPaperScissorsState, string> =
 			const by = ctx.user.id;
 			const r = ctx.t.games.rockPaperScissors;
 			const game = stageOf(state);
-			if (game.stage === "canceled") return canceledGame(ctx.t);
+			// a canceled game has no buttons
+			if (game.stage === "canceled") notDrawn(name);
 			if (game.stage === "over") {
 				if (name === "rematch" && !game.rematchPosted)
 					return await rematch(ctx, {
@@ -280,7 +279,8 @@ export const rockPaperScissors: Element<RockPaperScissorsState, string> =
 				return privately(ctx.t.games.shared.over);
 			}
 			if (name === "end") {
-				if (game.stage === "playing") return privately(r.alreadyJoined);
+				// Cancel is drawn only until player 2 comes
+				if (game.stage === "playing") notDrawn(name);
 				const seat = {
 					host: game.p1.id,
 					...(game.invited !== undefined && {

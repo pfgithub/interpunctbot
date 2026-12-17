@@ -307,12 +307,62 @@ describe("battleship", () => {
 				),
 			),
 		]);
-		// (one process takes them one at a time: the race itself is in
+		// both are stored: a press whose game changed under it makes its move again on
+		// what the other stored (the race itself, made to happen every time, is in
 		// tests/unit/bot/features/games/battleship-race.test.ts)
 		expect(answers.map((r) => r.type)).toEqual([7, 7]);
 		expect(t.discord.redact(textOf(game)).split("\n")[2]).toBe(
 			"Both players are ready.",
 		);
+	});
+
+	it("presses that keep losing the race for the game: try again", async () => {
+		const s = setup();
+		const game = await start(s.general, s.alice);
+		await press(game, s.bob, "join");
+		// each player has six boards open, each about to place a ship on its own row
+		const boards: [FakeMessage, FakeUser][] = [];
+		for (let i = 0; i < 6; i++)
+			for (const user of [s.alice, s.bob]) {
+				const board = await openBoard(s.general, game, user);
+				for (const name of [
+					"num,x,0",
+					`num,y,${i}`,
+					"ships",
+					`ship,${(i % 5) + 1}`,
+				])
+					await press(board, user, name);
+				boards.push([board, user]);
+			}
+		// every Place Ship arrives at once, and each changes the game: a press whose game
+		// changed under it makes its move again on what was stored, up to three times
+		const answers = await Promise.all(
+			boards.map(([board, user]) =>
+				t.discord.waitForInteractionResponse(
+					t.discord.clickButton(
+						board,
+						user,
+						idNamed(board, "put,1,0"),
+					),
+				),
+			),
+		);
+		const placed = answers.filter((r) => r.type === 7);
+		const lost = answers.filter((r) => r.type !== 7);
+		expect(lost.length).toBeGreaterThan(0);
+		for (const r of placed)
+			expect(textOf(r.data).split("\n")[0]).toBe("**Your board**");
+		for (const r of lost) {
+			expect(r.data.flags).toBe(EPHEMERAL);
+			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
+				`"<:error:0> The game changed while you pressed: try again."`,
+			);
+		}
+		// every press that placed its ship stored it; the others changed nothing
+		const [row] = await t.bot.query<{ stage: number | string }>(
+			"select stage from elements where kind = 'BSG' order by id desc limit 1",
+		);
+		expect(Number(row!.stage)).toBe(1 + placed.length);
 	});
 
 	/** Starts a game of alice's that bob joins: its public message. */

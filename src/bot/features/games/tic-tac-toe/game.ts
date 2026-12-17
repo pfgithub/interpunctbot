@@ -17,7 +17,7 @@ import {
 	buttonNameCodec,
 	refuse,
 	type GameUpdate,
-	unsupported,
+	notDrawn,
 	markOf,
 	otherMark,
 } from "../shared/game";
@@ -31,7 +31,7 @@ import {
 	stageView,
 	turnOf,
 	type Joining,
-	type Lobby,
+	type SharedLobby,
 	type Stage,
 	overStage,
 } from "../shared/lobby";
@@ -78,7 +78,7 @@ function threeInARow(grid: Grid, placedX: number, placedY: number): boolean {
 const full = (grid: Grid) => grid.every((l) => l.every((t) => t !== " "));
 const TILE_STYLE = { " ": "secondary", X: "primary", O: "accept" } as const;
 
-export const ticTacToeLobby: Lobby<TicTacToeState> = {
+export const ticTacToeLobby: SharedLobby<TicTacToeState> = {
 	title: (t) => t.games.ticTacToe.title,
 	goal: (t) => t.games.ticTacToe.goal,
 	open: (seat) => ({
@@ -200,7 +200,7 @@ export const ticTacToe: Game<TicTacToeState> = element({
 				};
 			return { state: { ...state, player: otherMark(state.player) } };
 		}
-		return unsupported(ctx.t);
+		notDrawn(name);
 	},
 });
 

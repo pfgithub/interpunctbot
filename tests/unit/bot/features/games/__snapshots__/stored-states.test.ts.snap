@@ -770,12 +770,6 @@ exports[`games in progress, as stored > play on: the player to move moves, the o
 
 exports[`rock paper scissors' stored rows > answer presses as they always have 1`] = `
 {
-  "canceled, a pick": {
-    "response": {
-      "error": [Error: This game was canceled. To start another, use \`/play\`.],
-      "kind": "error",
-    },
-  },
   "challenge, B cancels": {
     "state": {
       "canceled": "200",
@@ -899,24 +893,6 @@ exports[`rock paper scissors' stored rows > answer presses as they always have 1
     "response": {
       "error": [Error: Only <@100> and <@200> can play this game. To start a game of your own, use \`/play\`.],
       "kind": "error",
-    },
-  },
-  "playing, cancel": {
-    "response": {
-      "kind": "reply",
-      "message": {
-        "rows": undefined,
-        "text": Text {
-          "markdown": "Someone already joined this game.",
-          "pings": {
-            "everyone": false,
-            "roles": [],
-            "users": [],
-          },
-        },
-      },
-      "tone": undefined,
-      "visibility": "private",
     },
   },
 }

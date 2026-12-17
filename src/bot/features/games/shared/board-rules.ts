@@ -8,7 +8,7 @@ export type Player = { id: string };
  * as stored, which the result line says in words: shared/game-over.ts).
  */
 export type Status =
-	{ turn: string } | { winner: string | undefined; reason?: string };
+	{ turn: string } | { winner: string | undefined; reason: string };
 
 /** A move the player can make now: the button that makes it, and what it does. */
 export type Move<State> = {

@@ -39,7 +39,7 @@ import {
 	stageView,
 	turnOf,
 	type Joining,
-	type Lobby,
+	type SharedLobby,
 	type Stage,
 	overStage,
 } from "../shared/lobby";
@@ -100,7 +100,7 @@ function place(s: Playing, x: number, y: number) {
 	s.turn = otherMark(s.turn);
 }
 
-export const infiniteTicTacToeLobby: Lobby<InfiniteTicTacToeState> = {
+export const infiniteTicTacToeLobby: SharedLobby<InfiniteTicTacToeState> = {
 	title: (t) => t.games.infiniteTicTacToe.title,
 	goal: (t) => t.games.infiniteTicTacToe.goal,
 	rules: true,

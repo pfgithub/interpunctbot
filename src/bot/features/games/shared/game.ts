@@ -14,7 +14,6 @@ import {
 	reply,
 	row,
 	textBlock,
-	type Catalog,
 	type Element,
 	type Layout,
 	type Row,
@@ -69,9 +68,16 @@ export function refuse<S>(text: TextLike): GameUpdate<S> {
 	return { response: fail(text) };
 }
 
-/** The answer to a button this state of the game doesn't have. */
-export const unsupported = <S>(t: Catalog): GameUpdate<S> =>
-	refuse(t.games.shared.unsupported);
+/**
+ * A press on a button the game's current render doesn't draw. Discord only delivers presses
+ * on a message's own buttons, and a press from an older render redraws instead of reaching
+ * the game (elements/press.ts), so a game's update never gets one.
+ */
+export function notDrawn(name: string): never {
+	throw new Error(
+		`a press on ${JSON.stringify(name)}, which this state doesn't draw`,
+	);
+}
 
 /** A message only the presser sees; the game stays as it is. */
 export function answerPrivately<S>(
