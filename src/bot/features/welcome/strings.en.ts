@@ -112,8 +112,6 @@ A new member sees, for example, "Welcome {Mention|@newbie} (newbie)!" in {Mentio
 		mentionsRemoved: md`Other mentions were removed: only someone with **Mention Everyone** can put @everyone, @here, members or roles in it.`,
 	},
 	panel: {
-		/** {Name} in a preview when the presser's name isn't known */
-		you: "you",
 		/** a message's card: its icon, name and channel (or Off), then the start of its text */
 		card: (icon: string, title: Plain | string, status: Text, line: Text) =>
 			md`${icon} ${title} · ${status}\n-# ${line}`,

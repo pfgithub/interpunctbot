@@ -198,7 +198,8 @@ export const answerAction = messageAction({
 	},
 	async run(ctx, m: FetchedMessage) {
 		const menu = ctx.t.customCommands.menu;
-		if (!ctx.guild) return fail(menu.forServers);
+		// offered only in servers, and its button is on the menu's answer there
+		if (!ctx.guild) throw new Error("answer outside a server");
 		const replies = await repliesOf(ctx.guild.id);
 		if (!replies.length)
 			return fail(menu.noReplies(await callOf(ctx, savedRepliesCommand)));

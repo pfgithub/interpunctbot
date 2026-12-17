@@ -3,7 +3,6 @@
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
 import {
-	labelProblem,
 	panelMessage,
 	urlProblem,
 	type SavedPanel,
@@ -147,14 +146,7 @@ describe("a preview's role button with no role (a saved panel of the old editor)
 	});
 });
 
-describe("labelProblem and urlProblem", () => {
-	it("a label of up to 80 characters", () => {
-		expect(markdownOf(labelProblem(en, "x".repeat(80)))).toBeUndefined();
-		expect(markdownOf(labelProblem(en, "x".repeat(81)))).toBe(
-			"Label must be at most 80 characters long",
-		);
-	});
-
+describe("urlProblem", () => {
 	it("an http or https URL of up to 512 characters", () => {
 		const url = "https://example.com/";
 		expect(

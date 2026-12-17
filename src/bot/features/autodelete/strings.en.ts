@@ -141,22 +141,12 @@ Manage Server and Manage Messages. {Interpunct} needs Manage Messages in the cha
 		/** the sentence of a rule that's off */
 		offSentence: (s: Sentence) =>
 			md`⏸️ **This rule is off.** When it's on, it deletes ${sentenceRest(s)}`,
-		publishes: (channel: Text) =>
-			md`Publishes every new message in ${channel}.`,
-		// prettier-ignore
-		inert: md`Does nothing (a kind of rule inter·punct doesn't run).`,
-		/** a rule list's note on a paused rule (pause.ts) */
-		pausedNote: (channels: Text) =>
-			md`\n  ⏸ Paused in ${channels}: inter·punct needs the **Manage Messages** permission there. It resumes by itself with the next matching message once it has it.`,
 	},
 	/** what a server is told when it has as many rules as its limit */
 	ruleLimit: (limit: number) =>
 		md`A server can have ${limit} ${plural(limit, { one: "rule", other: "rules" })}: delete the ones you don't use, or ask on the support server: <https://interpunct.info/support>`,
 	/** the panel */
 	panel: {
-		/** who to give a permission to: the bot's mention, or this when it isn't known */
-		// prettier-ignore
-		me: md`me`,
 		cantDelete: (channels: Text, bot: Text) =>
 			md`⚠️ I can't delete messages in ${channels}: give ${bot} **Manage Messages** there`,
 		pausedStuck: (channels: Text, bot: Text) =>

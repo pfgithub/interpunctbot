@@ -53,10 +53,10 @@ const LATE_NOTE_AFTER_MS = 5 * MINUTE;
 const REMINDER = object(
 	{
 		user_id: snowflake.user,
-		/** the whole DM as text: what reminders set before the card had */
-		message: string,
 	},
 	{
+		/** a reminder set before the card: the whole DM as text, in place of the fields below */
+		message: string,
 		/** what to be reminded of, as typed (may be empty) */
 		text: string,
 		/** the message it was set from, or its channel */
@@ -84,6 +84,10 @@ function reminderDm(t: Catalog, r: Reminder, due: number, now: number) {
 	const late =
 		now - due >= LATE_NOTE_AFTER_MS ? tr.late(seconds(due)) : undefined;
 	if (r.text === undefined || r.link === undefined) {
+		if (r.message === undefined)
+			throw new Error(
+				"a reminder with neither its text and link nor a message",
+			);
 		// the stored text, as it was written (markdown)
 		const stored = userMarkdown(r.message);
 		const noted = late ? concatText(stored, late) : stored;
@@ -155,7 +159,7 @@ export const cancelReminder = route({
 async function setReminder(
 	ctx: GuildCtx,
 	inMs: number,
-	r: { text: string; link: string; message: string },
+	r: { text: string; link: string },
 	visibility: "public" | "private",
 ): Promise<Response> {
 	const now = ctx.now();
@@ -164,7 +168,6 @@ async function setReminder(
 		reminder,
 		{
 			user_id: ctx.user.id,
-			message: r.message,
 			text: r.text,
 			link: r.link,
 			channel_id: ctx.channelId,
@@ -218,21 +221,10 @@ export const remindme = command({
 		const link = ctx.textMessage
 			? `${channelLink(ctx)}/${ctx.textMessage.id}`
 			: channelLink(ctx);
-		// the member's own markdown, as a quote
-		const asQuote = userMarkdown(quoted(message));
-		const text = markdownOf(
-			ctx.textMessage
-				? ctx.t.fun.remindme.stored(link, asQuote)
-				: ctx.t.fun.remindme.storedSlash(
-						channelMention(ctx.channelId),
-						seconds(ctx.now()),
-						asQuote,
-					),
-		);
 		return await setReminder(
 			ctx,
 			when,
-			{ text: message, link, message: text },
+			{ text: message, link },
 			ctx.surface === "text" ? "public" : "private",
 		);
 	},

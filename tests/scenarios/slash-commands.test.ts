@@ -480,7 +480,6 @@ describe("slash commands", () => {
 					...ev,
 					data: {
 						...ev.data,
-						message: stableTimes(ev.data.message),
 						set_at: "<now>",
 					},
 				}),
@@ -489,8 +488,6 @@ describe("slash commands", () => {
 				  "data": {
 				    "channel_id": "<channel:general>",
 				    "link": "https://discord.com/channels/<guild:test guild>/<channel:general>",
-				    "message": "Reminder in <#<channel:general>> from <t:TIME>:
-				> far future",
 				    "set_at": "<now>",
 				    "text": "far future",
 				    "user_id": "<user:member>",

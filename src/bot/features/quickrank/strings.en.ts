@@ -169,7 +169,6 @@ export const en = defineCatalog({
 			"You need the **Manage Roles** permission or the quickrank role to give ranks.",
 		cantTakeBack:
 			"You need the **Manage Roles** permission or the quickrank role to take ranks back.",
-		onlyInServer: "This only works in a server.",
 		/** `call` is /quickrank, as markdown */
 		noRanks: (call: string): Plain =>
 			plain`There are no ranks you can give. To set them up, use ${call}.`,

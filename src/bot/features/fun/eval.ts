@@ -16,11 +16,15 @@ import {
 } from "../../framework";
 import { snowflakeTime } from "../../../lib/snowflake";
 
-/** The bot as a mention, or its name before it knows its own id. */
-const botName = (ctx: Ctx) =>
-	ctx.guilds.botUserId === undefined
-		? ctx.t.fun.eval.botName
-		: mention({ user: ctx.guilds.botUserId, ping: false });
+/**
+ * The bot as a mention. Its id is known once its shard is ready, and messages only come
+ * after that.
+ */
+function botName(ctx: Ctx) {
+	const id = ctx.guilds.botUserId;
+	if (id === undefined) throw new Error("the bot's own id isn't known yet");
+	return mention({ user: id, ping: false });
+}
 
 /** `message.reply("…")`: the one input that "resolves" into a message. */
 const REPLY_START = 'message.reply("';

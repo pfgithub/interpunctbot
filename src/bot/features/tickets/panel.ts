@@ -61,7 +61,7 @@ import {
 	tooLongToPost,
 	warning,
 } from "../../framework";
-import { vetStoredText } from "./stored-text";
+import { vetMentions, vetStoredText } from "./stored-text";
 import {
 	postForm,
 	questionForm,
@@ -560,11 +560,7 @@ async function setPart(
 					: undefined;
 			if (notYours) return { response: refusal(ctx, notYours) };
 			const roles = ctx.input?.roles() ?? [];
-			const vetted = vetStoredText(
-				ctx,
-				staffPingText(roles),
-				"staffPing",
-			);
+			const vetted = vetMentions(ctx, staffPingText(roles));
 			const result = await saveConfig(ctx, (m) => {
 				// the staff's mentions take the place of an old ping text
 				delete m.ping;
@@ -633,7 +629,7 @@ async function setWelcome(
 		ctx.t,
 		ctx.input.text("welcome"),
 		(t) => {
-			const v = vetStoredText(ctx, t, "welcomeMessage");
+			const v = vetStoredText(ctx, t);
 			v.warnings.forEach((w) => warnings.set(markdownOf(w), w));
 			return v.text;
 		},
@@ -645,7 +641,7 @@ async function setWelcome(
 		: tooLongToPost(ctx.t, box.text, welcomeAdded(ctx.guildT));
 	if (tooLong) return { response: warning(tooLong) };
 	const mentions = box.text
-		? vetStoredText(ctx, box.text, "welcomeMessage").mentions
+		? vetStoredText(ctx, box.text).mentions
 		: undefined;
 	const result = await saveConfig(ctx, (m) => {
 		m.welcome = box.text;

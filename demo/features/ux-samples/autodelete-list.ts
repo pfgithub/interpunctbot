@@ -6,6 +6,7 @@
 
 import {
 	callOf,
+	channelMention,
 	denial,
 	inServer,
 	container,
@@ -31,10 +32,24 @@ import {
 import { plain } from "../../../src/bot/framework/i18n";
 // the catalog's types: the rule texts below read t.autodelete
 import type {} from "../../../src/bot/catalogs";
-import { pausedNote } from "../../../src/bot/features/autodelete/pause";
-import { formatRule } from "../../../src/bot/features/autodelete/format-rule";
-import { loadRules } from "../../../src/bot/features/autodelete/storage";
+import { ruleSentence } from "../../../src/bot/features/autodelete/format-rule";
+import {
+	loadRules,
+	type AutodeleteRule,
+} from "../../../src/bot/features/autodelete/storage";
 import { autodeleteCommand } from "../../../src/bot/features/autodelete/panel";
+
+/**
+ * A rule in one line: a delete rule's sentence, as on the panel's page; other rules their
+ * card's first line.
+ */
+function ruleLine(ctx: GuildCtx, r: AutodeleteRule): string {
+	const words = ctx.t.autodelete.panel;
+	if (r.type === "publish")
+		return markdownOf(words.publishHead(channelMention(r.channel)));
+	if (r.type === "inert") return markdownOf(words.inertHead);
+	return markdownOf(ruleSentence(ctx.t, r, r.disabled));
+}
 
 async function page(ctx: GuildCtx, wanted: number): Promise<Layout> {
 	const rules = await loadRules(ctx.guild.id);
@@ -50,10 +65,7 @@ async function page(ctx: GuildCtx, wanted: number): Promise<Layout> {
 			]),
 		]);
 	const { items: shown, page: n, pages } = pageOf(rules, wanted);
-	const lines = shown.map(
-		(r) =>
-			`**${r.id}.** ${markdownOf(formatRule(ctx.t, r))}${markdownOf(pausedNote(ctx.t, r)) ?? ""}`,
-	);
+	const lines = shown.map((r) => `**${r.id}.** ${ruleLine(ctx, r)}`);
 	const count = `${rules.length} ${rules.length === 1 ? "rule" : "rules"}`;
 	return layout([
 		container({}, [
