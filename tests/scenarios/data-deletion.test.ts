@@ -8,8 +8,8 @@ import { ROUTES } from "../../sim/fake-discord/route-names";
 // minutes, and only if Discord's REST API confirms the bot isn't in the server; a rejoin
 // cancels it, and pending deletions survive a restart. A Discord outage deletes nothing.
 //
-// Timers run 120× faster: the 10-minute delay takes 5 s.
-const SCALE = 120;
+// Timers run 600× faster: the 10-minute delay takes 1 s.
+const SCALE = 600;
 const DELAY_MS = (10 * 60 * 1000) / SCALE;
 // servers removed while the bot was down (rows seeded before it starts)
 const GONE_DUE = "700000000000000001"; // due: deleted at startup
@@ -169,7 +169,7 @@ describe("data deletion when the bot leaves a server", () => {
 			guild: a.guild.id,
 			why: "left",
 		});
-		// Under load the bot may handle the rejoin only after the 5 s delay. Its check then
+		// Under load the bot may handle the rejoin only after the 1 s delay. Its check then
 		// waits for this answer, so the rejoin still finds the pending row and cancels it.
 		const answer = t.discord.heldResponses.hold(ROUTES.getGuild);
 		t.discord.botRejoinsGuild(a.guild);

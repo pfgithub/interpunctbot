@@ -232,7 +232,7 @@ export class Panel {
 		interaction: { id: string },
 	): Promise<any[]> {
 		await this.discord.waitForInteractionResponse(interaction);
-		await waitForBot(this.discord, start);
+		await waitForBot(this.discord);
 		const responses =
 			this.discord.interactionResponses.get(interaction.id) ?? [];
 		const opened = responses.find(

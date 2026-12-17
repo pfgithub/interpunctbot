@@ -3,6 +3,11 @@
 	// INTERPUNCT_EXTRA_FEATURES), built to built/ as `npm run build` builds the bot alone;
 	// the test features write literal text, as the tests may (tests/unlocalized-text.ts)
 	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		// a test run rebuilds only what changed; kept in built/, so removing built/ starts over
+		"incremental": true,
+		"tsBuildInfoFile": "./built/.test-build.tsbuildinfo"
+	},
 	"include": [
 		"src/**/*",
 		"tests/fixtures/features/**/*",

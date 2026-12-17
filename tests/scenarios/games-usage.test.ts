@@ -8,11 +8,17 @@ import { rowsOf } from "../harness/layout";
 import { type FakeMessage, type FakeUser } from "../../sim/fake-discord";
 import { pressComponent } from "../harness/conversation";
 import { sleep } from "../../src/lib/sleep";
+import { waitForBot } from "../../sim/fake-discord/waiting";
+
+/** How often the bot writes the counters here. */
+const FLUSH_MS = 50;
 
 type Totals = Map<string, number>;
 
 describe("games' usage counters", () => {
-	const t = useBot({ env: { INTERPUNCT_USAGE_FLUSH_SECONDS: "1" } });
+	const t = useBot({
+		env: { INTERPUNCT_USAGE_FLUSH_SECONDS: String(FLUSH_MS / 1000) },
+	});
 
 	async function totals(): Promise<Totals> {
 		const rows = await t.bot.query<{
@@ -29,10 +35,21 @@ describe("games' usage counters", () => {
 		return out;
 	}
 
-	/** Totals once the bot has flushed everything done so far (it flushes every second). */
+	/**
+	 * Totals once the bot has flushed everything done so far: it has finished what it was
+	 * handling (so its counts are recorded), then the totals stayed the same over a few
+	 * flushes.
+	 */
 	async function settled(): Promise<Totals> {
-		await sleep(1500);
-		return await totals();
+		await waitForBot(t.discord);
+		let last = "";
+		for (;;) {
+			await sleep(FLUSH_MS * 2);
+			const now = await totals();
+			const key = JSON.stringify([...now]);
+			if (key === last) return now;
+			last = key;
+		}
 	}
 
 	function growth(before: Totals, after: Totals): Record<string, number> {
@@ -93,7 +110,6 @@ describe("games' usage counters", () => {
 			rowsOf(inertmenu)[0]!.components[0]!.custom_id!,
 		);
 
-		await sleep(2500);
-		expect(growth(before, await totals())).toMatchSnapshot();
+		expect(growth(before, await settled())).toMatchSnapshot();
 	});
 });

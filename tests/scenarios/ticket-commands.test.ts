@@ -23,10 +23,17 @@ import {
 	type TicketServerOptions,
 } from "../harness/features/tickets";
 import { sleep } from "../../src/lib/sleep";
+import { waitForBot } from "../../sim/fake-discord/waiting";
 import { ROUTES } from "../../sim/fake-discord/route-names";
 
+/**
+ * The bot's timers run this many times faster (sim/start-bot/fast-timers.cjs): a ticket's
+ * delete of 3 s comes 600 ms after the close.
+ */
+const SCALE = 5;
+
 describe("ticket commands", () => {
-	const t = useBot();
+	const t = useBot({ timerScale: SCALE });
 
 	type Setup = TicketServer;
 	const setup = (opts?: TicketServerOptions) =>
@@ -254,7 +261,7 @@ describe("ticket commands", () => {
 		);
 		const start = t.discord.mark();
 		t.discord.userReacts(s.invitation, s.member, "📬");
-		await sleep(500);
+		await waitForBot(t.discord);
 		expect(
 			t.discord
 				.callsSince(start, (c) => c.method !== "GET")
@@ -322,7 +329,7 @@ describe("ticket commands", () => {
 				modRole,
 				Perm.ManageGuild | Perm.ManageChannels,
 			);
-			await sleep(100);
+			await t.discord.eventsHandled();
 			expect(
 				t.discord.redact(
 					replies(await confirm.press("Turn tickets off")).join("\n"),
@@ -419,7 +426,7 @@ describe("ticket commands", () => {
 		const msg = t.discord.userSends(other, s.owner, "the rules");
 		const start = t.discord.mark();
 		t.discord.userReacts(msg, s.owner, "🗑️");
-		await sleep(800);
+		await waitForBot(t.discord);
 		expect(t.discord.callsSince(start, (c) => c.method !== "GET")).toEqual(
 			[],
 		);
@@ -431,7 +438,7 @@ describe("ticket commands", () => {
 		const msg = t.discord.userSends(other, s.member, "the rules");
 		const start = t.discord.mark();
 		t.discord.userReacts(msg, s.owner, "📝");
-		await sleep(800);
+		await waitForBot(t.discord);
 		expect(t.discord.callsSince(start, (c) => c.method !== "GET")).toEqual(
 			[],
 		);
@@ -448,7 +455,8 @@ describe("ticket commands", () => {
 				c.params.channel === channel.id,
 			{ after: start },
 		);
-		await sleep(300);
+		await waitForBot(t.discord);
+		const closedAt = Date.now();
 		const calls = () =>
 			t.discord
 				.callsSince(
@@ -470,7 +478,8 @@ describe("ticket commands", () => {
 
 		// a delete under a minute is a timer, lost on a restart; 🗑️ schedules it again
 		await t.bot.restart();
-		await sleep(3500);
+		// past the time the lost delete was due
+		await sleep(closedAt + 3000 / SCALE + 200 - Date.now());
 		start = t.discord.mark();
 		t.discord.userReacts(header, s.member, "🗑️");
 		await t.discord.waitForCall(
@@ -550,7 +559,7 @@ describe("ticket commands", () => {
 				c.route === ROUTES.editChannel &&
 				c.params.channel === channel.id,
 		);
-		await sleep(200);
+		await waitForBot(t.discord);
 		expect((await press(s.member)).data).toMatchObject({
 			content:
 				"<:error:0> You cannot close your own ticket after sending messages in it.",
@@ -566,7 +575,7 @@ describe("ticket commands", () => {
 		expect(t.discord.redact(untimed(textOf(notice.body)))).toBe(
 			"🔒 Closed by <@<user:owner>>. This channel is deleted <t:…:R>.",
 		);
-		await sleep(300);
+		await waitForBot(t.discord);
 		expect((await press(s.owner)).data).toMatchObject({
 			content: "<:error:0> This ticket is already closing.",
 		});
@@ -596,8 +605,8 @@ describe("ticket commands", () => {
 		expect(t.discord.redact((channel as { topic?: string }).topic)).toBe(
 			"+ <@<user:member>>'s ticket",
 		);
-		// the delete was due 3 seconds after the close: it deletes nothing
-		await sleep(3500);
+		// the delete was due 3 seconds (600 ms at SCALE) after the close: it deletes nothing
+		await sleep(3000 / SCALE + 200);
 		expect(
 			t.discord.callsSince(
 				start,
@@ -624,10 +633,19 @@ describe("ticket commands", () => {
 			s.member,
 		);
 		await notice.press("Reopen");
-		await sleep(1500);
+		// half the delete time: the first close's delete, were it still on, would come
+		// before the second close's
+		await sleep(1500 / SCALE);
 		start = t.discord.mark();
 		t.discord.clickButton(header, s.owner, closeId);
-		const closed = await t.discord.waitForBotMessage(channel, {
+		// the rename to closing-, before the second close schedules its delete
+		const renamed = await t.discord.waitForCall(
+			(c) =>
+				c.route === ROUTES.editChannel &&
+				c.params.channel === channel.id,
+			{ after: start },
+		);
+		await t.discord.waitForBotMessage(channel, {
 			after: start,
 			matchText: /^🔒 Closed/,
 		});
@@ -637,8 +655,11 @@ describe("ticket commands", () => {
 				c.params.channel === channel.id,
 			{ after: start },
 		);
-		// the second notice says 3 seconds: the reopen canceled the first close's delete
-		expect(deleted.at - closed.at).toBeGreaterThanOrEqual(2900);
+		// 3 seconds (600 ms at SCALE) after the second close, as its notice says: the reopen
+		// canceled the first close's delete
+		expect(deleted.at - renamed.at).toBeGreaterThanOrEqual(
+			3000 / SCALE - 5,
+		);
 	});
 
 	it("the header's Claim button (claiming on): anyone but the creator; the notice, and the header says who", async () => {
@@ -712,7 +733,7 @@ describe("ticket commands", () => {
 		await t.discord.waitForCall((c) => c.route === ROUTES.createChannel, {
 			after: start,
 		});
-		await sleep(300);
+		await waitForBot(t.discord);
 		expect(
 			t.discord
 				.callsSince(
@@ -773,7 +794,7 @@ describe("ticket commands", () => {
 		});
 		const start = t.discord.mark();
 		await openTicket(s);
-		await sleep(500);
+		await waitForBot(t.discord);
 		expect(copies(s, start)).toMatchInlineSnapshot(`
 			[
 			  {
@@ -790,7 +811,7 @@ describe("ticket commands", () => {
 			stored: (c) => ({ transcripts: c.transcripts.id }),
 		});
 		const { channel } = await openTicket(s);
-		await sleep(300);
+		await waitForBot(t.discord);
 		const start = t.discord.mark();
 		t.discord.userSends(
 			channel,
@@ -844,7 +865,7 @@ describe("ticket commands", () => {
 			stored: (c) => ({ transcripts: c.transcripts.id }),
 		});
 		const { channel } = await openTicket(s);
-		await sleep(300);
+		await waitForBot(t.discord);
 		const start = t.discord.mark();
 		t.discord.userSends(channel, s.member, "huge", {
 			// Discord's size of it
@@ -866,7 +887,7 @@ describe("ticket commands", () => {
 			stored: (c) => ({ transcripts: c.transcripts.id }),
 		});
 		const { channel } = await openTicket(s);
-		await sleep(300);
+		await waitForBot(t.discord);
 		const start = t.discord.mark();
 		const gone = picture("gone.png");
 		t.discord.external.set("dummyimage.com/gone.png", {
@@ -890,7 +911,7 @@ describe("ticket commands", () => {
 			stored: (c) => ({ transcripts: c.transcripts.id }),
 		});
 		const { channel } = await openTicket(s);
-		await sleep(300);
+		await waitForBot(t.discord);
 		const start = t.discord.mark();
 		t.discord.userSends(channel, s.member, "look", {
 			attachments: [picture("ok.png"), picture("bad.png", { flags: 16 })],
@@ -922,7 +943,7 @@ describe("ticket commands", () => {
 			stored: (c) => ({ transcripts: c.transcripts.id }),
 		});
 		const { channel } = await openTicket(s);
-		await sleep(300);
+		await waitForBot(t.discord);
 		// marked in Discord's answer to the copy
 		t.discord.fileScan.set("now.png", 64);
 		let start = t.discord.mark();
@@ -1030,7 +1051,7 @@ describe("ticket commands", () => {
 				c.params.channel === channel.id,
 			{ after: start },
 		);
-		await sleep(300);
+		await waitForBot(t.discord);
 		expect(
 			t.discord.callsSince(
 				start,

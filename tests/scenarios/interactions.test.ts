@@ -9,6 +9,7 @@ import { useBot } from "../harness/bot";
 import type { FakeMessage } from "../../sim/fake-discord";
 import { sleep } from "../../src/lib/sleep";
 import { ROUTES } from "../../sim/fake-discord/route-names";
+import { waitForBot } from "../../sim/fake-discord/waiting";
 
 const EPHEMERAL = 1 << 6;
 
@@ -26,12 +27,16 @@ describe("interaction responses", () => {
 		return { guild, general, alice, cool, owner: guild.owner };
 	}
 
-	async function waitResponses(ix: { id: string }, n: number, settle = 300) {
+	/**
+	 * The interaction's responses once there are `n` and the bot is done: its handler has
+	 * finished and none of its REST calls (a response still on its way) is in flight.
+	 */
+	async function waitResponses(ix: { id: string }, n: number) {
 		await t.discord.waitForInteractionResponse(ix, {
 			nth: n - 1,
 			timeout: 8_000,
 		});
-		await sleep(settle);
+		await waitForBot(t.discord);
 		return t.discord.interactionResponses.get(ix.id)!;
 	}
 
@@ -88,7 +93,7 @@ describe("interaction responses", () => {
 					c.route === ROUTES.callback &&
 					c.params.interaction === ix.id,
 			);
-			await sleep(300);
+			await waitForBot(t.discord);
 			expect(
 				t.discord.interactionErrors.splice(0).map((e) => e.code),
 			).toContain(10062);
@@ -104,8 +109,9 @@ describe("interaction responses", () => {
 		const s = setup();
 		t.discord.slowRoutes.set(ROUTES.callback, 2500);
 		const ix = t.discord.slashCommand(s.general, s.alice, "test");
-		// the reply lands at ~2.5 s; a defer sent at ~2 s would land at ~4.5 s, so wait past that
-		const responses = await waitResponses(ix, 1, 3000);
+		// the reply lands at ~2.5 s, past the auto-defer's deadline; a defer sent at ~2 s
+		// would still be in flight then (landing at ~4.5 s), which waitResponses waits for
+		const responses = await waitResponses(ix, 1);
 		expect(responses.map((r) => [r.kind, r.type])).toEqual([
 			["callback", 4],
 		]);
@@ -138,7 +144,9 @@ describe("interaction responses", () => {
 		const s = setup();
 		const msg = grantRoleButton(s);
 		const ix = t.discord.clickButton(msg, s.alice, customId(msg));
-		const responses = await waitResponses(ix, 1, 2500);
+		// past the auto-defer's deadline (2 s after the bot got the interaction)
+		await sleep(2500);
+		const responses = await waitResponses(ix, 1);
 		expect(responses.map((r) => [r.kind, r.type])).toEqual([
 			["callback", 4],
 		]);

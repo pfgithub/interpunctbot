@@ -34,6 +34,16 @@ export function runInBackground(v: Promise<unknown>, what: string): void {
 }
 
 /**
+ * Counts `v` as work the gateway event being handled started (backgroundStartedBy), as
+ * runInBackground does, leaving what handles its result to the caller.
+ */
+export function startedWork(v: Promise<unknown>): void {
+	started?.push(v.then(noop, noop));
+}
+
+const noop = () => undefined;
+
+/**
  * Runs `f` and returns the work it started with runInBackground, each settling when that
  * work has (for the tests' gatewayEventHandled event: a gateway event's handlers start
  * their work this way).

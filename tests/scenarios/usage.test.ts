@@ -1,7 +1,7 @@
 // Feature-usage counters (src/observability/command-usage.ts, table usage_daily): counts by command ×
 // invocation kind × result, distinct guilds per key, and never any content or ids.
 //
-// The bot flushes every second here (INTERPUNCT_USAGE_FLUSH_SECONDS=1; 5 minutes in
+// The bot flushes every FLUSH_MS here (INTERPUNCT_USAGE_FLUSH_SECONDS; 5 minutes in
 // production), so rows appear on the flush timer. Tests share the bot and its table:
 // each one uses fresh guilds and checks how the totals changed.
 
@@ -13,12 +13,16 @@ import { type FakeChannel, type FakeUser } from "../../sim/fake-discord";
 import { ownGet } from "../../src/lib/safekeys";
 import { replyTo } from "../harness/conversation";
 import { sleep } from "../../src/lib/sleep";
+import { waitForBot } from "../../sim/fake-discord/waiting";
+
+/** How often the bot writes the counters here. */
+const FLUSH_MS = 50;
 
 type Totals = Record<string, { count: number; guilds: number }>;
 
 describe("usage counters", () => {
 	const t = useBot({
-		env: { INTERPUNCT_USAGE_FLUSH_SECONDS: "1" },
+		env: { INTERPUNCT_USAGE_FLUSH_SECONDS: String(FLUSH_MS / 1000) },
 		async beforeStart(query) {
 			// retention: rows older than 400 days are deleted
 			const row = (day: string) =>
@@ -88,12 +92,19 @@ describe("usage counters", () => {
 	}
 
 	/**
-	 * The totals once everything done so far has been flushed (the flush runs every
-	 * second): take this as the baseline before the actions a test counts.
+	 * The totals once everything done so far has been flushed: the bot has finished what it
+	 * was handling (so its counts are recorded), then the totals stayed the same over a few
+	 * flushes. Take this as the baseline before the actions a test counts.
 	 */
 	async function settled(): Promise<Totals> {
-		await sleep(1500);
-		return await totals();
+		await waitForBot(t.discord);
+		let last = "";
+		for (;;) {
+			await sleep(FLUSH_MS * 2);
+			const now = await totals();
+			if (JSON.stringify(now) === last) return now;
+			last = JSON.stringify(now);
+		}
 	}
 
 	/** Wait until the listed totals grew by exactly these amounts (guilds: new distinct guilds). */
@@ -122,7 +133,7 @@ describe("usage counters", () => {
 			Date.now() < deadline &&
 			JSON.stringify(growth(now)) !== JSON.stringify(expected)
 		) {
-			await sleep(200);
+			await sleep(FLUSH_MS / 2);
 			now = await totals();
 		}
 		expect(growth(now)).toEqual(expected);
@@ -393,7 +404,7 @@ describe("usage counters", () => {
 		const deadline = Date.now() + 8000;
 		let rows = await rolling();
 		while (Date.now() < deadline && guildsIn(rows) < before + 3) {
-			await sleep(200);
+			await sleep(FLUSH_MS / 2);
 			rows = await rolling();
 		}
 		expect(guildsIn(rows)).toBeGreaterThanOrEqual(before + 3);
@@ -474,8 +485,10 @@ describe("usage counters", () => {
 			expect(await run(s.general, s.owner, "ip!ping")).toMatch(
 				/Pong|misses/,
 			);
-			// at least two flushes (one a second) write the counts, then fail on the 30-day rows
-			await sleep(2500);
+			// several flushes (one every FLUSH_MS) write the counts, then fail on the
+			// 30-day rows
+			await waitForBot(t.discord);
+			await sleep(FLUSH_MS * 6);
 		} finally {
 			await refuseRollingRows(false);
 		}

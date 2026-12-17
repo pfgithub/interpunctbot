@@ -50,6 +50,9 @@ export async function startEdge(o: {
 			cwd: o.root,
 			env: {
 				...process.env,
+				NODE_ENV: "test",
+				// a restarted bot's shards identify at once, not after Discord's 5 s
+				INTERPUNCT_TEST_IDENTIFY_INTERVAL_MS: "20",
 				CREDENTIALS_DIRECTORY: creds,
 				DISCORD_API_URL: o.discord.apiUrl,
 				INTERPUNCT_EDGE_SOCKET_DIR: socketDir,

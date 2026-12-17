@@ -42,10 +42,9 @@ export function createRest(): REST {
 	const rest = new REST({
 		version: "10",
 		// each bot process limits its own calls: an equal share of the bot's global limit
-		globalRequestsPerSecond: Math.max(
-			1,
-			Math.floor(GLOBAL_PER_SECOND / botProcess().count),
-		),
+		globalRequestsPerSecond:
+			env.testGlobalRequestsPerSecond ??
+			Math.max(1, Math.floor(GLOBAL_PER_SECOND / botProcess().count)),
 		...(dir
 			? {
 					// the host is ignored: the agent connects to the socket

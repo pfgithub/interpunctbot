@@ -12,6 +12,14 @@ import type { EventHandling, MessageHandling } from "./waiting.ts";
 export class Gateway {
 	/** connected, identified gateway sockets and their [shard id, shard count] */
 	private readonly sockets = new Map<WebSocket, [number, number]>();
+	/**
+	 * What each socket was sent that the bot reports handling: once the socket closes (the
+	 * edge closes a leaving bot process's shards) the bot never will, so it counts as done.
+	 */
+	private readonly sentOn = new Map<
+		WebSocket,
+		{ messages: [channelId: string, messageId: string][]; seqs: number[] }
+	>();
 	private seq = 0;
 	/** dispatchSoon's events, not sent yet */
 	private pendingDispatches: [string, unknown][] = [];
@@ -54,6 +62,11 @@ export class Gateway {
 		this.dispatchNow(t, d);
 	}
 
+	/** Whether any event is waiting to go out (dispatchSoon). */
+	pending(): boolean {
+		return this.pendingDispatches.length > 0;
+	}
+
 	/** Whether a MESSAGE_CREATE in the channel is waiting to go out (dispatchSoon). */
 	messageCreatePending(channelId: string): boolean {
 		return this.pendingDispatches.some(
@@ -81,17 +94,24 @@ export class Gateway {
 		const text = JSON.stringify(payload);
 		// like Discord: guild events go to the guild's shard, everything else (DMs) to shard 0
 		const guildId = guildOf(t, d);
+		const message =
+			t === "MESSAGE_CREATE"
+				? (d as { channel_id: string; id: string })
+				: undefined;
 		let delivered = false;
 		for (const [ws, [shard, count]] of this.sockets) {
 			if ((guildId ? shardOf(guildId, count) : 0) === shard) {
 				this.fake.latency.gateway(() => ws.send(text));
 				delivered = true;
+				const sent = this.sentOn.get(ws);
+				if (message)
+					sent?.messages.push([message.channel_id, message.id]);
+				else sent?.seqs.push(payload.s);
 			}
 		}
-		if (delivered && t === "MESSAGE_CREATE") {
-			const { channel_id, id } = d as { channel_id: string; id: string };
-			this.handling.delivered(channel_id, id);
-		} else if (delivered) this.events.delivered(payload.s);
+		if (delivered && message)
+			this.handling.delivered(message.channel_id, message.id);
+		else if (delivered) this.events.delivered(payload.s);
 	}
 
 	/** A shard connected. */
@@ -120,6 +140,7 @@ export class Gateway {
 						0, 1,
 					];
 					this.sockets.set(ws, [shard, count]);
+					this.sentOn.set(ws, { messages: [], seqs: [] });
 					fake.lastIdentify = msg.d;
 					fake.identifies.push(msg.d);
 					const mine = [...fake.guilds.values()].filter(
@@ -179,7 +200,14 @@ export class Gateway {
 					break;
 			}
 		});
-		ws.on("close", () => this.sockets.delete(ws));
+		ws.on("close", () => {
+			this.sockets.delete(ws);
+			const sent = this.sentOn.get(ws);
+			this.sentOn.delete(ws);
+			for (const [channelId, messageId] of sent?.messages ?? [])
+				this.handling.handled(channelId, messageId);
+			for (const seq of sent?.seqs ?? []) this.events.handled(seq);
+		});
 	}
 }
 

@@ -670,24 +670,24 @@ describe("waitForBot", () => {
 		return r;
 	};
 
-	it("returns after firstMs when the bot does nothing", async () => {
+	it("returns once the bot has stayed idle for settleMs", async () => {
 		discord = await FakeDiscord.start();
 		const start = Date.now();
-		await waitForBot(discord, discord.mark(), { firstMs: 100 });
-		expect(Date.now() - start).toBeGreaterThanOrEqual(90);
-		expect(Date.now() - start).toBeLessThan(400);
+		await waitForBot(discord, { settleMs: 50 });
+		expect(Date.now() - start).toBeGreaterThanOrEqual(45);
+		expect(Date.now() - start).toBeLessThan(300);
 	});
 
-	it("waits for calls to stop for quietMs, counting calls in flight", async () => {
+	it("waits for the calls in flight, and for those that follow within settleMs", async () => {
 		discord = await FakeDiscord.start();
 		const d = discord;
 		const mark = d.mark();
 		const start = Date.now();
 		d.latency.set({ restMs: 150 });
-		// a call now, one in flight from 100 ms to 250 ms
+		// a call now, in flight until 150 ms; one more at 200 ms, in flight until 350 ms
 		void get(d);
-		setTimeout(() => void get(d), 100);
-		await waitForBot(d, mark, { quietMs: 100, firstMs: 50 });
+		setTimeout(() => void get(d), 200);
+		await waitForBot(d, { settleMs: 100 });
 		expect(d.calls.length - mark).toBe(2);
 		expect(Date.now() - start).toBeGreaterThanOrEqual(340);
 	});
@@ -695,10 +695,9 @@ describe("waitForBot", () => {
 	it("gives up after maxMs", async () => {
 		discord = await FakeDiscord.start();
 		const d = discord;
-		const mark = d.mark();
 		const timer = setInterval(() => void get(d), 30);
 		try {
-			const r = await waitForBot(d, mark, { quietMs: 100, maxMs: 300 });
+			const r = await waitForBot(d, { settleMs: 100, maxMs: 300 });
 			expect(r.timedOut).toBe(true);
 		} finally {
 			clearInterval(timer);
@@ -726,17 +725,13 @@ describe("matching a message's text", () => {
 	/** #general with one message from the owner that mentions the member. */
 	async function session(): Promise<FlowSession> {
 		discord = await FakeDiscord.start();
-		const s = new FlowSession(
-			discord,
-			{
-				users: [{ name: "owner", owner: true }, { name: "member" }],
-				channels: [{ name: "general" }],
-				messages: [
-					{ in: "general", from: "owner", content: "hi {member}" },
-				],
-			},
-			{ firstMs: 50 },
-		);
+		const s = new FlowSession(discord, {
+			users: [{ name: "owner", owner: true }, { name: "member" }],
+			channels: [{ name: "general" }],
+			messages: [
+				{ in: "general", from: "owner", content: "hi {member}" },
+			],
+		});
 		await s.start();
 		return s;
 	}
@@ -778,11 +773,10 @@ describe("templates in a step's text", () => {
 
 	it("{:emoji:} is the world's custom emoji, not a member's name", async () => {
 		discord = await FakeDiscord.start();
-		const s = new FlowSession(
-			discord,
-			{ users: [{ name: "owner", owner: true }], emojis: ["pog"] },
-			{ firstMs: 50 },
-		);
+		const s = new FlowSession(discord, {
+			users: [{ name: "owner", owner: true }],
+			emojis: ["pog"],
+		});
 		await s.start();
 		const pog = s.emojis.get("pog")!;
 		expect(s.expand("{:pog:} {owner}")).toBe(

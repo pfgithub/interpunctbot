@@ -13,6 +13,8 @@ import { parseFlow, type Role } from "../../sim/flow/format";
 import { runFlow } from "../../sim/flow/runner";
 
 const DIR = path.join(__dirname, "../../demo/flows");
+/** The bot's timers, and the flows' pauses that wait for them, run this much faster. */
+const TIMER_SCALE = 10;
 const files = fs
 	.readdirSync(DIR)
 	.filter((f) => f.endsWith(".json"))
@@ -27,7 +29,7 @@ async function play(t: ReturnType<typeof useBot>, file: string, role: Role) {
 	const { session, results, failed } = await runFlow(
 		t.discord,
 		flow,
-		undefined,
+		{ timerScale: TIMER_SCALE },
 		role,
 	);
 	expect(
@@ -50,7 +52,10 @@ async function play(t: ReturnType<typeof useBot>, file: string, role: Role) {
 
 describe("demo flows", () => {
 	// seeded, so a random answer (a minesweeper board) is the same on every run
-	const t = useBot({ env: { INTERPUNCT_TEST_RANDOM_SEED: "1" } });
+	const t = useBot({
+		env: { INTERPUNCT_TEST_RANDOM_SEED: "1" },
+		timerScale: TIMER_SCALE,
+	});
 
 	it("there are flows", () => {
 		expect(files.length).toBeGreaterThanOrEqual(1);

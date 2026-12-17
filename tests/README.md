@@ -33,7 +33,7 @@ each kind of work to one of them:
 | `gateway.ts`                          | the shards' WebSocket connections, identify and READY, dispatching events in order                     |
 | `rest.ts`                             | answering REST calls: the route table, recording, latency, refusals, held answers, third-party stubs   |
 | `routes.ts`, `routes/`                | the REST routes, one file per kind of resource                                                         |
-| `waiting.ts`                          | `waitForCall`, `waitForBotMessage`, `barrier`, and `waitForBot` (the bot has gone quiet)               |
+| `waiting.ts`                          | `waitForCall`, `waitForBotMessage`, `barrier`, and `waitForBot` (the bot has nothing left to do)       |
 | `route-names.ts`                      | names for the REST routes tests look for                                                               |
 | `latency.ts`                          | the delays `discord.latency` adds to REST calls and gateway events                                     |
 | `protocol.ts`, `checks.ts`, `text.ts` | recorded calls, Discord's errors and pings; what Discord refuses in a body; a message's text           |
@@ -112,6 +112,9 @@ for `src/bot/framework/`, `tests/unit/sim/` for `sim/`, …); what several of th
   code sets 60× shorter (`sim/start-bot/fast-timers.cjs`),
   so a 60 s timeout takes 1 s. Libraries' safety timeouts (database pool, REST requests, gateway)
   keep their length. `Date.now()` isn't scaled. It applies to the whole file, so keep such tests in their own file (`long-timers.test.ts`).
+- **Restarts:** the edge leaves 20 ms between two identifies of a shard bucket in the tests
+  (`INTERPUNCT_TEST_IDENTIFY_INTERVAL_MS`, set by `sim/start-bot/edge.ts`) where Discord asks
+  for 5 s, so `bot.restart()` takes about half a second.
 - **Database:** `bot.query(sql, bindings)` reads the bot's database (SQLite, or Postgres with `TEST_PG_URL`). For example, the
   `error_reports` table shows what the bot would have reported in production (one row per
   guild + fingerprint, with a `count`). To seed rows before the bot starts, pass

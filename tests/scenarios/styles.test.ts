@@ -316,13 +316,11 @@ describe("styles: samples of every message feature", () => {
 		expect(priv.r.type).toBe(4);
 		expect(priv.r.data.flags).toBe(EPHEMERAL);
 
+		// the thinking and the slow update each take 3 s: they run at the same time, and
+		// think's answer is checked once the slow update has been acknowledged
 		const think = await press(s, panel, "Think, then reply");
 		expect(think.r.type).toBe(5);
 		expect(think.r.data.flags ?? 0).toBe(0);
-		const thought = await t.discord.waitForInteractionResponse(think.ix, {
-			nth: 1,
-		});
-		expect(thought.data.content).toContain("after 3 seconds");
 
 		const thinkPrivately = await press(s, panel, "Think privately");
 		expect(thinkPrivately.r.type).toBe(5);
@@ -334,6 +332,10 @@ describe("styles: samples of every message feature", () => {
 
 		const slow = await press(s, panel, "Update slowly");
 		expect(slow.r.type).toBe(6); // the framework's acknowledgement after 2 s
+		const thought = await t.discord.waitForInteractionResponse(think.ix, {
+			nth: 1,
+		});
+		expect(thought.data.content).toContain("after 3 seconds");
 		await t.discord.waitForInteractionResponse(slow.ix, { nth: 1 });
 		expect(panel.content).toContain("Updated in place 2 times");
 

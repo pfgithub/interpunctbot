@@ -68,6 +68,13 @@ export type UserDrafts = {
 	form?: Record<string, unknown>;
 };
 
+/**
+ * How a flow waits: for the bot after each step (waitForBot), and in a pause step, its time
+ * divided by `timerScale`, the bot's (useBot({ timerScale }), so a pause still outlasts the
+ * bot's timer it waits for.
+ */
+export type FlowWaits = WaitOptions & { timerScale?: number };
+
 /** A world built in a fake Discord, and the steps a flow takes in it. */
 export class FlowSession {
 	guild!: FakeGuild;
@@ -88,7 +95,7 @@ export class FlowSession {
 	constructor(
 		readonly discord: FakeDiscord,
 		readonly world: World = DEFAULT_WORLD,
-		readonly wait: WaitOptions = {},
+		readonly wait: FlowWaits = {},
 	) {}
 
 	/** Build the world, deliver it to the bot and run its setup steps (`side`'s). */
@@ -96,9 +103,8 @@ export class FlowSession {
 		const d = this.discord;
 		d.storeInteractionReplies = true;
 		buildWorld(this);
-		const mark = d.mark();
 		d.deliverGuild(this.guild);
-		await waitForBot(d, mark, { firstMs: 300, ...this.wait });
+		await waitForBot(d, this.wait);
 		const results: StepResult[] = [];
 		for (const step of setupFor(this.world, side)) {
 			const r = await this.run(step);
@@ -258,7 +264,7 @@ export class FlowSession {
 		const s = step as StepFields;
 		// the steps that send Discord nothing
 		if (kind === "pause") {
-			await sleep(s.pause);
+			await sleep(s.pause / (this.wait.timerScale ?? 1));
 			return {};
 		}
 		if (kind === "nothing") return {};
@@ -279,7 +285,6 @@ export class FlowSession {
 			saveDraft(this, kind, s, as, where);
 			return {};
 		}
-		const mark = this.discord.mark();
 		const sent = act(this, kind, s, { as, user, channel });
 		if (step.wait === false) {
 			if (sent.interaction)
@@ -291,7 +296,7 @@ export class FlowSession {
 				);
 			return {};
 		}
-		const waited = await waitForBot(this.discord, mark, this.wait);
+		const waited = await waitForBot(this.discord, this.wait);
 		if (sent.interaction)
 			noteOpenedModal(
 				this,
@@ -335,7 +340,7 @@ export class FlowSession {
 export async function runFlow(
 	discord: FakeDiscord,
 	flow: Flow,
-	wait: WaitOptions = {},
+	wait: FlowWaits = {},
 	role: Role = "after",
 ): Promise<{
 	session: FlowSession;

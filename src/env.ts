@@ -224,6 +224,26 @@ export const env = {
 		return this.test && set("INTERPUNCT_TEST_PSEUDO_LOCALE");
 	},
 	/**
+	 * INTERPUNCT_TEST_IDENTIFY_INTERVAL_MS (NODE_ENV=test only): the time the edge leaves
+	 * between two identifies of a bucket, so a test's restarts don't wait Discord's 5 s
+	 * against the fake. Default: 5 s.
+	 */
+	get testIdentifyIntervalMs(): number | undefined {
+		return this.test
+			? number("INTERPUNCT_TEST_IDENTIFY_INTERVAL_MS")
+			: undefined;
+	},
+	/**
+	 * INTERPUNCT_TEST_GLOBAL_REQUESTS_PER_SECOND (NODE_ENV=test only): the bot's REST calls a
+	 * second, in place of Discord's global limit (the test harness lifts it: the fake has
+	 * none). Default: 50, shared among the bot processes.
+	 */
+	get testGlobalRequestsPerSecond(): number | undefined {
+		return this.test
+			? number("INTERPUNCT_TEST_GLOBAL_REQUESTS_PER_SECOND")
+			: undefined;
+	},
+	/**
 	 * STRINGS_RECORD_DIR (NODE_ENV=test only): where `npm run strings:record` records what
 	 * the bot sends; the bot writes there the tree of each text it sends
 	 * (src/transport/text-trees.ts). Off when unset.

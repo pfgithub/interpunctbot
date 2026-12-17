@@ -20,10 +20,31 @@ import {
 	postTicketButton,
 } from "../harness/features/tickets";
 import { sleep } from "../../src/lib/sleep";
+import { waitForBot } from "../../sim/fake-discord/waiting";
 import { ROUTES } from "../../sim/fake-discord/route-names";
 
+/**
+ * The bot's timers run this many times faster (sim/start-bot/fast-timers.cjs): an autoclose
+ * of 1 s comes 200 ms after the ticket opens.
+ */
+const SCALE = 5;
+
 describe("ticket creation: the CREATETICKET button", () => {
-	const t = useBot();
+	const t = useBot({ timerScale: SCALE });
+
+	/**
+	 * Resolves once the autoclose of the ticket in `s` has run (whatever it did), from the
+	 * bot's event number `from` on.
+	 */
+	const autocloseRan = (s: Setup, from = 0) =>
+		t.bot.waitForEvent(
+			{
+				event: "memoryTimedEventRan",
+				guild: s.guild.id,
+				kind: "ticket_autoclose",
+			},
+			{ from },
+		);
 
 	type Setup = {
 		guild: FakeGuild;
@@ -645,7 +666,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 			}),
 		});
 		const { start } = await press(s);
-		await sleep(300);
+		await waitForBot(t.discord);
 		expect(
 			t.discord
 				.callsSince(start, (c) => c.route === ROUTES.postMessage)
@@ -663,7 +684,8 @@ describe("ticket creation: the CREATETICKET button", () => {
 				welcome: "Hi.",
 				question: "What's your account name?",
 				ping: `<@&${ids.staff}> new ticket`,
-				autoclose: 1000,
+				// 300 ms at SCALE: after the answer marks the ticket written
+				autoclose: 1500,
 			}),
 		});
 		t.discord.allowPings(); // the staff role ping is the point
@@ -674,7 +696,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 			"What's your account name?": "  speedy @everyone\nsecond line ",
 		});
 		const channel = ticketOf(s);
-		await sleep(1500); // past the autoclose
+		await autocloseRan(s);
 		expect(
 			t.discord
 				.callsSince(
@@ -821,18 +843,15 @@ describe("ticket creation: the CREATETICKET button", () => {
 				category: ids.category,
 				invitation: { channel: ids.config, message: ids.config },
 				welcome: "Hi.",
-				autoclose: 1000,
+				// 300 ms at SCALE: after the message marks the ticket written
+				autoclose: 1500,
 			}),
 		});
 		const { start } = await press(s);
 		const channel = ticketOf(s);
 		t.discord.userSends(channel, s.member, "here's my request");
 		// the autoclose runs, finds the ticket written in, and does nothing
-		await t.bot.waitForEvent({
-			event: "memoryTimedEventRan",
-			guild: s.guild.id,
-			kind: "ticket_autoclose",
-		});
+		await autocloseRan(s);
 		// the header, then the topic marked active (+), and nothing more
 		expect(
 			t.discord
@@ -852,18 +871,15 @@ describe("ticket creation: the CREATETICKET button", () => {
 			ticket: (ids) => ({
 				category: ids.category,
 				welcome: "Hi.",
-				autoclose: 1000,
+				// 300 ms at SCALE: after the message marks the ticket written
+				autoclose: 1500,
 			}),
 		});
 		const { start } = await press(s);
 		const channel = ticketOf(s);
 		t.discord.userSends(channel, s.member, "here's my request");
 		// the autoclose runs, finds the ticket written in, and does nothing
-		await t.bot.waitForEvent({
-			event: "memoryTimedEventRan",
-			guild: s.guild.id,
-			kind: "ticket_autoclose",
-		});
+		await autocloseRan(s);
 		expect(
 			t.discord.callsSince(
 				start,
@@ -881,14 +897,17 @@ describe("ticket creation: the CREATETICKET button", () => {
 			ticket: (ids) => ({
 				category: ids.category,
 				welcome: "Hi.",
-				autoclose: 1000,
+				// 300 ms at SCALE: after the channel is deleted
+				autoclose: 1500,
 			}),
 		});
 		await press(s);
 		const channel = ticketOf(s);
 		const del = t.discord.mark();
+		const from = t.bot.events().length;
 		t.discord.userDeletesChannel(channel); // staff delete it by hand
-		await sleep(2000);
+		// the autoclose runs after that, finds no ticket, and does nothing
+		await autocloseRan(s, from);
 		expect(
 			t.discord
 				.callsSince(
@@ -905,7 +924,8 @@ describe("ticket creation: the CREATETICKET button", () => {
 			ticket: (ids) => ({
 				category: ids.category,
 				welcome: "Hi.",
-				autoclose: 1000,
+				// 500 ms at SCALE: after tickets are turned off below
+				autoclose: 2500,
 				deleteAfter: 1000,
 			}),
 		});
@@ -930,7 +950,9 @@ describe("ticket creation: the CREATETICKET button", () => {
 			t.discord.storeInteractionReplies = false;
 		}
 		const off = t.discord.mark();
-		await sleep(2000);
+		const from = t.bot.events().length;
+		// the autoclose runs after that, finds tickets off, and does nothing
+		await autocloseRan(s, from);
 		expect(
 			t.discord
 				.callsSince(
@@ -1006,10 +1028,18 @@ describe("ticket creation: the CREATETICKET button", () => {
 			}),
 		});
 		await press(s);
+		const opened = Date.now();
 		const channel = ticketOf(s);
+		// not stored: only the bot's timer has it
+		expect(
+			await t.bot.query("select id from timed_events where key = ?", [
+				"TICKET_AUTOCLOSE:" + channel.id,
+			]),
+		).toEqual([]);
 		const start = t.discord.mark();
 		await t.bot.restart();
-		await sleep(2500);
+		// past the time the lost autoclose was due (1.5 s, 300 ms at SCALE)
+		await sleep(opened + 1500 / SCALE + 200 - Date.now());
 		expect(
 			t.discord.callsSince(
 				start,

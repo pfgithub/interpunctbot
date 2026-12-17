@@ -13,7 +13,7 @@ import {
 	type FakeMessage,
 	type FakeUser,
 } from "../../sim/fake-discord";
-import { sleep } from "../../src/lib/sleep";
+import { waitForBot } from "../../sim/fake-discord/waiting";
 
 describe("welcome / goodbye messages", () => {
 	const t = useBot();
@@ -96,7 +96,7 @@ describe("welcome / goodbye messages", () => {
 	async function nothingSent(act: () => void) {
 		const start = t.discord.mark();
 		act();
-		await sleep(400);
+		await waitForBot(t.discord);
 		expect(t.discord.callsSince(start, (c) => c.method !== "GET")).toEqual(
 			[],
 		);
@@ -292,7 +292,7 @@ describe("welcome / goodbye messages", () => {
 			{ message: menu },
 		);
 		await t.discord.waitForInteractionResponse(saved);
-		await sleep(200);
+		await waitForBot(t.discord);
 		expect(t.discord.redact(greet.content)).toBe(
 			`Hello <@<user:new one>> (new one)`,
 		);
@@ -353,7 +353,7 @@ describe("welcome / goodbye messages", () => {
 		expect(t.discord.redact(textOf(answer.data))).toContain(
 			"I left this one as it was: it doesn't show who it was for.",
 		);
-		await sleep(200);
+		await waitForBot(t.discord);
 		expect(greet.content).toBe("Hello there!");
 	});
 
@@ -526,7 +526,7 @@ describe("welcome / goodbye messages", () => {
 		await save(s, "welcome", s.welcome, "Welcome {Mention}");
 		// someone takes Send Messages away from the bot in #welcome
 		s.guild.setOverwrites(s.welcome, deny(t.discord.botUser.id));
-		await sleep(100);
+		await waitForBot(t.discord);
 		for (const name of ["first", "second"])
 			await nothingSent(() =>
 				s.guild.addMember(t.discord.createUser(name)),
@@ -552,7 +552,7 @@ describe("welcome / goodbye messages", () => {
 
 		// the permission is back
 		s.guild.setOverwrites(s.welcome, []);
-		await sleep(100);
+		await waitForBot(t.discord);
 		expect(await card()).toMatchInlineSnapshot(`
 			"<@<user:owner>>, 
 			👋 Welcome · <#<channel:welcome>>
@@ -562,7 +562,7 @@ describe("welcome / goodbye messages", () => {
 			-# Nothing is posted when someone leaves."
 		`);
 		await join(s, s.welcome, "third");
-		await sleep(200);
+		await waitForBot(t.discord);
 		expect(await card()).toMatchInlineSnapshot(`
 			"<@<user:owner>>, 
 			👋 Welcome · <#<channel:welcome>>
@@ -585,7 +585,7 @@ describe("welcome / goodbye messages", () => {
 			},
 		];
 		s.guild.addMember(t.discord.createUser("newbie"));
-		await sleep(400);
+		await waitForBot(t.discord);
 		expect(
 			t.discord
 				.redact(textOf(await openPanel(s)))
@@ -631,7 +631,7 @@ describe("welcome / goodbye messages", () => {
 		await save(s, "goodbye", s.welcome, "");
 		const leaver = t.discord.createUser("leaver");
 		s.guild.addMember(leaver);
-		await sleep(200);
+		await waitForBot(t.discord);
 		await nothingSent(() => t.discord.memberLeaves(s.guild, leaver));
 	});
 

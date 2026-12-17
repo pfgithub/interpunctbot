@@ -695,6 +695,20 @@ export class FakeDiscord extends EventEmitter {
 		return this.handling.barrier(channel, timeout);
 	}
 
+	/**
+	 * Whether the bot has something of what happened left to do: an event waiting to go out
+	 * to it, a message or gateway event it hasn't finished handling, or a REST call in
+	 * flight (waitForBot).
+	 */
+	botBusy(): boolean {
+		return (
+			this.gateway.pending() ||
+			!this.handling.idle() ||
+			!this.events.idle() ||
+			this.inflight > 0
+		);
+	}
+
 	/** The bot finished handling a gateway event (its gatewayEventHandled event). */
 	gatewayEventHandled(seq: number): void {
 		this.events.handled(seq);

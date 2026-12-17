@@ -10,8 +10,8 @@ import { sleep } from "../../src/lib/sleep";
 // stored data on that shard that READY didn't list. Here with the production layout: two
 // shards, two bot processes (process i has shard i).
 //
-// Timers run 120× faster: the 10-minute delay takes 5 s, the hourly sweep 30 s.
-const SCALE = 120;
+// Timers run 600× faster: the 10-minute delay takes 1 s, the hourly sweep 6 s.
+const SCALE = 600;
 
 /** A server id on `shard` of 2. */
 function idOn(shard: number): string {
@@ -179,7 +179,7 @@ describe(
 		it("rejoining within the delay cancels the deletion", async () => {
 			const guild = await guildWithData(1);
 			const from = t.bot.events().length;
-			// the delay is 5 s here: on a busy machine the check could come before the rejoin.
+			// the delay is 1 s here: on a busy machine the check could come before the rejoin.
 			// Holding Discord's answer keeps the data either way (the cancel also wins a running
 			// check: data-deletion-processes.test.ts).
 			const release = t.discord.heldResponses.hold("GET /guilds/:guild");

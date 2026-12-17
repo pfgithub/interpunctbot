@@ -229,6 +229,9 @@ function botEnv(o: {
 	return {
 		...process.env,
 		NODE_ENV: "test",
+		// Discord's 50 calls a second would stall any test that sends a burst for most of a
+		// second; the fake has no global limit (a test's env can set it back)
+		INTERPUNCT_TEST_GLOBAL_REQUESTS_PER_SECOND: "100000",
 		INTERPUNCT_CONFIG_DIR: configDir,
 		INTERPUNCT_TEST_EVENTS: o.events.socket,
 		TEST_EXTERNAL_HTTP: o.discord.baseUrl,
