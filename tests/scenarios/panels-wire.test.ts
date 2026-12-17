@@ -272,6 +272,19 @@ describe("panels on the wire", () => {
 			expect(wire(mark)).toMatchSnapshot();
 		});
 
+		it("a role button of a preview posted before it named the problem says it can't give its role", async () => {
+			const s = setup();
+			const id = "#0#ERROR_PERMS";
+			const r = await click(
+				t.discord.botMessageWith(s.general, [id]),
+				s.alice,
+				id,
+			);
+			expect(t.discord.redact(r.data.content)).toBe(
+				"<:error:0> This button can't give its role here: the role doesn't exist, or you or I can't give it.",
+			);
+		});
+
 		it("a preview's role buttons say why their role can't be given; UNSUPPORTED says so", async () => {
 			const s = setup();
 			const ids = [

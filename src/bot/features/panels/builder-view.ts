@@ -20,6 +20,7 @@ import {
 	modal,
 	modalText,
 	channelMention,
+	concatText,
 	mention,
 	roleSelect,
 	row,
@@ -46,6 +47,7 @@ import {
 	COLORS,
 	SERVER_PANEL,
 	savedPanelValue,
+	noteText,
 	storedMarkdown,
 } from "./builder-state";
 import { plainOf } from "../../framework";
@@ -106,7 +108,13 @@ function renderMessage(s: State, ctx: Ctx) {
 						: v.noText,
 			),
 			...rows,
-			...(s.note ? [textBlock(storedMarkdown(`-# ${s.note}`))] : []),
+			...(s.note
+				? [
+						textBlock(
+							concatText(storedMarkdown("-# "), noteText(s.note)),
+						),
+					]
+				: []),
 		]),
 		row<BuilderMsg>(
 			button({ label: v.writeText, emoji: "✏️", on: { t: "text" } }),

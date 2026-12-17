@@ -17,6 +17,7 @@ import { buttonsOf } from "../harness/layout";
 import type { Component } from "../../sim/flow/view";
 import { ROUTES } from "../../sim/fake-discord/route-names";
 import { waitForBot } from "../../sim/fake-discord/waiting";
+import { designCode } from "../../src/bot/framework";
 
 const EPHEMERAL = 1 << 6;
 
@@ -241,6 +242,35 @@ describe("message tools", () => {
 			);
 			expect(sent).toEqual([]);
 			expect((await slashSend(s, s.member)).type).toBe(4);
+		});
+
+		it("a channel where Discord refuses my message is said", async () => {
+			const s = setup();
+			const other = s.guild.addChannel("other");
+			t.discord.deliverGuild(s.guild);
+			// Discord refuses the bot's messages in #other before the bot hears of the change
+			// (no CHANNEL_UPDATE yet)
+			other.permission_overwrites = [
+				{
+					id: t.discord.botUser.id,
+					type: 1,
+					allow: 0n,
+					deny: Perm.SendMessages,
+				},
+			];
+			const { r, sent } = await submitForm(
+				s,
+				s.owner,
+				[s.general, other],
+				"hi",
+			);
+			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(`
+				"<:warning:0> Sent in <#<channel:general>>.
+				I couldn't post in <#<channel:other>>: check that I can View Channel and Send Messages there."
+			`);
+			expect(sent.map((c) => t.discord.redact(c.params.channel))).toEqual(
+				["<channel:general>", "<channel:other>"],
+			);
 		});
 
 		it("a form opened before it had channels posts in its own channel", async () => {
@@ -602,6 +632,80 @@ describe("message tools", () => {
 			});
 		});
 
+		it("a fancy message of mine that isn't a design (a closed ticket's notice) doesn't open", async () => {
+			const s = setup();
+			const notice = t.discord.existingMessage(
+				s.general,
+				t.discord.botUser,
+				"",
+			);
+			// a section whose button isn't a link: Reopen
+			notice.flags = 1 << 15;
+			notice.components = [
+				{
+					type: 17,
+					components: [
+						{
+							type: 9,
+							components: [
+								{ type: 10, content: "Ticket closed." },
+							],
+							accessory: {
+								type: 2,
+								style: 2,
+								label: "Reopen",
+								custom_id: "TICKET_REOPEN",
+							},
+						},
+					],
+				},
+			];
+			const { prompt, button } = await editPrompt(s, notice);
+			const r = await pressEdit(prompt, s.owner, button.custom_id);
+			expect(r.type).toBe(4);
+			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
+				`"<:error:0> I can't open that message as a design: Buttons in a design can only be links, or inter·punct's own blocks from the editor: the bot doesn't know what another button would do."`,
+			);
+		});
+
+		it("a design too big for the message's own buttons isn't saved", async () => {
+			const s = setup();
+			const panel = t.discord.existingMessage(
+				s.general,
+				t.discord.botUser,
+				"",
+			);
+			// a fancy message with five role buttons
+			const cool = s.guild.addRole("cool");
+			panel.flags = 1 << 15;
+			panel.components = [
+				{ type: 10, content: "Pick a role" },
+				{
+					type: 1,
+					components: Array.from({ length: 5 }, (_, i) => ({
+						type: 2,
+						style: 2,
+						label: `Cool ${i + 1}`,
+						custom_id: `#${i}#GRANTROLE|${cool.id}|${s.owner.id}`,
+					})),
+				},
+			];
+			const before = structuredClone(panel.components);
+			const { prompt, button } = await editPrompt(s, panel);
+			// a design from the website: 38 lines of text, as many parts as fit alone
+			const code = designCode(
+				Array.from({ length: 38 }, (_, i) => ({
+					type: 10 as const,
+					content: `Line ${i + 1}`,
+				})),
+			);
+			const r = await submit(s, prompt, s.owner, button.custom_id, code);
+			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
+				`"<:error:0> That design and my buttons on the message are too many parts for one message. Make the design smaller."`,
+			);
+			expect(panel.components).toEqual(before);
+		});
+
 		it("someone else's message is refused", async () => {
 			const s = setup();
 			const theirs = t.discord.existingMessage(
@@ -724,6 +828,22 @@ describe("message tools", () => {
 				`"The text of https://discord.com/channels/<guild:test guild>/<channel:general>/<id>, with its formatting:"`,
 			);
 			expect(r.files).toEqual([["source.md", "```js\nx\n```"]]);
+		});
+
+		it("a message with only an embed has no text to show", async () => {
+			const s = setup();
+			t.discord.deliverGuild(s.guild);
+			const card = t.discord.existingMessage(
+				s.general,
+				t.discord.botUser,
+				"",
+			);
+			card.embeds = [{ title: "card" }];
+			const { text, files } = await viewSource(card, s.member);
+			expect(text).toMatchInlineSnapshot(
+				`"https://discord.com/channels/<guild:test guild>/<channel:general>/<id> has no text: only embeds or files."`,
+			);
+			expect(files).toEqual([]);
 		});
 
 		it("a fancy message of mine: its design code, and the editor link", async () => {

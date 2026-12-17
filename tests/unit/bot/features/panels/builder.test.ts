@@ -8,7 +8,12 @@ import type {
 	BuilderMsg,
 	State,
 } from "../../../../../src/bot/features/panels/builder-state";
-import { designCode, type GuildCtx } from "../../../../../src/bot/framework";
+import {
+	designCode,
+	markdownOf,
+	type GuildCtx,
+} from "../../../../../src/bot/framework";
+import { noteText } from "../../../../../src/bot/features/panels/builder-state";
 import { Input } from "../../../../../src/bot/framework/input";
 import { fakeGuildState, testCtx } from "../../../helpers/test-ctx";
 import { guildPayload, role } from "../../../helpers/guild-payload";
@@ -64,6 +69,13 @@ const state = (pick?: number): State => ({
 	note: "Saved.",
 	...(pick !== undefined && { pick }),
 });
+
+/** The update with its note as the markdown it shows (the state keeps the note's tree). */
+const shown = (update: Awaited<ReturnType<typeof panelBuilder.update>>) => {
+	const s = update && "state" in update ? update.state : undefined;
+	if (!s?.note) return update;
+	return { ...update, state: { ...s, note: markdownOf(noteText(s.note)) } };
+};
 
 /** A modal submit's text fields. */
 const modal = (fields: Record<string, string>) =>
@@ -133,7 +145,7 @@ describe("panel builder: changing the picked button", () => {
 			input && { input },
 		) as GuildCtx;
 		const update = await panelBuilder.update(state(pick), msg, ctx);
-		expect(update).toMatchSnapshot();
+		expect(shown(update)).toMatchSnapshot();
 	});
 });
 
@@ -162,6 +174,6 @@ describe("panel builder: a design as the text", () => {
 			input: modal({ text: linkDesign(rows) }),
 		}) as GuildCtx;
 		const update = await panelBuilder.update(state(), { t: "text" }, ctx);
-		expect(update).toMatchSnapshot();
+		expect(shown(update)).toMatchSnapshot();
 	});
 });
