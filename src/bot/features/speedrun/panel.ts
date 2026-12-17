@@ -274,7 +274,6 @@ export const speedrunArea: SettingsArea = {
 	tag: "s",
 	icon: "🏁",
 	name: (t) => t.speedrun.panel.name,
-	about: (t) => t.speedrun.panel.about,
 	order: 85,
 	open: speedrunPage,
 	summary: speedrunSummary,

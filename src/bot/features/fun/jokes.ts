@@ -68,7 +68,7 @@ export const load = command({
 		examples: (t) => t.fun.jokes.load.examples,
 	},
 	args: {
-		text: arg.words({ description: (t) => t.fun.jokes.load.text }),
+		text: arg.words({}),
 	},
 	requires: funOn,
 	async run(ctx, { text }) {
@@ -109,7 +109,7 @@ export const nowPlaying = command({
 		examples: (t) => t.fun.jokes.play.examples,
 	},
 	args: {
-		song: arg.words({ description: (t) => t.fun.jokes.play.song }),
+		song: arg.words({}),
 	},
 	requires: funOn,
 	async run(ctx, { song }) {
@@ -171,9 +171,7 @@ export const vdb = command({
 		examples: [],
 	},
 	args: {
-		typed: arg.words({
-			description: (t) => t.fun.jokes.vdb.typed,
-		}),
+		typed: arg.words({}),
 	},
 	requires: funOn,
 	async run(ctx, { typed }) {

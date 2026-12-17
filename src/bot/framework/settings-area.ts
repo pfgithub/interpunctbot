@@ -25,17 +25,24 @@ export type SettingsArea = {
 	/** an emoji */
 	icon: string;
 	name: LocalizedPlain;
-	/** what it's for, when the summary doesn't say */
-	about: LocalizedPlain;
 	/** where the hub lists it: lower first */
 	order: number;
 	/** its page, in place of the pressed message */
 	open(ctx: GuildCtx): Promise<Response>;
-	/** where it stands on this server ("On, in #tickets") */
-	summary?(ctx: GuildCtx): Promise<PlainLike>;
 	/** who may open it, besides Manage Server */
 	requires?: Requires;
-};
+} & (
+	| {
+			/** where it stands on this server ("On, in #tickets"), shown on the hub */
+			summary(ctx: GuildCtx): Promise<PlainLike>;
+			about?: never;
+	  }
+	| {
+			summary?: never;
+			/** what it's for, shown on the hub for an area with no summary */
+			about: LocalizedPlain;
+	  }
+);
 
 /**
  * The "‹ All settings" row at the top of an area's page: `back` opens the hub. The one

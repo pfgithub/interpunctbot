@@ -95,8 +95,8 @@ export type RegisteredPage = {
 export type DocsArg = {
 	/** the slash option's name */
 	key: string;
-	/** the slash option's description */
-	description: DocsText;
+	/** the slash option's description; a text-only argument or command may have none */
+	description?: DocsText;
 	/** required in the slash command */
 	required: boolean;
 	/** only the text command takes it: the slash command has no such option */

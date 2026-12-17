@@ -951,7 +951,6 @@ export const ticketsArea: SettingsArea = {
 	tag: "t",
 	icon: "🎫",
 	name: (t) => t.tickets.panel.area.name,
-	about: (t) => t.tickets.panel.area.about,
 	order: 20,
 	open: ticketsPage,
 	summary: ticketsSummary,

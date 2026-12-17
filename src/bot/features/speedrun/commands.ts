@@ -254,11 +254,7 @@ const leaderboard: Command = command({
 		examples: (t) => t.speedrun.commands.leaderboard.examples,
 	},
 	args: {
-		place: arg.optional(
-			arg.number({
-				description: (t) => t.speedrun.commands.leaderboard.place,
-			}),
-		),
+		place: arg.optional(arg.number({})),
 		category: categoryArg(),
 	},
 	requires: { guild: true },
@@ -292,9 +288,7 @@ const pb = command({
 		examples: (t) => t.speedrun.commands.pb.examples,
 	},
 	args: {
-		username: arg.word({
-			description: (t) => t.speedrun.commands.pb.username,
-		}),
+		username: arg.word({}),
 		category: categoryArg(),
 	},
 	requires: { guild: true },

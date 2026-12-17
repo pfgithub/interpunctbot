@@ -124,10 +124,14 @@ export function commandSitePage(
 			plainOf(
 				words.options(
 					options
-						.map(
-							(o) =>
-								`| \`${o.key}\` | ${plainOf(o.required ? words.required : words.optional)} | ${tableCell(toPlain(site.docs, o.description))} |`,
-						)
+						.map((o) => {
+							// a slash option has one: registering it requires it
+							if (o.description === undefined)
+								throw new Error(
+									`${cmd.name}: the slash option ${o.key} has no description`,
+								);
+							return `| \`${o.key}\` | ${plainOf(o.required ? words.required : words.optional)} | ${tableCell(toPlain(site.docs, o.description))} |`;
+						})
 						.join("\n"),
 				),
 			),

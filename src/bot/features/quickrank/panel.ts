@@ -871,7 +871,6 @@ export const quickrankArea: SettingsArea = {
 	tag: "q",
 	icon: "⭐",
 	name: (t) => t.quickrank.panel.area.name,
-	about: (t) => t.quickrank.panel.area.about,
 	order: 30,
 	open: quickrankPage,
 	summary: quickrankSummary,

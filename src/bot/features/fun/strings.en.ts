@@ -29,8 +29,6 @@ export const en = defineCatalog({
 		description:
 			"Give someone a certificate-style award with your own text.",
 		examples: ["award {Mention|@owner} best owner"],
-		user: "Who gets the award",
-		award: "What the award is for",
 		/** the certificate: each line padded with spaces so the name and the award line up */
 		certificate: (
 			namePad: string,
@@ -50,7 +48,6 @@ ${awardPad}**${award}**
 		extendedDescription:
 			"It doesn't run code. It answers 1 + 1, client.guilds.cache.size and a few others, and gives a syntax error for anything else.",
 		examples: ["eval 1 + 1"],
-		code: "The JavaScript to pretend to run",
 		/** what client.token answers */
 		no: "no",
 		pending: (loading: Text) =>
@@ -160,7 +157,6 @@ ${awardPad}**${award}**
 				"{Interpunct} deletes your command message if it can, then edits its reply a few times before showing your text.",
 			examples: ["load done!"],
 			label: "message",
-			text: "What to show when loading finishes",
 			start: (user: Text, loading: Text) => md`${user}, ${loading}`,
 			/** the loading message's later steps */
 			steps: [
@@ -177,7 +173,6 @@ ${awardPad}**${award}**
 			extendedDescription:
 				"It doesn't play anything. Without a song, or with a game's name, it says how to start a game instead: {LinkDocs|/help/games}.",
 			examples: ["play never gonna give you up"],
-			song: "The song to pretend to play",
 			/** the song in the example of the text form */
 			exampleSong: "never gonna give you up",
 			howTo: (play: Text, example: Text) =>
@@ -195,7 +190,6 @@ ${awardPad}**${award}**
 		vdb: {
 			description: "Run a command in a pretend debugger.",
 			label: "command",
-			typed: "What to type at the debugger prompt",
 			// prettier-ignore
 			help: md`Uh oh! VDB debugging mode is not enabled. Help is not enabled.`,
 			// prettier-ignore
@@ -297,12 +291,10 @@ Type "apropos word" to search for commands related to "word".
 	tiny: {
 		description: "Rewrite your text in tiny superscript letters.",
 		examples: ["tiny Hello World"],
-		text: "The text to shrink",
 	},
 	small: {
 		description: "Rewrite your text in small capital letters.",
 		examples: ["small Hello World"],
-		text: "The text to rewrite",
 	},
 	time: {
 		description:
@@ -310,7 +302,6 @@ Type "apropos word" to search for commands related to "word".
 		extendedDescription:
 			"{Interpunct} replies with a Discord timestamp, which Discord shows in each reader's time zone.",
 		examples: ["time", "time ET"],
-		timezone: "A time zone (not supported yet)",
 		noTimeZones: "Time zones aren't supported yet: send it without one.",
 		/** now, in seconds: Discord shows it in each reader's time zone */
 		now: (s: number) => md`<t:${s}:F>`,
@@ -320,7 +311,6 @@ Type "apropos word" to search for commands related to "word".
 			"Show a color from its hex code, with its red, green and blue values.",
 		examples: ["color #ff8800"],
 		label: "hex code",
-		hex: "The color, like #ff8800 or #f80",
 		notAColor: (typed: Text) =>
 			md`${typed} isn't a hex color. Give one like #ff8800 or #f80.`,
 		heading: (digits: string) => md`## #${digits}`,

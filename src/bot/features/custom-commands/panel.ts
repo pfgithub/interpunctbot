@@ -438,7 +438,6 @@ export const repliesArea: SettingsArea = {
 	tag: "r",
 	icon: "💬",
 	name: (t) => t.customCommands.panel.areaName,
-	about: (t) => t.customCommands.panel.areaAbout,
 	order: 70,
 	open: repliesPage,
 	summary: repliesSummary,

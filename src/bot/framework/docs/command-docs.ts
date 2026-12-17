@@ -35,7 +35,9 @@ export function docsCommand(cmd: Command, t: Catalog): DocsCommand {
 		slashPath: cmd.slashPath,
 		args: Object.entries(cmd.args).map(([key, a]): DocsArg => ({
 			key,
-			description: docsTextOf(localize(a.description, t)),
+			...(a.description !== undefined && {
+				description: docsTextOf(localize(a.description, t)),
+			}),
 			required: !a.optional,
 			textOnly: a.textOnly === true,
 			takesRest: a.takesRest === true,

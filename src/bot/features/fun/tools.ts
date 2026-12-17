@@ -36,7 +36,7 @@ export const time = command({
 		examples: (t) => t.fun.time.examples,
 	},
 	args: {
-		timezone: arg.words({ description: (t) => t.fun.time.timezone }),
+		timezone: arg.words({}),
 	},
 	requires: funOn,
 	run: (ctx, { timezone }) =>
@@ -54,7 +54,7 @@ export const color = command({
 		description: (t) => t.fun.color.description,
 		examples: (t) => t.fun.color.examples,
 	},
-	args: { hex: arg.word({ description: (t) => t.fun.color.hex }) },
+	args: { hex: arg.word({}) },
 	requires: funOn,
 	run(ctx, { hex }) {
 		const t = ctx.t.fun.color;

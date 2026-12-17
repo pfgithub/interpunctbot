@@ -46,16 +46,12 @@ export const en = defineCatalog({
 			"Keep a message at the bottom of a channel: I post it again after each new message there. Opens the list of them, to add, edit or stop one.",
 		extendedDescription:
 			"After someone sends a message in the channel, {Interpunct} posts the message again and deletes its previous copy, at most once every 5 seconds. Each channel can have one. The message can be text or a design from the website. It's also in {Command|settings}.",
-		args: {
-			old: "What older versions took (a channel and a message)",
-		},
 		// prettier-ignore
 		oldIgnored: md`I didn't save what you typed after \`pinbottom\`: messages kept at the bottom are set here now.`,
 	},
 	/** its part of /settings */
 	area: {
 		name: "Kept at the bottom",
-		about: "A message posted again after each new message, so it's always the last.",
 		summary: (n: number) =>
 			plural(n, {
 				one: plain`In ${n} channel`,

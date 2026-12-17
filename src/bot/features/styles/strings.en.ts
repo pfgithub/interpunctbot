@@ -35,10 +35,6 @@ export const en = defineCatalog({
 		extendedDescription:
 			"Without a topic, {Interpunct} lists the topics. With one, it posts that topic's samples in the channel, each labelled with what it shows. The buttons on the samples work. With the errors topic, an error kind shows that error as the reply to the command.",
 		examples: ["styles"],
-		args: {
-			topic: "What to post samples of",
-			error: "With the errors topic: the error to answer with",
-		},
 		onlyErrorsTakesKind: "Only the errors topic takes an error kind.",
 		/** the first line of the list of topics */
 		listHeading: md`**Message styles**: one sample of every kind of message I send, to compare with the demo. Send one of these to post its samples here:`,

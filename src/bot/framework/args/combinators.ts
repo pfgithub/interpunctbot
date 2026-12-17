@@ -57,7 +57,7 @@ type Tagged<K extends { [tag: string]: Arg<unknown> }> = {
  * needs `slash: false` (a slash command has one subcommand per keyword instead).
  */
 export function tagged<K extends { [tag: string]: Arg<unknown> }>(opts: {
-	description: ArgDescription;
+	description?: ArgDescription;
 	kinds: K;
 }): Arg<Tagged<K>> {
 	const tags = Object.keys(opts.kinds);
@@ -77,7 +77,7 @@ export function tagged<K extends { [tag: string]: Arg<unknown> }>(opts: {
 		kind: "tagged",
 		description: opts.description,
 		inGuild: [...kinds.values()].some((a) => a.inGuild),
-		option: stringOption(opts.description),
+		option: stringOption,
 		fromSlash: () => notFound("tagged"),
 		fromText(text, scope) {
 			const tag = keyword.fromText(text, scope);

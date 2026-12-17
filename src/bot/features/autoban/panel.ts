@@ -292,7 +292,6 @@ export const autobanArea: SettingsArea = {
 	tag: "x",
 	icon: "🚫",
 	name: (t) => t.autoban.area.name,
-	about: (t) => t.autoban.area.about,
 	order: 60,
 	open: autobanPage,
 	summary: autobanSummary,

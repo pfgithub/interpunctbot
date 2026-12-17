@@ -83,10 +83,6 @@ Right-click (or tap and hold) a message, then Apps → interpunct:
 		examples: [
 			"send {Mention|#rules} {Mention|#general} Welcome to the server!",
 		],
-		args: {
-			message:
-				"The channels to post in, as mentions, and the text to post",
-		},
 		/** the text form's answer with no channel mentioned */
 		// prettier-ignore
 		pressWrite: md`Press **Write** to write the message and choose the channels; I'll post it there.`,

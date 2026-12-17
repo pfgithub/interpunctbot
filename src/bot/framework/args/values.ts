@@ -25,7 +25,7 @@ import { plainField } from "../wire-text";
 
 /** One word (the whole option value on slash). */
 export function word(opts: {
-	description: ArgDescription;
+	description?: ArgDescription;
 	/** suggestions while the slash option is typed (e.g. a rule id from the database) */
 	autocomplete?: Autocomplete;
 }): Arg<string> {
@@ -33,8 +33,8 @@ export function word(opts: {
 		kind: "word",
 		description: opts.description,
 		inGuild: false,
-		option: (t) => ({
-			...stringOption(opts.description)(t),
+		option: () => ({
+			...stringOption(),
 			autocomplete: opts.autocomplete !== undefined,
 		}),
 		autocomplete: opts.autocomplete,
@@ -50,7 +50,7 @@ export function word(opts: {
 
 /** The rest of the message: must be the last argument. */
 export function words(opts: {
-	description: ArgDescription;
+	description?: ArgDescription;
 	/** suggestions while the slash option is typed */
 	autocomplete?: Autocomplete;
 }): Arg<string> {
@@ -59,8 +59,8 @@ export function words(opts: {
 		takesRest: true,
 		description: opts.description,
 		inGuild: false,
-		option: (t) => ({
-			...stringOption(opts.description)(t),
+		option: () => ({
+			...stringOption(),
 			autocomplete: opts.autocomplete !== undefined,
 		}),
 		autocomplete: opts.autocomplete,
@@ -75,7 +75,7 @@ export function words(opts: {
  * is `<`, then `10m`).
  */
 export function oneOf<T extends string>(opts: {
-	description: ArgDescription;
+	description?: ArgDescription;
 	values: { readonly [value in T]: LocalizedPlain };
 	noSpace?: true;
 }): Arg<T> {
@@ -100,7 +100,7 @@ export function oneOf<T extends string>(opts: {
 		description: opts.description,
 		inGuild: false,
 		option: (t) => ({
-			...stringOption(opts.description)(t),
+			...stringOption(),
 			choices: values.map((value) => ({
 				...plainField("name", localize(opts.values[value], t)),
 				value,
@@ -134,18 +134,17 @@ export function oneOf<T extends string>(opts: {
  * reads any number, so the command can say what's wrong with it.
  */
 export function number(opts: {
-	description: ArgDescription;
+	description?: ArgDescription;
 	integer?: true;
 }): Arg<number> {
 	return {
 		kind: "number",
 		description: opts.description,
 		inGuild: false,
-		option: (t) => ({
+		option: () => ({
 			type: opts.integer
 				? d.ApplicationCommandOptionType.Integer
 				: d.ApplicationCommandOptionType.Number,
-			...plainField("description", localize(opts.description, t)),
 			required: true,
 		}),
 		fromSlash: (value) =>
@@ -170,7 +169,7 @@ const durationError = (error: DurationError) =>
  * `autocomplete: false` (a slash option registered without them).
  */
 export function duration(opts: {
-	description: ArgDescription;
+	description?: ArgDescription;
 	autocomplete?: false;
 }): Arg<number> {
 	const suggest = opts.autocomplete !== false;
@@ -178,9 +177,8 @@ export function duration(opts: {
 		kind: "duration",
 		description: opts.description,
 		inGuild: false,
-		option: (t) => ({
+		option: () => ({
 			type: d.ApplicationCommandOptionType.String,
-			...plainField("description", localize(opts.description, t)),
 			required: true,
 			autocomplete: suggest,
 		}),

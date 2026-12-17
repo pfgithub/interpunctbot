@@ -103,7 +103,6 @@ Choose a channel on the {Command|autoban} page, like a channel for moderators, a
 	/** its part of /settings */
 	area: {
 		name: "Autoban",
-		about: "Ban anyone who joins with certain words in their name.",
 		summary: (n: number) =>
 			plural(n, { one: plain`${n} word`, other: plain`${n} words` }),
 		off: "Off",
