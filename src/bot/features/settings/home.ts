@@ -72,13 +72,16 @@ export const generalArea: SettingsArea = {
 	summary: (ctx) => generalSummary(ctx),
 };
 
-/** The server's name in the first page's heading, as text that pings nobody. */
+/**
+ * The server's name in the first page's heading, as text that pings nobody. The page opens
+ * only for Manage Server, which is checked on the cached server, so its name is known.
+ */
 function serverName(ctx: GuildCtx) {
 	const name = ctx.guild && ctx.guilds.guildName(ctx.guild.id);
+	if (name === undefined)
+		throw new Error("settings: the server isn't cached");
 	// escaped as the heading always was (escapeNoPings), so it's kept as markdown
-	return name === undefined
-		? ctx.t.settings.home.thisServer
-		: userMarkdown(escapeNoPings(name));
+	return userMarkdown(escapeNoPings(name));
 }
 
 /** Why the presser can't open the area (besides Manage Server), if they can't. */
