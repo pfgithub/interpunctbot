@@ -6,7 +6,6 @@ import Fuse from "fuse.js";
 import { comparePositions } from "../../../lib/role-order";
 import type { RoleId } from "../../../lib/snowflake";
 import { notFound, type Arg, type ArgDescription, type ArgScope } from "./core";
-import { plainField } from "../wire-text";
 
 export type RoleArg = { id: RoleId; name: string };
 
