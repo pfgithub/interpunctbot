@@ -286,10 +286,14 @@ function cantDeleteWarning(
 	return undefined;
 }
 
-/** Who to give a permission to: the bot's mention, or "me" when its id isn't known. */
+/**
+ * Who to give a permission to: the bot's mention. Its id is known once its shard is ready,
+ * and messages and interactions only come after that.
+ */
 function botMention(ctx: GuildCtx): Text {
 	const id = ctx.guilds.botUserId;
-	return id ? mention({ user: id, ping: false }) : ctx.t.autodelete.panel.me;
+	if (!id) throw new Error("the bot's own id isn't known yet");
+	return mention({ user: id, ping: false });
 }
 
 /** Why inter·punct can't publish in a publish rule's channel, or undefined. */

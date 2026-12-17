@@ -53,9 +53,6 @@ ${awardPad}**${award}**
 		code: "The JavaScript to pretend to run",
 		/** what client.token answers */
 		no: "no",
-		/** the bot, before it knows its own id */
-		// prettier-ignore
-		botName: md`inter·punct`,
 		pending: (loading: Text) =>
 			md`${loading} Promise { <state>: "pending" }`,
 		/** the "resolved" Message, as JavaScript would print it */
@@ -408,11 +405,6 @@ The reminder is a DM with your message, when and where you set it, and a link ba
 		sentAlready: md`-# This reminder was sent already.`,
 		// prettier-ignore
 		canceled: md`Reminder canceled. I won't send it. To remind yourself at another time, set a new one.`,
-		/** the reminder as stored, for the DM of reminders set before the card */
-		stored: (link: string, quoted: Text) =>
-			md`Reminder: ${link}\n${quoted}`,
-		storedSlash: (channel: Text, s: number, quoted: Text) =>
-			md`Reminder in ${channel} from <t:${s}>:\n${quoted}`,
 		/** the DM's note when it's sent late: when it was due (in seconds) */
 		late: (s: number) =>
 			md`\n-# Sent late: this reminder was due <t:${s}:R>, while the bot was offline.`,

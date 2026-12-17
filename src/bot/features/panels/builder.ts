@@ -42,7 +42,6 @@ import {
 	MAX_ROW_BUTTONS,
 } from "../../framework";
 import {
-	labelProblem,
 	managesServer,
 	MAX_LABEL,
 	panelMessage,
@@ -309,7 +308,8 @@ function addLink(ctx: GuildCtx, s: State): Update<State, BuilderMsg> {
 	if (!fields?.has("url")) return { modal: linkForm(ctx.t) };
 	const label = ctx.input!.text("label").trim();
 	const url = ctx.input!.text("url").trim();
-	const bad = labelProblem(ctx.t, label) ?? urlProblem(ctx.t, url);
+	// the form caps the label's length
+	const bad = urlProblem(ctx.t, url);
 	if (bad) return { response: warning(bad) };
 	return {
 		state: {

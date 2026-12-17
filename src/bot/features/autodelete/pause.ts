@@ -16,19 +16,13 @@
 // The denial counts are per process, in memory (the guild's messages are handled by one
 // shard), in the tracker the bot creates (createPauseTracker); a restart starts them over,
 // the pause itself is stored.
-import {
-	type AutodeleteRule,
-	type DeleteRule,
-	saveRulePaused,
-} from "./storage";
+import { type DeleteRule, saveRulePaused } from "./storage";
 import type { TimedEvents } from "../../../jobs/timed-events";
 import { logger } from "../../../observability/log";
 import * as metrics from "../../../observability/bot-metrics";
 import { testEvent } from "../../../observability/test-events";
 import type { ChannelId } from "../../../lib/snowflake";
 import { MINUTE } from "../../../lib/time-units";
-import type { Catalog, Text } from "../../framework";
-import { channelMention } from "../../framework/markup";
 
 const log = logger("autodelete");
 
@@ -157,13 +151,4 @@ export function createPauseTracker(): PauseTracker {
 	}
 
 	return { canQueueDelete };
-}
-
-/** For a rule list (uxsamples): why and where a rule is paused; undefined if it isn't. */
-export function pausedNote(t: Catalog, rule: AutodeleteRule): Text | undefined {
-	const channels = rule.type === "delete" ? rule.pausedIn : [];
-	if (channels.length === 0) return undefined;
-	return t.autodelete.rule.pausedNote(
-		t.autodelete.rule.mentions(channels.map(channelMention)),
-	);
 }

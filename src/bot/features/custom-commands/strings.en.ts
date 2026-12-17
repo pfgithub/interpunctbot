@@ -239,7 +239,6 @@ To point a list at another paste, rename it or delete it, press **Edit** on it i
 		saved: (typed: Text, editWith: Text) =>
 			md`Saved ${typed}. Anyone can type it; to answer someone with it, open the menu on their message: Apps → interpunct → **Answer with a saved reply**. Change it with ${editWith}.`,
 		answer: "Answer with a saved reply",
-		forServers: "Saved replies are for servers.",
 		noReplies: (command: Text) =>
 			md`This server has no saved replies. Add them with ${command}.`,
 		/** the question at the top of the form; `quoted` is its first line */

@@ -143,7 +143,8 @@ export const sendRoute = route({
 		const channels = ctx.input?.fields.has("channels")
 			? ctx.input.channels("channels")
 			: [ctx.channelId];
-		if (!channels.length) return fail(ctx.t.msgtools.send.noChannel);
+		// the channel menu is required: Discord sends at least one
+		if (!channels.length) throw new Error("Send form without a channel");
 		const box = readBox(ctx.t, text);
 		if ("problem" in box) return fail(box.problem);
 		if (!box.design && text.length > MAX_CONTENT)

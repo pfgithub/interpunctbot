@@ -182,8 +182,8 @@ export const giveAction = messageAction({
 		);
 	},
 	async run(ctx, m, choice) {
-		// offered only in servers (offer and choices above)
-		if (!inServer(ctx)) return fail(ctx.t.quickrank.give.onlyInServer);
+		// offered only in servers (offer and choices above), its buttons on the menu's answer there
+		if (!inServer(ctx)) throw new Error("rank given outside a server");
 		const r = await ranking(ctx);
 		if (!r) return fail(ctx.t.quickrank.give.cantRank);
 		const ranks = ranksFor(ctx, r);

@@ -104,15 +104,12 @@ A role button keeps checking the member who posted it: it works only while they 
 			md`Invalid URL. URL must start with \`http://\` or \`https://\`. ${error}`,
 		// prettier-ignore
 		notHttp: md`URL must start with \`http://\` or \`https://\``,
-		labelTooLong: (max: number) =>
-			md`Label must be at most ${max} characters long`,
 	},
 	/** Apps → interpunct → Edit buttons */
 	posted: {
 		action: "Edit buttons",
 		/** what Manage Server is needed to do */
 		change: "change this message",
-		inServer: "This only works in a server.",
 		// prettier-ignore
 		notMine: md`That message isn't one of mine with buttons.`,
 	},

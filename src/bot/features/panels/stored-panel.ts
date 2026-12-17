@@ -94,13 +94,6 @@ export function urlProblem(t: Catalog, url: string): Text | undefined {
 	return undefined;
 }
 
-/** What's wrong with a button's label; undefined if nothing. */
-export function labelProblem(t: Catalog, label: string): Text | undefined {
-	return label.length <= MAX_LABEL
-		? undefined
-		: t.panels.problems.labelTooLong(MAX_LABEL);
-}
-
 /** Why the ctx's user (the sender) can't send a button giving this role here. */
 function roleProblem(
 	ctx: Ctx,

@@ -229,10 +229,9 @@ export const pinbottomPanel = element<State, Msg, InServer>({
 		}
 		if (!ctx.input?.fields.has("message"))
 			return { modal: form(ctx.t, msg, pin) };
-		// the channel menu's value
+		// the channel menu's value: it's required, so Discord sends one
 		const channel = ctx.input.channels("channel")[0];
-		if (!channel)
-			return { response: warning(ctx.t.pinbottom.panel.chooseChannel) };
+		if (!channel) throw new Error("pinbottom form without a channel");
 		const refused =
 			presserCantPostIn(ctx, channel) ?? cantPostIn(ctx, channel);
 		// the framework's sentences, which are markdown

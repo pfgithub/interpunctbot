@@ -26,8 +26,6 @@ export const en = defineCatalog({
 			return md`-# And ${list}: to change one, keep a message there again and it replaces the old one.`;
 		},
 		add: "Keep a message at the bottom",
-		// prettier-ignore
-		chooseChannel: md`Choose a channel.`,
 		/** why the bot can't post there (a sentence without its full stop) */
 		cantPost: (why: Text) => md`${why}.`,
 		// prettier-ignore

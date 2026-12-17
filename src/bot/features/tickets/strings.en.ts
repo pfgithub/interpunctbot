@@ -239,7 +239,7 @@ export const en = defineCatalog({
 	},
 	/** what a stored ticket text may ping, when it's set (stored-text.ts) */
 	storedText: {
-		/** `what` is welcomeMessage or staffPing */
+		/** `what` is welcomeMessage */
 		everyone: (what: Plain | string) =>
 			md`To include @everyone or @here in ${what}, you need the **Mention Everyone** permission.`,
 		unpinged: (roles: readonly Text[]) =>
@@ -248,7 +248,6 @@ export const en = defineCatalog({
 				other: md`${joinWith(roles, ", ")} aren't mentionable and you don't have the **Mention Everyone** permission, so they won't be pinged.`,
 			}),
 		welcomeMessage: "the welcome message",
-		staffPing: "the staff ping",
 	},
 	/** the category's and the transcripts channel's problems, and making them (category.ts) */
 	category: {

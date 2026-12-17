@@ -1,7 +1,7 @@
-// A rule in words: the sentence a delete rule reads as on the panel's page, and one line per
-// rule for a list.
+// A rule in words: the sentence a delete rule reads as on the panel's page, and the parts of
+// its card.
 
-import type { AutodeleteRule, DeleteRule, MatchMessages } from "./storage";
+import type { DeleteRule, MatchMessages } from "./storage";
 import {
 	channelMention,
 	code,
@@ -101,16 +101,4 @@ export function ruleSentence(t: Catalog, r: SentenceParts, off = false): Text {
 	return off
 		? t.autodelete.rule.offSentence(parts)
 		: t.autodelete.rule.sentence(parts);
-}
-
-/** Any rule in one line. */
-export function formatRule(t: Catalog, rule: AutodeleteRule): Text {
-	switch (rule.type) {
-		case "delete":
-			return ruleSentence(t, rule);
-		case "publish":
-			return t.autodelete.rule.publishes(channelMention(rule.channel));
-		case "inert":
-			return t.autodelete.rule.inert;
-	}
 }

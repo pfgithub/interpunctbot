@@ -77,7 +77,6 @@ export const en = defineCatalog({
 		sentIn: (channels: readonly Text[]) =>
 			md`Sent in ${andList(channels)}.`,
 		empty: "The message is empty.",
-		noChannel: "Choose a channel to send it in.",
 		tooLong: (max: number, length: number) =>
 			plain`A message can have at most ${max} characters (that's ${length}).`,
 	},

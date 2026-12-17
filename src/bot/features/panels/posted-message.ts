@@ -101,12 +101,14 @@ export const editButtonsAction = messageAction({
 	},
 	async run(ctx, m): Promise<Response> {
 		const no = await denial(ctx, manageServer, ctx.t.panels.posted.change);
-		// the denial covers outside servers too (it requires one)
-		if (no || !inServer(ctx))
-			return reply(no ?? ctx.t.panels.posted.inServer, {
+		if (no)
+			return reply(no, {
 				visibility: "private",
 				tone: "warning",
 			});
+		// the denial covers outside servers (manageServer requires one)
+		if (!inServer(ctx))
+			throw new Error("manageServer allowed outside a server");
 		const buttons = postedButtons(ctx, m);
 		if (m.authorId !== ctx.guilds.botUserId || !buttons)
 			return warning(ctx.t.panels.posted.notMine);
