@@ -244,4 +244,47 @@ describe("what the bot lacks in the channel", () => {
 			If you need help with the bot, ask on the support server: <https://interpunct.info/support>"
 		`);
 	});
+
+	it("in a channel where it can only see: every permission its commands need, each with what it's for", async () => {
+		const guild = t.discord.createGuild({
+			botPermissions: Perm.ViewChannel,
+		});
+		// what @everyone may do here is taken from the bot too
+		const general = guild.addChannel("general", {
+			overwrites: [
+				{
+					id: t.discord.botUser.id,
+					type: 1,
+					allow: 0n,
+					deny:
+						Perm.SendMessages |
+						Perm.EmbedLinks |
+						Perm.AddReactions |
+						Perm.ReadMessageHistory,
+				},
+			],
+		});
+		const member = guild.addUser("member");
+		t.discord.deliverGuild(guild);
+		await t.bot.waitForEvent({ event: "slashIdsRead" });
+		const diagnose = await t.discord.waitForInteractionResponse(
+			t.discord.slashCommand(general, member, "diagnose"),
+		);
+		expect(t.discord.redact(textOf(diagnose.data))).toMatchInlineSnapshot(`
+			"## Diagnostics
+			Server ID: \`<guild:test guild>\` (shard id 0)
+
+			### This channel
+			In this channel I don't have:
+			- **Send Messages**, to answer text commands
+			- **Embed Links**, for link previews and some replies
+			- **Add Reactions**, for games and tickets' reactions
+			- **Read Message History**, to reply to messages
+			- **Manage Messages**, for autodelete and purge
+			-# Give them to my role in Server Settings → Roles, or in this channel's permissions.
+
+			### Support server
+			If you need help with the bot, ask on the support server: <https://interpunct.info/support>"
+		`);
+	});
 });

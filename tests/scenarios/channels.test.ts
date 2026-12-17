@@ -2,7 +2,7 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { textOf } from "../harness/layout";
+import { buttonsOf, textOf } from "../harness/layout";
 import { Panel } from "../harness/features/panels";
 import {
 	ALL_PERMISSIONS,
@@ -640,6 +640,28 @@ describe("channel management", () => {
 			});
 		});
 
+		it("a file over 25 MB is refused, and the command stays", async () => {
+			const s = setup();
+			await withCdn(Buffer.alloc(25 * 1024 * 1024 + 1), async (url) => {
+				const start = t.discord.mark();
+				const cmd = t.discord.userSends(
+					s.general,
+					s.member,
+					"ip!spoiler huge",
+					{ attachments: [attachment(url, "huge.png")] },
+				);
+				const reply = await t.discord.waitForBotMessage(s.general, {
+					after: start,
+				});
+				expect(
+					t.discord.redact(reply.body.content),
+				).toMatchInlineSnapshot(
+					`"<@<user:member>>, <:error:0> That file is too big for me to post again: 25 MB at most."`,
+				);
+				expect(cmd.deleted).toBe(false);
+			});
+		});
+
 		it("takes only one file", async () => {
 			const s = setup();
 			const start = t.discord.mark();
@@ -934,6 +956,108 @@ describe("channel management", () => {
 				  "type": 4,
 				}
 			`);
+		});
+	});
+
+	describe("Delete from here down (Apps → interpunct)", () => {
+		/**
+		 * `user` opens Apps → interpunct on `target` and presses Delete from here down: the
+		 * answer, and the interaction it answered.
+		 */
+		async function fromHere(target: FakeMessage, user: FakeUser) {
+			const menuIx = t.discord.messageCommand(target, user, "interpunct");
+			await t.discord.waitForInteractionResponse(menuIx);
+			const menu = t.discord.replyMessage(menuIx);
+			const button = buttonsOf(menu).find(
+				(b) => b.label === "Delete from here down",
+			);
+			const ix = t.discord.clickButton(menu, user, button!.custom_id!);
+			const r = await t.discord.waitForInteractionResponse(ix);
+			return { r, ix };
+		}
+
+		it("on the last message: asks about it alone, and Delete deletes it", async () => {
+			const s = setup();
+			const last = t.discord.userSends(s.general, s.member, "oops");
+			await t.discord.barrier(s.general);
+			const { r, ix } = await fromHere(last, s.owner);
+			expect(r.data.flags & 64).toBe(64);
+			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
+				"**Delete this message?**
+				Messages sent before you answer go too. You can't undo this.
+				-# **Don't ask again** does it now, and next time does it without asking."
+			`);
+			const confirm = new Panel(
+				t.discord,
+				t.discord.replyMessage(ix),
+				s.owner,
+			);
+			const start = t.discord.mark();
+			await confirm.press("Delete 1 message");
+			expect(
+				t.discord
+					.callsSince(
+						start,
+						(c) =>
+							c.route === ROUTES.bulkDelete ||
+							c.route === ROUTES.deleteMessage,
+					)
+					.map((c) => c.params.message ?? c.body.messages),
+			).toEqual([last.id]);
+		});
+
+		it("a pinned message after it is kept, and the question says so", async () => {
+			const s = setup();
+			const first = t.discord.userSends(s.general, s.member, "from here");
+			t.discord.userSends(s.general, s.member, "keep me", {
+				pinned: true,
+			});
+			t.discord.userSends(s.general, s.member, "and this");
+			await t.discord.barrier(s.general);
+			const { r } = await fromHere(first, s.owner);
+			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
+				"**Delete this message and the 2 messages after it?**
+				Pinned messages are kept. Messages sent before you answer go too. You can't undo this.
+				-# **Don't ask again** does it now, and next time does it without asking."
+			`);
+		});
+
+		it("a message more than 100 messages up can't be deleted from", async () => {
+			const s = setup();
+			const first = t.discord.existingMessage(
+				s.general,
+				s.member,
+				"long ago",
+			);
+			for (let i = 0; i < 100; i++)
+				t.discord.existingMessage(s.general, s.member, "after " + i);
+			const { r } = await fromHere(first, s.owner);
+			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
+				`"<:error:0> That message is more than 100 messages up (or gone): I can delete at most the last 100 at once."`,
+			);
+		});
+
+		it("Manage Messages taken away between the menu and the press is refused", async () => {
+			const s = setup();
+			const modRole = s.guild.addRole("mod", Perm.ManageMessages);
+			const mod = t.discord.createUser("mod");
+			s.guild.addMember(mod, [modRole]);
+			const target = t.discord.userSends(s.general, s.member, "hi");
+			await t.discord.barrier(s.general);
+			const menuIx = t.discord.messageCommand(target, mod, "interpunct");
+			await t.discord.waitForInteractionResponse(menuIx);
+			const menu = t.discord.replyMessage(menuIx);
+			s.guild.setRolePermissions(modRole, 0n);
+			const button = buttonsOf(menu).find(
+				(b) => b.label === "Delete from here down",
+			);
+			const r = await t.discord.waitForInteractionResponse(
+				t.discord.clickButton(menu, mod, button!.custom_id!),
+			);
+			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
+				`"<:error:0> You need permission to Manage Messages in <#<channel:general>> to delete messages there."`,
+			);
+			expect(target.deleted).toBe(false);
 		});
 	});
 

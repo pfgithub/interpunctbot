@@ -5,7 +5,9 @@
 import { ownGet } from "../../lib/safekeys";
 import type { Command } from "./command";
 import type { Ctx } from "./context";
-import { joinText, slashMention, raw, Text } from "./markup";
+import { joinText, slashMention, raw, Text, treeText } from "./markup";
+import { joinPlain, Plain, plainOf } from "./i18n";
+import { piece } from "./text-tree";
 import { knownSlashMention } from "./slash-mentions";
 import { markdownOf } from "./markup";
 
@@ -15,6 +17,23 @@ export function code(text: string): Text {
 	const pad = text.startsWith("`") || text.endsWith("`") ? " " : "";
 	// eslint-disable-next-line local/no-unlocalized-text -- the text as it is, in a code span
 	return raw(fence + pad + text.replace(/\n/g, " ") + pad + fence);
+}
+
+/**
+ * `parts` with spaces between them in code style (code), with the catalog texts among them
+ * kept as its parts, for the string review.
+ */
+function typedCode(parts: readonly (string | Plain)[]): Text {
+	const shown = code(parts.map(plainOf).join(" "));
+	if (!parts.some((p) => p instanceof Plain)) return shown;
+	const typed = joinPlain(parts, " ");
+	const [open = "", close = ""] = markdownOf(shown).split(plainOf(typed));
+	// when code() changed the text (a backtick, a line break), the whole is the parts' text
+	return treeText({
+		k: "rendered",
+		node: piece([open, close], [typed.node]),
+		s: markdownOf(shown),
+	});
 }
 
 /** User text in code style (code), as markdown. */
@@ -54,7 +73,8 @@ export function typedCommand(prefix: string, words: string): string {
 export async function nameCommand(
 	ctx: Pick<Ctx, "guild">,
 	forms: CommandForms & {
-		readonly values?: readonly string[];
+		/** catalog texts among them stay in the result's tree, for the string review */
+		readonly values?: readonly (string | Plain)[];
 		readonly options?: readonly (readonly [string, string])[];
 		readonly prefix?: string;
 	},
@@ -67,7 +87,7 @@ export async function nameCommand(
 		(mention === undefined && forms.text !== undefined)
 	) {
 		const prefix = forms.prefix ?? (await loadCommandPrefix(ctx));
-		return code([beforeCommand(prefix) + forms.text, ...values].join(" "));
+		return typedCode([beforeCommand(prefix) + forms.text, ...values]);
 	}
 	const name =
 		mention === undefined ? slashMention(forms.slash) : new Text(mention);

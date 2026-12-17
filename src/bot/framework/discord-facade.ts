@@ -3,7 +3,7 @@
 // the framework's types. Messages the bot sends with pictures go to the sensitive picture
 // check (sensitive.ts).
 
-import { plainField } from "./wire-text";
+import { markdownField, plainField } from "./wire-text";
 import * as d from "discord-api-types/v10";
 import type { DiscordRest } from "../../transport/discord-rest";
 import { discordErrorCode } from "../../lib/discord-errors";
@@ -24,7 +24,6 @@ import type { SensitivePictures } from "./sensitive";
 import type { Overwrite } from "../../transport/guilds";
 import { stripPosition, wireFiles, wireMentions } from "./message";
 import { wireView } from "./view";
-import { markdownOf } from "./markup";
 
 function userOf(cdn: DiscordRest["cdn"], u: d.APIUser): DiscordUser {
 	return {
@@ -131,7 +130,7 @@ export function createDiscordFacade(
 			await rest.call("PATCH /channels/:channel/messages/:message", {
 				params: { channel: channelId, message: messageId },
 				body: {
-					content: markdownOf(text),
+					...markdownField("content", text),
 					allowed_mentions: wireMentions(text.pings),
 				},
 			});
