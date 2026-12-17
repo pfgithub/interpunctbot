@@ -101,7 +101,8 @@ export type Row<M> = Button<M>[] | [Select<M>];
 export type Upload = {
 	/** the file name; embeds and layouts show it as `attachment://<name>` */
 	name: string;
-	data: Uint8Array;
+	/** its bytes, or a text file's text (a catalog's keeps its tree for the string review) */
+	data: Uint8Array | PlainLike;
 	contentType?: string;
 	/** alt text */
 	description?: PlainLike;
@@ -537,7 +538,14 @@ export type WireFile = { name: string; data: Uint8Array; contentType?: string };
 export function wireFiles(msg: { files?: readonly Upload[] }): WireFile[] {
 	return (msg.files ?? []).map((f) => ({
 		name: uploadName(f),
-		data: f.data,
+		...fileData(f.data),
 		...optional("contentType", f.contentType),
 	}));
+}
+
+/** A file's bytes; a text's tree beside them (`text`), as plainField keeps one. */
+function fileData(data: Upload["data"]): { data: Uint8Array } {
+	if (data instanceof Uint8Array) return { data };
+	const { text, ...tree } = plainField("text", data);
+	return { data: new TextEncoder().encode(text), ...tree };
 }

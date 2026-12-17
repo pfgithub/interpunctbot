@@ -22,9 +22,9 @@ function write(dir: string, id: string, trees: PlacedTree[]): void {
 }
 
 /**
- * The header that names the trees of `body`'s texts, and of the audit log reason the
- * request carries (`request`'s `reason` field, at the path `["auditLogReason"]`),
- * recorded; none when not recording.
+ * The header that names the trees of `body`'s texts, of the audit log reason the request
+ * carries (`request`'s `reason` field, at the path `["auditLogReason"]`) and of its text
+ * files' texts (at `["files", n, "text"]`), recorded; none when not recording.
  */
 export function recordTrees(
 	body: unknown,
@@ -39,11 +39,18 @@ export function recordTrees(
 			(t) => t.path.length === 1 && t.path[0] === "reason",
 		);
 	if (reason) trees.push({ path: ["auditLogReason"], tree: reason.tree });
+	// a text file's text, at ["files", n, "text"] (src/bot/framework/message.ts wireFiles)
+	const files = request && "files" in request ? request.files : undefined;
+	if (files) trees.push(...under(treesIn(files), "files"));
 	if (!trees.length) return {};
 	const id = `${process.pid}-${++count}`;
 	write(dir, id, trees);
 	return { [TREES_HEADER]: id };
 }
+
+/** `trees` with `field` before each path. */
+const under = (trees: PlacedTree[], field: string): PlacedTree[] =>
+	trees.map((t) => ({ ...t, path: [field, ...t.path] }));
 
 /**
  * Record the tree of the bot's status, named `name`: it goes over the gateway, where no

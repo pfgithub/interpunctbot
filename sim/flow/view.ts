@@ -81,7 +81,14 @@ export type ViewMessage = {
 	content: string;
 	embeds: Embed[];
 	components: Component[];
-	attachments: { id: string; filename: string; url: string; size?: number }[];
+	attachments: {
+		id: string;
+		filename: string;
+		url: string;
+		size?: number;
+		/** a text file's text, which Discord shows a preview of (the string review records it) */
+		text?: string;
+	}[];
 	poll?: Poll;
 	flags: number;
 	reactions: { emoji: string; count: number; users: string[] }[];

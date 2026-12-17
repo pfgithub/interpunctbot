@@ -269,6 +269,39 @@ export function contextOf(
 	};
 }
 
+/**
+ * A message with the texts of the text files sent with it (the fake keeps an upload's text,
+ * sim/fake-discord/rest.ts) in its attachments, where the bot wrote the text's tree (at
+ * `["files", n, "text"]`, src/transport/text-trees.ts): Discord shows a text file's start.
+ */
+function withFiles(
+	c: Context | undefined,
+	s: Sent,
+	sent: readonly PlacedTree[],
+): Context | undefined {
+	if (c?.kind !== "message" || !isObj(s.body)) return c;
+	const files = Array.isArray(s.body._files)
+		? (s.body._files as { filename: string; content: string }[])
+		: [];
+	const attachments = [...c.message.attachments] as Obj[];
+	const trees = [...c.trees];
+	files.forEach((f, n) => {
+		const text = sent.find(
+			(t) =>
+				t.path.length === 3 &&
+				t.path[0] === "files" &&
+				t.path[1] === n &&
+				t.path[2] === "text",
+		);
+		if (!text) return;
+		let i = attachments.findIndex((a) => a.filename === f.filename);
+		if (i < 0) i = attachments.push({ filename: f.filename }) - 1;
+		attachments[i] = { ...attachments[i], text: f.content };
+		trees.push({ path: ["attachments", i, "text"], tree: text.tree });
+	});
+	return { ...c, trees, message: { ...c.message, attachments } };
+}
+
 /** The part of a context the page draws. */
 function payloadOf(c: Context): unknown {
 	switch (c.kind) {
@@ -453,7 +486,14 @@ export function readRecorded(
 				? sent.body.map((body: unknown, i) =>
 						contextOf({ ...sent, body }, layers, i),
 					)
-				: [contextOf(sent, layers), auditContextOf(sent, layers)];
+				: [
+						withFiles(
+							contextOf(sent, layers),
+							sent,
+							layers.at(-1)?.trees ?? [],
+						),
+						auditContextOf(sent, layers),
+					];
 			for (const made of each) {
 				if (!made) continue;
 				const c = before.length ? { ...made, before } : made;

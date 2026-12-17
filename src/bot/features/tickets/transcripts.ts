@@ -88,7 +88,7 @@ const SENSITIVE =
 const SPOILER = "SPOILER_";
 
 /** The attachment, downloaded to be uploaded again; undefined if it's too large to copy. */
-async function download(a: d.APIAttachment): Promise<Upload | undefined> {
+async function download(a: d.APIAttachment): Promise<Copied | undefined> {
 	if (a.size > MAX_COPIED_BYTES) return undefined;
 	const res = await fetch(a.url, {
 		signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
@@ -131,12 +131,15 @@ const leftOut = (t: Catalog, file: Plain | string): Text => {
 };
 
 /** The copies of a message: its text, then its files in as few messages as fit. */
-type Copy = { text: Text; embeds: Embed[]; files: Upload[] };
+type Copy = { text: Text; embeds: Embed[]; files: Copied[] };
+
+/** A file downloaded to copy: its bytes. */
+type Copied = Upload & { data: Uint8Array };
 
 /** The files in groups that fit a message: at most 10, and 10 MB together. */
-function inGroups(files: Upload[]): Upload[][] {
-	const groups: Upload[][] = [];
-	let group: Upload[] = [];
+function inGroups(files: Copied[]): Copied[][] {
+	const groups: Copied[][] = [];
+	let group: Copied[] = [];
 	let bytes = 0;
 	for (const f of files) {
 		if (
@@ -163,7 +166,7 @@ async function copyOf(
 	const body =
 		msg.content || (msg.components?.length ? cardText(msg.components) : "");
 	const notes: Text[] = [];
-	const files: Upload[] = [];
+	const files: Copied[] = [];
 	for (const a of msg.attachments) {
 		if ((a.flags ?? 0) & SENSITIVE) {
 			notes.push(leftOut(t, a.filename));

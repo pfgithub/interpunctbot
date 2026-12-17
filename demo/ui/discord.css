@@ -552,6 +552,32 @@ img.broken {
 .components .file {
 	margin-top: 0;
 }
+/* a text file: its start, above its name */
+.file-text {
+	width: 432px;
+	max-width: 100%;
+	margin-top: 4px;
+	background: var(--bg-2);
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	overflow: hidden;
+}
+.file-text pre {
+	margin: 0;
+	padding: 8px 12px;
+	max-height: 160px;
+	overflow: hidden;
+	white-space: pre-wrap;
+	font-family: var(--mono, monospace);
+	font-size: 13px;
+}
+.file-text .file {
+	margin-top: 0;
+	border: 0;
+	border-top: 1px solid var(--border);
+	border-radius: 0;
+	box-shadow: none;
+}
 .file-icon {
 	flex: none;
 	margin-right: 8px;

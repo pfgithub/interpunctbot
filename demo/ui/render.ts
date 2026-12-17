@@ -215,8 +215,12 @@ const FILE_ICON = [
 	"</svg>",
 ].join("");
 
-function fileCard(name: string, size?: number): string {
-	return `<div class="file">${FILE_ICON}<div class="file-inner"><div class="file-name">${escapeHtml(name)}</div>${size === undefined ? "" : `<div class="file-size">${size} bytes</div>`}</div></div>`;
+function fileCard(name: string, size?: number, text?: string): string {
+	const card = `<div class="file">${FILE_ICON}<div class="file-inner"><div class="file-name">${escapeHtml(name)}</div>${size === undefined ? "" : `<div class="file-size">${size} bytes</div>`}</div></div>`;
+	// Discord shows a text file's start above its name
+	return text === undefined
+		? card
+		: `<div class="file-text"><pre>${escapeHtml(text)}</pre>${card}</div>`;
 }
 
 /** Hidden behind Discord's spoiler cover until clicked (`hide` false: as is). */
@@ -324,8 +328,8 @@ const COMPONENTS: Record<number, (c: Component, at: ComponentsAt) => string> = {
 	[COMPONENT.MEDIA_GALLERY]: (c) => gallery(c.items ?? []),
 	[COMPONENT.FILE]: (c, { m }) => {
 		const name = fileName(c);
-		const size = m.attachments.find((a) => a.filename === name)?.size;
-		return spoiler(fileCard(name, size), c.spoiler);
+		const file = m.attachments.find((a) => a.filename === name);
+		return spoiler(fileCard(name, file?.size, file?.text), c.spoiler);
 	},
 	[COMPONENT.SEPARATOR]: separator,
 	[COMPONENT.CONTAINER]: (c, { inner }) =>
@@ -458,7 +462,7 @@ export function renderMessage(
 		// a components v2 message shows its files only through its file components
 		...(m.flags & FLAG.V2
 			? []
-			: m.attachments.map((a) => fileCard(a.filename, a.size))),
+			: m.attachments.map((a) => fileCard(a.filename, a.size, a.text))),
 		m.poll ? renderPoll(m.poll, ctx) : "",
 		m.reactions.length
 			? `<div class="reactions">${m.reactions
