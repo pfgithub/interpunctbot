@@ -597,7 +597,10 @@ export const helpCommand: Command = command({
 				autocomplete: (typed, ctx) =>
 					ctx.docs.search(typed).map((e) => ({
 						// the framework cuts the name to Discord's limit
-						name: ctx.t.help.command.suggestion(e.title, e.summary),
+						name: ctx.t.help.command.suggestion(
+							e.shown.title,
+							e.shown.summary,
+						),
 						value: e.path,
 					})),
 			}),

@@ -26,7 +26,6 @@ import { logger } from "../../../observability/log";
 import { loadAutoban } from "./storage";
 import { shownName } from "../../../lib/shown-name";
 import type { GuildId, UserId } from "../../../lib/snowflake";
-import { plainOf } from "../../framework";
 
 const log = logger("autoban");
 
@@ -146,7 +145,7 @@ export const unbanRoute = route<{ user: UserId }, InServer>({
 				ctx.guild.id,
 				user,
 				ctx.guildT.framework.format.auditReason(
-					plainOf(ctx.guildT.autoban.join.unbanned),
+					ctx.guildT.autoban.join.unbanned,
 					{
 						id: ctx.user.id,
 						name: ctx.user.displayName ?? ctx.user.name,

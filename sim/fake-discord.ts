@@ -397,7 +397,9 @@ export class FakeDiscord extends EventEmitter {
 	/**
 	 * Create a guild containing the bot, not yet delivered (deliverGuild sends it). The bot's
 	 * permissions come from its role, "inter·punct", with `botPermissions`. `id`: a fixed
-	 * guild id, for rows seeded before the bot starts (useBot's beforeStart).
+	 * guild id, for rows seeded before the bot starts (useBot's beforeStart). `botRole:
+	 * false`: the bot was added without permissions, so Discord gave it no role and it has
+	 * @everyone's.
 	 */
 	createGuild(
 		opts: {
@@ -405,6 +407,7 @@ export class FakeDiscord extends EventEmitter {
 			owner?: FakeUser;
 			botPermissions?: bigint;
 			id?: string;
+			botRole?: false;
 		} = {},
 	): FakeGuild {
 		const owner = opts.owner ?? this.createUser("owner");
@@ -414,12 +417,15 @@ export class FakeDiscord extends EventEmitter {
 			owner,
 			opts.id,
 		);
-		const botRole = guild.addRole(
-			"inter·punct",
-			opts.botPermissions ?? ALL_PERMISSIONS & ~P.Administrator,
-		);
-		guild.ownBotRole = botRole;
-		guild.addMember(this.botUser, [botRole]);
+		if (opts.botRole === false) guild.addMember(this.botUser);
+		else {
+			const botRole = guild.addRole(
+				"inter·punct",
+				opts.botPermissions ?? ALL_PERMISSIONS & ~P.Administrator,
+			);
+			guild.ownBotRole = botRole;
+			guild.addMember(this.botUser, [botRole]);
+		}
 		this.guilds.set(guild.id, guild);
 		this.scope?.add(guild.id);
 		return guild;

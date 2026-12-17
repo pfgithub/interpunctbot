@@ -269,6 +269,16 @@ export class FakeGuild {
 			this.discord.dispatch("CHANNEL_UPDATE", channelToApi(channel));
 	}
 
+	/**
+	 * A member changes a channel's type in Discord's own settings, like an announcement
+	 * channel back to a text channel (CHANNEL_UPDATE).
+	 */
+	setChannelType(channel: FakeChannel, type: number): void {
+		channel.type = type;
+		if (this.delivered)
+			this.discord.dispatch("CHANNEL_UPDATE", channelToApi(channel));
+	}
+
 	/** Adds a member. After delivery this is a user joining (GUILD_MEMBER_ADD). */
 	addMember(user: FakeUser, roles: FakeRole[] = []): FakeMember {
 		const member = {

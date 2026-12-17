@@ -281,6 +281,83 @@ describe("settings", () => {
 		});
 	});
 
+	describe("the first page", () => {
+		it("each area's line says where it stands on the server", async () => {
+			const guild = t.discord.createGuild();
+			const general = guild.addChannel("general");
+			const rules = guild.addChannel("rules");
+			await t.bot.query(
+				`insert into guilds (id, prefix, autoban, pinbottom, speedrun_game, speedrun_category, member_messages)
+				values (?, 'ip!', ?, ?, 'game-celeste', 'cat-any', ?)`,
+				[
+					guild.id,
+					JSON.stringify(["twitch.tv", "free nitro"]),
+					JSON.stringify({ [rules.id]: { message: "Be nice" } }),
+					JSON.stringify({
+						welcome: {
+							message: "Welcome {Mention}",
+							channel: general.id,
+						},
+					}),
+				],
+			);
+			t.discord.deliverGuild(guild);
+			const page = await cmd(
+				{ channel: general },
+				guild.owner,
+				"ip!settings",
+			);
+			expect(page.split("\n").slice(1, 21)).toMatchInlineSnapshot(`
+				[
+				  "-# For test guild. Each one's own command opens it too, like </quickrank:<id>>.",
+				  "👋 **Welcome and goodbye**",
+				  "-# Welcome: <#<channel:general>> · Goodbye: off",
+				  "🎫 **Tickets**",
+				  "-# Off",
+				  "⭐ **Ranks**",
+				  "-# No ranks yet.",
+				  "🗑️ **Autodelete**",
+				  "-# No rules yet.",
+				  "📌 **Kept at the bottom**",
+				  "-# In 1 channel",
+				  "🚫 **Autoban**",
+				  "-# 2 words",
+				  "💬 **Saved replies**",
+				  "-# None yet.",
+				  "🔘 **Role buttons**",
+				  "-# Post a message with buttons members press to get roles. To change one: Apps → interpunct → Edit buttons on it.",
+				  "🏁 **Speedrun**",
+				  "-# On",
+				  "⚙️ **General**",
+				]
+			`);
+		});
+
+		it("an area the member may not open says what they'd need", async () => {
+			const session = await playSettings(
+				t.discord,
+				{
+					roles: [{ name: "Managers", permissions: ["ManageGuild"] }],
+					channels: [{ name: "general" }],
+					users: [
+						{ name: "owner", owner: true },
+						{ name: "manager", roles: ["Managers"] },
+					],
+				},
+				[
+					{ as: "manager", in: "general", slash: "settings" },
+					// Autoban, the sixth area
+					{ click: 6, on: { contains: "inter·punct settings" } },
+				],
+			);
+			expect(
+				session.transcript("general", "manager").split("\n").at(-1),
+			).toMatchInlineSnapshot(
+				`"  :warning: You need the **Ban Members** permission to open Autoban."`,
+			);
+		});
+	});
+
 	describe("fun on and off", () => {
 		it("`fun` says it's in /settings → General, and changes nothing", async () => {
 			const s = setup();

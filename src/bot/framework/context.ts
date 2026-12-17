@@ -29,7 +29,7 @@ import type { Input } from "./input";
 import type { Response } from "./response";
 import type { Text } from "./markup";
 import type { TextNode } from "./text-tree";
-import type { Catalog, PlainLike } from "./i18n";
+import type { Catalog, Plain, PlainLike } from "./i18n";
 import type { Feature } from "./feature";
 import { settingsAreasOf, type SettingsArea } from "./settings-area";
 import type { View } from "./view";
@@ -469,7 +469,13 @@ export interface DocsLookup {
 	/** what help shows of a page: a topic page's short part, or a command's whole page */
 	body(path: string): TextNode | undefined;
 	/** the pages that best match what's typed (src/bot/framework/docs/help-index.ts), for /help's suggestions */
-	search(typed: string): { path: string; title: string; summary: string }[];
+	search(typed: string): {
+		path: string;
+		title: string;
+		summary: string;
+		/** the title and summary as texts that keep their trees */
+		shown: { title: Plain; summary: Plain };
+	}[];
 	/** the help page of a command by its name or any of its text names */
 	commandPath(name: string): string | undefined;
 	/** what a notice (command.ts notice()) answers, by its name: help on it answers the same */

@@ -32,7 +32,6 @@ import {
 import { number, object, type Infer } from "../../../db/stored-json";
 import { samplesRequire, sampleLabel, type Topic } from "./topic";
 import { sleep } from "../../../lib/sleep";
-import { plainOf } from "../../framework";
 
 type Form = "text" | "pickers" | "choices";
 const FORMS: Form[] = ["text", "pickers", "choices"];
@@ -98,7 +97,7 @@ function formItems(
 						key: "paragraph",
 						input: textInput({
 							style: "paragraph",
-							value: plainOf(i.text.paragraphValue),
+							value: i.text.paragraphValue,
 							required: false,
 						}),
 					}),
@@ -232,14 +231,11 @@ function shown(ctx: Ctx, key: string, f: Field): Text {
 			return i.field(key, f.value || i.empty);
 		case "select":
 		case "checkboxes":
-			return i.field(key, i.values(f.values) || i.none);
-		case "files":
-			return i.field(
-				key,
-
-				i.values(ctx.input!.files(key).map((a) => a.filename)) ||
-					i.none,
-			);
+			return i.field(key, f.values.length ? i.values(f.values) : i.none);
+		case "files": {
+			const names = ctx.input!.files(key).map((a) => a.filename);
+			return i.field(key, names.length ? i.values(names) : i.none);
+		}
 		case "radio":
 			return i.field(key, f.value ?? i.none);
 		case "checkbox":

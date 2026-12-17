@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { idOf } from "../harness/layout";
 import { ROUTES } from "../../sim/fake-discord/route-names";
-import type { FakeMessage } from "../../sim/fake-discord";
+import { Perm, type FakeMessage } from "../../sim/fake-discord";
+import { waitForBot } from "../../sim/fake-discord/waiting";
 
 const V2 = 1 << 15;
 const EPHEMERAL = 1 << 6;
@@ -175,6 +176,26 @@ describe("styles: samples of every message feature", () => {
 		expect(msgs[7]!.content).toMatch(/^(<:\w+:\d+>){3}$/);
 	});
 
+	it("mentions: a server with no role to mention says so", async () => {
+		// the bot was added without permissions: Discord gave it no role either
+		const guild = t.discord.createGuild({ botRole: false });
+		const general = guild.addChannel("general");
+		t.discord.deliverGuild(guild);
+		const s = { guild, general, owner: guild.owner } as Setup;
+		const { msgs } = await post(s, "ip!styles mentions", 8);
+		expect(t.discord.redact(msgs[0]!.content).split("\n"))
+			.toMatchInlineSnapshot(`
+			[
+			  "-# styles mentions · 1. mentions; none of them pings anyone",
+			  "Members: <@<user:owner>> · <@<user:bot>>",
+			  "Role: (this server has no role to mention)",
+			  "Channel: <#<channel:general>>",
+			  "Everyone: @everyone · @here",
+			  "In a sentence: <@<user:owner>> asked  · <@<user:bot>> to post in <#<channel:general>>.",
+			]
+		`);
+	});
+
 	it("replies: replies to the command with and without a ping, an edit, flags, a poll, the markers", async () => {
 		const s = await setup();
 		const { msgs, calls, user } = await post(s, "ip!styles replies", 10);
@@ -268,6 +289,47 @@ describe("styles: samples of every message feature", () => {
 			`You chose <@&${s.role.id}> in the role select menu.`,
 		);
 		expect(chose.data.allowed_mentions.roles).toEqual([]);
+	});
+
+	it("buttons: each kind of select says what was chosen, nothing included", async () => {
+		const s = await setup();
+		const { msgs } = await post(s, "ip!styles buttons", 3);
+		/** Chooses `values` in the `nth` select of `type` on `m`: the private answer. */
+		async function choose(
+			m: FakeMessage,
+			type: number,
+			values: string[],
+			resolved?: unknown,
+		) {
+			const select = components(m).find((c) => c.type === type)!;
+			const ix = t.discord.chooseInSelect(
+				m,
+				s.member,
+				select.custom_id!,
+				values,
+				resolved,
+			);
+			const r = await t.discord.waitForInteractionResponse(ix);
+			return t.discord.redact(r.data.content);
+		}
+		const user = (id: string) =>
+			t.discord.resolvedFor(s.guild, [{ type: 6, value: id }]);
+		expect([
+			await choose(msgs[1]!, 3, ["apple", "cherry"]),
+			await choose(msgs[1]!, 5, [s.member.id], user(s.member.id)),
+			await choose(msgs[1]!, 8, [s.general.id]),
+			await choose(msgs[1]!, 7, [s.owner.id], user(s.owner.id)),
+			// the colors: at least none
+			await choose(msgs[2]!, 3, []),
+		]).toMatchInlineSnapshot(`
+			[
+			  "You chose apple, cherry in the string select menu.",
+			  "You chose <@<user:member>> in the user select menu.",
+			  "You chose <#<channel:general>> in the channel select menu.",
+			  "You chose <@<user:owner>> in the mentionable select menu.",
+			  "You chose nothing in the string select menu.",
+			]
+		`);
 	});
 
 	it("layouts: components v2 messages that Discord accepts, with working buttons", async () => {
@@ -394,6 +456,72 @@ describe("styles: samples of every message feature", () => {
 		);
 	});
 
+	it("interactions: what a form answers for an empty text, a ticked box and nothing chosen", async () => {
+		const s = await setup();
+		const { msgs } = await post(s, "ip!styles interactions", 1);
+		const panel = msgs[0]!;
+		const answers: string[] = [];
+		type Fields = Record<
+			string,
+			{ type: number; value?: unknown; values?: string[] }
+		>;
+		const filled: [string, Fields][] = [
+			[
+				"text",
+				{
+					short: { type: 4, value: "hi" },
+					paragraph: { type: 4, value: "" },
+					fruit: { type: 3, values: ["apple"] },
+					agree: { type: 23, value: true },
+				},
+			],
+			[
+				"choices",
+				{
+					size: { type: 21, value: "small" },
+					toppings: { type: 22, values: [] },
+					remember: { type: 23, value: true },
+				},
+			],
+		];
+		for (const [form, fields] of filled) {
+			// each form opened from the panel as it is now
+			const opened = (await press(s, panel, "Form: " + form)).r.data;
+			if (form === "text")
+				expect(
+					(opened.components as Component[])
+						.map((c) => c.component)
+						.find((c) => c?.custom_id === "paragraph"),
+				).toMatchObject({
+					value: "A value filled in when the form opens.",
+				});
+			const ix = t.discord.submitLabelledModal(
+				s.general,
+				s.owner,
+				opened.custom_id,
+				fields,
+				{ message: panel },
+			);
+			const answer = await t.discord.waitForInteractionResponse(ix, {
+				nth: 1,
+			});
+			answers.push(answer.data.content);
+		}
+		expect(answers).toMatchInlineSnapshot(`
+			[
+			  "You sent this form. Only you can see this answer:
+			- short: hi
+			- paragraph: (empty)
+			- fruit: apple
+			- agree: checked",
+			  "You sent this form. Only you can see this answer:
+			- size: small
+			- toppings: (none)
+			- remember: checked",
+			]
+		`);
+	});
+
 	it("games: every game's board is a layout, each playable", async () => {
 		const s = await setup();
 		const { msgs } = await post(s, "ip!styles games", 8);
@@ -437,6 +565,17 @@ describe("styles: samples of every message feature", () => {
 			/^<:error:0> Something went wrong on my side, and I couldn't finish that\. .*this code: `\w+`/,
 		);
 		expect(internal.r.data.flags).toBe(EPHEMERAL);
+
+		// a server where everyone has Manage Server: no one could be refused
+		s.guild.setRolePermissions(
+			s.guild.everyone,
+			s.guild.everyone.permissions | Perm.ManageGuild,
+		);
+		await waitForBot(t.discord);
+		const nobodyRefused = await press(s, panel, "Permission error");
+		expect(nobodyRefused.r.data.content).toMatchInlineSnapshot(
+			`"Everyone in this server has Manage Server, so there is no permission error to show."`,
+		);
 
 		const failure = await post(s, "ip!styles errors failure", 1);
 		expect(failure.msgs[0]!.content).toMatch(

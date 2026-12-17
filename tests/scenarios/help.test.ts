@@ -253,6 +253,29 @@ describe("help", () => {
 		`);
 	});
 
+	it("/help suggests pages as the command is typed: each one's title and summary", async () => {
+		const s = setup();
+		const start = t.discord.mark();
+		t.discord.autocomplete(s.general, s.member, "help", [
+			{ type: 3, name: "command", value: "logging", focused: true },
+		]);
+		const call = await t.discord.waitForCall(
+			(c) =>
+				c.route === "POST /interactions/:interaction/:token/callback",
+			{ after: start },
+		);
+		const choices = call.body.data.choices as {
+			name: string;
+			value: string;
+		}[];
+		expect(choices[0]).toMatchInlineSnapshot(`
+			{
+			  "name": "Logging (removed): Message logging was removed from inter·punct.",
+			  "value": "/help/log",
+			}
+		`);
+	});
+
 	it("/help shows a subcommand's slash form", async () => {
 		expect(await slash(setup(), "msgs pinbottom")).toMatchInlineSnapshot(`
 			"### pinbottom

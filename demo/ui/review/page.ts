@@ -43,9 +43,21 @@ const note = $("note");
 const problemsEl = $("problems");
 
 let state: ReviewState = { strings: [], contexts: [] };
+/**
+ * The string an entry's key in a tree is: the key itself, or for a text in a list of objects
+ * (`….samples.what`) the list's (`….samples`), the string it is part of.
+ */
+function stringKeyOf(key: string): string {
+	const known = (k: string) => state.strings.some((s) => s.key === k);
+	for (let k = key; ; k = k.slice(0, k.lastIndexOf("."))) {
+		if (known(k)) return k;
+		if (!k.includes(".")) return key;
+	}
+}
 /** the entries marked in the drawn contexts (their keys), by their place in the marks */
 const places: string[] = [];
-const placeOf = (key: string): number => {
+const placeOf = (tree: string): number => {
+	const key = stringKeyOf(tree);
 	const at = places.indexOf(key);
 	return at >= 0 ? at : places.push(key) - 1;
 };

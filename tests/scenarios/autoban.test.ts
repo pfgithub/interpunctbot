@@ -15,6 +15,7 @@ import { runFlow } from "../../sim/flow/runner";
 import { Panel } from "../harness/features/panels";
 import { replyTo } from "../harness/conversation";
 import { sleep } from "../../src/lib/sleep";
+import { textOf } from "../harness/layout";
 
 describe("autoban", () => {
 	const t = useBot();
@@ -401,6 +402,116 @@ describe("autoban", () => {
 			expect(
 				t.discord.callsSince(start, (c) => c.route.startsWith("PUT")),
 			).toEqual([]);
+		});
+
+		/** A member named `name` joins; the notice the bot then posts in #mods. */
+		async function joinAndNotice(
+			s: Awaited<ReturnType<typeof withChannel>>,
+			name: string,
+		) {
+			const start = t.discord.mark();
+			const user = t.discord.createUser(name);
+			s.guild.addMember(user);
+			await t.discord.waitForCall(
+				(c) =>
+					c.route === "POST /channels/:channel/messages" &&
+					c.params.channel === s.mods.id,
+				{ after: start },
+			);
+			const notice = new Panel(
+				t.discord,
+				t.discord.botMessagesIn(s.mods).at(-1)!,
+				s.owner,
+			);
+			return { user, notice, start };
+		}
+
+		it("without Ban Members, it says so there, and tries nothing", async () => {
+			const s = await withChannel();
+			s.guild.setRolePermissions(
+				s.guild.botRole,
+				ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.BanMembers,
+			);
+			const { notice, start } = await joinAndNotice(s, "twitch.tv/spam");
+			expect(t.discord.redact(notice.text)).toBe(
+				"⚠️ **twitch.tv/spam** (<@<user:twitch.tv/spam>>) joined with “twitch.tv” in their name, but I couldn't ban them: I don't have **Ban Members**. A moderator can ban them from their profile.",
+			);
+			expect(
+				t.discord.callsSince(start, (c) => c.route.startsWith("PUT")),
+			).toEqual([]);
+		});
+
+		it("when Discord refuses the ban, it says so there", async () => {
+			const s = await withChannel();
+			// Ban Members taken away without the bot being told: it tries, and Discord refuses
+			s.guild.botRole.permissions &= ~Perm.BanMembers;
+			const { user, notice } = await joinAndNotice(s, "twitch.tv/spam");
+			expect(t.discord.redact(notice.text)).toBe(
+				"⚠️ **twitch.tv/spam** (<@<user:twitch.tv/spam>>) joined with “twitch.tv” in their name, but I couldn't ban them: Discord refused. A moderator can ban them from their profile.",
+			);
+			expect(s.guild.bans.has(user.id)).toBe(false);
+		});
+
+		it("Unban says who unbanned them in the audit log", async () => {
+			const s = await withChannel();
+			const { notice } = await joinAndNotice(s, "twitch.tv/spam");
+			const start = t.discord.mark();
+			await notice.press("Unban", s.owner);
+			const [unban] = t.discord.callsSince(
+				start,
+				(c) => c.route === "DELETE /guilds/:guild/bans/:user",
+			);
+			expect(t.discord.redact(unban!.auditLogReason ?? "")).toBe(
+				"Unbanned by owner (<user:owner>)",
+			);
+		});
+
+		it("Unban on someone already unbanned: it says so, and the notice stays", async () => {
+			const s = await withChannel();
+			const { user, notice } = await joinAndNotice(s, "twitch.tv/spam");
+			// a moderator lifted the ban in Discord's own settings
+			s.guild.bans.delete(user.id);
+			const replies = await notice.press("Unban", s.owner);
+			expect(replies.map((r) => t.discord.redact(textOf(r.data ?? {}))))
+				.toMatchInlineSnapshot(`
+				[
+				  "<:error:0> I couldn't unban them: they may be unbanned already.",
+				]
+			`);
+			expect(notice.button("Unban")).toBeDefined();
+		});
+
+		it("a channel the bot can't post in is refused, and nothing is saved", async () => {
+			const s = await seeded({ autoban: JSON.stringify(["twitch.tv"]) });
+			const locked = s.guild.addChannel("locked", {
+				overwrites: [
+					{
+						id: t.discord.botUser.id,
+						type: 1,
+						allow: 0n,
+						deny: Perm.SendMessages,
+					},
+				],
+			});
+			const panel = await Panel.open(
+				t.discord,
+				s.channel,
+				s.owner,
+				"ip!autoban",
+			);
+			const replies = await panel.choose(
+				"Channel where I say who I banned",
+				[locked.id],
+			);
+			expect(replies.map((r) => t.discord.redact(textOf(r.data ?? {}))))
+				.toMatchInlineSnapshot(`
+				[
+				  "<:warning:0> I can't send messages in <#<channel:locked>>: give me **Send Messages** there, or choose another channel.",
+				]
+			`);
+			expect(dbJson(await column(s.guild.id, "autoban"))).toEqual([
+				"twitch.tv",
+			]);
 		});
 
 		it("rows from before the channel (a plain list of words) still work", async () => {

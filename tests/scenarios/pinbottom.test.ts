@@ -12,6 +12,7 @@ import type { Step, World } from "../../sim/flow/format";
 import { sleep } from "../../src/lib/sleep";
 import { ROUTES } from "../../sim/fake-discord/route-names";
 import { waitForBot } from "../../sim/fake-discord/waiting";
+import { textOf } from "../harness/layout";
 
 const WORLD: World = {
 	roles: [{ name: "Mod", permissions: ["ManageGuild"] }],
@@ -132,6 +133,16 @@ describe("pinbottom", () => {
 		expect(t.discord.botMessagesIn(other).map((m) => m.content)).toEqual([
 			"rules",
 		]);
+	}, 30_000);
+
+	it("a message that's only mentions the setter can't make is refused: nothing would be left", async () => {
+		const s = await setup();
+		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
+		await play(s, ...keep("other", "@everyone", "mod"), {
+			expect: { last: { contains: "Write the message to keep." } },
+		});
+		expect(t.discord.botMessagesIn(s.channel("other"))).toEqual([]);
+		expect(seen(s, "mod")).toContain("None yet.");
 	}, 30_000);
 
 	it("a channel the presser can't send in is refused", async () => {
@@ -273,6 +284,36 @@ describe("pinbottom", () => {
 		)[0]!;
 		expect(dbJson(row.pinbottom)).toEqual({});
 	}, 30_000);
+
+	it("past eight channels, the list names the rest", async () => {
+		const guild = t.discord.createGuild();
+		const general = guild.addChannel("general");
+		const channels = Array.from({ length: 10 }, (_, i) =>
+			guild.addChannel(`rules-${i + 1}`),
+		);
+		await t.bot.query(
+			"insert into guilds (id, prefix, pinbottom) values (?, 'ip!', ?)",
+			[
+				guild.id,
+				JSON.stringify(
+					Object.fromEntries(
+						channels.map((c) => [c.id, { message: "rules" }]),
+					),
+				),
+			],
+		);
+		t.discord.deliverGuild(guild);
+		const start = t.discord.mark();
+		t.discord.userSends(general, guild.owner, "ip!pinbottom");
+		const panel = await t.discord.waitForBotMessage(general, {
+			after: start,
+		});
+		const text = t.discord.redact(textOf(panel.body));
+		expect(text.match(/\*\*<#/g)).toHaveLength(8);
+		expect(text.split("\n").at(-1)).toMatchInlineSnapshot(
+			`"-# And <#<channel:rules-9>>, <#<channel:rules-10>>: to change one, keep a message there again and it replaces the old one."`,
+		);
+	});
 
 	it("a message stored without its mentions (older configs), whose last copy is gone, keeps working", async () => {
 		t.discord.allowPings(); // the role ping is the point

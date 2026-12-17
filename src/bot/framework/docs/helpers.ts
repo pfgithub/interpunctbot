@@ -315,6 +315,19 @@ function toPlainWith(
 }
 
 /**
+ * A docs text as plain text, on one line, as toPlain gives it, keeping its tree as its source
+ * (the string review): commands in their slash form where they have one.
+ */
+export function toPlainNode(docs: DocsRegistry, text: DocsText): TextNode {
+	const command = (cmd: string) => slashFormText(docs, cmd) ?? "ip!" + cmd;
+	return {
+		k: "rendered",
+		node: bindCalls(text, plainHelpers(docs, command)),
+		s: toPlainWith(docs, text, command),
+	};
+}
+
+/**
  * A docs text as plain text, on one line. `command` writes a command reference; by
  * default its slash form where it has one.
  */
