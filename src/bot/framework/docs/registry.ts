@@ -118,12 +118,6 @@ export type DocsCommand = {
 	page: CommandPage | undefined;
 };
 
-/**
- * The page help shows for a path it doesn't know. Not on the website, which has its own
- * 404 page, or in the help index.
- */
-export const NOT_FOUND_PAGE = "/404";
-
 /** A docs page's full URL, for links the bot sends. */
 export function docsUrl(docsPath: string): string {
 	return "https://interpunct.info" + docsPath;

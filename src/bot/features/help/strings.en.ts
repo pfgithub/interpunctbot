@@ -331,11 +331,6 @@ Many new commands, and better versions of old ones. If something is confusing, a
 - A new website.
 - Many smaller changes.`,
 		},
-		page404: {
-			title: "Page not found",
-			summary: "Page not found",
-			body: "## Page not found\n\nThis page doesn't exist. See {LinkDocs|/help} for every command.",
-		},
 		errorsPerm: {
 			title: "Permissions",
 			summary: "Fixing missing permissions and role order",
@@ -416,7 +411,6 @@ Commands take values after their name, separated by spaces, in the order the com
 {LinkSummary|/arg/role}
 {LinkSummary|/arg/user}
 {LinkSummary|/arg/emoji}
-{LinkSummary|/arg/message}
 {LinkSummary|/arg/duration}
 {LinkSummary|/arg/number}
 {LinkSummary|/arg/enum}
@@ -462,17 +456,11 @@ The role is always the last value in a command: everything after the other value
 {Example|members mod}
 
 ### Errors
-{LinkSummary|/arg/role/not-found}
-{LinkSummary|/arg/role/multiple-found}`,
+{LinkSummary|/arg/role/not-found}`,
 		},
 		argRoleNotFound: {
 			overview:
 				"I can't find that role. Mention it, type its exact name, or use its ID.",
-			detail: "",
-		},
-		argRoleMultipleFound: {
-			overview:
-				"More than one role matches that. Mention the role or use its ID.",
 			detail: "",
 		},
 		argUser: {
@@ -510,26 +498,6 @@ To get an emoji's ID, send it with a backslash in front, like \`\\:pog:\`. Disco
 			overview:
 				"I need a custom emoji from this server here. Pick it from the emoji menu or use its ID.",
 			detail: "",
-		},
-		argMessage: {
-			title: "Message links",
-			summary: "Give a message by its link.",
-			body: `## Message links
-Right-click (or tap and hold) the message and pick Copy Message Link, then paste the link. The message must be on this server, in a channel {Interpunct} can see and read the history of.
-
-### Errors
-{LinkSummary|/arg/message/not-found}
-{LinkSummary|/arg/message/different-server}`,
-		},
-		argMessageNotFound: {
-			overview:
-				"I need a link to a message here. Right-click the message, pick Copy Message Link, and paste it.",
-			detail: "",
-		},
-		argMessageDifferentServer: {
-			overview:
-				"That message is on another server. Link a message from this server.",
-			detail: "Message links don't work in DMs either.",
 		},
 		argDuration: {
 			title: "Times",

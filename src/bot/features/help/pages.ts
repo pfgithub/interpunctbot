@@ -35,7 +35,6 @@ export const helpPages: DocsPage[] = [
 	guidePage("/updates/2020-03-12", (t) => t.help.pages.updates20200312),
 	guidePage("/updates/2020-07-30", (t) => t.help.pages.updates20200730),
 	guidePage("/updates/ipv3", (t) => t.help.pages.updatesIpv3),
-	guidePage("/404", (t) => t.help.pages.page404),
 	guidePage("/errors/perm", (t) => t.help.pages.errorsPerm),
 	errorPage("/errors/perm/manage-roles", {
 		overview: (t) => t.help.pages.errorsPermManageRoles.overview,

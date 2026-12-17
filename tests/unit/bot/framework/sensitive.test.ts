@@ -70,11 +70,15 @@ describe("sensitive pictures", () => {
 
 	it("reads an uploaded file's attachment flags", async () => {
 		const { s, removed } = setup();
-		await s.sent("c", { id: "6", flags: V2, attachments: [{ flags: 32 }] }); // animated
+		await s.sent("c", {
+			id: "6",
+			flags: V2,
+			attachments: [{ filename: "a.gif", flags: 32 }], // animated
+		});
 		await s.updated({
 			id: "6",
 			channel_id: "c",
-			attachments: [{ flags: 64 }],
+			attachments: [{ filename: "a.gif", flags: 64 }],
 		});
 		expect(removed).toEqual(["c/6"]);
 	});
@@ -83,7 +87,11 @@ describe("sensitive pictures", () => {
 		const { s, removed, later } = setup();
 		await s.sent("c", withPicture("3"));
 		await s.updated({ ...withPicture("4", 1), channel_id: "c" });
-		await s.sent("c", { id: "5", flags: 0, attachments: [{ flags: 16 }] }); // not a layout
+		await s.sent("c", {
+			id: "5",
+			flags: 0,
+			attachments: [{ filename: "a.png", flags: 16 }], // not a layout
+		});
 		later(WATCH_MS + 1);
 		await s.updated({ ...withPicture("3", 4), channel_id: "c" });
 		expect(removed).toEqual([]);

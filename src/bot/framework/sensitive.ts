@@ -64,7 +64,7 @@ type Seen = {
 	id: string;
 	flags?: number;
 	components?: unknown;
-	attachments?: { id?: string; filename?: string; flags?: number }[];
+	attachments?: { id?: string; filename: string; flags?: number }[];
 };
 
 const isMarkedFile = (a: { flags?: number }) =>
@@ -135,11 +135,7 @@ export class SensitivePictures {
 				ifMarked(
 					files
 						.filter(isMarkedFile)
-						.map((a) =>
-							a.filename === undefined
-								? this.t.framework.unnamedFile
-								: userPlain(a.filename),
-						),
+						.map((a) => userPlain(a.filename)),
 				),
 				files.flatMap((a) =>
 					!isMarkedFile(a) && a.id !== undefined ? [a.id] : [],

@@ -89,8 +89,6 @@ Manage Server and Manage Messages. {Interpunct} needs Manage Messages in the cha
 			guild: "server id",
 			limit: "new limit",
 		},
-		notAServerId: "That isn't a server id.",
-		notALimit: "The limit must be a whole number, 1 or more.",
 		updated: (guild: string, old: number, limit: number) =>
 			md`Autodelete limit for [${guild}] updated from [${old}] to [${limit}]`,
 	},

@@ -82,7 +82,7 @@ The overview is what the bot replies with, so it reads as a reply: one or two se
 
 ## Markup
 
-Docs are Discord markdown (`## ` and `### ` headings, `**bold**`, backticks, `- ` lists, `> ` quotes, `[text](url)` links) with helper calls for what differs between Discord and the website (`src/bot/framework/docs/helpers.ts`; the website's in `src/bot/site/markup.ts`): `{Command|…}`, `{Slash|…}`, `{CmdSummary|…}`, `{LinkDocs|…}`, `{LinkSummary|…}`, `{Interpunct}`, `{Required|…}`/`{Optional|…}`, `{Mention|#channel}`/`{Mention|@role}`, `{Duration}`, `{Emoji|…}`, `{Example|…}` (what a member types). A `{` that doesn't start a helper's name is text. A command's `examples` are what a member types; what the bot answers is shown by an example flow (`demo/flows/examples/`, recorded on the bot), never written by hand. Don't use `{Screenshot|…}` for something an example can show.
+Docs are Discord markdown (`## ` and `### ` headings, `**bold**`, backticks, `- ` lists, `> ` quotes, `[text](url)` links) with helper calls for what differs between Discord and the website (`src/bot/framework/docs/helpers.ts`; the website's in `src/bot/site/markup.ts`): `{Command|…}`, `{Slash|…}`, `{CmdSummary|…}`, `{LinkDocs|…}`, `{LinkSummary|…}`, `{Interpunct}`, `{Required|…}`/`{Optional|…}`, `{Mention|#channel}`/`{Mention|@role}`, `{Emoji|…}`, `{Example|…}` (what a member types). A `{` that doesn't start a helper's name is text. A command's `examples` are what a member types; what the bot answers is shown by an example flow (`demo/flows/examples/`, recorded on the bot), never written by hand. Don't use `{Screenshot|…}` for something an example can show.
 
 ## Before and after
 

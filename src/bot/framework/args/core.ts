@@ -3,41 +3,32 @@
 
 import * as d from "discord-api-types/v10";
 import type { Ctx, GuildLookup } from "../context";
-import { ownGet } from "../../../lib/safekeys";
 import type { GuildId } from "../../../lib/snowflake";
 import type { Catalog, LocalizedPlain, PlainLike } from "../i18n";
 
-/** Why an argument didn't parse: a docs page (text) and a short message (slash). */
+/**
+ * Why an argument didn't parse: the docs page about the error (`/arg/…`, its summary shown
+ * with the usage, `details` before it), or, for arguments a command finds wrong itself
+ * (usage-fail.ts), a short reason in words.
+ */
 export class ArgError {
 	constructor(
-		/** the short reason, shown when nothing explains it */
-		readonly message: LocalizedPlain,
-		/**
-		 * What explains it to the user: the docs page about the error (`/arg/…`, its
-		 * summary shown with the usage, `details` before it), or the reason in words
-		 * (because()).
-		 */
-		readonly why?:
+		readonly why:
 			| { page: string; details?: LocalizedPlain }
-			| { reason: LocalizedPlain },
+			| { message: LocalizedPlain },
 	) {}
 
 	/** the docs page about the error, if it has one */
 	get page(): string | undefined {
-		return this.why && "page" in this.why ? this.why.page : undefined;
+		return "page" in this.why ? this.why.page : undefined;
 	}
 	/** shown before the usage, with the page */
 	get details(): LocalizedPlain | undefined {
-		return this.why && "page" in this.why ? this.why.details : undefined;
+		return "page" in this.why ? this.why.details : undefined;
 	}
-	/** the reason in words, shown instead of a page */
-	get reason(): LocalizedPlain | undefined {
-		return this.why && "reason" in this.why ? this.why.reason : undefined;
-	}
-
-	/** An error with no docs page: `reason` says what went wrong, written for the user. */
-	static because(reason: LocalizedPlain, message: LocalizedPlain): ArgError {
-		return new ArgError(message, { reason });
+	/** the short reason, shown as a sentence when there is no page */
+	get message(): LocalizedPlain | undefined {
+		return "message" in this.why ? this.why.message : undefined;
 	}
 }
 
@@ -54,12 +45,8 @@ export type Autocomplete = (
 	ctx: Ctx,
 ) => Choice[] | Promise<Choice[]>;
 
-/**
- * An argument kind. `P` is what parsing gives; it is the value unless the kind has a
- * `resolve` step, which turns it into the value with a call to Discord (a message link
- * becomes the message). Resolving runs after every argument has parsed.
- */
-export type Arg<T, P = T> = {
+/** An argument kind: `T` is its value. */
+export type Arg<T> = {
 	readonly kind: string;
 	/**
 	 * the slash option's description: needed where the argument is a slash option
@@ -68,7 +55,7 @@ export type Arg<T, P = T> = {
 	readonly description?: ArgDescription;
 	/** it may be left out (optional()) */
 	readonly optional?: true;
-	/** needs a guild to resolve (the command must require one) */
+	/** needs a guild to parse (the command must require one) */
 	readonly inGuild: boolean;
 	/**
 	 * the slash option with its texts in the locale of `t`, but for its name and
@@ -81,49 +68,25 @@ export type Arg<T, P = T> = {
 		value: SlashValue | undefined,
 		resolved: Resolved,
 		scope: ArgScope,
-	): P | ArgError;
+	): T | ArgError;
 	/** Parses from the start of `text`; `rest` is what's left for the next argument. */
 	fromText(
 		text: string,
 		scope: ArgScope,
-	): { value: P; rest: string } | ArgError;
+	): { value: T; rest: string } | ArgError;
 	/** only in the text command: the slash command has no such option */
 	readonly textOnly?: true;
 	/** in text it takes the rest of the message, so it must be the last argument */
 	readonly takesRest?: true;
-	/** the parsed value as the argument's value; without it, the parsed value is */
-	resolve?(parsed: P, ctx: Ctx): Promise<T | ArgError>;
 	/** suggestions while a slash option is typed */
 	autocomplete?: Autocomplete;
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- a command holds arguments of every parsed type
-export type AnyArg = Arg<unknown, any>;
-
-/**
- * Each argument's value: its `resolve` step on the parsed value where it has one (in
- * order; the first error stops). An argument left out (undefined) isn't resolved.
- */
-export async function resolveArgs(
-	args: { readonly [name: string]: AnyArg },
-	parsed: { [name: string]: unknown },
-	ctx: Ctx,
-): Promise<{ [name: string]: unknown } | ArgError> {
-	const out = { ...parsed };
-	for (const [name, a] of Object.entries(args)) {
-		const value = ownGet(parsed, name);
-		if (!a.resolve || value === undefined) continue;
-		const r = await a.resolve(value, ctx);
-		if (r instanceof ArgError) return r;
-		out[name] = r;
-	}
-	return out;
-}
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- a command holds arguments of every type
+export type AnyArg = Arg<any>;
 
 export const notFound = (kind: string) =>
-	new ArgError((t) => t.framework.args.noneGiven(kind), {
-		page: `/arg/${kind}/not-found`,
-	});
+	new ArgError({ page: `/arg/${kind}/not-found` });
 
 /** An id in the text's first word (a mention like <@!1…> or <#1…>, or the bare id), then the rest. */
 export const ID_FIRST = /^\s*[^\s0-9]*([0-9]{14,})\S*\s*([\S\s]*)$/;

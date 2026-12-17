@@ -52,20 +52,10 @@ export const en = defineCatalog({
 	 * text, already as it goes where it is shown.
 	 */
 	render: {
-		/** {Duration} in a help page */
-		duration: "duration eg. 10h 5min",
-		/** {Duration} in plain text (a slash description) */
-		durationPlain: "duration, e.g. 10h 5min",
-		/** {Duration} on the website: a placeholder */
-		durationSite: "duration",
-		/** a link to a page or command that has no page */
-		noHelpPage: "(no help page)",
 		/** {Example}: what the member types */
 		you: (typed: string): Plain => plain`**you**: ${typed}`,
-		/** {Screenshot} in Discord: a link */
+		/** {Screenshot}: a link */
 		screenshotLink: (url: string): Plain => plain`screenshot: <${url}>`,
-		/** {Screenshot} in Markdown: the picture */
-		screenshotImage: (url: string): Plain => plain`![screenshot](${url})`,
 	},
 	/** the website's own words (src/bot/site/): Markdown and HTML */
 	site: {
@@ -91,8 +81,6 @@ export const en = defineCatalog({
 			plain`Every slash command inter·punct registers, as Discord shows them.\n\n| command | description |\n|---|---|\n${rows}`,
 		slashCommandsTitle: "All slash commands",
 		slashCommandsDescription: "Every slash command inter·punct registers",
-		/** a screenshot's alt text */
-		screenshot: "screenshot",
 		/** a placeholder's tooltip: required, optional */
 		fillThisIn: "fill this in",
 		optionalTip: "optional",
@@ -133,7 +121,6 @@ export const en = defineCatalog({
 			manage_messages: "Manage Messages",
 			manage_messages_here: "Manage Messages",
 			ban_members: "Ban Members",
-			add_reactions: "Add Reactions",
 			use_external_emojis: "Use External Emojis",
 		},
 		/** a help page's list of what a command needs (docs text) */
@@ -155,11 +142,6 @@ export const en = defineCatalog({
 		serverOnly: (action: Text) =>
 			md`You can only ${action} in a server, not in DMs.`,
 		ownerOnly: (action: Text) => md`Only the bot's owner can ${action}.`,
-		// a template without values: prettier would format it as Markdown
-		// prettier-ignore
-		textOnly: md`This only works as a text command.`,
-		textOnlyType: (typed: Text) =>
-			md`This only works as a text command. Type ${typed} instead.`,
 		botNeedsInServer: (permission: Plain, action: Text) =>
 			md`I need the **${permission}** permission in this server to ${action}. Give it to my role in Server Settings → Roles, then try again.`,
 		botNeedsHere: (permission: Plain, action: Text) =>
@@ -189,43 +171,13 @@ export const en = defineCatalog({
 		youCantManage: (channel: Text) =>
 			md`You can't see ${channel} or manage its permissions, so I won't change them for you`,
 	},
-	/**
-	 * Why an argument didn't parse (args/): a short reason (shown as a sentence), and what
-	 * explains it. Their values are markdown or plain text as the docs text shows them.
-	 */
+	/** what an argument error shows: before its docs page's summary, or without a page (args/) */
 	args: {
-		/** "no role given" */
+		/** "no attachment given": a kind with no docs page */
 		noneGiven: (kind: string): Plain => plain`no ${kind} given`,
-		/** "expected ->", "expected on | off" */
-		expected: (what: string): Plain => plain`expected ${what}`,
-		/** one of a few words: "Expected on | off" */
-		expectedOneOf: (values: string): Plain => plain`Expected ${values}`,
+		/** one of a few words: what was typed */
 		expectedOneOfGot: (values: string, got: string): Plain =>
 			plain`Expected ${values}, got ${got}`,
-		channelKind: "this kind of channel can't be used here",
-		thread: "threads can't be used here",
-		otherServer: "that message is on a different server",
-		channelNotFound: "channel not found",
-		cantFindChannel: (channel: string): Plain =>
-			plain`I could not find the channel ${channel}. Maybe I don't have permission to view it?`,
-		messageNotFound: "message not found",
-		cantFindMessage: (channel: string): Plain =>
-			plain`I could not find the message you linked in ${channel}. Maybe I don't have permission to view it? Make sure I have permission to Read Messages and View Message History.`,
-		similarRoles: "several roles have similar names",
-		sameRoles: "several roles have this name",
-		/** the roles found, one quoted line */
-		similarRolesFound: (
-			n: number,
-			name: string,
-			roles: readonly string[],
-		): Plain =>
-			plain`There are ${n} roles with names similar to ${name}. Either be more specific or use a Role ID.\n> ${roles.join(", ")}`,
-		sameRolesFound: (
-			n: number,
-			name: string,
-			roles: readonly string[],
-		): Plain =>
-			plain`There are ${n} roles named ${name}. Either rename the others or use a Role ID.\n> ${roles.join(", ")}`,
 	},
 	/** answers to presses and commands the bot can't act on (elements, interactions, menu) */
 	stale: {
@@ -275,8 +227,6 @@ export const en = defineCatalog({
 	},
 	/** confirmations of destructive actions (asking.ts) */
 	asking: {
-		confirm: (question: Text) =>
-			md`**${question}**\nYou can't undo this.\n-# **Don't ask again** does it now, and next time does it without asking.`,
 		/** with what is kept, or other facts that help decide */
 		confirmWithDetail: (question: Text, detail: Text) =>
 			md`**${question}**\n${detail} You can't undo this.\n-# **Don't ask again** does it now, and next time does it without asking.`,
@@ -313,8 +263,6 @@ export const en = defineCatalog({
 		md`That's too long: a message holds ${max} characters, and this one comes to ${length}. Shorten it.`,
 	tooLongFilled: (max: number, length: number) =>
 		md`That's too long: a message holds ${max} characters, and this one comes to ${length} with {Mention} and {Name} filled in. Shorten it.`,
-	/** a file Discord marked as sensitive whose name it didn't give */
-	unnamedFile: "a file",
 	/** designs (design/): what's wrong with one, and the hint under a message box */
 	design: {
 		/** the bot's own blocks a design can place, as the editor names them */

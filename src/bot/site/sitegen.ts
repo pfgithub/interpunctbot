@@ -6,7 +6,6 @@ import { promises as fs } from "fs";
 import path from "path";
 import type { APIApplicationCommandOption } from "discord-api-types/v10";
 import {
-	NOT_FOUND_PAGE,
 	type DocsRegistry,
 	type RegisteredPage,
 } from "../framework/docs/registry";
@@ -70,7 +69,7 @@ export async function generateSite(
 	// hidden pages (owner and debug commands) are only for help
 	// in Discord: a link to one from a page that is generated is a broken link
 	const sitePagesIn = [...docs.pages()]
-		.filter((page) => page.path !== NOT_FOUND_PAGE && !page.hidden)
+		.filter((page) => !page.hidden)
 		.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 	const paths = sitePagesIn.map((page) => page.path);
 	const pages = sitePages(

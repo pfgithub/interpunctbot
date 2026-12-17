@@ -206,7 +206,7 @@ describe("command framework", () => {
 		expect(await text(s.general, s.owner, "ip!fwtest channel nowhere 1h"))
 			.toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:0> I need a channel here. Type # and pick the channel, or use its ID.
-				Usage: \`ip!fwtest channel <#channel> <duration eg. 10h 5min>\`
+				Usage: \`ip!fwtest channel <#channel> <time>\`
 				[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>)"
 			`);
 		expect(
@@ -217,7 +217,7 @@ describe("command framework", () => {
 			),
 		).toMatchInlineSnapshot(`
 			"<@<user:owner>>, <:error:0> I don't know that unit. Use s, m, h, d, w, mo or y, like 10m.
-			Usage: \`ip!fwtest channel <#channel> <duration eg. 10h 5min>\`
+			Usage: \`ip!fwtest channel <#channel> <time>\`
 			[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>)"
 		`);
 	});

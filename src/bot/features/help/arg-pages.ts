@@ -25,11 +25,6 @@ export const argPages: DocsPage[] = [
 		detail: (t) => t.help.argPages.argRoleNotFound.detail,
 		mainPath: "/arg/role",
 	}),
-	errorPage("/arg/role/multiple-found", {
-		overview: (t) => t.help.argPages.argRoleMultipleFound.overview,
-		detail: (t) => t.help.argPages.argRoleMultipleFound.detail,
-		mainPath: "/arg/role",
-	}),
 
 	guidePage("/arg/user", (t) => t.help.argPages.argUser),
 	errorPage("/arg/user/not-found", {
@@ -43,18 +38,6 @@ export const argPages: DocsPage[] = [
 		overview: (t) => t.help.argPages.argEmojiNotFound.overview,
 		detail: (t) => t.help.argPages.argEmojiNotFound.detail,
 		mainPath: "/arg/emoji",
-	}),
-
-	guidePage("/arg/message", (t) => t.help.argPages.argMessage),
-	errorPage("/arg/message/not-found", {
-		overview: (t) => t.help.argPages.argMessageNotFound.overview,
-		detail: (t) => t.help.argPages.argMessageNotFound.detail,
-		mainPath: "/arg/message",
-	}),
-	errorPage("/arg/message/different-server", {
-		overview: (t) => t.help.argPages.argMessageDifferentServer.overview,
-		detail: (t) => t.help.argPages.argMessageDifferentServer.detail,
-		mainPath: "/arg/message",
 	}),
 
 	guidePage("/arg/duration", (t) => t.help.argPages.argDuration),

@@ -355,8 +355,6 @@ const HELPERS = [
 	"Example",
 	/** {Mention|@moderators}, {Mention|#general}: an example's mention */
 	"Mention",
-	/** a duration's placeholder */
-	"Duration",
 	/** {Emoji|success}: one of the bot's emojis (or sub10, a server's emoji in examples) */
 	"Emoji",
 	/** {Screenshot|url} */

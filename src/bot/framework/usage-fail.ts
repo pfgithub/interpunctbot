@@ -21,9 +21,15 @@ export async function usageFail(
 ): Promise<Response> {
 	const prefix = await loadCommandPrefix(ctx);
 	return fail(
-		usageErrorText(cmd, new ArgError(reason), ctx.docs, ctx.t, {
-			slash: ctx.surface !== "text",
-			prefix,
-		}),
+		usageErrorText(
+			cmd,
+			new ArgError({ message: reason }),
+			ctx.docs,
+			ctx.t,
+			{
+				slash: ctx.surface !== "text",
+				prefix,
+			},
+		),
 	);
 }

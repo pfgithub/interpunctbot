@@ -10,17 +10,14 @@ import {
 } from "../../../../../src/bot/framework/docs/registry";
 import {
 	slashPlainText,
-	toDiscord,
-	toMarkdown,
 	toPlain,
 } from "../../../../../src/bot/framework/docs/helpers";
 import { SiteDocs } from "../../../../../src/bot/site/markup";
 import { escapeDocsText } from "../../../../../src/bot/framework/markup";
 import { en } from "../../../../../src/bot/catalogs";
-import { piece, render } from "../../../../../src/bot/framework/text-tree";
+import { piece } from "../../../../../src/bot/framework/text-tree";
 
 const docs = new DocsRegistry(en, [], []);
-const discord = { slash: false, prefix: "ip!", botMention: "@inter·punct" };
 const text = (s: string) => piece([s]);
 const LONG =
 	"A first sentence. Then a second one, long enough that the whole text is well over a hundred characters.";
@@ -60,15 +57,6 @@ describe("docs rendering", () => {
 			),
 		).toBe(
 			'<div class="ip-docs"><h2 id="hi-you">Hi &quot;you&quot;</h2><strong>bold</strong> &lt;b&gt;<ul><li>one</li></ul></div>',
-		);
-	});
-
-	it("Discord's {LinkDocs} to a missing page says so inline, as Markdown's does", () => {
-		expect(
-			render(toDiscord(docs, text("see {LinkDocs|/nowhere}"), discord)),
-		).toBe("see (no help page)");
-		expect(toMarkdown(docs, text("see {LinkDocs|/nowhere}"))).toBe(
-			"see (no help page)",
 		);
 	});
 
