@@ -114,6 +114,54 @@ describe("button games", () => {
 		return { stage: Number(row.stage), state: dbJson(row.state) };
 	}
 
+	/**
+	 * Presses the buttons `moves` names by label in turn on the game's message ("a3 b↗":
+	 * alice's 3, then bob's ↗; "↩" is Other board), each answered with the game redrawn.
+	 * The game's text after each press.
+	 */
+	async function play(
+		msg: FakeMessage,
+		rows: ReturnType<typeof rowsOf>,
+		moves: string,
+		players: { a: FakeUser; b: FakeUser },
+	): Promise<string[]> {
+		const texts: string[] = [];
+		for (const move of moves.split(" ")) {
+			const label = move.slice(1) === "↩" ? "Other board" : move.slice(1);
+			const r = await click(
+				msg,
+				move.startsWith("a") ? players.a : players.b,
+				idOf(rows, label),
+			);
+			expect(r.type, move).toBe(7);
+			rows = rowsOf(r.data);
+			texts.push(t.discord.redact(textOf(r.data)));
+		}
+		return texts;
+	}
+
+	/** A game's status line: whose turn it is, or how it ended. */
+	const statusLine = (text: string) => text.split("\n")[1];
+
+	/** Join your own game: the copy only you see, started with you as both players. */
+	async function againstYourself(s: ReturnType<typeof setup>, cmd: string) {
+		const g = await command(s.general, s.alice, cmd);
+		const join = t.discord.clickButton(
+			g.msg,
+			s.alice,
+			idNamed(g.rows, "join"),
+		);
+		const r = await t.discord.waitForInteractionResponse(join);
+		const msg = t.discord.replyMessage(join);
+		const started = await click(
+			msg,
+			s.alice,
+			rowsOf(r.data)[0]!.components[0]!.custom_id!,
+		);
+		expect(started.type).toBe(7);
+		return { msg, rows: rowsOf(started.data) };
+	}
+
 	// ---------------------------------------------------------------- giving up
 
 	describe("giving up", () => {
@@ -362,6 +410,48 @@ describe("button games", () => {
 		});
 	});
 
+	describe("tic tac toe: the end", () => {
+		it("a full board without three in a row is a tie", async () => {
+			const s = setup();
+			const g = await startAndJoin(s, "ip!tictactoe");
+			let rows = g.rows;
+			let r: any;
+			for (const [who, tile] of [
+				[s.alice, "T,0,0"],
+				[s.bob, "T,1,0"],
+				[s.alice, "T,2,0"],
+				[s.bob, "T,1,1"],
+				[s.alice, "T,0,1"],
+				[s.bob, "T,2,1"],
+				[s.alice, "T,1,2"],
+				[s.bob, "T,0,2"],
+				[s.alice, "T,2,2"],
+			] as const) {
+				r = await click(g.msg, who, idNamed(rows, tile));
+				expect(r.type).toBe(7);
+				rows = rowsOf(r.data);
+			}
+			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
+				"### Tic Tac Toe
+				It's a tie: all spaces filled.
+				-# X <@<user:alice>> vs O <@<user:bob>>"
+			`);
+		});
+
+		it("pressing a square that is taken", async () => {
+			const s = setup();
+			const g = await startAndJoin(s, "ip!tictactoe");
+			const r = await click(g.msg, s.alice, idNamed(g.rows, "T,1,1"));
+			const taken = await click(
+				g.msg,
+				s.bob,
+				idNamed(rowsOf(r.data), "T,1,1"),
+			);
+			expect(textOf(taken.data)).toBe("<:error:0> That square is taken.");
+			expect(taken.data.flags).toBe(EPHEMERAL);
+		});
+	});
+
 	// ---------------------------------------------------------------- connect 4
 
 	describe("connect4", () => {
@@ -481,6 +571,22 @@ describe("button games", () => {
 		});
 	});
 
+	describe("connect4: the end", () => {
+		it("a full board without four in a row is a tie", async () => {
+			const s = setup();
+			const g = await startAndJoin(s, "ip!connect4");
+			const texts = await play(
+				g.msg,
+				g.rows,
+				"a3 b4 a2 b3 a3 b1 a5 b1 a1 b1 a7 b1 a4 b2 a7 b4 a7 b7 a6 b1 a3 b7 a2 b3 a4 b4 a3 b6 a6 b5 a7 b5 a5 b6 a5 b2 a5 b6 a2 b6 a2 b4",
+				{ a: s.alice, b: s.bob },
+			);
+			expect(statusLine(texts.at(-1)!)).toMatchInlineSnapshot(
+				`"It's a tie: the board is full."`,
+			);
+		});
+	});
+
 	// ---------------------------------------------------------------- checkers
 
 	describe("checkers", () => {
@@ -554,6 +660,30 @@ describe("button games", () => {
 				-# <:rt:0> <@<user:alice>> vs <:bt:0> <@<user:bob>>"
 			`);
 			expect(labelRows(rowsOf(r.data))).toEqual(["Rules | Rematch"]);
+		});
+	});
+
+	describe("checkers: the end", () => {
+		it("capturing every piece wins; a piece that can capture again jumps again", async () => {
+			const s = setup();
+			const g = await startAndJoin(s, "ip!checkers");
+			const texts = await play(
+				g.msg,
+				g.rows,
+				"a3 a↗ b1 b↙ a1 a↘ b4 b↙ a3 a↘ b6 b↖ aC a↗ b7 b↙ aC a↗ bA b↙ a1 a↗ bA b↖ a9 a↘ b8 b↖ a1 a↘ a↘ b5 b↙ aC a↗ b3 b↙ a1 a↙ bC b↖ a7 a↘ bC b↖ a6 a↘ b3 b↖ a5 a↘ b2 b↙ aC a↖ a↙ a↘ bB b↙ a5 a↗ bB b↖ a6 a↘",
+				{ a: s.alice, b: s.bob },
+			);
+			expect(statusLine(texts.at(-1)!)).toMatchInlineSnapshot(
+				`"🏆 <@<user:alice>> won: captured every piece."`,
+			);
+			// after a capture that can go on, the same player jumps again
+			expect(
+				texts.filter((text) =>
+					text.endsWith(
+						"-# Press an arrow to jump again with the same piece.",
+					),
+				),
+			).toHaveLength(3);
 		});
 	});
 
@@ -653,6 +783,36 @@ describe("button games", () => {
 				style: 5,
 				url: "https://interpunct.info/help/fun/ultimatetictactoe",
 			});
+		});
+	});
+
+	describe("ultimate tic tac toe: the end", () => {
+		it("three small boards in a row win", async () => {
+			const s = setup();
+			const g = await startAndJoin(s, "ip!ultimatetictactoe");
+			const texts = await play(
+				g.msg,
+				g.rows,
+				"a7 a2 b2 a7 b5 a7 b7 a4 b2 a9 b8 a9 b3 a9 b5 a4 b3 a6 b7 a6 b8 a8 b2 a8 b6 a4 b8 a3 b4 a4 b5 a9 b6 a5 b5 a1 b7 a1 b8 a7",
+				{ a: s.alice, b: s.bob },
+			);
+			expect(statusLine(texts.at(-1)!)).toMatchInlineSnapshot(
+				`"🏆 <@<user:alice>> won: three boards in a row."`,
+			);
+		});
+
+		it("no small board left to win is a tie", async () => {
+			const s = setup();
+			const g = await startAndJoin(s, "ip!ultimatetictactoe");
+			const texts = await play(
+				g.msg,
+				g.rows,
+				"a9 a8 b1 a6 b3 a4 b4 a8 b5 a2 b3 a5 b5 a9 b4 a7 b3 a7 b9 a9 b2 a1 b1 a8 b7 a6 b1 a2 b6 a2 b9 a5 b1 a3 b3 a6 b4 a1 b4 a2 b5 b8 a2 b8 b4 a3 b5 b↩ b5 b4 a1 a7 b1 a9 b6 a6 b5 a7 b2 a5 a6 b9 a3 b9 b7 a9 a↩ a9 a1 b5 b3",
+				{ a: s.alice, b: s.bob },
+			);
+			expect(statusLine(texts.at(-1)!)).toMatchInlineSnapshot(
+				`"It's a tie: no board left to win."`,
+			);
 		});
 	});
 
@@ -782,6 +942,39 @@ describe("button games", () => {
 		});
 	});
 
+	describe("infinite tic tac toe: no moves left", () => {
+		it("every square around the last mark taken, without three in a row, is a tie", async () => {
+			const s = setup();
+			const g = await startAndJoin(s, "ip!infinitetictactoe");
+			let rows = g.rows;
+			let r: any;
+			const moves = [
+				"-1,-1",
+				"-1,-1",
+				"1,0",
+				"0,-1",
+				"1,0",
+				"1,0",
+				"0,1",
+				"-1,1",
+				"1,0",
+				"-1,-1",
+			];
+			for (const [i, tile] of moves.entries()) {
+				r = await click(
+					g.msg,
+					i % 2 === 0 ? s.alice : s.bob,
+					idNamed(rows, "TILE," + tile),
+				);
+				expect(r.type).toBe(7);
+				rows = rowsOf(r.data);
+			}
+			expect(
+				t.discord.redact(textOf(r.data)).split("\n")[1],
+			).toMatchInlineSnapshot(`"It's a tie: no moves left."`);
+		});
+	});
+
 	// ---------------------------------------------------------------- races
 
 	describe("clicks that arrive while the previous one is still being handled", () => {
@@ -893,6 +1086,44 @@ describe("button games", () => {
 				⬛⬛⬛<:ps_01100000:0><:ps_01010000:0>
 				-# ⬆️ <@<user:alice>> vs ⬇️ <@<user:bob>>"
 			`);
+		});
+	});
+
+	describe("paper soccer: the end", () => {
+		it("getting the ball to your end wins", async () => {
+			const s = setup();
+			const g = await startAndJoin(s, "ip!papersoccer");
+			const texts = await play(g.msg, g.rows, "a↗️ b↖ a↑ b↖ a↑ a↗️", {
+				a: s.alice,
+				b: s.bob,
+			});
+			expect(statusLine(texts.at(-1)!)).toMatchInlineSnapshot(
+				`"🏆 <@<user:alice>> won: scored a goal."`,
+			);
+		});
+
+		it("getting the ball stuck loses", async () => {
+			const s = setup();
+			const g = await startAndJoin(s, "ip!papersoccer");
+			const texts = await play(g.msg, g.rows, "a↓ b→ a→ b↘ a↘ a↙ b↘", {
+				a: s.alice,
+				b: s.bob,
+			});
+			expect(statusLine(texts.at(-1)!)).toMatchInlineSnapshot(
+				`"🏆 <@<user:alice>> won: <@<user:bob>> got the ball stuck."`,
+			);
+		});
+
+		it("against yourself, getting the ball stuck: the other player got trapped", async () => {
+			const s = setup();
+			const g = await againstYourself(s, "ip!papersoccer");
+			const texts = await play(g.msg, g.rows, "a↓ a→ a→ a↘ a↘ a↙ a↘", {
+				a: s.alice,
+				b: s.alice,
+			});
+			expect(statusLine(texts.at(-1)!)).toMatchInlineSnapshot(
+				`"🏆 <@<user:alice>> won: other player got trapped."`,
+			);
 		});
 	});
 

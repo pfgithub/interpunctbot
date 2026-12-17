@@ -82,7 +82,6 @@ import {
 } from "./rules";
 import { buttonName, numberOf, pairOf, valueOf } from "../shared/button-names";
 import { drawn } from "../shared/text";
-import { markdownOf } from "../../../framework";
 
 // the buttons with values in their names (shared/button-names.ts)
 /** a ship to place: "ship,<1 to 5>" */
@@ -106,6 +105,22 @@ const log = logger("battleship");
 
 type Seat = 0 | 1;
 
+/**
+ * The last thing that happened, for everyone: what was said and who it names, drawn in the
+ * server's language (lastText). Games stored before keep it as markdown in the server's
+ * language when it happened.
+ */
+type Last =
+	| string
+	| { said: "bothReady" }
+	| { said: "missed" | "hit"; by: string; square: string }
+	| {
+			said: "sank" | "sankLast";
+			by: string;
+			square: string;
+			ship: ShipNumber;
+	  };
+
 export type BattleshipState =
 	| ({ phase: "joining" } & Joining)
 	| { phase: "canceled"; by?: string }
@@ -116,11 +131,8 @@ export type BattleshipState =
 			ready: [boolean, boolean];
 			/** whose turn it is to fire */
 			turn: Seat;
-			/**
-			 * the last thing that happened, for everyone: markdown in the server's
-			 * language when it happened
-			 */
-			last?: string;
+			/** the last thing that happened, for everyone */
+			last?: Last;
 			/** `gaveUp`: the other player gave up */
 			winner?: { seat: Seat; reason: string; gaveUp?: true };
 			/** the public message, edited when a player acts on their board */
@@ -139,7 +151,7 @@ type Seen = {
 	ready: [mine: boolean, theirs: boolean];
 	myTurn: boolean;
 	opponent: string;
-	last?: string;
+	last?: Last;
 	won?: boolean;
 	reason?: string;
 };
@@ -187,10 +199,24 @@ function seen(game: Started, seat: Seat): Seen {
 
 const at = (id: string) => mention({ user: id, ping: false });
 
-/** The last thing that happened, as stored with the game. */
-const lastText = (last: string) =>
-	// written in the server's language when it happened (fireAt, ready)
-	userMarkdown(last);
+/** The last thing that happened, as stored with the game (fireAt, ready), in `t`'s words. */
+function lastText(t: Catalog, last: Last): Text {
+	// stored as markdown before: in the server's language when it happened
+	if (typeof last === "string") return userMarkdown(last);
+	const bt = t.games.battleship;
+	switch (last.said) {
+		case "bothReady":
+			return bt.bothReady;
+		case "missed":
+			return bt.missed(at(last.by), last.square);
+		case "hit":
+			return bt.hit(at(last.by), last.square);
+		case "sank":
+			return bt.sank(at(last.by), last.square, bt.ships[last.ship]);
+		case "sankLast":
+			return bt.sankLast(at(last.by), last.square, bt.ships[last.ship]);
+	}
+}
 
 export const battleshipLobby: Lobby<BattleshipState> = {
 	title: (t) => t.games.battleship.title,
@@ -230,7 +256,7 @@ function renderGame(state: BattleshipState, ctx: Ctx) {
 		return stageView(t, battleshipLobby, stage)!;
 	const [a, b] = state.players;
 	const lines: Text[] = [];
-	if (state.last) lines.push(lastText(state.last));
+	if (state.last) lines.push(lastText(t, state.last));
 	if (state.phase === "placing")
 		for (const seat of [0, 1] as const) {
 			const player = at(state.players[seat]);
@@ -416,7 +442,8 @@ function renderBoard(s: BattleshipPlayerBoardState, ctx: Ctx) {
 		[
 			s.view === "mine" ? bt.yourBoardTitle : bt.theirBoardTitle,
 			status(t, s),
-			...(s.seen.last ? [lastText(s.seen.last)] : []),
+			// what happened is said for everyone: in the server's language
+			...(s.seen.last ? [lastText(ctx.guildT, s.seen.last)] : []),
 			drawPlayerGrid(s),
 		],
 		"\n",
@@ -560,7 +587,7 @@ function ready(ctx: Ctx, game: Started, seat: Seat): Move {
 	if (game.ready[other(seat)]) {
 		game.phase = "playing";
 		game.turn = 0;
-		game.last = markdownOf(ctx.guildT.games.battleship.bothReady);
+		game.last = { said: "bothReady" };
 	}
 	return game;
 }
@@ -581,18 +608,14 @@ function fireAt(ctx: Ctx, game: Started, s: BattleshipPlayerBoardState): Move {
 	if (target.tiles[y]![x]!.attacked) return { error: bt.alreadyFired };
 	const shot = fireShot(target, x, y);
 	// what happened, for everyone
-	const said = ctx.guildT.games.battleship;
-	const by = at(game.players[seat]);
+	const by = game.players[seat];
 	const square = squareName(x, y);
-	if (shot.result === "miss") game.last = markdownOf(said.missed(by, square));
-	else if (shot.result === "hit")
-		game.last = markdownOf(said.hit(by, square));
+	if (shot.result === "miss") game.last = { said: "missed", by, square };
+	else if (shot.result === "hit") game.last = { said: "hit", by, square };
 	else if (shot.result === "sunk")
-		game.last = markdownOf(said.sank(by, square, said.ships[shot.ship]));
+		game.last = { said: "sank", by, square, ship: shot.ship };
 	else {
-		game.last = markdownOf(
-			said.sankLast(by, square, said.ships[shot.ship]),
-		);
+		game.last = { said: "sankLast", by, square, ship: shot.ship };
 		game.phase = "over";
 		game.winner = { seat, reason: "Sank every ship" };
 		return game;

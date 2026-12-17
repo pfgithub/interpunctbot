@@ -122,6 +122,69 @@ describe("random word", () => {
 		);
 	});
 
+	it("five trophies buy a word of your own from /play", async () => {
+		const s = setup();
+		const said: string[] = [];
+		for (let i = 0; i < 5; i++) {
+			const { word } = await startRandomWord(s);
+			const mark = t.discord.mark();
+			t.discord.userSends(s.general, s.member, word);
+			const congrats = await t.discord.waitForBotMessage(s.general, {
+				after: mark,
+			});
+			said.push(
+				t.discord
+					.redact(congrats.body.content)
+					.replace(word, "<word>")
+					.replace(/in [\d.]+ seconds/, "in N seconds"),
+			);
+		}
+		// from the second, the answer counts the member's trophies
+		expect(said.slice(-2)).toMatchInlineSnapshot(`
+			[
+			  "🏆 <@<user:member>> typed **<word>** first, in N seconds, and gets a trophy.
+			-# Their trophies since I restarted: 🏆🏆🏆🏆",
+			  "🏆 <@<user:member>> typed **<word>** first, in N seconds, and gets a trophy.
+			-# Their trophies since I restarted: 🏆🏆🏆🏆🏆",
+			]
+		`);
+
+		const mark = t.discord.mark();
+		const ix = t.discord.slashCommand(s.general, s.member, "play", [
+			{ type: 3, name: "game", value: "randomword" },
+			{ type: 3, name: "word", value: "banana" },
+		]);
+		const answer = await t.discord.waitForInteractionResponse(ix);
+		expect(textOf(answer.data)).toBe(
+			"Your word is on its way. It costs 5 trophies.",
+		);
+		const post = await t.discord.waitForBotMessage(s.general, {
+			after: mark,
+		});
+		expect(
+			t.discord.redact(textOf(post.body)).replace(/<t:\d+:R>/, "<t:…:R>"),
+		).toMatchInlineSnapshot(`
+			"### Random Word
+			Quick, type the word in the picture! The first to type it gets a trophy.
+			Time's up <t:…:R>.
+			-# <@<user:member>> picked this word for 5 trophies."
+		`);
+		await t.discord.waitForCall(
+			(c) => c.route === "POST /channels/:channel/typing",
+			{ after: mark },
+		);
+		expect(t.discord.externalCalls.at(-1)!.url).toContain("&text=banana");
+		// the word goes to whoever types it first, as any word does
+		const guessed = t.discord.mark();
+		t.discord.userSends(s.general, s.owner, "banana");
+		const congrats = await t.discord.waitForBotMessage(s.general, {
+			after: guessed,
+		});
+		expect(t.discord.redact(congrats.body.content)).toMatch(
+			/^🏆 <@<user:owner>> typed \*\*banana\*\* first/,
+		);
+	});
+
 	it("a custom word only works from the slash command", async () => {
 		const s = setup();
 		expect(await run(s.general, s.member, "ip!randomword banana"))
