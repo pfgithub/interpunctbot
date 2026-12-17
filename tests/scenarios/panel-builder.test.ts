@@ -1,11 +1,20 @@
-// The /panel builder's emojis (src/bot/features/panels/builder.ts): a role button takes
-// the server emoji named like its role, and a button's emoji menu lists the server's.
+// The /panel builder (src/bot/features/panels/builder.ts): a role button takes the server
+// emoji named like its role, and a button's emoji menu lists the server's; what it says
+// under the preview, its forms and what's wrong in them, saved panels, the roles a member
+// may put on a button, and Apps → interpunct → Edit buttons.
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { lastMessage, panelSession, play } from "../harness/features/panels";
 import { FlowSession } from "../../sim/flow/runner";
-import { messageTranscript } from "../../sim/flow/view";
+import {
+	allComponents,
+	messageTranscript,
+	type Component,
+} from "../../sim/flow/view";
 import type { Step, World } from "../../sim/flow/format";
+import { Perm, type FakeGuild } from "../../sim/fake-discord";
+import { designCode } from "../../src/bot/framework";
 
 const WORLD: World = {
 	botRoleOnTop: true,
@@ -66,5 +75,497 @@ describe("/panel builder", () => {
 		`);
 		await step({ select: ["wave"], placeholder: "No emoji" });
 		expect(text()).toContain("[:wave: Cool]");
+	});
+
+	/** A server with #general and #other, the bot's role above Cool, and its owner. */
+	async function server() {
+		const guild = t.discord.createGuild();
+		guild.addChannel("general");
+		guild.addChannel("other");
+		guild.botRole.position = 10;
+		guild.addRole("Cool");
+		t.discord.deliverGuild(guild);
+		await t.discord.eventsHandled();
+		const session = panelSession(t.discord, guild);
+		/** `user`'s builder (default the owner's), as they see it */
+		const builder = (user = "owner") => {
+			const u = session.user(user);
+			const shown = session
+				.messagesFor(session.channel("general"), u)
+				.filter((m) => t.discord.ephemeralFor.get(m.id) === u.id)
+				.map((m) =>
+					t.discord.redact(
+						messageTranscript(session.view(m), session.names()),
+					),
+				)
+				.filter((m) => /Write the text|\[Done\]/.test(m));
+			return shown.at(-1)!;
+		};
+		return {
+			guild,
+			session,
+			/** what `user` (default the owner) sees last in #general */
+			last: (user = "owner") => lastMessage(session, "general", user),
+			builder,
+		};
+	}
+
+	/** The form `user` has open: its title, and each field's label and description (not its notes). */
+	function form(session: FlowSession, user = "owner") {
+		const f = session.modals.get(user)!.data;
+		const fields = f.components.filter((c) => c.label);
+		return [
+			f.title,
+			...fields.map((c) =>
+				[c.label, c.description].filter(Boolean).join(": "),
+			),
+		];
+	}
+
+	/** A design from the website: `texts` lines of text, then `rows` rows of five link buttons. */
+	const design = (texts: number, rows = 0) =>
+		designCode([
+			...Array.from({ length: texts }, (_, i) => ({
+				type: 10 as const,
+				content: `Line ${i + 1}`,
+			})),
+			...Array.from({ length: rows }, (_, r) => ({
+				type: 1 as const,
+				components: Array.from({ length: 5 }, (_, b) => ({
+					type: 2 as const,
+					style: 5 as const,
+					label: `Link ${r * 5 + b + 1}`,
+					url: `https://${r * 5 + b + 1}.example`,
+				})),
+			})),
+		]);
+
+	it("a role chosen again, Save and Post a copy: what happened shows under the preview", async () => {
+		const { session, builder } = await server();
+		await play(session, [
+			{ as: "owner", in: "general", slash: "panel" },
+			{ select: ["Cool"], placeholder: "Add role buttons" },
+			{ select: ["Cool"], placeholder: "Add role buttons" },
+		]);
+		expect(builder()).toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /panel):
+			  ## 🔘 A message with buttons
+			  -# Members press a role's button to get it, and again to take it off. Press a button to change it.
+			  -# No text yet: **Write the text** puts a line above the buttons.
+			  -# @Cool has a button already.
+			  [Cool]
+			  [✏️ Write the text] [🔗 Add a link]
+			  ⟨select: Add role buttons⟩
+			  ⟨select: Post in⟩
+			  [Post]"
+		`);
+		await play(session, [{ click: "Post" }, { click: "Save" }]);
+		expect(builder()).toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /panel):
+			  ## 🔘 A message with buttons
+			  -# Posted in #general: **Save** changes it there. Press a button to change it.
+			  -# No text yet: **Write the text** puts a line above the buttons.
+			  -# Saved.
+			  [Cool]
+			  [✏️ Write the text] [🔗 Add a link]
+			  ⟨select: Add role buttons⟩
+			  ⟨select: Post a copy in⟩
+			  [Save] [Post a copy]"
+		`);
+		await play(session, [
+			{ select: ["other"], placeholder: "Post a copy in" },
+			{ click: "Post a copy" },
+		]);
+		expect(builder()).toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /panel):
+			  ## 🔘 A message with buttons
+			  -# Posted in #general: **Save** changes it there. Press a button to change it.
+			  -# No text yet: **Write the text** puts a line above the buttons.
+			  -# Posted a copy in #other.
+			  [Cool]
+			  [✏️ Write the text] [🔗 Add a link]
+			  ⟨select: Add role buttons⟩
+			  ⟨select: Post a copy in⟩
+			  [Save] [Post a copy]"
+		`);
+		expect(lastMessage(session, "other", "owner")).toMatchInlineSnapshot(`
+			"inter·punct:
+			  ​
+			  [Cool]"
+		`);
+	});
+
+	it("the text: too long, or a design whose link buttons join the buttons, as many as fit", async () => {
+		const { session, last, builder } = await server();
+		await play(session, [
+			{ as: "owner", in: "general", slash: "panel" },
+			{ click: "Write the text" },
+		]);
+		expect(form(session)).toMatchInlineSnapshot(`
+			[
+			  "The message's text",
+			  "Text: Shown above the buttons. Markdown works. Or a design code from the website.",
+			]
+		`);
+		await play(session, [{ submit: { Text: "x".repeat(2001) } }]);
+		expect(last()).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  :warning: The text can have at most 2000 characters. For more, make it a design on the website."
+		`);
+		await play(session, [
+			{ click: "Write the text" },
+			{ submit: { Text: design(1, 1) } },
+		]);
+		expect(builder()).toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /panel):
+			  ## 🔘 A message with buttons
+			  -# Members press a role's button to get it, and again to take it off. Press a button to change it.
+			  -# ✨ A design from the website: it shows in full once posted.
+			  Line 1
+			  -# The design's link buttons are with the other buttons now.
+			  [🔗 Link 1] [🔗 Link 2] [🔗 Link 3] [🔗 Link 4] [🔗 Link 5]
+			  [✏️ Write the text] [🔗 Add a link]
+			  ⟨select: Add role buttons⟩
+			  ⟨select: Post in⟩
+			  [Post]"
+		`);
+		await play(session, [
+			{ click: "Write the text" },
+			{ submit: { Text: design(1, 4) } },
+		]);
+		expect(builder()).toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /panel):
+			  ## 🔘 A message with buttons
+			  -# Members press a role's button to get it, and again to take it off. Press a button to change it.
+			  -# ✨ A design from the website: it shows in full once posted.
+			  Line 1
+			  -# Only 20 buttons fit: the design's last links were left out.
+			  [🔗 Link 1] [🔗 Link 2] [🔗 Link 3] [🔗 Link 4] [🔗 Link 5]
+			  [🔗 Link 1] [🔗 Link 2] [🔗 Link 3] [🔗 Link 4] [🔗 Link 5]
+			  [🔗 Link 6] [🔗 Link 7] [🔗 Link 8] [🔗 Link 9] [🔗 Link 10]
+			  [🔗 Link 11] [🔗 Link 12] [🔗 Link 13] [🔗 Link 14] [🔗 Link 15]
+			  [✏️ Write the text] [🔗 Add a link](off)
+			  ⟨select: Post in⟩
+			  [Post]"
+		`);
+	});
+
+	it("a design with too many parts for its buttons isn't posted", async () => {
+		const { session, last } = await server();
+		await play(session, [
+			{ as: "owner", in: "general", slash: "panel" },
+			{ click: "Write the text" },
+			{ submit: { Text: design(36) } },
+			{ select: ["Cool"], placeholder: "Add role buttons" },
+			{ click: "Add a link" },
+			{ submit: { Text: "A", Link: "https://a.example" } },
+			{ click: "Add a link" },
+			{ submit: { Text: "B", Link: "https://b.example" } },
+			{ click: "Add a link" },
+			{ submit: { Text: "C", Link: "https://c.example" } },
+			{ click: "Add a link" },
+			{ submit: { Text: "D", Link: "https://d.example" } },
+			{ click: "Post" },
+		]);
+		expect(last()).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  :warning: The design and the buttons are too many parts for one message. Make the design smaller, or take some buttons off."
+		`);
+		// nothing was posted
+		expect(
+			session
+				.messagesFor(session.channel("general"))
+				.filter((m) => !t.discord.ephemeralFor.has(m.id)),
+		).toEqual([]);
+	});
+
+	it("link buttons: what's wrong with a link, and a button needs text or an emoji", async () => {
+		const { session, last, builder } = await server();
+		await play(session, [{ as: "owner", in: "general", slash: "panel" }]);
+		const answers: string[] = [];
+		for (const link of ["not a link", "ftp://example.com", "   "]) {
+			await play(session, [
+				{ click: "Add a link" },
+				{ submit: { Text: "Site", Link: link } },
+			]);
+			answers.push(last());
+		}
+		expect(answers).toMatchInlineSnapshot(`
+			[
+			  "inter·punct (only owner, owner used a component):
+			  :warning: Invalid URL. URL must start with \`http://\` or \`https://\`. TypeError: Invalid URL",
+			  "inter·punct (only owner, owner used a component):
+			  :warning: URL must start with \`http://\` or \`https://\`",
+			  "inter·punct (only owner, owner used a component):
+			  :warning: No URL",
+			]
+		`);
+		await play(session, [
+			{ click: "Add a link" },
+			{ submit: { Text: "Site", Link: "https://example.com" } },
+			{ click: "🔗 Site" },
+		]);
+		expect(builder()).toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /panel):
+			  ## Button 1 of 1
+			  Opens https://example.com.
+			  [🔗 Site]
+			  [Change the text] [Change the link]
+			  ⟨select: No emoji⟩
+			  [◀️ Earlier](off) [▶️ Later](off) [Remove] [Done]"
+		`);
+		await play(session, [{ click: "Change the link" }]);
+		expect(form(session)).toMatchInlineSnapshot(`
+			[
+			  "The button's link",
+			  "Link",
+			]
+		`);
+		await play(session, [{ submit: { Link: "example.com" } }]);
+		expect(last()).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  :warning: Invalid URL. URL must start with \`http://\` or \`https://\`. TypeError: Invalid URL"
+		`);
+		await play(session, [{ click: "Change the text" }]);
+		expect(form(session)).toMatchInlineSnapshot(`
+			[
+			  "The button's text",
+			  "Text: Empty is fine when it has an emoji.",
+			]
+		`);
+		await play(session, [{ submit: { Text: "" } }]);
+		expect(last()).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  :warning: A button needs text or an emoji."
+		`);
+	});
+
+	describe("saved panels", () => {
+		/** A panel the old editor saved: the server's (`owner` its id) or a member's. */
+		async function savePanel(
+			owner: string,
+			name: string,
+			data: unknown,
+			by: string,
+		) {
+			await t.bot.query(
+				"insert into panels (owner_id, name, created_by, last_updated, data) values (?, ?, ?, ?, ?)",
+				[owner, name, by, Date.now(), JSON.stringify(data)],
+			);
+		}
+
+		/** The server's panel `rules` (buttons of each kind the old editor saved) and the owner's `mine`. */
+		async function saved(guild: FakeGuild) {
+			await savePanel(
+				guild.id,
+				"rules",
+				{
+					content: "Read the rules",
+					rows: [
+						[
+							{
+								color: "primary",
+								label: "Pick",
+								action: { kind: "role" },
+							},
+							{
+								color: "secondary",
+								label: "Link",
+								action: { kind: "link" },
+							},
+							{
+								color: "secondary",
+								label: "Nothing",
+								action: { kind: "nothing" },
+							},
+							{
+								color: "secondary",
+								label: "Other",
+								action: { kind: "open_ticket" },
+							},
+						],
+					],
+				},
+				guild.owner.id,
+			);
+			await savePanel(
+				guild.owner.id,
+				"mine",
+				{ content: "Mine", rows: [] },
+				guild.owner.id,
+			);
+		}
+
+		it("open from the builder's menu; each button's page says what it does", async () => {
+			const { guild, session, builder } = await server();
+			await saved(guild);
+			await play(session, [
+				{ as: "owner", in: "general", slash: "panel" },
+			]);
+			const menu = allComponents(
+				session
+					.messagesFor(session.channel("general"), guild.owner)
+					.at(-1)!.components as Component[],
+			).find((c) => c.placeholder === "Or open a saved panel")!;
+			expect(menu.options!.map((o) => `${o.label}: ${o.description}`))
+				.toMatchInlineSnapshot(`
+				[
+				  "rules: The server's",
+				  "mine: Yours",
+				]
+			`);
+			await play(session, [
+				{ select: ["rules"], placeholder: "Or open a saved panel" },
+			]);
+			expect(builder()).toMatchInlineSnapshot(`
+				"inter·punct (only owner, edited, owner used /panel):
+				  ## 🔘 A message with buttons
+				  -# Members press a role's button to get it, and again to take it off. Press a button to change it.
+				  Read the rules
+				  [Pick] [🔗 Link] [Nothing] [Other]
+				  [✏️ Write the text] [🔗 Add a link]
+				  ⟨select: Add role buttons⟩
+				  ⟨select: Post in⟩
+				  [Post]"
+			`);
+			const pages: string[] = [];
+			for (const button of ["Pick", "🔗 Link", "Nothing", "Other"]) {
+				await play(session, [{ click: button }]);
+				pages.push(builder().split("\n")[2]!);
+				await play(session, [{ click: "Done" }]);
+			}
+			expect(pages).toMatchInlineSnapshot(`
+				[
+				  "  Choose the role it gives.",
+				  "  Opens a link.",
+				  "  Does nothing when pressed.",
+				  "  Does something inter·punct can't change here.",
+				]
+			`);
+		});
+
+		it("a panel deleted since the builder opened", async () => {
+			const { guild, session, last } = await server();
+			await saved(guild);
+			await play(session, [
+				{ as: "owner", in: "general", slash: "panel" },
+			]);
+			await t.bot.query("delete from panels where name = ?", ["rules"]);
+			await play(session, [
+				{ select: ["rules"], placeholder: "Or open a saved panel" },
+			]);
+			expect(last()).toMatchInlineSnapshot(`
+				"inter·punct (only owner, owner used a component):
+				  :warning: That panel was deleted."
+			`);
+		});
+	});
+
+	it("which roles a member may put on a button", async () => {
+		const { guild, session, last } = await server();
+		const managers = guild.addRole("managers", Perm.ManageGuild);
+		const mods = guild.addRole("mods", Perm.ManageGuild | Perm.ManageRoles);
+		guild.updateRole(mods, { position: 5 });
+		const above = guild.addRole("Above mods");
+		guild.updateRole(above, { position: 7 });
+		const high = guild.addRole("High");
+		guild.updateRole(high, { position: 20 });
+		const booster = guild.addRole("Booster");
+		guild.updateRole(booster, { managed: true });
+		const gone = guild.addRole("Gone");
+		const manager = guild.addUser("manager", [managers]);
+		const mod = guild.addUser("mod", [mods]);
+		await t.discord.eventsHandled();
+		session.users.set("manager", manager);
+		session.users.set("mod", mod);
+		for (const r of [managers, mods, above, high, booster, gone])
+			session.roles.set(r.name, r);
+		const answers: string[] = [];
+		/** `user` chooses the role `name` (or the one with id `id`) in a builder of their own. */
+		const choose = async (user: string, name: string, id = name) => {
+			await play(session, [
+				{ as: user, in: "general", slash: "panel" },
+				{ select: [id], placeholder: "Add role buttons" },
+			]);
+			answers.push(`${user}, ${name}: ${last(user)}`);
+		};
+		await choose("owner", "@everyone", guild.id);
+		await choose("owner", "Booster");
+		await choose("owner", "High");
+		await choose("manager", "Cool");
+		await choose("mod", "Above mods");
+		// deleted after it was chosen, before the bot heard of the choice
+		guild.roles.splice(guild.roles.indexOf(gone), 1);
+		t.discord.dispatch("GUILD_ROLE_DELETE", {
+			guild_id: guild.id,
+			role_id: gone.id,
+		});
+		await t.discord.eventsHandled();
+		await choose("owner", "Gone", gone.id);
+		guild.setRolePermissions(guild.botRole, Perm.ManageGuild);
+		await t.discord.eventsHandled();
+		await choose("owner", "Cool");
+		expect(answers).toMatchInlineSnapshot(`
+			[
+			  "owner, @everyone: inter·punct (only owner, owner used a component):
+			  :warning: @everyone can't be given with a button.",
+			  "owner, Booster: inter·punct (only owner, owner used a component):
+			  :warning: @Booster belongs to an integration (like a bot's own role or the Server Booster role), so nobody can give it.",
+			  "owner, High: inter·punct (only owner, owner used a component):
+			  :warning: I can't give @High: it isn't below my highest role. Drag my role above it in Server Settings → Roles.",
+			  "manager, Cool: inter·punct (only manager, manager used a component):
+			  :warning: You need the **Manage Roles** permission to make role buttons.",
+			  "mod, Above mods: inter·punct (only mod, mod used a component):
+			  :warning: You can't give @Above mods: it isn't below your highest role.",
+			  "owner, Gone: inter·punct (only owner, owner used a component):
+			  :warning: That role was deleted.",
+			  "owner, Cool: inter·punct (only owner, owner used a component):
+			  :warning: I need the **Manage Roles** permission to give roles. Give it to my role in Server Settings → Roles.",
+			]
+		`);
+	});
+
+	describe("Edit buttons (Apps → interpunct)", () => {
+		it("a permission removed between the menu and the button is refused", async () => {
+			const { guild, session, last } = await server();
+			const mods = guild.addRole("mods", Perm.ManageGuild);
+			const mod = guild.addUser("mod", [mods]);
+			await t.discord.eventsHandled();
+			session.users.set("mod", mod);
+			await play(session, [
+				{ as: "owner", in: "general", slash: "panel" },
+				{ select: ["Cool"], placeholder: "Add role buttons" },
+				{ click: "Post" },
+				{ as: "mod", menu: "interpunct", on: { contains: "[Cool]" } },
+			]);
+			guild.setRolePermissions(mods, 0n);
+			await t.discord.eventsHandled();
+			await play(session, [{ click: "Edit buttons" }]);
+			expect(last("mod")).toMatchInlineSnapshot(`
+				"inter·punct (only mod, mod used a component):
+				  :warning: You need the **Manage Server** permission to change this message."
+			`);
+		});
+
+		it("a message whose buttons were taken off since the menu opened", async () => {
+			const { session, last } = await server();
+			await play(session, [
+				{ as: "owner", in: "general", slash: "panel" },
+				{ select: ["Cool"], placeholder: "Add role buttons" },
+				{ click: "Write the text" },
+				{ submit: { Text: "Pick a role" } },
+				{ click: "Post" },
+				{ menu: "interpunct", on: { contains: "Pick a role" } },
+				// the builder is still open: its button taken off, and saved
+				{ click: "Cool", on: { contains: "Save" } },
+				{ click: "Remove" },
+				{ click: "Save" },
+				{ click: "Edit buttons" },
+			]);
+			expect(last()).toMatchInlineSnapshot(`
+				"inter·punct (only owner, owner used a component):
+				  :warning: That message isn't one of mine with buttons."
+			`);
+		});
 	});
 });

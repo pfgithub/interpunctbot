@@ -4,8 +4,10 @@ import {
 	MAX_CONTENT,
 	MAX_ROW_BUTTONS,
 	raw,
+	treeText,
 	type Design,
 	type Text,
+	type TextNode,
 } from "../../framework";
 import type { ChannelId, MessageId } from "../../../lib/snowflake";
 import type { ButtonColor, PanelButton } from "./stored-panel";
@@ -29,8 +31,11 @@ export type State = {
 	posted?: { channel: ChannelId; message: MessageId; fancy?: true };
 	/** the button whose page is open */
 	pick?: number;
-	/** what the last press did, under the preview (markdown from the catalog) */
-	note?: string;
+	/**
+	 * what the last press did, under the preview: its text's tree, or its markdown in a
+	 * builder opened before notes were kept as trees
+	 */
+	note?: TextNode | string;
 	emojis: Emoji[];
 	/** saved panels of the old editor */
 	saved: SavedPanelRef[];
@@ -89,10 +94,13 @@ export const COLORS: readonly ButtonColor[] = [
 	"deny",
 ];
 
-/**
- * A note the builder's state keeps, made from the catalog as markdown: shown as it is.
- */
+/** Markdown the builder keeps or adds (no words): shown as it is. */
 export function storedMarkdown(markdown: string): Text {
 	// eslint-disable-next-line local/no-unlocalized-text -- text already written, by the framework or the catalog
 	return raw(markdown);
+}
+
+/** A note as the state keeps it (`State.note`), as text again. */
+export function noteText(note: TextNode | string): Text {
+	return typeof note === "string" ? storedMarkdown(note) : treeText(note);
 }

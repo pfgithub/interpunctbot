@@ -34,6 +34,7 @@ import {
 	takeLinkRows,
 	textBlock,
 	type Text,
+	type TextNode,
 	type Update,
 	type View,
 	userMarkdown,
@@ -64,7 +65,6 @@ import {
 import { render, textForm, linkForm } from "./builder-view";
 import { cantUse, editPicked } from "./builder-edits";
 import { type RoleId } from "../../../lib/snowflake";
-import { markdownOf } from "../../framework";
 
 const log = logger("panel builder");
 
@@ -167,13 +167,9 @@ function addRoles(ctx: GuildCtx, s: State, ids: RoleId[]) {
 			...s,
 			buttons: [...s.buttons, ...added].slice(0, MAX_BUTTONS),
 			note: skipped.length
-				? markdownOf(
-						ctx.t.panels.builder.haveButtons(
-							skipped.map((id) =>
-								mention({ role: id, ping: false }),
-							),
-						),
-					)
+				? ctx.t.panels.builder.haveButtons(
+						skipped.map((id) => mention({ role: id, ping: false })),
+					).node
 				: undefined,
 		},
 	};
@@ -221,10 +217,10 @@ function mergedLinksNote(
 	ctx: GuildCtx,
 	buttons: number,
 	links: number,
-): string | undefined {
+): TextNode | undefined {
 	if (buttons > MAX_BUTTONS)
-		return markdownOf(ctx.t.panels.builder.onlyFit(MAX_BUTTONS));
-	if (links) return markdownOf(ctx.t.panels.builder.linksJoined);
+		return ctx.t.panels.builder.onlyFit(MAX_BUTTONS).node;
+	if (links) return ctx.t.panels.builder.linksJoined.node;
 	return undefined;
 }
 
@@ -278,11 +274,8 @@ async function post(
 					}
 				: s.posted,
 			note: copy
-				? markdownOf(
-						ctx.t.panels.builder.postedCopy(
-							channelMention(s.channel),
-						),
-					)
+				? ctx.t.panels.builder.postedCopy(channelMention(s.channel))
+						.node
 				: undefined,
 		},
 	};
@@ -305,7 +298,7 @@ async function saveInPlace(
 				...s.posted,
 				...(s.design || s.posted.fancy ? { fancy: true as const } : {}),
 			},
-			note: markdownOf(ctx.t.panels.builder.saved),
+			note: ctx.t.panels.builder.saved.node,
 		},
 	};
 }
