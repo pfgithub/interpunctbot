@@ -114,8 +114,9 @@ message or the slash command they used (`/remindme when:5m`), the bot's message 
 button pressed or option chosen on it, a submitted form, a reaction, a member joining or
 leaving. The fake Discord records these from the events it dispatches.
 
-A string none of this shows needs a scenario test that makes the bot send it, or its text
-kept as a tree on its way to Discord: a text made a string with `plainOf`/`markdownOf`
+Every string has a recorded context. A new one needs a scenario test that makes the bot send
+it, or its text kept as a tree on its way to Discord, and a string nothing can make the bot
+send is deleted with the code that would show it: a text made a string with `plainOf`/`markdownOf`
 before it is sent loses its entries. `npm run strings:record -- --dir <dir> --missing
 <key> <test files>` records some tests into a directory of their own and lists the
 entries under `<key>` they don't show, with where each is.

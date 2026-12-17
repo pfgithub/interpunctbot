@@ -436,7 +436,7 @@ async function drawContexts(): Promise<void> {
 	if (!s) return;
 	if (s.contexts.length === 0) {
 		contextsEl.innerHTML =
-			'<div class="s-hint">None of the tests made the bot send this string: a scenario test that does is what shows it here.</div>';
+			'<div class="s-hint">None of the tests made the bot send this string. If the bot can send it, a scenario test that makes it shows it here; if nothing can, delete it.</div>';
 		return;
 	}
 	const all = contextsFor(s);
