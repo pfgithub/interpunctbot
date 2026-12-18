@@ -41,6 +41,7 @@ export function docsCommand(cmd: Command, t: Catalog): DocsCommand {
 			required: !a.optional,
 			textOnly: a.textOnly === true,
 			takesRest: a.takesRest === true,
+			kind: a.kind,
 		})),
 		page: commandPage(cmd, t),
 	};

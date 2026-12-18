@@ -732,7 +732,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
             "type": 1,
           },
           {
-            "description": "Keep a message at the bottom of a channel: I post it again after each new message there.",
+            "description": "Keep a message at the bottom of a channel: inter·punct posts it again after each new message there.",
             "name": "pinbottom",
             "options": [],
             "type": 1,

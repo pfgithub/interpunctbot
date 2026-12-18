@@ -8,7 +8,16 @@ import type {
 	DocsCommand,
 	DocsRegistry,
 } from "../framework/docs/registry";
-import { escapeHtml, tableCell } from "./html";
+import {
+	OPT,
+	OPT_END,
+	RQ,
+	RQ_END,
+	escapeHtml,
+	finishText,
+	siteUrl,
+	tableCell,
+} from "./html";
 import type { SiteDocs } from "./markup";
 import { toPlain } from "../framework/docs/helpers";
 import { docsSeq, type DocsText } from "../framework/docs/text";
@@ -29,8 +38,9 @@ export function inDiscord(
 	if (name === undefined)
 		throw new Error("sitegen: no settings area " + panel);
 	return (
-		"\n\n" +
-		plainOf(docs.t.framework.site.inDiscord(site.command("settings"), name))
+		plainOf(
+			docs.t.framework.site.inDiscord(site.command("settings"), name),
+		) + "\n\n"
 	);
 }
 
@@ -97,9 +107,63 @@ function exampleHtml(ex: Example): string {
 	return `${EXAMPLE_START}<div class="ip-example"${form}>${setup}<ol class="ip-frames">${frames.join("")}</ol></div>${EXAMPLE_END}`;
 }
 
+/** A command's first example in each form, drawn; undefined if it has none. */
+export function firstExamples(
+	examples: readonly Example[],
+	command: string,
+): string | undefined {
+	const mine = examples.filter((e) => e.command === command);
+	const shown = [
+		mine.find((e) => e.form !== "text"),
+		mine.find((e) => e.form === "text"),
+	].filter((e) => e !== undefined);
+	return shown.length ? shown.map(exampleHtml).join("\n\n") : undefined;
+}
+
+/**
+ * A topic page with an example of the first command it links to that has one, both forms,
+ * before its list of commands or its problems (where a reader has read how to set it up).
+ */
+export function withTopicExample(
+	t: Catalog,
+	docs: DocsRegistry,
+	html: string,
+	examples: readonly Example[],
+): string {
+	for (const m of html.matchAll(/href="(\/[^"#?]*)\/"/g)) {
+		const cmd = docs.commandAt(m[1]!);
+		if (!cmd?.page) continue;
+		const shown = firstExamples(examples, cmd.name);
+		if (!shown) continue;
+		const section =
+			plainOf(
+				t.framework.site.topicExample(
+					`<a href="${escapeHtml(siteUrl(cmd.page.path))}">${escapeHtml(commandName(cmd))}</a>`,
+				),
+			) +
+			"\n\n" +
+			shown;
+		const at = html.search(
+			/<h2 id="(commands|common-problems|related|what-members-see)">/,
+		);
+		// the docs text is one HTML block: the example goes between two of them
+		return at < 0
+			? html + "\n\n" + section
+			: `${html.slice(0, at)}</div>\n\n${section}\n\n<div class="ip-docs">${html.slice(at)}`;
+	}
+	return html;
+}
+
 /** Around each example on a page, so the checks can tell its drawn messages from the page's text. */
 const EXAMPLE_START = "<!-- example -->";
 const EXAMPLE_END = "<!-- /example -->";
+
+/** A command as it's typed: its slash form, or its text form if it has none. */
+export function commandName(cmd: DocsCommand): string {
+	return cmd.slashPath
+		? "/" + cmd.slashPath.join(" ")
+		: "ip!" + (cmd.textNames[0] ?? cmd.name);
+}
 
 /**
  * What's wrong with a page's body: Discord messages drawn outside an example (a page is
@@ -117,15 +181,33 @@ export function pageProblems(page: { path: string; body: string }): string[] {
 	const outside = text.join("");
 	if (outside.includes('class="ip-discord"'))
 		problems.push(`${page.path}: a Discord message outside an example`);
-	for (const m of outside.matchAll(/\shref="([^"]*)"/g)) {
-		const target = m[1]!
-			.replace(/^https?:\/\/(www\.)?interpunct\.info/, "")
-			.replace(/[?#].*$/, "")
-			.replace(/\/?$/, "/");
-		if (target === page.path)
+	for (const m of outside.matchAll(/\shref="([^"]*)"/g))
+		if (linkTarget(m[1]!) === page.path)
 			problems.push(`${page.path}: links to itself (${m[1]!})`);
-	}
 	return problems;
+}
+
+/** A link's page on this site: "https://interpunct.info/help/x?y#z" → "/help/x/". */
+function linkTarget(href: string): string {
+	return href
+		.replace(/^https?:\/\/(www\.)?interpunct\.info/, "")
+		.replace(/[?#].*$/, "")
+		.replace(/\/?$/, "/");
+}
+
+/**
+ * The page's links to a command, kept as the command alone where the command is the
+ * page's own: a command chip links to its page from every other page.
+ */
+export function withoutSelfLinks(page: Page): Page {
+	return {
+		...page,
+		body: page.body.replace(
+			/<a href="([^"]*)">(<code class="ip-cmd">.*?<\/code>)<\/a>/g,
+			(all, href: string, code: string) =>
+				linkTarget(href) === page.path ? code : all,
+		),
+	};
 }
 
 // ------------------------------------------------------------------ pages
@@ -204,19 +286,27 @@ export function commandSitePage(
 }
 
 export function slashReferencePage(
-	t: Catalog,
+	docs: DocsRegistry,
 	slashCommands: SlashCommandList,
 ): string {
 	const lines = slashLeaves(slashCommands)
 		// by command, each command's subcommands in their order
 		.sort((a, b) => a.words[0]!.localeCompare(b.words[0]!))
 		.map((leaf) => {
+			// drawn as every other page draws a command: option pills, linked to its page
 			const opts = leaf.options
-				.map((o) => (o.required ? `${o.name}:` : `[${o.name}]`))
+				.map((o) =>
+					o.required ? RQ + o.name + RQ_END : OPT + o.name + OPT_END,
+				)
 				.join(" ");
-			return `| \`/${leaf.words.join(" ")}${opts ? " " + opts : ""}\` | ${tableCell(leaf.description)} |`;
+			const code = `<code class="ip-cmd">${finishText(docs.t, escapeHtml(`/${leaf.words.join(" ")}${opts ? " " + opts : ""}`))}</code>`;
+			const page = docs.commandWithSlashPath(leaf.words.join(" "))?.page;
+			const cell = page
+				? `<a href="${escapeHtml(siteUrl(page.path))}">${code}</a>`
+				: code;
+			return `| ${cell} | ${tableCell(leaf.description)} |`;
 		});
-	return plainOf(t.framework.site.slashCommands(lines.join("\n")));
+	return plainOf(docs.t.framework.site.slashCommands(lines.join("\n")));
 }
 
 export function fileFor(docsPath: string, all: string[]): string {

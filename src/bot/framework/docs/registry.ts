@@ -103,6 +103,8 @@ export type DocsArg = {
 	textOnly: boolean;
 	/** in text it takes the rest of the message */
 	takesRest: boolean;
+	/** the argument's kind ("duration", "channel"…): how many words it takes in text */
+	kind?: string;
 };
 
 /** A command, as the docs describe it (src/bot/framework/command.ts Command). */
@@ -316,7 +318,8 @@ export function errorDocsPage(
 			moreInfo,
 		),
 		summaries: {
-			title: docsSeq(docsPath.slice(docsPath.lastIndexOf("/") + 1)),
+			// the error as the bot says it: what someone who got it looks for
+			title: error.overview,
 			description: docsSeq(error.overview, moreInfo),
 		},
 		error: true,

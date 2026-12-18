@@ -9,7 +9,7 @@ Server admins setting a feature up, and members using it. Not developers: no "gu
 ## Voice
 
 - Second person, present tense, active voice: "inter·punct deletes the message", not "the message will be deleted".
-- In docs, the bot is "inter·punct" (`{Interpunct}` in docs text). In the bot's own replies and in error pages (which are replies too), it says "I": "I need the Manage Roles permission to do that."
+- The bot is "inter·punct" (`{Interpunct}` in docs text), never "I", "me" or "my", in docs, in its own replies and in error pages: "inter·punct needs the Manage Roles permission to do that." Where the subject is clear, leave the bot out: "Couldn't post in #general."
 - Plain words, short sentences. Say what happens, not how clever it is. No "simply", "just", "easily", "stuff", jokes or in-jokes.
 - In regular use, nobody sees a joke. Jokes live only in the hidden text-only joke commands (`fun/jokes.ts`, `eval`): not slash commands, and not on the front page of the help menu. Every game, setting, error and help string is plain.
 - Discord's names, spelled as Discord's settings spell them: Manage Messages, Manage Server, Server Settings → Roles, Copy Message Link, slowmode, DMs.
@@ -50,7 +50,7 @@ After the summary, the command page answers, in this order, only what applies:
 2. **Who can use it**: generated from the command's permissions ("You need Manage Messages in the channel."); write it out only when there's more to it (a role that also works, a check on the target).
 3. **Arguments**: in the argument descriptions, not the prose.
 4. **Examples**: 1–3.
-5. **Common problems**: what goes wrong and how to fix it ("Nothing happens: inter·punct needs Manage Messages in that channel."). Goes in `extendedDescription`.
+5. **Common problems**: what goes wrong and how to fix it, one item each: `problem: fix`, or the bot's message in quotes then the fix (`"message" → fix`). The website shows the problem on its own line above the fix (`src/bot/site/problems.ts`). "Nothing happens: inter·punct needs Manage Messages in that channel." Goes in `extendedDescription`.
 
 ## Arguments
 
@@ -80,7 +80,7 @@ Usage placeholders are short lowercase nouns: `{Required|message count}`, `{Opti
 
 ## Error pages
 
-The overview is what the bot replies with, so it reads as a reply: one or two sentences, what went wrong and how to fix it, in the first person. The detail (website only) can say more. "I can't give that role: it isn't below my highest role." Not "Error: role hierarchy".
+The overview is what the bot replies with, so it reads as a reply: one or two sentences, what went wrong and how to fix it, naming the bot as inter·punct, never "I". The detail (website only) can say more. "inter·punct can't give that role: it isn't below inter·punct's highest role." Not "Error: role hierarchy".
 
 ## Markup
 

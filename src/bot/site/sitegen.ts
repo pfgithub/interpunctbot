@@ -18,7 +18,7 @@ import { toMarkdown } from "../framework/docs/helpers";
 import { logger } from "../../observability/log";
 import { appPath } from "../../paths";
 import { HelpIndex } from "../framework/docs/help-index";
-import { finishText, siteUrl } from "./html";
+import { escapeHtml, finishText, siteUrl } from "./html";
 import { SiteDocs } from "./markup";
 import type { Catalog } from "../framework/i18n";
 import {
@@ -29,13 +29,18 @@ import {
 	hardBreaks,
 	inDiscord,
 	moreSection,
+	commandName,
 	pageProblems,
+	firstExamples,
+	withTopicExample,
+	withoutSelfLinks,
 	scopedDiscordCss,
 	tightLists,
 	type HelpSite,
 	type Page,
 } from "./pages";
 import { plainOf } from "../framework";
+import { docsSeq, docsTextOf } from "../framework/docs/text";
 import { env } from "../../env";
 import { startSiteRecording } from "./record";
 
@@ -78,7 +83,7 @@ export async function generateSite(
 		sitePagesIn,
 		recordedSite,
 		slashCommands,
-	);
+	).map(withoutSelfLinks);
 	const problems = pages.flatMap(pageProblems);
 	if (problems.length)
 		throw new Error(
@@ -127,19 +132,33 @@ function sitePages(
 	for (const page of docsPages) {
 		const docsPath = page.path;
 		const cmd = docs.commandAt(docsPath);
-		const title = site.plainTitle(page.summaries.title);
+		// a command's page is titled with the command as it's typed: "/purge", "ip!spoiler"
+		const title = cmd?.page
+			? commandName(cmd)
+			: site.plainTitle(page.summaries.title);
 		const description = site.plainTitle(page.summaries.description);
-		let body = cmd?.page
-			? commandSitePage(
-					site,
-					cmd,
-					cmd.page,
-					recordedSite.examples.filter((e) => e.command === cmd.name),
-				)
-			: // the text /help shows in Discord, as a web page, and the rest of it
-				site.toSite(page.body) +
-				inDiscord(site, docs, page.panel) +
-				moreSection(site, page.more);
+		let body =
+			docsPath === "/index"
+				? homePage(site, docs, recordedSite.examples)
+				: cmd?.page
+					? commandSitePage(
+							site,
+							cmd,
+							cmd.page,
+							recordedSite.examples.filter(
+								(e) => e.command === cmd.name,
+							),
+						)
+					: // the text /help shows in Discord, as a web page, and the rest of it
+						(TOPICS.includes(docsPath)
+							? withTopicExample(
+									docs.t,
+									docs,
+									site.toSite(page.body),
+									recordedSite.examples,
+								)
+							: site.toSite(page.body)) +
+						moreSection(site, page.more);
 		// the page title is the frontmatter title; drop a leading duplicate heading
 		body = body
 			.replace(/^\s*## [^\n]*\n/, "")
@@ -147,6 +166,8 @@ function sitePages(
 				/^(<div class="ip-docs">)<h2 id="[^"]*">[^<]*<\/h2>/,
 				"$1",
 			);
+		// where it's set up in Discord, before the rest
+		if (!cmd?.page) body = inDiscord(site, docs, page.panel) + body;
 		pages.push({
 			file: fileFor(docsPath, paths),
 			path: siteUrl(docsPath),
@@ -160,7 +181,7 @@ function sitePages(
 		path: "/help/slash-commands/",
 		title: plainOf(docs.t.framework.site.slashCommandsTitle),
 		description: plainOf(docs.t.framework.site.slashCommandsDescription),
-		body: slashReferencePage(docs.t, slashCommands),
+		body: slashReferencePage(docs, slashCommands),
 	});
 
 	return pages;
@@ -191,6 +212,23 @@ async function writePages(
 
 type Item = { label: string; link: string; children?: Item[] };
 
+/** The help topics, in the order of the /help overview (src/bot/features/help/pages.ts). */
+const TOPICS = [
+	"/help/configuration",
+	"/help/messages",
+	"/help/ticket",
+	"/help/buttons",
+	"/help/quickrank",
+	"/help/customcommands",
+	"/help/speedrun",
+	"/help/autodelete",
+	"/help/channels",
+	"/help/administration",
+	"/help/emoji",
+	"/help/games",
+	"/help/fun",
+];
+
 /**
  * The sidebar, shaped like a Discord server: a few channels, then the HELP category; each
  * help channel lists its pages under it, like threads.
@@ -202,52 +240,89 @@ function sidebarOf(site: SiteDocs, docs: DocsRegistry, paths: string[]) {
 	const words = docs.t.framework.site.sidebar;
 	const top: [string, string?][] = [
 		["/index", plainOf(words.home)],
-		["/about"],
-		["/updates"],
-		["/privacy"],
-		["/tos"],
+		["/about", label("/about")],
+		["/updates", label("/updates")],
+		["/privacy", label("/privacy")],
+		["/tos", label("/tos")],
 	];
-	const categories: [string, string?][] = [
-		// in the order of the /help overview (src/bot/features/help/pages.ts)
-		["/help/configuration"],
-		["/help/messages"],
-		["/help/ticket"],
-		["/help/buttons"],
-		["/help/quickrank"],
+	const names = new Map([
 		["/help/customcommands", plainOf(words.customCommands)],
 		["/help/speedrun", "speedrun.com"],
-		["/help/autodelete"],
-		["/help/channels"],
-		["/help/administration"],
-		["/help/emoji"],
-		["/help/games"],
-		["/help/fun"],
-	];
+	]);
+	const categories: [string, string][] = TOPICS.filter((p) =>
+		docs.page(p),
+	).map((p) => [p, names.get(p) ?? label(p)]);
 	const used = new Set<string>([
 		"/help",
 		"/help/start",
 		...top.map((t) => t[0]),
 		...categories.map((c) => c[0]),
 	]);
-	const item = ([p, name]: [string, string?]): Item => ({
-		label: name ?? label(p),
+	// a command's page is named as it's typed: "/autodelete", "ip!eval"
+	const name = (p: string) => {
+		const cmd = docs.commandAt(p);
+		return cmd ? commandName(cmd) : label(p);
+	};
+	const item = ([p, given]: [string, string?]): Item => ({
+		label: given ?? name(p),
 		link: siteUrl(p),
 	});
+	const known = new Set(paths);
+	// the pages a page links to, in the order it does
+	const linksOf = (p: string) => {
+		const page = docs.page(p)!;
+		const html = site.toSite(
+			page.more ? docsSeq(page.body, page.more) : page.body,
+		);
+		const out: string[] = [];
+		for (const m of html.matchAll(/href="(\/[^"#?]*)/g)) {
+			const target = m[1]!.replace(/\/$/, "");
+			if (known.has(target) && !out.includes(target)) out.push(target);
+		}
+		return out;
+	};
+	// each topic holds the pages it links to, in its order: a page under a topic's own path
+	// stays there; any other goes to the topic that links to it nearest its start (the
+	// one it's most about), and the overview keeps what no topic links to
+	const shown = categories.filter((cat) => docs.page(cat[0]));
+	const links = new Map(
+		[...shown.map((c) => c[0]), "/help"].map((c) => [c, linksOf(c)]),
+	);
+	const owner = new Map<string, string>();
+	for (const c of shown)
+		for (const p of links.get(c[0])!)
+			if (p.startsWith(c[0] + "/") && !used.has(p)) owner.set(p, c[0]);
+	const best = new Map<string, number>();
+	for (const c of shown)
+		links.get(c[0])!.forEach((p, i) => {
+			if (used.has(p) || p.startsWith(c[0] + "/")) return;
+			if (owner.has(p) && !best.has(p)) return;
+			if (i < (best.get(p) ?? Infinity)) {
+				best.set(p, i);
+				owner.set(p, c[0]);
+			}
+		});
+	for (const p of links.get("/help")!)
+		if (!owner.has(p) && !used.has(p)) owner.set(p, "/help");
+	const kidsOf = (c: string) => {
+		const kids = links.get(c)!.filter((p) => owner.get(p) === c);
+		kids.forEach((k) => used.add(k));
+		return kids.map((k) => item([k]));
+	};
 	const helpItems: Item[] = [
-		{ label: plainOf(words.overview), link: "/help/" },
+		{
+			label: plainOf(words.overview),
+			link: "/help/",
+			children: kidsOf("/help"),
+		},
 		{ label: plainOf(words.gettingStarted), link: "/help/start/" },
 		{
 			label: plainOf(words.allSlashCommands),
 			link: "/help/slash-commands/",
 		},
+		...shown.map((c) => ({ ...item(c), children: kidsOf(c[0]) })),
 	];
-	for (const c of categories.filter((cat) => docs.page(cat[0]))) {
-		const kids = paths.filter(
-			(p) => p.startsWith(c[0] + "/") && !used.has(p),
-		);
-		kids.forEach((k) => used.add(k));
-		helpItems.push({ ...item(c), children: kids.map((k) => item([k])) });
-	}
+	// what no topic links to: retired commands, jokes, and the rest
 	const rest = paths.filter((p) => !used.has(p) && p.startsWith("/help/"));
 	return [
 		{ items: top.filter((t) => docs.page(t[0])).map(item) },
@@ -258,6 +333,36 @@ function sidebarOf(site: SiteDocs, docs: DocsRegistry, paths: string[]) {
 			items: rest.map((k) => item([k])),
 		},
 	];
+}
+
+/**
+ * The home page: what inter·punct is, with buttons to add it and to start, a card for each
+ * help topic, an example, and the links.
+ */
+function homePage(
+	site: SiteDocs,
+	docs: DocsRegistry,
+	examples: HelpSite["examples"],
+): string {
+	const t = docs.t;
+	const words = t.framework.site.home;
+	const text = t.help.pages.index;
+	const cards = TOPICS.flatMap((p) => {
+		const page = docs.page(p);
+		if (!page) return [];
+		return [
+			`<a class="ip-card" href="${escapeHtml(siteUrl(p))}"><strong>${escapeHtml(site.plainTitle(page.summaries.title))}</strong><span>${escapeHtml(site.plainTitle(page.summaries.description))}</span></a>`,
+		];
+	});
+	const shown = firstExamples(examples, "autodelete");
+	return [
+		`<div class="ip-hero"><p class="ip-lede">${escapeHtml(plainOf(text.summary))}</p>${site.toSite(docsTextOf(text.intro))}<p class="ip-actions"><a class="ip-button ip-primary" href="/invite/">${escapeHtml(plainOf(words.add))}</a><a class="ip-button" href="/help/start/">${escapeHtml(plainOf(words.start))}</a></p></div>`,
+		"## " + plainOf(words.topics),
+		`<div class="ip-cards">${cards.join("")}</div>`,
+		...(shown ? ["## " + plainOf(words.example), shown] : []),
+		"## " + plainOf(words.links),
+		site.toSite(docsTextOf(text.links)),
+	].join("\n\n");
 }
 
 /** The recorded examples' styles, the bot's emojis, and the search index. */

@@ -6,12 +6,12 @@ exports[`misc commands > about / invite 1`] = `
 ## About inter·punct
 <@<user:bot>> is a Discord bot that helps you run a server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. To see everything it can do, use \`ip!help\`.
 ### Add it to your server
-<https://interpunct.info/invite>
+[Invite inter·punct](<https://interpunct.info/invite>).
 The invite asks only for the permissions most servers need. Some features need more: \`ip!help start\` lists them.
 ### Get help
-Ask on the support server: <https://interpunct.info/support>
+Ask on [the support server](<https://interpunct.info/support>).
 ### Source code
-<https://github.com/pfgithub/interpunctbot>
+[pfgithub/interpunctbot on GitHub](<https://github.com/pfgithub/interpunctbot>)
 [On the website](<https://interpunct.info/about?syntax=text>)
 ⟨select: Jump to a topic⟩
 [‹ Back] [📣 Share]",

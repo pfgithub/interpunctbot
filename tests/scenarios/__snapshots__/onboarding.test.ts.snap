@@ -11,7 +11,7 @@ exports[`onboarding > a new server gets a welcome in its system channel; Getting
 inter·punct (only owner, owner used a component):
   ## Getting started
   ### Add inter·punct
-  Add @inter·punct with the invite link: <https://interpunct.info/invite>. You need Manage Server on the server you add it to.
+  Add @inter·punct with [the invite link](<https://interpunct.info/invite>). You need Manage Server on the server you add it to.
   @inter·punct then posts where to start in the server's system channel (the channel where Discord says who joined), with an Open settings button. It posts nothing when the server has no system channel, when @inter·punct can't post there, or when @inter·punct was on the server before.
   The invite only asks to see channels and send messages. Some features need more. When you set up a feature, give @inter·punct its permissions in Server Settings → Roles, or in a channel's permissions:
   - Autodelete and \`/purge\`: Manage Messages in the channel.
@@ -27,7 +27,7 @@ inter·punct (only owner, owner used a component):
   Commands that change @inter·punct's settings need Manage Server. Each command's help page says what it needs.
   ### Get help
   - \`/diagnose\` — Show this server's ID and where to get help with inter·punct's setup.
-  Ask on the support server: <https://interpunct.info/support>
+  Ask on [the support server](<https://interpunct.info/support>).
   ### Turn things off
   - Fun commands and games are on by default. Turn them off in \`/settings\` → General.
   - To hide text command error messages from members, choose who sees them in \`/settings\` → General.

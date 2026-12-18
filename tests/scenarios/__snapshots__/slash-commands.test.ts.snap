@@ -30,7 +30,7 @@ To change a rule, press its **Edit**: the same page opens, with **Delete this ru
 - Messages aren't published: <@<user:bot>> needs Manage Messages in the announcement channel to publish others' messages. The card says so.
 - Old messages stay: a rule only deletes messages sent after you add it.
 - Messages that were already waiting to be deleted are still deleted after you delete a rule.
-- "a server can have 30 rules": autopublish rules count too. Delete the ones you don't use, or ask on the support server: <https://interpunct.info/support>"
+- "a server can have 30 rules": autopublish rules count too. Delete the ones you don't use, or ask on [the support server](<https://interpunct.info/support>)."
 `;
 
 exports[`slash commands > commands with text and slash forms > /help with no argument: one private panel of the categories 1`] = `

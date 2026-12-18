@@ -50,7 +50,7 @@ export const en = defineCatalog({
 	},
 	command: {
 		description:
-			"Keep a message at the bottom of a channel: I post it again after each new message there. Opens the list of them, to add, edit or stop one.",
+			"Keep a message at the bottom of a channel: inter·punct posts it again after each new message there. Opens the list of them, to add, edit or stop one.",
 		extendedDescription:
 			"After someone sends a message in the channel, {Interpunct} posts the message again and deletes its previous copy, at most once every 5 seconds. Each channel can have one. The message can be text or a design from the website. It's also in {Command|settings}.",
 		// prettier-ignore

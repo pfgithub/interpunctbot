@@ -8,6 +8,10 @@ const HOSTING = "Hetzner in Helsinki, Finland (EU)";
 const POLICY_UPDATED = "2026-12-10";
 const CONTACT = "interpunct@pfg.pw";
 const SECURITY_CONTACT = "interpunct.security@pfg.pw";
+const HOME_INTRO =
+	"{Interpunct} is a Discord bot that helps you run your server: tickets, autodelete rules, role buttons, welcome messages, and games your members can play together. It's made by pfg.";
+const HOME_LINKS =
+	"- [Support server](<https://interpunct.info/support>)\n- [Source code](<https://github.com/pfgithub/interpunctbot>)";
 
 export const en = defineCatalog({
 	/** /help's categories and the topics with a title of their own (catalog.ts) */
@@ -142,7 +146,7 @@ I help run your server: tickets, welcome messages, role buttons, ranks, autodele
 			body: `## Getting started
 
 ### Add inter·punct
-Add {Interpunct} with the invite link: <https://interpunct.info/invite>. You need Manage Server on the server you add it to.
+Add {Interpunct} with [the invite link](<https://interpunct.info/invite>). You need Manage Server on the server you add it to.
 
 {Interpunct} then posts where to start in the server's system channel (the channel where Discord says who joined), with an Open settings button. It posts nothing when the server has no system channel, when {Interpunct} can't post there, or when {Interpunct} was on the server before.
 
@@ -164,7 +168,7 @@ Commands that change {Interpunct}'s settings need Manage Server. Each command's 
 
 ### Get help
 {CmdSummary|diagnose}
-Ask on the support server: <https://interpunct.info/support>
+Ask on [the support server](<https://interpunct.info/support>).
 
 ### Turn things off
 - Fun commands and games are on by default. Turn them off in {Command|settings} → General.
@@ -174,24 +178,27 @@ Ask on the support server: <https://interpunct.info/support>
 			title: "inter·punct",
 			summary:
 				"A Discord bot for tickets, autodelete, role buttons and games",
+			/** the home page's first paragraph: the website shows it above its buttons */
+			intro: HOME_INTRO,
+			/** the home page's links: the website shows them after its topics */
+			links: HOME_LINKS,
 			body: `## inter·punct
-{Interpunct} is a Discord bot that helps you run your server: tickets, autodelete rules, role buttons, welcome messages, and games your members can play together. It's made by pfg.
+${HOME_INTRO}
 
-Add it to your server: <https://interpunct.info/invite>
+[Add inter·punct to your server](<https://interpunct.info/invite>)
 
 {LinkSummary|/help/start}
 {LinkSummary|/help}
 
 ### Links
-- Support server: <https://interpunct.info/support>
-- Source code: <https://github.com/pfgithub/interpunctbot>`,
+${HOME_LINKS}`,
 		},
 		privacy: {
 			title: "Privacy",
 			summary: "Privacy Policy",
 			body: `## Privacy Policy
 
-Last updated ${POLICY_UPDATED}. {Interpunct} is run by pfg. Contact: ${CONTACT} or the support server (<https://interpunct.info/support>).
+Last updated ${POLICY_UPDATED}. {Interpunct} is run by pfg. Contact: ${CONTACT} or [the support server](<https://interpunct.info/support>).
 
 ### What we store
 - Server, channel, role and user IDs that features need (for example which roles a rank gives, who opened a ticket, who is playing a game).
@@ -243,7 +250,7 @@ Server admins are responsible for the content they configure, such as welcome me
 ### Availability
 - The bot is provided as is. It may be unavailable at times, and features may change or be removed.
 - We may block any user or server from using the bot.
-- We may update these terms; changes are announced on the support server: <https://interpunct.info/support>
+- We may update these terms; changes are announced on [the support server](<https://interpunct.info/support>).
 
 ### Privacy
 See {LinkDocs|/privacy}.
@@ -312,7 +319,7 @@ A new game:
 			summary: "Quickrank, autodelete, new games and a new website",
 			body: `## 2020-03-07: inter·punct version 3
 
-Many new commands, and better versions of old ones. If something is confusing, ask on the support server: <https://interpunct.info/support>
+Many new commands, and better versions of old ones. If something is confusing, ask on [the support server](<https://interpunct.info/support>).
 
 ### New commands
 {LinkSummary|/help/quickrank}
@@ -388,14 +395,14 @@ See also {LinkDocs|/help/autodelete}, to delete messages automatically.`,
 			body: `{Interpunct} is a Discord bot that helps you run a server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. To see everything it can do, use {Command|help}.
 
 ### Add it to your server
-<https://interpunct.info/invite>
+[Invite inter·punct](<https://interpunct.info/invite>).
 The invite asks only for the permissions most servers need. Some features need more: {LinkDocs|/help/start} lists them.
 
 ### Get help
-Ask on the support server: <https://interpunct.info/support>
+Ask on [the support server](<https://interpunct.info/support>).
 
 ### Source code
-<https://github.com/pfgithub/interpunctbot>`,
+[pfgithub/interpunctbot on GitHub](<https://github.com/pfgithub/interpunctbot>)`,
 		},
 	},
 	/** the /arg pages and argument error pages (arg-pages.ts; docs text) */

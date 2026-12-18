@@ -47,7 +47,7 @@ exports[`boot > registers slash descriptions as plain text (no docs helper calls
   "/members: Count the members of this server, or the members who have a role.",
   "/minesweeper options: Any of: a difficulty, a mine percentage like 20%, a size like 10x10, a theme, flag, group",
   "/minesweeper: Post a minesweeper board made of spoilers, to open one square at a time.",
-  "/msgs pinbottom: Keep a message at the bottom of a channel: I post it again after each new message there.",
+  "/msgs pinbottom: Keep a message at the bottom of a channel: inter·punct posts it again after each new message there.",
   "/msgs setup: Set up the welcome and goodbye messages: a panel with a form for each and a preview.",
   "/msgs: Welcome and goodbye messages, and sending, editing and pinning the bot's messages.",
   "/panel: Post a message with buttons that give members roles or open links, or change one you posted.",

@@ -615,7 +615,7 @@ describe("slash commands", () => {
 				Server ID: \`<guild:test guild>\` (shard id 0)
 
 				### Support server
-				If you need help with the bot, ask on the support server: <https://interpunct.info/support>"
+				If you need help with the bot, ask on [the support server](<https://interpunct.info/support>)."
 			`);
 		});
 
@@ -648,7 +648,7 @@ describe("slash commands", () => {
 				</autodelete:<id>> shows each rule and says which ones can't delete, and why.
 
 				### Support server
-				If you need help with the bot, ask on the support server: <https://interpunct.info/support>"
+				If you need help with the bot, ask on [the support server](<https://interpunct.info/support>)."
 			`);
 		});
 	});

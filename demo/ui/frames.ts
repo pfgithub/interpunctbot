@@ -85,7 +85,7 @@ function chatBox(
 	const names = session.names();
 	const text =
 		"send" in step
-			? escapeHtml(typed(session.expand(step.send), names))
+			? escapeHtml(typed(step.send, names))
 			: slashHtml(
 					`/${step.slash.replace(/^\//, "")}`,
 					slashOptions(
@@ -186,9 +186,7 @@ function chosen(
 	if (!m) return undefined;
 	const sel = findSelect(m, step.placeholder)!;
 	const names = session.names();
-	const wanted = step.select.map((v) =>
-		typed(session.expand(v), names).replace(/^[@#]/, ""),
-	);
+	const wanted = step.select.map((v) => typed(v, names).replace(/^[@#]/, ""));
 	const html = renderMessages([m], contextFor(session, as));
 	const open = `data-act="open-select" data-msg="${m.id}" data-custom-id="${escapeHtml(sel.custom_id ?? "")}"`;
 	const at = html.indexOf(open);
@@ -315,9 +313,7 @@ function fill(
 	if (key === undefined) return c;
 	const answer = ownGet(answers, key);
 	const names = session.names();
-	const wanted = [answer]
-		.flat()
-		.map((v) => typed(session.expand(String(v)), names));
+	const wanted = [answer].flat().map((v) => typed(String(v), names));
 	switch (c.type) {
 		case COMPONENT.TEXT_INPUT:
 			return { ...c, value: wanted.join(", ") };

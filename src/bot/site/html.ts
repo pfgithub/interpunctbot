@@ -1,7 +1,10 @@
 // The website's HTML pieces: markers for placeholders and mentions that survive rendering,
 // escaping, command references with both forms, and Discord-style example messages.
 
-import type { DocsRegistry } from "../framework/docs/registry";
+import {
+	longestLeadingWords,
+	type DocsRegistry,
+} from "../framework/docs/registry";
 import { slashParts, type SlashForm } from "../framework/docs/slash-forms";
 import type { DocsEmoji } from "../framework/docs/text";
 import { nullProto } from "../../lib/safekeys";
@@ -82,9 +85,10 @@ function siteSlashParts(
 }
 
 /**
- * A command reference. With a slash form, both forms are in the page and the slash/text
- * toggle (public/syntax.js + CSS) shows one. Arguments are placeholder pills; slash options
- * are shown as option chips, like Discord's command bar.
+ * A command reference, linked to the command's page (or `href`). A command with both forms
+ * has both in the page, and the slash/text toggle (public/syntax.js + CSS) shows one; a
+ * command with one form shows that one. Arguments are placeholder pills; slash options are
+ * shown as option chips, like Discord's command bar.
  */
 export function commandHtml(
 	docs: DocsRegistry,
@@ -93,21 +97,31 @@ export function commandHtml(
 ): string {
 	// what the string review's recording marks goes around both forms (./record.ts)
 	const { open, text: textCommand, close } = peelMarks(marked);
+	const cmd = longestLeadingWords(textCommand, (words) =>
+		docs.command(plainBrackets(words).toLowerCase()),
+	)?.found;
 	const text = "ip!" + argHtml(docs.t, textCommand.trim());
-	const slash = siteSlashParts(docs, textCommand);
-	const inner = slash
-		? `<span class="ip-form-slash">${escapeHtml(slash.command)}${slash.args
-				.map(
-					(a) =>
-						" " +
-						(a.name
-							? `<span class="ip-opt"><span class="ip-opt-name">${escapeHtml(a.name)}</span>${argHtml(docs.t, a.value)}</span>`
-							: argHtml(docs.t, a.value)),
-				)
-				.join("")}</span><span class="ip-form-text">${text}</span>`
-		: text;
+	const slashForm = siteSlashParts(docs, textCommand);
+	const slash =
+		slashForm &&
+		`${escapeHtml(slashForm.command)}${slashForm.args
+			.map(
+				(a) =>
+					" " +
+					(a.name
+						? `<span class="ip-opt"><span class="ip-opt-name">${escapeHtml(a.name)}</span>${argHtml(docs.t, a.value)}</span>`
+						: argHtml(docs.t, a.value)),
+			)
+			.join("")}`;
+	const inner =
+		slash === undefined
+			? text
+			: cmd && !cmd.textNames.length
+				? slash
+				: `<span class="ip-form-slash">${slash}</span><span class="ip-form-text">${text}</span>`;
 	const code = `<code class="ip-cmd">${open}${inner}${close}</code>`;
-	return href ? `<a href="${escapeHtml(siteUrl(href))}">${code}</a>` : code;
+	const to = href ?? cmd?.page?.path;
+	return to ? `<a href="${escapeHtml(siteUrl(to))}">${code}</a>` : code;
 }
 
 /** What {Emoji|name} shows on the website: sub10, a server's own emoji, by its name. */

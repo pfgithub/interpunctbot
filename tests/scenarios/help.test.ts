@@ -156,7 +156,7 @@ describe("help", () => {
 			## Words
 			Some values are one word: everything up to the next space.
 			### Errors
-			- not-found: \`ip!help /arg/word/not-found\` — I need a word here.
+			- I need a word here. — \`ip!help /arg/word/not-found\`
 			[On the website](<https://interpunct.info/arg/word?syntax=text>)
 			⟨select: Jump to a topic⟩
 			[‹ Back] [📣 Share]"
@@ -281,7 +281,7 @@ describe("help", () => {
 			"### pinbottom
 			Usage: \`/msgs pinbottom\`
 			Permissions: You need Manage Server.
-			Keep a message at the bottom of a channel: I post it again after each new message there. Opens the list of them, to add, edit or stop one.
+			Keep a message at the bottom of a channel: inter·punct posts it again after each new message there. Opens the list of them, to add, edit or stop one.
 			After someone sends a message in the channel, <@<user:bot>> posts the message again and deletes its previous copy, at most once every 5 seconds. Each channel can have one. The message can be text or a design from the website. It's also in \`/settings\`.
 			[On the website](<https://interpunct.info/help/channels/pinbottom>)
 			⟨select: Jump to a topic⟩

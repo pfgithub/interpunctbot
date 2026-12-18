@@ -104,22 +104,26 @@ export function permissionBit(
 /** What a command's help page says it needs: the runner's permissions, then the bot's. */
 export function requirementsInWords(req: Requires, t: Catalog): Plain[] {
 	const words = t.framework.requires.words;
+	const list = (perms: Plain[]) => t.framework.format.list(perms, "and");
 	const out: Plain[] = [];
-	for (const perm of req.runner ?? []) {
-		if (perm === "bot_owner") {
-			out.push(words.botOwner);
-			continue;
-		}
-		const name = permissionName(t, perm);
+	const runner = req.runner ?? [];
+	if (runner.includes("bot_owner")) out.push(words.botOwner);
+	const theirs = runner.filter((p) => p !== "bot_owner");
+	// one sentence for the server's permissions, one for the channel's
+	const server = theirs.filter((p) => !PERMISSIONS[p].inChannel);
+	const channel = theirs.filter((p) => PERMISSIONS[p].inChannel);
+	if (server.length)
+		out.push(words.youNeed(list(server.map((p) => permissionName(t, p)))));
+	if (channel.length)
 		out.push(
-			PERMISSIONS[perm].inChannel
-				? words.youNeedInChannel(name)
-				: words.youNeed(name),
+			words.youNeedInChannel(
+				list(channel.map((p) => permissionName(t, p))),
+			),
 		);
-	}
 	const bot = req.bot ?? [];
-	for (const perm of "perms" in bot ? bot.perms : bot)
-		out.push(words.botNeeds(permissionName(t, perm)));
+	const ours = "perms" in bot ? bot.perms : bot;
+	if (ours.length)
+		out.push(words.botNeeds(list(ours.map((p) => permissionName(t, p)))));
 	return out;
 }
 

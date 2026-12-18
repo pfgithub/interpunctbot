@@ -12,6 +12,7 @@ import { docsSeq, isDocsEmoji, type DocsText } from "../framework/docs/text";
 import { bindCalls, str, type TextNode } from "../framework/text-tree";
 import { renderDocs } from "../framework/markup";
 import { marksAfterLineStarts, withoutMarks } from "./record";
+import { problemsLaidOut } from "./problems";
 import { headingId, renderMarkdown } from "../../lib/discord-markdown";
 import {
 	EMOJI,
@@ -68,7 +69,7 @@ export class SiteDocs {
 			// a blank line next to a heading, list or quote: the page's spacing is enough
 			.replace(BREAKS_AROUND_BLOCKS, "");
 		// one line: a blank line would end the HTML block in the Markdown page
-		return `<div class="ip-docs">${drawn.replace(/\n/g, "&#10;")}</div>`;
+		return `<div class="ip-docs">${problemsLaidOut(drawn).replace(/\n/g, "&#10;")}</div>`;
 	}
 
 	/** Docs text as a command's text (a usage line, an example), for command(). */
@@ -103,6 +104,8 @@ export class SiteDocs {
 		const page = this.docs.page(docsPath);
 		// a missing page fails the build first (DocsRegistry.check)
 		if (!page) return str("- " + docsPath);
+		// an error page's title is the error itself
+		if (page.overview) return docsSeq("- ", html(this.pageLink(docsPath)));
 		const usage = this.docs.commandAt(docsPath)?.page?.usage;
 		const head =
 			usage !== undefined
@@ -112,11 +115,7 @@ export class SiteDocs {
 			"- ",
 			head,
 			" — ",
-			// an error page's overview: its More info link leads to the page that lists it
-			bindCalls(
-				page.overview ?? page.summaries.description,
-				this.helpers(html),
-			),
+			bindCalls(page.summaries.description, this.helpers(html)),
 		);
 	}
 
@@ -140,8 +139,9 @@ export class SiteDocs {
 							: `<a href="${escapeHtml(siteUrl(page))}">${code}</a>`,
 					);
 				}
+				// a web page names the bot; a mention chip is how Discord draws a ping
 				case "Interpunct":
-					return str(MENTION + "@inter·punct" + MENTION_END);
+					return str("inter·punct");
 				case "Optional":
 					return str(OPT + a + OPT_END);
 				case "Required":

@@ -73,6 +73,16 @@ export const en = defineCatalog({
 			plain`## Options\n\n| option | required? | description |\n|---|---|---|\n${rows}`,
 		required: "required",
 		optional: "optional",
+		/** the home page's buttons and headings */
+		home: {
+			add: "Add to your server",
+			start: "Getting started",
+			topics: "What it does",
+			example: "See it work",
+			links: "Links",
+		},
+		/** a topic page's example of its main command, linked to the command's page */
+		topicExample: (command: string): Plain => plain`## Example: ${command}`,
 		/** a command page's examples */
 		examples: (examples: string): Plain =>
 			plain`## Examples\n\n${examples}`,

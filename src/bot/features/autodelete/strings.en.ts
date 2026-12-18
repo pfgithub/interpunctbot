@@ -71,7 +71,7 @@ To change a rule, press its **Edit**: the same page opens, with **Delete this ru
 - Messages aren't published: {Interpunct} needs Manage Messages in the announcement channel to publish others' messages. The card says so.
 - Old messages stay: a rule only deletes messages sent after you add it.
 - Messages that were already waiting to be deleted are still deleted after you delete a rule.
-- "a server can have ${limit} rules": autopublish rules count too. Delete the ones you don't use, or ask on the support server: <https://interpunct.info/support>`,
+- "a server can have ${limit} rules": autopublish rules count too. Delete the ones you don't use, or ask on [the support server](<https://interpunct.info/support>).`,
 		more: `### What members see
 Their messages disappear after the time, with no notice. Members with Manage Messages in the channel can keep a message by putting \`{{DoNotDelete}}\` in it. A message that is pinned before its time is up is kept. Chat in a media channel never deletes bots' messages.`,
 	},
@@ -79,8 +79,8 @@ Their messages disappear after the time, with no notice. Members with Manage Mes
 	autopublish: {
 		description:
 			"Publish every new message in announcement channels to the servers that follow them. The page has a menu of the announcement channels: choose some, and each new message there is published the moment it's sent. Messages someone already published are skipped. The page is also in the {Command|autodelete} panel, as **Publish announcements**.",
-		extendedDescription: `### Who can use it
-Manage Server and Manage Messages. {Interpunct} needs Manage Messages in the channels; the page says where it's missing.`,
+		extendedDescription:
+			"{Interpunct} needs Manage Messages in the channels; the page says where it's missing.",
 	},
 	/** the owner's `setautodeletelimit` */
 	owner: {
@@ -140,7 +140,7 @@ Manage Server and Manage Messages. {Interpunct} needs Manage Messages in the cha
 	},
 	/** what a server is told when it has as many rules as its limit */
 	ruleLimit: (limit: number) =>
-		md`A server can have ${limit} ${plural(limit, { one: "rule", other: "rules" })}: delete the ones you don't use, or ask on the support server: <https://interpunct.info/support>`,
+		md`A server can have ${limit} ${plural(limit, { one: "rule", other: "rules" })}: delete the ones you don't use, or ask on [the support server](<https://interpunct.info/support>).`,
 	/** the panel */
 	panel: {
 		cantDelete: (channels: Text, bot: Text) =>

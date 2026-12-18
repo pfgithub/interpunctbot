@@ -18,8 +18,12 @@ const isActive = (link: string) => link === path;
 const isOpen = (item: Item) => isActive(item.link) || (item.children ?? []).some(c => path.startsWith(c.link));
 const sectionOpen = (s: Section) => !s.collapsed || s.items.some(i => isActive(i.link));
 
-const existing = new Set((await getCollection("docs")).map(p => p.data.path));
-const crumbs = path.split("/").filter(Boolean).map((part, i, all) => ({ part, href: "/" + all.slice(0, i + 1).join("/") + "/" }));
+// the pages above this one, by their titles ("Help › Channels › purge")
+const titles = new Map((await getCollection("docs")).map(p => [p.data.path, p.data.title]));
+const crumbs = path.split("/").filter(Boolean).map((part, i, all) => {
+	const href = "/" + all.slice(0, i + 1).join("/") + "/";
+	return { href, label: titles.get(href) ?? part, exists: titles.has(href) };
+});
 const pageTitle = title === "Home" ? "inter·punct bot" : `${title} | inter·punct bot`;
 const channelName = path === "/" ? "home" : title.toLowerCase();
 ---
@@ -48,6 +52,7 @@ const channelName = path === "/" ? "home" : title.toLowerCase();
 		} catch (e) { /* storage blocked: stay dark */ }
 	</script>
 	<script is:inline src="/syntax.js" defer></script>
+	<script is:inline src="/frames.js" defer></script>
 </head>
 <body>
 	<a href="#main-content" class="skip-link">Skip to content</a>
@@ -109,7 +114,7 @@ const channelName = path === "/" ? "home" : title.toLowerCase();
 		<main id="main-content" class="page">
 			{crumbs.length > 1 && (
 				<nav class="crumbs" aria-label="Breadcrumb">
-					{crumbs.map((c, i) => (<>/{existing.has(c.href) ? <a href={c.href} aria-current={i === crumbs.length - 1 ? "page" : undefined}>{c.part}</a> : <span>{c.part}</span>}</>))}
+					{crumbs.slice(0, -1).map((c, i) => (<>{i > 0 && <span class="crumb-sep" aria-hidden="true">›</span>}{c.exists ? <a href={c.href}>{c.label}</a> : <span>{c.label}</span>}</>))}
 				</nav>
 			)}
 			<article class="prose" data-pagefind-body>

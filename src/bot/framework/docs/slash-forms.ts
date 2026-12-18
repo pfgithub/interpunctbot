@@ -3,8 +3,10 @@
 // slash syntax) and the website (src/bot/site/). The reference's arguments are read with
 // the command's own argument list and given to its slash options by name.
 
+import { durationFromText } from "../duration";
 import {
 	longestLeadingWords,
+	type DocsArg,
 	type DocsCommand,
 	type DocsRegistry,
 } from "./registry";
@@ -48,6 +50,15 @@ function slashCommandOf(
 	return match && { cmd: match.found, argText: match.rest };
 }
 
+/** How many of `tokens` one argument takes in text: a time takes all its parts ("10 minutes"). */
+function wordsOf(a: DocsArg, tokens: string[]): number {
+	if (a.kind !== "duration") return 1;
+	const r = durationFromText(tokens.join(" "));
+	if (!("rest" in r)) return 1;
+	const left = r.rest.split(/\s+/).filter(Boolean).length;
+	return Math.max(1, tokens.length - left);
+}
+
 /**
  * The arguments' tokens, by argument in text order: one each, and the rest for the
  * argument that takes the rest of the message or is the last one.
@@ -58,7 +69,10 @@ function splitArgs(cmd: DocsCommand, tokens: string[]): Map<string, string[]> {
 	cmd.args.forEach((a, n) => {
 		if (i >= tokens.length) return;
 		const last = n === cmd.args.length - 1;
-		const take = a.takesRest || last ? tokens.length - i : 1;
+		const take =
+			a.takesRest || last
+				? tokens.length - i
+				: wordsOf(a, tokens.slice(i));
 		out.set(a.key, tokens.slice(i, i + take));
 		i += take;
 	});

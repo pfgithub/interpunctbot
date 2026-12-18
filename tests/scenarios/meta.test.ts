@@ -199,7 +199,7 @@ describe("/diagnose", () => {
 			</ticket:<id>> says whether tickets work and what's missing.
 
 			### Support server
-			If you need help with the bot, ask on the support server: <https://interpunct.info/support>"
+			If you need help with the bot, ask on [the support server](<https://interpunct.info/support>)."
 		`);
 	});
 });
@@ -241,7 +241,7 @@ describe("what the bot lacks in the channel", () => {
 			-# Give them to my role in Server Settings → Roles, or in this channel's permissions.
 
 			### Support server
-			If you need help with the bot, ask on the support server: <https://interpunct.info/support>"
+			If you need help with the bot, ask on [the support server](<https://interpunct.info/support>)."
 		`);
 	});
 
@@ -284,7 +284,7 @@ describe("what the bot lacks in the channel", () => {
 			-# Give them to my role in Server Settings → Roles, or in this channel's permissions.
 
 			### Support server
-			If you need help with the bot, ask on the support server: <https://interpunct.info/support>"
+			If you need help with the bot, ask on [the support server](<https://interpunct.info/support>)."
 		`);
 	});
 });

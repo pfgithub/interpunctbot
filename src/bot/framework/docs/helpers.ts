@@ -154,12 +154,19 @@ function markdownHelpers(docs: DocsRegistry, depth = 0): Helpers {
 			}
 			case "LinkSummary": {
 				const page = pageAt(docs, a);
+				// an error page's title is the error itself
+				if (depth >= 1 && page.overview)
+					return docsSeq(
+						"- [",
+						bind(page.overview),
+						"](" + docsUrl(page.path) + ")\n",
+					);
 				if (depth >= 1)
 					return docsSeq(
 						"- [",
 						bind(page.summaries.title),
 						"](" + docsUrl(page.path) + "): ",
-						bind(page.overview ?? page.summaries.description),
+						bind(page.summaries.description),
 						"\n",
 					);
 				const inner = renderDocs(
@@ -221,12 +228,18 @@ function discordHelpers(docs: DocsRegistry, o: DiscordOpts): Helpers {
 			}
 			case "LinkSummary": {
 				const page = pageAt(docs, a);
+				// an error page's title is the error itself
+				if (page.overview)
+					return docsSeq(
+						"- ",
+						bind(page.overview),
+						" — " + helpCommand(page.path),
+					);
 				return docsSeq(
 					"- ",
 					bind(page.summaries.title),
 					": " + helpCommand(page.path) + " — ",
-					// an error page's overview: its More info link leads to the page that lists it
-					bind(page.overview ?? page.summaries.description),
+					bind(page.summaries.description),
 				);
 			}
 			case "LinkDocs": {

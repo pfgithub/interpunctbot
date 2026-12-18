@@ -97,7 +97,7 @@ export const en = defineCatalog({
 				: md`## Diagnostics\nServer ID: \`${guildId}\` (shard id ${shard})`,
 		thisChannel: (missing: Text) => md`### This channel\n${missing}`,
 		// prettier-ignore
-		support: md`### Support server\nIf you need help with the bot, ask on the support server: <https://interpunct.info/support>`,
+		support: md`### Support server\nIf you need help with the bot, ask on [the support server](<https://interpunct.info/support>).`,
 	},
 });
 
