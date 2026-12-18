@@ -371,13 +371,13 @@ describe("/panel builder", () => {
 			[
 			  "inter·punct (only owner, owner used a component):
 			  :warning: Invalid URL. URL must start with \`http://\` or \`https://\`
-			  -# The button keeps the link as you typed it. Until it's fixed, the posted button opens a page that says what's wrong.",
+			  -# The button keeps the link as you typed it, and can't be posted until that's fixed.",
 			  "inter·punct (only owner, owner used a component):
 			  :warning: URL must start with \`http://\` or \`https://\`
-			  -# The button keeps the link as you typed it. Until it's fixed, the posted button opens a page that says what's wrong.",
+			  -# The button keeps the link as you typed it, and can't be posted until that's fixed.",
 			  "inter·punct (only owner, owner used a component):
 			  :warning: No URL
-			  -# The button keeps the link as you typed it. Until it's fixed, the posted button opens a page that says what's wrong.",
+			  -# The button keeps the link as you typed it, and can't be posted until that's fixed.",
 			]
 		`);
 		expect(builder()).toMatchInlineSnapshot(`
@@ -433,21 +433,16 @@ describe("/panel builder", () => {
 		expect(last()).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
 			  :warning: Invalid URL. URL must start with \`http://\` or \`https://\`
-			  -# The button keeps the link as you typed it. Until it's fixed, the posted button opens a page that says what's wrong."
+			  -# The button keeps the link as you typed it, and can't be posted until that's fixed."
 		`);
-		// posted, its link opens the website's page that says what's wrong
+		// Post waits until it's fixed
 		await play(session, [{ click: "Done" }, { click: "Post" }]);
-		const link = allComponents(
-			publicIn(session)[0]!.components as Component[],
-		).find((c) => c.label === "A")!;
-		const url = new URL(link.url!);
-		expect([url.origin + url.pathname, url.searchParams.get("reason")])
-			.toMatchInlineSnapshot(`
-				[
-				  "https://interpunct.info/invalid-url.html",
-				  "Invalid URL. URL must start with \`http://\` or \`https://\`",
-				]
-			`);
+		expect(last()).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  :warning: Invalid URL. URL must start with \`http://\` or \`https://\`
+			  -# The button keeps the link as you typed it, and can't be posted until that's fixed."
+		`);
+		expect(publicIn(session)).toEqual([]);
 		await play(session, [{ click: "⚠️ A" }]);
 		await play(session, [{ click: "Change the text" }]);
 		expect(form(session)).toMatchInlineSnapshot(`
@@ -519,8 +514,8 @@ describe("/panel builder", () => {
 			);
 		}
 
-		it("a saved link longer than Discord takes: the button opens the website's page that says so", async () => {
-			const { guild, session } = await server();
+		it("a saved link longer than Discord takes isn't posted; its form starts empty", async () => {
+			const { guild, session, last } = await server();
 			await savePanel(
 				guild.id,
 				"long",
@@ -548,20 +543,13 @@ describe("/panel builder", () => {
 				{ select: ["long"], placeholder: "Or open a saved panel" },
 				{ click: "Post" },
 			]);
-			const posted = session
-				.messagesFor(session.channel("general"), guild.owner)
-				.findLast((m) => m.content === "Our links")!;
-			const link = allComponents(posted.components as Component[]).find(
-				(c) => c.label === "Docs",
-			)!;
-			const url = new URL(link.url!);
-			expect([url.origin + url.pathname, url.searchParams.get("reason")])
-				.toMatchInlineSnapshot(`
-					[
-					  "https://interpunct.info/invalid-url.html",
-					  "URL must be less than 512 characters",
-					]
-				`);
+			// not posted: Post names what's wrong
+			expect(publicIn(session)).toEqual([]);
+			expect(last()).toMatchInlineSnapshot(`
+				"inter·punct (only owner, owner used a component):
+				  :warning: URL must be less than 512 characters
+				  -# The button keeps the link as you typed it, and can't be posted until that's fixed."
+			`);
 			// its link's form starts empty: Discord refuses a form whose value is longer than the field takes
 			await play(session, [
 				{ click: "⚠️ Docs" },

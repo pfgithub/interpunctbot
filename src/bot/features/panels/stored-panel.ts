@@ -114,7 +114,8 @@ function roleProblem(
 
 /**
  * The panel as a message from the ctx's user. "send": the first role button they (or the
- * bot) can't send is an error; "preview": such buttons say why when pressed.
+ * bot) can't send, or link button with a link it can't open, is an error; "preview": such
+ * buttons say why when pressed.
  */
 export function panelMessage(
 	ctx: Ctx,
@@ -140,6 +141,14 @@ export function panelMessage(
 				action.kind === "role"
 					? roleProblem(ctx, action.role_id)
 					: undefined;
+			// a link it can't open isn't posted: the preview's button opens the website's
+			// page that says what's wrong instead
+			const badLink =
+				action.kind === "link" && mode === "send"
+					? urlProblem(ctx.t, action.url ?? "")
+					: undefined;
+			if (badLink)
+				return { error: ctx.t.panels.builder.linkProblem(badLink) };
 			if (problem && action.kind === "role" && mode === "send")
 				return {
 					error: roleProblemText(
@@ -197,7 +206,7 @@ function panelButton(
 		const bad = urlProblem(t, action.url ?? "");
 		return {
 			...common,
-			// the website's page that says what's wrong, with the reason in its query
+			// in a preview, the website's page that says what's wrong, with the reason in its query
 			url: bad
 				? joinPlain(
 						[
