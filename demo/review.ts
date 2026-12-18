@@ -3,7 +3,8 @@
 // shown in the messages, forms and command lists the tests made the bot send with it
 // (npm run strings:record), each entry in them made again with the code as it is written
 // (scripts/strings/evaluate.mts). Saving checks the code's types and writes it into its
-// strings file; approving adds it to strings/approved.txt. Local only: it listens on
+// strings file; approving adds it to strings/approved.txt. Flagging a string with a note,
+// to come back to, writes strings/flags.txt. Local only: it listens on
 // 127.0.0.1.
 
 import fs from "node:fs";
@@ -24,6 +25,7 @@ import {
 	type TextNode,
 } from "../src/bot/framework/text-tree.ts";
 import { approve, readLedger, status } from "../scripts/strings/ledger.mts";
+import { readFlags, setFlag } from "../scripts/strings/flags.mts";
 import {
 	dedent,
 	formatFile,
@@ -31,6 +33,7 @@ import {
 	rewrite,
 } from "../scripts/strings/rewrite.mts";
 import type {
+	FlagRequest,
 	RenderRequest,
 	RenderResponse,
 	ReviewState,
@@ -188,6 +191,7 @@ export class Review {
 		const { pending } = status(this.catalog, readLedger(this.root));
 		const waiting = new Map(pending.map((p) => [p.key, p]));
 		const users = usersOf(this.all);
+		const flags = readFlags(this.root);
 		const contextsOf = (key: string): number[] => {
 			const byKey = this.recorded?.byKey;
 			if (!byKey) return [];
@@ -211,6 +215,7 @@ export class Review {
 				status: p ? "waiting" : "approved",
 				...(p?.was !== undefined ? { was: p.was } : {}),
 				...(e.note ? { note: e.note } : {}),
+				...(flags.has(e.key) ? { flag: flags.get(e.key) } : {}),
 				group: groupOf(e.key),
 				section: sectionOf(e.key),
 				preview,
@@ -307,6 +312,17 @@ export class Review {
 		return key;
 	}
 
+	/** Flag entry `key` with `note` to come back to, or clear its flag (a blank note). */
+	flag({ key, note }: FlagRequest): void {
+		this.reload();
+		setFlag(
+			this.root,
+			this.catalog.map((e) => e.key),
+			key,
+			note,
+		);
+	}
+
 	approve(keys: string[]): void {
 		this.reload();
 		approve(this.root, this.catalog, keys);
@@ -358,6 +374,10 @@ export function serveReview(review: Review, port: number): http.Server {
 			if (req.method === "POST" && url.pathname === "/api/approve") {
 				const { keys } = (await body(req)) as { keys: string[] };
 				review.approve(keys);
+				return json(res, 200, {});
+			}
+			if (req.method === "POST" && url.pathname === "/api/flag") {
+				review.flag((await body(req)) as FlagRequest);
 				return json(res, 200, {});
 			}
 			if (url.pathname === "/") req.url = "/review";

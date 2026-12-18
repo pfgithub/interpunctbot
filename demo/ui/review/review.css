@@ -138,6 +138,34 @@
 	color: var(--faint);
 	font-size: 12px;
 }
+/* a flagged string (strings/flags.txt): its mark in the list, and its note above the editor */
+.s-row .flag-mark {
+	flex: none;
+	color: var(--warning);
+}
+#flag {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	margin-bottom: 8px;
+	font-size: 13px;
+}
+#flag .flag-note {
+	padding: 4px 8px;
+	border-left: 3px solid var(--warning);
+	background: var(--bg-3);
+	color: var(--text);
+	white-space: pre-wrap;
+}
+#flag textarea {
+	flex: 1;
+	padding: 6px;
+	background: var(--bg-3);
+	border: 1px solid var(--border);
+	border-radius: 4px;
+	color: var(--text);
+	font: inherit;
+}
 .s-note {
 	color: var(--muted);
 	font-style: italic;

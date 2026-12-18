@@ -22,11 +22,13 @@ import type {
 	RenderResponse,
 	ReviewState,
 	ReviewString,
+	FlagRequest,
 	SaveResponse,
 } from "../../review-api.ts";
 import { liftMarks, mapShown, marksToHtml, withTrees } from "./preview.ts";
 import { sidebarHtml, sitePageHtml } from "./site-page.ts";
 import { START } from "./marks.ts";
+import { type Area, layout, nextKey } from "./order.ts";
 
 /** How many contexts a string shows before "Show all". */
 const FIRST_CONTEXTS = 6;
@@ -43,6 +45,7 @@ const textArea = $<HTMLTextAreaElement>("text");
 const contextsEl = $("contexts");
 const note = $("note");
 const problemsEl = $("problems");
+const flagEl = $("flag");
 
 let state: ReviewState = { strings: [], contexts: [] };
 /**
@@ -97,7 +100,9 @@ function shown(): ReviewString[] {
 				? s.status === "waiting"
 				: f === "unseen"
 					? !recordedIn(s)
-					: true,
+					: f === "flagged"
+						? s.flag !== undefined
+						: true,
 		)
 		.filter(
 			(s) =>
@@ -116,8 +121,12 @@ function drawProgress(): void {
 	const recorded = state.recordedAt
 		? `Recorded ${new Date(state.recordedAt).toLocaleString()}; ${state.strings.filter((s) => !recordedIn(s)).length} strings not in any recording (Not recorded lists them).`
 		: "No recording: run npm run strings:record to see the strings where they show.";
+	const flagged = state.strings.filter((s) => s.flag !== undefined).length;
 	progress.innerHTML =
 		`${approved} of ${total} approved` +
+		(flagged
+			? ` · <span class="flag-count">⚑ ${flagged} flagged</span>`
+			: "") +
 		`<div class="bar"><span style="width:${total ? (100 * approved) / total : 0}%"></span></div>` +
 		`<small>${escapeHtml(recorded)}</small>`;
 }
@@ -137,62 +146,56 @@ function heading(path: string): string {
 }
 
 /**
+ * Whether the list shows area `a`'s strings: while searching, while it isn't folded, and
+ * while the current string is in it.
+ */
+function isOpen(a: Area<ReviewString>): boolean {
+	return (
+		search.value.trim() !== "" ||
+		!folded.has(a.group) ||
+		a.sections.some((x) => x.strings.some((s) => s.key === current?.key))
+	);
+}
+
+/**
  * The list: each area under its heading (pressed, it folds), and in it each section of
  * keys (`rule.which`) under a smaller one, the area's own strings and the functions and
- * values beside its catalog first. Each row is the string's text as it shows.
+ * values beside its catalog first (order.ts). Each row is the string's text as it shows,
+ * flagged ones marked with their note.
  */
 function drawList(): void {
 	const rows: string[] = [];
-	const items = shown();
-	const searching = search.value.trim() !== "";
-	const counts = new Map<string, { all: number; waiting: number }>();
-	for (const s of items) {
-		const c = counts.get(s.group) ?? { all: 0, waiting: 0 };
-		c.all++;
-		if (s.status === "waiting") c.waiting++;
-		counts.set(s.group, c);
-	}
-	// within an area: its own strings (no section) first, then sections in the code's order
-	const byArea = new Map<string, ReviewString[]>();
-	for (const s of items)
-		byArea.set(s.group, [...(byArea.get(s.group) ?? []), s]);
-	for (const [group, inArea] of byArea) {
-		const c = counts.get(group)!;
-		const open =
-			searching ||
-			!folded.has(group) ||
-			inArea.some((s) => s.key === current?.key);
+	for (const area of layout(shown())) {
+		const { group } = area;
+		const inArea = area.sections.flatMap((x) => x.strings);
+		const waiting = inArea.filter((s) => s.status === "waiting").length;
+		const open = isOpen(area);
 		rows.push(
-			`<button class="s-group${open ? "" : " folded"}" data-group="${escapeHtml(group)}"><span class="chev">${open ? "▾" : "▸"}</span>${escapeHtml(heading(group))}<small>${c.waiting ? `${c.waiting} waiting · ` : ""}${c.all}</small></button>`,
+			`<button class="s-group${open ? "" : " folded"}" data-group="${escapeHtml(group)}"><span class="chev">${open ? "▾" : "▸"}</span>${escapeHtml(heading(group))}<small>${waiting ? `${waiting} waiting · ` : ""}${inArea.length}</small></button>`,
 		);
 		if (!open) continue;
-		const sections = new Map<string, ReviewString[]>();
-		for (const s of inArea) {
-			const k = s.key.includes("@") ? "@" : s.section;
-			sections.set(k, [...(sections.get(k) ?? []), s]);
-		}
-		const order = [...sections.keys()].sort(
-			(a, b) => Number(a !== "") - Number(b !== ""),
-		);
-		for (const section of order) {
+		for (const { section, strings } of area.sections) {
 			if (section === "@")
 				rows.push(`<div class="s-section">Shared by its strings</div>`);
 			else if (section)
 				rows.push(
 					`<div class="s-section">${escapeHtml(heading(section))}</div>`,
 				);
-			for (const s of sections.get(section)!) {
+			for (const s of strings) {
 				const cls = [
 					"s-row",
 					s.status,
 					recordedIn(s) ? "" : "unseen",
+					s.flag !== undefined ? "flagged" : "",
 					s.key === current?.key ? "current" : "",
 				].join(" ");
 				const name = s.key.includes("@")
 					? s.key.slice(s.key.indexOf("@") + 1)
 					: s.key.split(".").at(-1)!;
+				const title =
+					s.flag !== undefined ? `${s.key}\n⚑ ${s.flag}` : s.key;
 				rows.push(
-					`<button class="${cls}" data-key="${escapeHtml(s.key)}" title="${escapeHtml(s.key)}"><span class="dot"></span><span class="t">${escapeHtml(s.preview) || "<i>(no text)</i>"}</span><span class="k">${escapeHtml(words(name))}</span></button>`,
+					`<button class="${cls}" data-key="${escapeHtml(s.key)}" title="${escapeHtml(title)}"><span class="dot"></span><span class="t">${escapeHtml(s.preview) || "<i>(no text)</i>"}</span>${s.flag !== undefined ? '<span class="flag-mark">⚑</span>' : ""}<span class="k">${escapeHtml(words(name))}</span></button>`,
 				);
 			}
 		}
@@ -507,6 +510,42 @@ function drawMeta(s: ReviewString): void {
 	meta.innerHTML = lines.map((l) => `<div>${l}</div>`).join("");
 }
 
+/**
+ * The current string's flag: its note to come back to, with Edit and Clear, or a button to
+ * flag it; `editing`, a box to write the note in.
+ */
+function drawFlag(editing: boolean): void {
+	const s = current;
+	if (!s) return;
+	if (editing) {
+		flagEl.innerHTML = `<textarea id="flag-text" rows="2" placeholder="What to come back to it for: needs rework in the code, the form loses what was typed…"></textarea><button class="btn btn-primary" id="flag-save" title="Enter">Save flag</button><button class="btn btn-plain" id="flag-cancel" title="Escape">Cancel</button>`;
+		const box = $<HTMLTextAreaElement>("flag-text");
+		box.value = s.flag ?? "";
+		box.focus();
+		return;
+	}
+	flagEl.innerHTML =
+		s.flag === undefined
+			? `<button class="btn btn-plain" id="flag-edit" title="Note an issue with this string to come back to">⚑ Flag</button>`
+			: `<span class="flag-note">⚑ ${escapeHtml(s.flag)}</span><button class="btn btn-plain" id="flag-edit">Edit</button><button class="btn btn-plain" id="flag-clear">Clear flag</button>`;
+}
+
+/** Flag the current string with `text` (strings/flags.txt); a blank text clears its flag. */
+async function saveFlag(text: string): Promise<void> {
+	const s = current;
+	if (!s) return;
+	const request: FlagRequest = { key: s.key, note: text };
+	await fetch("/api/flag", {
+		method: "POST",
+		body: JSON.stringify(request),
+	});
+	if (text.trim()) s.flag = text.trim();
+	else delete s.flag;
+	drawProgress();
+	drawList();
+	if (current === s) drawFlag(false);
+}
+
 /** Lines of the editor: as many as its code has, a few more to write in. */
 function fitEditor(): void {
 	textArea.rows = Math.min(30, textArea.value.split("\n").length + 1);
@@ -523,6 +562,7 @@ function select(key: string | undefined, from?: number): void {
 	editor.hidden = !current;
 	if (current) {
 		drawMeta(current);
+		drawFlag(false);
 		textArea.value = current.source;
 		fitEditor();
 		void drawContexts();
@@ -531,12 +571,9 @@ function select(key: string | undefined, from?: number): void {
 	drawList();
 }
 
-/** The string after the current one in the list. */
+/** The string after the current one in the list, as it shows. */
 function nextId(): string | undefined {
-	const items = shown();
-	const i = items.findIndex((s) => s.key === current?.key);
-	const next = items[i + 1] ?? items[0];
-	return next?.key === current?.key ? undefined : next?.key;
+	return nextKey(layout(shown()), isOpen, current?.key);
 }
 
 async function load(): Promise<void> {
@@ -626,6 +663,21 @@ contextsEl.addEventListener("click", (e) => {
 	document.getElementById("main")!.scrollTop = 0;
 });
 contextsEl.addEventListener("submit", (e) => e.preventDefault());
+flagEl.addEventListener("click", (e) => {
+	const id = (e.target as HTMLElement).closest("button")?.id;
+	if (id === "flag-edit") drawFlag(true);
+	else if (id === "flag-cancel") drawFlag(false);
+	else if (id === "flag-clear") void saveFlag("");
+	else if (id === "flag-save")
+		void saveFlag($<HTMLTextAreaElement>("flag-text").value);
+});
+flagEl.addEventListener("keydown", (e) => {
+	if ((e.target as HTMLElement).id !== "flag-text") return;
+	if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+		e.preventDefault();
+		void saveFlag((e.target as HTMLTextAreaElement).value);
+	} else if (e.key === "Escape") drawFlag(false);
+});
 /** `fn` once nothing has called this for `ms`. */
 function debounced(fn: () => void, ms: number): () => void {
 	let timer: ReturnType<typeof setTimeout> | undefined;
@@ -670,4 +722,4 @@ document.addEventListener("keydown", (e) => {
 });
 
 await load();
-select(decodeURIComponent(location.hash.slice(1)) || shown()[0]?.key);
+select(decodeURIComponent(location.hash.slice(1)) || nextId());

@@ -31,6 +31,10 @@
 						><input type="radio" name="show" value="unseen" /> Not
 						recorded</label
 					>
+					<label
+						><input type="radio" name="show" value="flagged" />
+						Flagged</label
+					>
 				</div>
 				<input
 					id="search"
@@ -43,6 +47,7 @@
 				<div id="empty">Pick a string on the left.</div>
 				<section id="editor" hidden>
 					<div id="meta"></div>
+					<div id="flag"></div>
 					<textarea id="text" spellcheck="false"></textarea>
 					<div id="problems"></div>
 					<div id="buttons">
