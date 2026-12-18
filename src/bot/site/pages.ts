@@ -94,7 +94,38 @@ function exampleHtml(ex: Example): string {
 		`<li class="ip-frame ip-frame-end"><div class="ip-discord">${ex.html}</div></li>`,
 	);
 	const form = ex.form ? ` data-form="${ex.form}"` : "";
-	return `<div class="ip-example"${form}>${setup}<ol class="ip-frames">${frames.join("")}</ol></div>`;
+	return `${EXAMPLE_START}<div class="ip-example"${form}>${setup}<ol class="ip-frames">${frames.join("")}</ol></div>${EXAMPLE_END}`;
+}
+
+/** Around each example on a page, so the checks can tell its drawn messages from the page's text. */
+const EXAMPLE_START = "<!-- example -->";
+const EXAMPLE_END = "<!-- /example -->";
+
+/**
+ * What's wrong with a page's body: Discord messages drawn outside an example (a page is
+ * the docs text as a web page, not a picture of the bot's reply), or a link to the page
+ * itself (such as a "More on the website" button drawn on the website).
+ */
+export function pageProblems(page: { path: string; body: string }): string[] {
+	const problems: string[] = [];
+	const text = page.body.split(EXAMPLE_START).map((part, i) =>
+		// each part after the first starts inside an example
+		i === 0
+			? part
+			: part.slice(part.indexOf(EXAMPLE_END) + EXAMPLE_END.length),
+	);
+	const outside = text.join("");
+	if (outside.includes('class="ip-discord"'))
+		problems.push(`${page.path}: a Discord message outside an example`);
+	for (const m of outside.matchAll(/\shref="([^"]*)"/g)) {
+		const target = m[1]!
+			.replace(/^https?:\/\/(www\.)?interpunct\.info/, "")
+			.replace(/[?#].*$/, "")
+			.replace(/\/?$/, "/");
+		if (target === page.path)
+			problems.push(`${page.path}: links to itself (${m[1]!})`);
+	}
+	return problems;
 }
 
 // ------------------------------------------------------------------ pages

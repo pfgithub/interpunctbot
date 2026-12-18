@@ -29,6 +29,7 @@ import {
 	hardBreaks,
 	inDiscord,
 	moreSection,
+	pageProblems,
 	scopedDiscordCss,
 	tightLists,
 	type HelpSite,
@@ -78,6 +79,11 @@ export async function generateSite(
 		recordedSite,
 		slashCommands,
 	);
+	const problems = pages.flatMap(pageProblems);
+	if (problems.length)
+		throw new Error(
+			"sitegen: pages that aren't right:\n" + problems.join("\n"),
+		);
 
 	// the previous output
 	await fs.rm(contentDir, { recursive: true, force: true });

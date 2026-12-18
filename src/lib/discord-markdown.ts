@@ -192,6 +192,38 @@ export function inline(text: string, ctx: MdContext): string {
 	return out;
 }
 
+/** A list's line: its indentation and its marker (`-`, `*` or `1.`). */
+const LIST_ITEM = /^(\s*)([-*]|\d+\.) (?=.)/;
+
+type ListItem = { indent: number; ordered: boolean; text: string };
+
+/**
+ * The list that starts at `items[from]`, as Discord nests them: an item indented more than
+ * the one before it starts a list inside that one. Its kind (numbered or not) is its first
+ * item's. Gives the HTML and where the list ends.
+ */
+function list(
+	items: ListItem[],
+	from: number,
+	ctx: MdContext,
+): { html: string; end: number } {
+	const level = items[from]!.indent;
+	const tag = items[from]!.ordered ? "ol" : "ul";
+	const lis: string[] = [];
+	let i = from;
+	while (i < items.length && items[i]!.indent >= level) {
+		let li = inline(items[i]!.text, ctx);
+		i++;
+		if (i < items.length && items[i]!.indent > level) {
+			const inner = list(items, i, ctx);
+			li += inner.html;
+			i = inner.end;
+		}
+		lis.push(`<li>${li}</li>`);
+	}
+	return { html: `<${tag}>${lis.join("")}</${tag}>`, end: i };
+}
+
 /** Lines without code blocks: quotes, headers, subtext, lists and paragraphs. */
 function blocks(lines: string[], ctx: MdContext): string {
 	const out: string[] = [];
@@ -225,17 +257,19 @@ function blocks(lines: string[], ctx: MdContext): string {
 		} else if ((m = /^-# (.+)$/.exec(line))) {
 			flush();
 			out.push(`<div class="subtext">${inline(m[1]!, ctx)}</div>`);
-		} else if (/^\s*([-*]|\d+\.) .+$/.test(line)) {
+		} else if (LIST_ITEM.test(line)) {
 			flush();
-			const ordered = /^\s*\d+\./.test(line);
-			const items: string[] = [];
-			while (i < lines.length && /^\s*([-*]|\d+\.) .+$/.test(lines[i]!))
-				items.push(lines[i++]!.replace(/^\s*([-*]|\d+\.) /, ""));
+			const items: ListItem[] = [];
+			while (i < lines.length && LIST_ITEM.test(lines[i]!)) {
+				const [, indent = "", marker = ""] = LIST_ITEM.exec(lines[i]!)!;
+				items.push({
+					indent: indent.length,
+					ordered: /\d/.test(marker),
+					text: lines[i++]!.replace(LIST_ITEM, ""),
+				});
+			}
 			i--;
-			const tag = ordered ? "ol" : "ul";
-			out.push(
-				`<${tag}>${items.map((x) => `<li>${inline(x, ctx)}</li>`).join("")}</${tag}>`,
-			);
+			out.push(list(items, 0, ctx).html);
 		} else para.push(line);
 	}
 	flush();

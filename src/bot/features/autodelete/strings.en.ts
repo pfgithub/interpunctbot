@@ -48,11 +48,11 @@ Autodelete rules make {Interpunct} delete messages a set time after they're sent
 ### Set it up
 1. Use {Command|autodelete}: a panel with your rules opens, only for you.
 2. Press **Add a rule**. A rule is made of parts, each with its own menu:
-- **Delete messages in**: some channels or categories, or every channel.
-- **From**: some users, bots or roles, or anyone.
-- **Which messages**: every message; chat only (messages without a link, a file or an embed, for a media channel); or messages that start with some text, like other bots' commands.
-- **Delete after**: a time from the menu, or **Custom…** to type one, like \`90s\` or \`2h 30m\`.
-- **Keep the messages of**: members with some roles, like your moderators.
+   - **Delete messages in**: some channels or categories, or every channel.
+   - **From**: some users, bots or roles, or anyone.
+   - **Which messages**: every message; chat only (messages without a link, a file or an embed, for a media channel); or messages that start with some text, like other bots' commands.
+   - **Delete after**: a time from the menu, or **Custom…** to type one, like \`90s\` or \`2h 30m\`.
+   - **Keep the messages of**: members with some roles, like your moderators.
 3. The rule reads as a sentence below the parts. Press **Add the rule**.
 4. Each rule shows as a card. A green card works; an orange one says what {Interpunct} is missing, usually the Manage Messages permission in a channel.
 

@@ -43,7 +43,7 @@ export const en = defineCatalog({
 		errorTitle: "## Error",
 		/** under an error page: its main page */
 		moreInfo: (path: string): Plain =>
-			plain`More info: {LinkSummary|${path}}`,
+			plain`More info:\n{LinkSummary|${path}}`,
 		/** under an error answer quoted from a docs page */
 		moreInfoQuote: (link: string): Plain => plain`> More Info: ${link}`,
 	},

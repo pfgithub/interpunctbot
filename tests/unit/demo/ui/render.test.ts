@@ -158,6 +158,10 @@ describe("markdown", () => {
 			"<ul><li>one</li><li><strong>two</strong></li><li>first</li></ul>",
 		);
 		expect(md("1. a\n2. b")).toBe("<ol><li>a</li><li>b</li></ol>");
+		// an indented item is in a list inside the one before it
+		expect(md("1. a:\n   - x\n   - y\n2. b")).toBe(
+			"<ol><li>a:<ul><li>x</li><li>y</li></ul></li><li>b</li></ol>",
+		);
 	});
 });
 

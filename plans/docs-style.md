@@ -65,13 +65,15 @@ Usage placeholders are short lowercase nouns: `{Required|message count}`, `{Opti
 ## Examples
 
 - 1–3 per command, the common case first. Each is a realistic input and what the user sees.
-- Prefer example flows (`demo/flows/examples/`, with the command in `command`): the tests play them against the real bot and the website shows the channel as it ends, so the reply is never wrong. A hand-written `out` must match the bot's real reply (check the command's scenario test).
+- Every command has an example flow (`demo/flows/examples/`, with the command in `command`): the tests play it against the real bot, so the reply is never wrong. The website shows each step as the member took it (the chat box with what they typed, the mouse on the button they press, a select open on what they choose, the form filled in: `demo/ui/frames.ts`), then the channel as it ends. Each step is a picture, so `steps` hold only what the example teaches: the owner's set-up goes in `world.setup`, which isn't drawn, and `description` says what it set up.
+- A command with a slash and a text form has examples of each, written separately, each with its `form` (`"slash"` or `"text"`): the website shows the ones of the form its reader chose.
 - Use example names that read naturally: `#general`, `@Moderators`, `@Mee6`, `10m`. No real user IDs, no invented statistics.
-- The website build fails when a command has no example (`src/bot/site/example-check.ts`). A command that really can't have one says why in `docs.noExamples`.
+- The website build fails when a command has no example, or a command with two forms has none in one of them (`src/bot/site/example-check.ts`). A command that really can't have one says why in `docs.noExamples`; a panel can, as its steps are what a screenshot shows best.
 - Removed-command notices and owner or debug commands set `docs.hidden`: they stay out of the website and its lists, and `help` still shows them in Discord. Nothing public may link to a hidden page. A page that was on the website before it was hidden keeps its URL working: add a redirect to the nearest public page in `website/redirects.json` (the link checker requires one for every hidden page).
 
 ## Guide and category pages
 
+- A guide or topic page's text is what `/help` shows in Discord, and the website shows it as a web page (with the rest, `more`, under it). The website never draws a topic as a Discord message, and its pages don't link to themselves (`pageProblems` in `src/bot/site/pages.ts` fails the build).
 - A category page (`/help/ticket`, `/help/autodelete`) starts with what the feature is for in one or two sentences, then **how to set it up** as numbered steps with the commands in order, then the command list (`{CmdSummary|…}`), then common problems.
 - A page links to the commands it mentions (`{Command|…}`) and to related pages (`{LinkDocs|…}`). Bare interpunct.info URLs only for the invite and support links.
 - Say what it looks like for members, not only for admins.
