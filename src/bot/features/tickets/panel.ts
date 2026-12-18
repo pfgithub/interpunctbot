@@ -38,6 +38,7 @@ import {
 	container,
 	designGist,
 	designLayout,
+	type Design,
 	element,
 	ownRowsAs,
 	postedDesign,
@@ -46,6 +47,7 @@ import {
 	layout,
 	message,
 	readBox,
+	readBoxAsTyped,
 	reply,
 	type Response,
 	roleSelect,
@@ -58,9 +60,9 @@ import {
 	type Update,
 	presserCantManage,
 	presserCantPostIn,
-	tooLongToPost,
 	warning,
 } from "../../framework";
+import type { ChannelId } from "../../../lib/snowflake";
 import { vetMentions, vetStoredText } from "./stored-text";
 import {
 	postForm,
@@ -69,7 +71,12 @@ import {
 	WELCOME_BLOCKS,
 	type Posted,
 } from "./forms";
-import { quoted, staffPingText, welcomeAdded } from "./messages";
+import {
+	quoted,
+	staffPingText,
+	welcomeAdded,
+	welcomeProblem,
+} from "./messages";
 import { DEFAULT_DELETE_AFTER_MS, deleteAfterMs } from "./close";
 import { CATEGORY_MAX, createTicket, createTicketButton } from "./create";
 import { TICKET_COMMAND } from "./name";
@@ -324,8 +331,15 @@ function closingBlocks(t: Catalog, config: State) {
 	];
 }
 
-/** The welcome message and the question, each with its Edit button. */
-function messageBlocks(ctx: GuildCtx, config: State) {
+/**
+ * The welcome message and the question, each with its Edit button, and what keeps the
+ * welcome message (`problem`, from welcomeProblem) from being posted.
+ */
+function messageBlocks(
+	ctx: GuildCtx,
+	config: State,
+	problem: Text | undefined,
+) {
 	const said = ctx.t.tickets.panel;
 	return [
 		section<Msg>(
@@ -339,6 +353,7 @@ function messageBlocks(ctx: GuildCtx, config: State) {
 								ctx.guildT.tickets.messages.defaultWelcome,
 							),
 				),
+				...(problem ? [said.welcomeProblem(problem)] : []),
 			],
 			button({ label: said.edit, on: { t: "welcome" } }),
 		),
@@ -451,6 +466,10 @@ function render(config: State, ctx: GuildCtx) {
 	const transcriptsTrouble = config.transcripts
 		? transcriptsProblem(ctx, config.transcripts)
 		: undefined;
+	const welcomeTrouble = welcomeProblem(ctx.t, config, ctx.guildT);
+	const unposted = config.unposted
+		? unpostedLine(ctx, config.unposted)
+		: undefined;
 	return layout<Msg>([
 		...areaHeader<Msg>(
 			ctx.t,
@@ -461,7 +480,10 @@ function render(config: State, ctx: GuildCtx) {
 		container<Msg>(
 			{
 				accent:
-					categoryTrouble || transcriptsTrouble
+					categoryTrouble ||
+					transcriptsTrouble ||
+					welcomeTrouble ||
+					unposted
 						? ACCENT.warning
 						: s.ok
 							? ACCENT.on
@@ -482,7 +504,8 @@ function render(config: State, ctx: GuildCtx) {
 				...transcriptsBlocks(ctx.t, config, transcriptsTrouble),
 				...closingBlocks(ctx.t, config),
 				separator(),
-				...messageBlocks(ctx, config),
+				...messageBlocks(ctx, config, welcomeTrouble),
+				...(unposted ? [textBlock(unposted)] : []),
 			],
 		),
 		actionRow(ctx.t, config, categoryTrouble),
@@ -616,7 +639,10 @@ async function setPart(
 	}
 }
 
-/** The welcome message form: opens it, then vets and saves the text or design. */
+/**
+ * The welcome message form: opens it, then vets and saves the text or design, as it was
+ * typed even when it can't be posted (tickets then start with the default welcome).
+ */
 async function setWelcome(
 	ctx: GuildCtx,
 	state: State,
@@ -625,7 +651,8 @@ async function setWelcome(
 		return { modal: welcomeForm(ctx.t, state) };
 	// each of a design's texts is vetted like a plain message; a warning once
 	const warnings = new Map<string, Text>();
-	const box = readBox(
+	// saved as it was typed, whatever keeps it from being posted
+	const box = readBoxAsTyped(
 		ctx.t,
 		ctx.input.text("welcome"),
 		(t) => {
@@ -634,12 +661,8 @@ async function setWelcome(
 			return v.text;
 		},
 		WELCOME_BLOCKS,
+		welcomeAdded(ctx.guildT),
 	);
-	if ("problem" in box) return { response: warning(box.problem) };
-	const tooLong = box.design
-		? undefined
-		: tooLongToPost(ctx.t, box.text, welcomeAdded(ctx.guildT));
-	if (tooLong) return { response: warning(tooLong) };
 	const mentions = box.text
 		? vetStoredText(ctx, box.text).mentions
 		: undefined;
@@ -649,11 +672,12 @@ async function setWelcome(
 		if (box.design) m.welcomeDesign = box.design;
 		else delete m.welcomeDesign;
 	});
-	return warnings.size
-		? {
-				...result,
-				response: warning(joinText([...warnings.values()], "\n")),
-			}
+	const notes = [
+		...warnings.values(),
+		...(box.problem ? [ctx.t.tickets.panel.welcomeKept(box.problem)] : []),
+	];
+	return notes.length
+		? { ...result, response: warning(joinText(notes, "\n")) }
 		: result;
 }
 
@@ -772,10 +796,59 @@ async function postedButton(
 	return { text: designGist(design), design, ...common };
 }
 
+/** The Open a ticket form as it was last sent unposted, as the form shows it again. */
+function unpostedForm(
+	ctx: GuildCtx,
+	u: NonNullable<TicketConfig["unposted"]>,
+): Posted {
+	const box = readBox(ctx.t, u.text, (t) => t, ["open"]);
+	return {
+		// a design code that doesn't read: the editor starts anew
+		...("problem" in box ? { text: "" } : box),
+		typed: u.text,
+		label: u.label,
+		...(u.channel ? { channel: u.channel } : {}),
+	};
+}
+
+/**
+ * The Open a ticket message typed in `text`, and why the presser can't post it in `channel`,
+ * as sentences (none if they can).
+ */
+function readButtonMessage(
+	ctx: GuildCtx,
+	text: string,
+	channel: ChannelId | undefined,
+): { box: { text: string; design?: Design }; why: Text[] } {
+	const box = readBoxAsTyped(ctx.t, text, (t) => t, ["open"]);
+	const notYours = channel && presserCantPostIn(ctx, channel);
+	const why = [
+		...(box.problem ? [box.problem] : []),
+		// the framework's sentence is without its full stop
+		...(notYours ? [ctx.t.framework.format.sentence(notYours)] : []),
+		...(channel && botLacks(ctx, channel, P.ViewChannel | P.SendMessages)
+			? [ctx.t.tickets.panel.cantSend(channelMention(channel))]
+			: []),
+	];
+	return { box, why };
+}
+
+/** The panel's line about the Open a ticket message the form couldn't post, and why. */
+function unpostedLine(
+	ctx: GuildCtx,
+	u: NonNullable<TicketConfig["unposted"]>,
+): Text {
+	const { why } = readButtonMessage(ctx, u.text, u.channel);
+	return ctx.t.tickets.panel.unposted(
+		why.length ? joinText(why, " ") : undefined,
+	);
+}
+
 /**
  * The Open a ticket message: its form, then posts it with the bot's button. Posted again in
  * the channel it's in, the message there changes in place (a fancy one becoming plain is
- * posted anew, the old one deleted: Discord can't make it plain again).
+ * posted anew, the old one deleted: Discord can't make it plain again). A message that can't
+ * be posted is kept as it was typed (`unposted`), and the form opens with it next time.
  */
 async function postButton(
 	ctx: GuildCtx,
@@ -783,28 +856,35 @@ async function postButton(
 ): Promise<Update<State, Msg>> {
 	if (!ctx.input?.fields.has("label"))
 		return {
-			modal: postForm(ctx.t, state, await postedButton(ctx, state)),
+			modal: postForm(
+				ctx.t,
+				state,
+				state.unposted
+					? unpostedForm(ctx, state.unposted)
+					: await postedButton(ctx, state),
+			),
 		};
 	// the channel menu's value
 	const channel = ctx.input.channels("channel")[0];
-	// posted for everyone: the server's words when the box is empty
-	const typed = ctx.input.text("label").trim();
-	const label = typed
-		? userPlain(typed)
-		: ctx.guildT.tickets.forms.post.label;
-	const box = readBox(ctx.t, ctx.input.text("text"), (t) => t, ["open"]);
-	if ("problem" in box) return { response: warning(box.problem) };
-	const tooLong = box.design ? undefined : tooLongToPost(ctx.t, box.text);
-	if (tooLong) return { response: warning(tooLong) };
 	if (!channel) return {};
-	const notYours = presserCantPostIn(ctx, channel);
-	if (notYours) return { response: refusal(ctx, notYours) };
-	if (botLacks(ctx, channel, P.ViewChannel | P.SendMessages))
+	const typedText = ctx.input.text("text");
+	const typedLabel = ctx.input.text("label");
+	const { box, why } = readButtonMessage(ctx, typedText, channel);
+	if (why.length) {
+		const result = await saveConfig(ctx, (m) => {
+			m.unposted = { text: typedText, label: typedLabel, channel };
+		});
 		return {
+			...result,
 			response: warning(
-				ctx.t.tickets.panel.cantSend(channelMention(channel)),
+				ctx.t.tickets.panel.notPosted(joinText(why, " ")),
 			),
 		};
+	}
+	// posted for everyone: the server's words when the box is empty
+	const label = typedLabel.trim()
+		? userPlain(typedLabel.trim())
+		: ctx.guildT.tickets.forms.post.label;
 	// the button is the bot's, under the text or where the design puts it
 	const open: Row<never> = [
 		button({
@@ -825,13 +905,14 @@ async function postButton(
 	const here = old?.channel === channel;
 	if (old && was && here && (!was.layout || box.design)) {
 		await ctx.discord.edit(channel, old.message, view);
-		return { state };
+		return await saveConfig(ctx, (m) => void delete m.unposted);
 	}
 	const posted = await ctx.discord.send(channel, view);
 	if (old && was && here)
 		await ctx.discord.deleteMessages(channel, [old.message]);
 	const result = await saveConfig(ctx, (m) => {
 		m.button = { channel, message: posted.id };
+		delete m.unposted;
 	});
 	// the one posted before keeps working
 	return old && was && !here

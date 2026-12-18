@@ -39,6 +39,7 @@ import {
 	readForm,
 	save,
 	type Side,
+	textProblem,
 } from "./member-message";
 
 /**
@@ -161,18 +162,16 @@ export const memberMessageEditRoute = route({
 	async handle(ctx, { w, channelId, messageId }): Promise<Response> {
 		const guildId = ctx.guild.id;
 		const read = readForm(ctx);
-		if ("problem" in read)
-			return reply(read.problem, {
-				visibility: "private",
-				tone: "warning",
-			});
 		const m = await ctx.discord.fetchMessage(channelId, messageId);
 		// matched against the setting before this change
 		const posted = m && (await postedMemberMessage(ctx, guildId, m));
 		await save(guildId, w, read.side);
 		const s = read.side;
 		const words = ctx.t.welcome.which[w];
-		const on = isOn(s);
+		// what can't be posted isn't put in the posted message either: it stays as it was,
+		// and the reply says why
+		const problem = !!s.setterCantPost || !!textProblem(ctx.t, s);
+		const on = isOn(s) && !problem;
 		let redone = false;
 		// the new text can be filled in for this message's member only with what the old
 		// one showed of them
@@ -202,14 +201,17 @@ export const memberMessageEditRoute = route({
 			await ctx.discord.edit(m.channelId, m.id, view);
 			redone = true;
 		}
-		const said =
-			on && s.channel
-				? words.savedOn(
-						channelMention(s.channel),
-						redone ? "changed" : posted ? "kept" : "none",
-					)
-				: words.savedOff(!!s.channel);
-		return reply(read.note ? joinText([said, read.note], "\n") : said, {
+		const said = problem
+			? []
+			: [
+					on && s.channel
+						? words.savedOn(
+								channelMention(s.channel),
+								redone ? "changed" : posted ? "kept" : "none",
+							)
+						: words.savedOff(!!s.channel),
+				];
+		return reply(joinText([...said, ...read.notes], "\n"), {
 			visibility: "private",
 			tone: on ? "success" : "warning",
 		});

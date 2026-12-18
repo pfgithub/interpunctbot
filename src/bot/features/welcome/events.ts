@@ -7,6 +7,9 @@
 // is posted again or the setting is saved. Nothing is posted elsewhere about it and it's
 // no error report: the server changed something, and only its admins can fix it. A message
 // posted in the server's system channel when the server has none is off, as the panel shows.
+// A message saved by someone who can't send messages in its channel counts as missed the
+// same way. One whose text can't be posted (a design code that doesn't read, or too long)
+// isn't posted, and isn't counted: the panel says what's wrong with it.
 
 import { RESTJSONErrorCodes } from "discord-api-types/v10";
 import {
@@ -21,6 +24,7 @@ import {
 	textWithMentions,
 	type BackgroundCtx,
 	type GuildLookup,
+	unpostable,
 } from "../../framework";
 import { mentionsIn, withUsers } from "../../../lib/allowed-mentions";
 import {
@@ -64,8 +68,12 @@ async function post(
 		await noteMissed(ctx.guild.id, which, ctx.now(), outcome);
 		ctx.count("member_message", `${which}_missed`);
 	};
+	// a fancy message from the website, if it still reads; else the plain text
+	const design = storedDesign(saved.design);
+	if (unpostable(ctx.t, saved.message, !!design)) return;
 	// checked from guild state first: no call Discord would refuse
-	if (cantPostIn(ctx, channelId)) return await missed("missed");
+	if (cantPostIn(ctx, channelId) || saved.setterCantPost)
+		return await missed("missed");
 	const fill = (text: string) =>
 		fillMember(text, memberValues({ id: userId, name }));
 	// what the setter could ping, decided when it was set (older settings: the text had
@@ -75,8 +83,6 @@ async function post(
 		saved.mentions ?? mentionsIn(saved.message),
 		saved.message.includes("{Mention}") ? [userId] : [],
 	);
-	// a fancy message from the website, if it still reads; else the plain text
-	const design = storedDesign(saved.design);
 	try {
 		await ctx.discord.send(
 			channelId,

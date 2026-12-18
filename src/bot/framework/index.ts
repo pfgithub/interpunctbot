@@ -121,7 +121,14 @@ export {
 	isDesignCode,
 	readDesignCode,
 } from "./design/code";
-export { boxValue, designHint, readBox, storedDesign } from "./design/forms";
+export {
+	boxValue,
+	designHint,
+	readBox,
+	readBoxAsTyped,
+	storedDesign,
+	unpostable,
+} from "./design/forms";
 export {
 	dropBlocks,
 	postedDesign,

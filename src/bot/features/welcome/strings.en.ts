@@ -106,8 +106,9 @@ A new member sees, for example, "Welcome {Mention|@newbie} (newbie)!" in {Mentio
 		message: "Message",
 		messageDescription:
 			"Text, or a design code from the website. Empty: off.",
-		/** why the presser can't have it posted there (a sentence without its full stop) */
-		cantPost: (why: Text) => md`${why}.`,
+		/** after saving a message that can't be posted: why, in sentences */
+		kept: (problems: Text) =>
+			md`${problems}\nI saved it as you wrote it, but it isn't posted until that's fixed.`,
 		// prettier-ignore
 		mentionsRemoved: md`Other mentions were removed: only someone with **Mention Everyone** can put @everyone, @here, members or roles in it.`,
 	},
@@ -121,6 +122,12 @@ A new member sees, for example, "Welcome {Mention|@newbie} (newbie)!" in {Mentio
 		designed: (gist: Text) => md`✨ ${gist}`,
 		edit: "Edit",
 		problem: (problem: Text) => md`⚠️ ${problem}`,
+		/** why its text can't be posted, in sentences */
+		textProblem: (problem: Text) =>
+			md`⚠️ ${problem} Until then, it isn't posted.`,
+		/** the message was saved by someone who can't send messages in its channel */
+		setterCantPost: (channel: Text) =>
+			md`Whoever saved it last can't send messages in ${channel}, so I don't post it there for them: someone who can has to save it`,
 		/** why it isn't posted, then how many members missed it */
 		problemAndMissed: (problem: Text, missed: Text) =>
 			md`${problem}. ${missed}`,

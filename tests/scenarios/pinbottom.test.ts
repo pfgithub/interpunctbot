@@ -12,7 +12,7 @@ import type { Step, World } from "../../sim/flow/format";
 import { sleep } from "../../src/lib/sleep";
 import { ROUTES } from "../../sim/fake-discord/route-names";
 import { waitForBot } from "../../sim/fake-discord/waiting";
-import { lastMessage } from "../harness/features/panels";
+import { formValue, lastMessage, Panel } from "../harness/features/panels";
 import { textOf } from "../harness/layout";
 
 const WORLD: World = {
@@ -110,7 +110,7 @@ describe("pinbottom", () => {
 		]);
 	}, 30_000);
 
-	it("a channel the bot can't post in is refused; mentions the setter can't make are taken out, with a warning", async () => {
+	it("a channel the bot can't post in is saved with a warning, and not posted; mentions the setter can't make are taken out, with a warning", async () => {
 		const s = await setup();
 		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
 		const locked = s.guild.addChannel("locked", {
@@ -146,7 +146,7 @@ describe("pinbottom", () => {
 		expect(seen(s, "mod")).toContain("None yet.");
 	}, 30_000);
 
-	it("a channel the presser can't send in is refused", async () => {
+	it("a channel the presser can't send in is saved with a warning; the page says why, and it isn't posted until someone who can saves it", async () => {
 		const s = await setup();
 		const modRole = s.guild.roles.find((r) => r.name === "Mod")!;
 		const hidden = s.guild.addChannel("hidden", {
@@ -159,30 +159,62 @@ describe("pinbottom", () => {
 				},
 			],
 		});
-		await play(s, ...keep("hidden", "rules", "mod"), {
-			expect: {
-				last: {
-					contains: "You can't send messages in",
-				},
-			},
-		});
+		await play(s, ...keep("hidden", "rules", "mod"));
+		expect(seen(s, "mod")).toMatchInlineSnapshot(`
+			"inter·punct (only mod, edited, mod used /msgs):
+			  ## 📌 Kept at the bottom
+			  -# A message I post again after each new message in its channel, so it's always the last one (at most once every 5 seconds).
+			  **#hidden**
+			  > rules
+			  ⚠️ Whoever saved it last can't send messages in #hidden, so I don't post it there for them: someone who can has to save it. Until then, it isn't posted.
+			  [‹ All settings]
+			  [Edit] [Stop]
+			  [📌 Keep a message at the bottom]
+			inter·punct (only mod, mod used a component):
+			  :warning: You can't send messages in #hidden, so I won't post there for you: choose another channel.
+			  I saved it as you wrote it, but it isn't posted until that's fixed."
+		`);
 		expect(t.discord.botMessagesIn(hidden)).toEqual([]);
+		expect(await chat(s, hidden)).toEqual([]);
+		// the owner can send there: saved by them, it's posted
+		await play(
+			s,
+			{ as: "owner", in: "general", slash: "msgs pinbottom" },
+			{ click: "Edit" },
+			{ submit: {} },
+		);
+		expect(t.discord.botMessagesIn(hidden).map((m) => m.content)).toEqual([
+			"rules",
+		]);
 	}, 30_000);
 
-	it("a message longer than a message holds is refused", async () => {
+	it("a message longer than a message holds is saved as typed, with a warning; the page says why, the form has it again, and it isn't posted", async () => {
 		const s = await setup();
-		await play(s, ...keep("other", "b".repeat(2500)), {
-			expect: {
-				last: {
-					contains:
-						"That's too long: a message holds 2000 characters, and this one comes to 2500. Shorten it.",
-				},
-			},
-		});
-		expect(t.discord.botMessagesIn(s.channel("other"))).toEqual([]);
+		const other = s.channel("other");
+		const typed = "b".repeat(2500);
+		await play(s, ...keep("other", typed));
+		expect(lastMessage(s, "general", "owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  :warning: That's too long: a message holds 2000 characters, and this one comes to 2500. Shorten it.
+			  I saved it as you wrote it, but it isn't posted until that's fixed."
+		`);
+		expect(seen(s, "owner")).toContain(
+			"⚠️ That's too long: a message holds 2000 characters, and this one comes to 2500. Shorten it. Until then, it isn't posted.",
+		);
+		expect(t.discord.botMessagesIn(other)).toEqual([]);
+		expect(await chat(s, other)).toEqual([]);
+		const panel = await Panel.open(
+			t.discord,
+			s.channel("general"),
+			s.user("owner"),
+			"ip!pinbottom",
+		);
+		await panel.press("Edit");
+		expect(formValue(panel.form, "message")).toBe(typed);
+		expect(formValue(panel.form, "channel")).toEqual([other.id]);
 	}, 30_000);
 
-	it("a channel that isn't a text channel is refused", async () => {
+	it("a channel that isn't a text channel is saved with a warning, and not posted", async () => {
 		const s = await setup();
 		const voice = s.guild.addChannel("voice", { type: 2 });
 		await play(s, ...keep("voice", "rules"), {
@@ -195,7 +227,7 @@ describe("pinbottom", () => {
 		expect(t.discord.botMessagesIn(voice)).toEqual([]);
 	}, 30_000);
 
-	it("a channel the bot can't see is refused", async () => {
+	it("a channel the bot can't see is saved with a warning, and not posted", async () => {
 		const s = await setup();
 		const hidden = s.guild.addChannel("hidden", {
 			overwrites: [
@@ -210,12 +242,13 @@ describe("pinbottom", () => {
 		await play(s, ...keep("hidden", "rules"));
 		expect(lastMessage(s, "general", "owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: I can't see #hidden: give me **View Channel** and **Send Messages** there, or choose another channel."
+			  :warning: I can't see #hidden: give me **View Channel** and **Send Messages** there, or choose another channel.
+			  I saved it as you wrote it, but it isn't posted until that's fixed."
 		`);
 		expect(t.discord.botMessagesIn(hidden)).toEqual([]);
 	}, 30_000);
 
-	it("a channel deleted while the form was open is refused", async () => {
+	it("a channel deleted while the form was open: saved with a warning, and not posted", async () => {
 		const s = await setup();
 		const other = s.channel("other");
 		const [open, click] = keep("other", "rules");
@@ -224,7 +257,8 @@ describe("pinbottom", () => {
 		await play(s, { submit: { Channel: [other.id], Message: "rules" } });
 		expect(lastMessage(s, "general", "owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: That channel is gone: choose another channel."
+			  :warning: That channel is gone: choose another channel.
+			  I saved it as you wrote it, but it isn't posted until that's fixed."
 		`);
 		expect(t.discord.botMessagesIn(other)).toEqual([]);
 	}, 30_000);

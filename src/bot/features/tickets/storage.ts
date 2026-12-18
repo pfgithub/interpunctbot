@@ -42,7 +42,11 @@ export const TICKET_CONFIG = object(
 		welcome: string,
 		/** what `welcome` may ping, decided when it was set; unset: whatever it mentions */
 		welcomeMentions: allowedMentions,
-		/** a design for the welcome message (design.ts); `welcome` then holds its texts, one per line */
+		/**
+		 * a design for the welcome message (design.ts); `welcome` then holds its texts, one per
+		 * line. Without one, `welcome` may be a design code that doesn't read, kept as it was
+		 * typed (messages.ts welcomeProblem)
+		 */
 		welcomeDesign: arrayOf(unknown),
 		/** the logs channel: a line when a ticket opens, closes or is reopened (set up before the panel) */
 		logsChannel: snowflake.channel,
@@ -72,6 +76,15 @@ export const TICKET_CONFIG = object(
 		question: string,
 		/** the Open a ticket button the ticket panel posted last */
 		button: messageRef,
+		/**
+		 * the Open a ticket form as it was last sent when its message couldn't be posted (the
+		 * box's text and the button's label as typed, and the channel chosen): the form opens
+		 * with it until a message is posted
+		 */
+		unposted: object(
+			{ text: string, label: string },
+			{ channel: snowflake.channel },
+		),
 	},
 );
 export type TicketConfig = Infer<typeof TICKET_CONFIG>;

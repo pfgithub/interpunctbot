@@ -25,7 +25,9 @@ import {
 	renderedPlain,
 	treeText,
 	type Text,
+	unpostable,
 } from "../../framework";
+import { WELCOME_BLOCKS } from "./forms";
 import { withUsers, type AllowedMentions } from "../../../lib/allowed-mentions";
 import { markdownOf } from "../../framework";
 import { plainOf } from "../../framework";
@@ -99,13 +101,34 @@ export function welcomeAdded(t: Catalog): number {
 }
 
 /**
+ * Why the stored welcome message can't be posted (a design code that doesn't read, or too
+ * long with what the first message adds in `guildT`'s words), as sentences in `t`'s words;
+ * undefined if it can.
+ */
+export function welcomeProblem(
+	t: Catalog,
+	config: TicketConfig,
+	guildT: Catalog = t,
+): Text | undefined {
+	return unpostable(
+		t,
+		config.welcome ?? "",
+		!!storedDesign(config.welcomeDesign),
+		WELCOME_BLOCKS,
+		welcomeAdded(guildT),
+	);
+}
+
+/**
  * The first message in a new ticket, a card: the creator and the welcome message (or the
  * default) with {Mention} and {Name} filled in, a note when messages are copied to the
  * transcripts, who claimed it (`claimedBy`, once someone has), then Close and Claim
  * (`controls`) and the rank menu. It pings the creator and what the welcome message's
  * setter could ping (older settings: what `older` allows). A fancy welcome message puts
  * Close and Claim and the rank menu where its blocks for them are (else at the end), and
- * the creator's mention on top unless it has {Mention}.
+ * the creator's mention on top unless it has {Mention}. A welcome message that can't be
+ * posted (welcomeProblem: the panel says why) gives way to the default one, so the ticket
+ * still opens with a welcome.
  */
 export function welcomePost(
 	t: Catalog,
@@ -115,10 +138,14 @@ export function welcomePost(
 	older: OlderMentions,
 	claimedBy?: string,
 ): View {
-	const { welcome, welcomeMentions, welcomeDesign, transcripts } = config;
-	const pings = withUsers(welcomeMentions ?? older(welcome ?? ""), [
-		creator.id,
-	]);
+	const usable = !welcomeProblem(t, config);
+	const { transcripts } = config;
+	const welcome = usable ? config.welcome : undefined;
+	const welcomeDesign = usable ? config.welcomeDesign : undefined;
+	const pings = withUsers(
+		(usable && config.welcomeMentions) || older(welcome ?? ""),
+		[creator.id],
+	);
 	const notes = [
 		...(transcripts ? [textBlock(t.tickets.messages.copied)] : []),
 		...(claimedBy ? [textBlock(claimedLine(t, claimedBy))] : []),

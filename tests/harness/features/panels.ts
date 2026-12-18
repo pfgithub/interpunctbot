@@ -245,6 +245,20 @@ export class Panel {
 	}
 }
 
+/**
+ * What a form's field (its custom_id: a labelled field's key) starts with: a text input's
+ * value, or a select's default ids.
+ */
+export function formValue(
+	form: { components: Component[] } | undefined,
+	key: string,
+): string | boolean | string[] | undefined {
+	const c = allComponents(form?.components ?? []).find(
+		(x) => x.custom_id === key,
+	);
+	return c?.default_values ? c.default_values.map((d) => d.id) : c?.value;
+}
+
 /** Discord timestamps (`<t:1700000000:R>`) as `<t:…:R>`, for snapshots. */
 export const untimed = (text: string) =>
 	text.replace(/<t:-?\d+(:\w)?>/g, "<t:…$1>");

@@ -2,7 +2,10 @@
 // `ip!pinbottom`): each channel's message with Edit and Stop, and Keep a message at the
 // bottom. The form takes the channel and the text, or a design code from the website.
 // Saving posts the message at once (no waiting for the next message), and Stop deletes the
-// copy posted last.
+// copy posted last. What can't be posted (a text too long or a design code that doesn't
+// read, a channel I or the presser can't send messages in) is saved as it was typed all the
+// same, with a warning; the page says what's wrong under the message, and it isn't posted
+// until that's fixed.
 
 import { ChannelType } from "discord-api-types/v10";
 import { logger } from "../../../observability/log";
@@ -31,7 +34,7 @@ import {
 	modal,
 	modalText,
 	type Plain,
-	readBox,
+	readBoxAsTyped,
 	type Response,
 	row,
 	selectInput,
@@ -42,9 +45,11 @@ import {
 	warning,
 	withoutUnsendable,
 	presserCantPostIn,
-	tooLongToPost,
 	withWarnings,
 	type Ctx,
+	joinText,
+	type Text,
+	unpostable,
 	userMarkdown,
 } from "../../framework";
 import { deleteCopy, forgetLastPost, repost } from "./repost";
@@ -54,8 +59,16 @@ import type { ChannelId } from "../../../lib/snowflake";
 
 const log = logger("pinbottom");
 
-/** a channel's message as the page shows it: its text or design's texts, and the design */
-type Pin = { channel: ChannelId; message: string; design?: Design };
+/**
+ * a channel's message as the page shows it: its text or design's texts, the design, and
+ * whether whoever saved it last can't send messages in the channel (storage.ts)
+ */
+type Pin = {
+	channel: ChannelId;
+	message: string;
+	design?: Design;
+	setterCantPost?: true;
+};
 type State = { pins: Pin[] };
 type Msg =
 	| { t: "add" }
@@ -77,6 +90,7 @@ async function load(guildId: string): Promise<State> {
 				channel,
 				message: pin.message,
 				...(design ? { design } : {}),
+				...(pin.setterCantPost ? { setterCantPost: true } : {}),
 			};
 		}),
 	};
@@ -94,6 +108,23 @@ function preview(text: string): string {
 	);
 }
 
+/** What keeps the channel's message from being posted, as sentences; undefined if nothing. */
+function problemOf(ctx: Ctx, p: Pin): Text | undefined {
+	const refused = cantPostIn(ctx, p.channel);
+	const problems = [
+		unpostable(ctx.t, p.message, !!p.design),
+		// the framework's sentence is without its full stop
+		refused
+			? ctx.t.framework.format.sentence(refused)
+			: p.setterCantPost
+				? ctx.t.pinbottom.panel.setterCantPost(
+						channelMention(p.channel),
+					)
+				: undefined,
+	].filter((x) => x !== undefined);
+	return problems.length ? joinText(problems, " ") : undefined;
+}
+
 function render(state: State, ctx: Ctx) {
 	const shown = state.pins.slice(0, SHOWN);
 	const hidden = state.pins.slice(SHOWN);
@@ -107,27 +138,36 @@ function render(state: State, ctx: Ctx) {
 		container<Msg>(
 			{},
 			shown.length
-				? shown.flatMap((p, i) => [
-						textBlock(
-							ctx.t.pinbottom.panel.pin(
-								channelMention(p.channel),
-								p.design !== undefined,
-								// the server's own text, quoted
-								userMarkdown(preview(p.message)),
+				? shown.flatMap((p, i) => {
+						const problem = problemOf(ctx, p);
+						const pin = ctx.t.pinbottom.panel.pin(
+							channelMention(p.channel),
+							p.design !== undefined,
+							// the server's own text, quoted
+							userMarkdown(preview(p.message)),
+						);
+						return [
+							textBlock(
+								problem
+									? ctx.t.pinbottom.panel.notPosted(
+											pin,
+											problem,
+										)
+									: pin,
 							),
-						),
-						row<Msg>(
-							button({
-								label: ctx.t.pinbottom.panel.edit,
-								on: { t: "edit", i },
-							}),
-							button({
-								label: ctx.t.pinbottom.panel.stop,
-								style: "secondary",
-								on: { t: "stop", i },
-							}),
-						),
-					])
+							row<Msg>(
+								button({
+									label: ctx.t.pinbottom.panel.edit,
+									on: { t: "edit", i },
+								}),
+								button({
+									label: ctx.t.pinbottom.panel.stop,
+									style: "secondary",
+									on: { t: "stop", i },
+								}),
+							),
+						];
+					})
 				: [textBlock(ctx.t.pinbottom.panel.none)],
 		),
 		...(hidden.length
@@ -231,44 +271,47 @@ export const pinbottomPanel = element<State, Msg, InServer>({
 		// the channel menu's value: it's required, so Discord sends one
 		const channel = ctx.input.channels("channel")[0];
 		if (!channel) throw new Error("pinbottom form without a channel");
-		const refused =
-			presserCantPostIn(ctx, channel) ?? cantPostIn(ctx, channel);
-		// the framework's sentences, which are markdown
-		if (refused)
-			return {
-				response: warning(ctx.t.pinbottom.panel.cantPost(refused)),
-			};
+		const notYours = presserCantPostIn(ctx, channel);
 		let removed = false;
-		const box = readBox(ctx.t, ctx.input.text("message"), (t) => {
+		const box = readBoxAsTyped(ctx.t, ctx.input.text("message"), (t) => {
 			const vetted = withoutUnsendable(ctx, t, "all");
 			removed ||= vetted.removed;
 			return vetted.text;
 		});
-		// readBox's and tooLongToPost's sentences are the framework's markdown
-		if ("problem" in box) return { response: warning(box.problem) };
+		// nothing typed: nothing to keep
 		if (!box.text)
 			return { response: warning(ctx.t.pinbottom.panel.noText) };
-		const tooLong = box.design ? undefined : tooLongToPost(ctx.t, box.text);
-		if (tooLong) return { response: warning(tooLong) };
+		// saved as it was typed, whatever keeps it from being posted
+		const refused = notYours ?? cantPostIn(ctx, channel);
+		const problems = [
+			// the framework's sentence is without its full stop
+			...(refused ? [ctx.t.framework.format.sentence(refused)] : []),
+			...(box.problem ? [box.problem] : []),
+		];
 		if (pin && pin.channel !== channel) await stop(ctx, pin.channel);
 		await updatePinbottom(guildId, channel, (p) => {
 			p.message = box.text;
 			p.mentions = setterMentions(ctx, box.text);
 			if (box.design) p.design = box.design;
 			else delete p.design;
+			if (notYours) p.setterCantPost = true;
+			else delete p.setterCantPost;
 		});
 		forgetLastPost(channel);
+		// one with a problem isn't posted (repost.ts)
 		await repost(ctx, channel).catch((e: unknown) =>
 			log.warn("posting it at once failed", { err: e }),
 		);
+		const notes = [
+			...(removed ? [ctx.t.pinbottom.panel.mentionsRemoved] : []),
+			...(problems.length
+				? [ctx.t.pinbottom.panel.kept(joinText(problems, " "))]
+				: []),
+		];
 		return {
 			state: await load(guildId),
-			...(removed
-				? {
-						response: warning(
-							ctx.t.pinbottom.panel.mentionsRemoved,
-						),
-					}
+			...(notes.length
+				? { response: warning(joinText(notes, "\n")) }
 				: {}),
 		};
 	},

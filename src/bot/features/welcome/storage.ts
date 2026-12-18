@@ -17,7 +17,8 @@ import type { SetupCount } from "../../../observability/db-stats";
 
 /**
  * A message is posted when it has a text and a channel; without either it's off, and the
- * panel keeps what it has to show and edit again.
+ * panel keeps what it has to show and edit again. A text that can't be posted (a design code
+ * that doesn't read, or too long: member-message.ts textProblem) is kept as it was typed.
  */
 const MESSAGE = object(
 	{
@@ -41,6 +42,11 @@ const MESSAGE = object(
 			{ count: number, since: number },
 			{ refused: literal(true) },
 		),
+		/**
+		 * whoever saved it last can't send messages in its channel themselves, so it isn't
+		 * posted there for them until someone who can saves it
+		 */
+		setterCantPost: literal(true),
 	},
 );
 export type MemberMessage = Infer<typeof MESSAGE>;
