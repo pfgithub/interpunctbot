@@ -1,6 +1,7 @@
 {
 	"name": "Example: purge",
 	"command": "purge",
+	"form": "text",
 	"description": "The count is 1 to 100.",
 	"world": "you",
 	"steps": [

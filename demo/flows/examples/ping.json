@@ -1,6 +1,7 @@
 {
 	"name": "Example: ping",
 	"command": "ping",
+	"form": "text",
 	"world": "you",
 	"steps": [
 		{

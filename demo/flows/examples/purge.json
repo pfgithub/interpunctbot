@@ -1,15 +1,44 @@
 {
 	"name": "Example: purge",
 	"command": "purge",
+	"form": "slash",
 	"description": "You have Manage Messages; there are 5 messages in the channel.",
 	"world": {
-		"users": [{ "name": "you", "owner": true }, { "name": "member" }],
+		"users": [
+			{
+				"name": "you",
+				"owner": true
+			},
+			{
+				"name": "member"
+			}
+		],
 		"messages": [
-			{ "in": "general", "from": "member", "content": "one" },
-			{ "in": "general", "from": "member", "content": "two" },
-			{ "in": "general", "from": "member", "content": "three" },
-			{ "in": "general", "from": "member", "content": "four" },
-			{ "in": "general", "from": "member", "content": "five" }
+			{
+				"in": "general",
+				"from": "member",
+				"content": "one"
+			},
+			{
+				"in": "general",
+				"from": "member",
+				"content": "two"
+			},
+			{
+				"in": "general",
+				"from": "member",
+				"content": "three"
+			},
+			{
+				"in": "general",
+				"from": "member",
+				"content": "four"
+			},
+			{
+				"in": "general",
+				"from": "member",
+				"content": "five"
+			}
 		]
 	},
 	"steps": [
@@ -17,8 +46,12 @@
 			"as": "you",
 			"in": "general",
 			"slash": "purge",
-			"options": { "count": 3 }
+			"options": {
+				"count": 3
+			}
 		},
-		{ "click": "Delete 3 messages" }
+		{
+			"click": "Delete 3 messages"
+		}
 	]
 }

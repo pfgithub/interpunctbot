@@ -1,6 +1,7 @@
 {
 	"name": "Example: minesweeper",
 	"command": "minesweeper",
+	"form": "text",
 	"world": "you",
 	"steps": [
 		{

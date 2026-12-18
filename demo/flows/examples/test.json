@@ -1,9 +1,13 @@
 {
 	"name": "Example: test",
 	"command": "test",
+	"form": "slash",
 	"world": "you",
 	"steps": [
-		{ "as": "you", "in": "general", "slash": "test" },
-		{ "send": "ip!test" }
+		{
+			"as": "you",
+			"in": "general",
+			"slash": "test"
+		}
 	]
 }

@@ -1,14 +1,16 @@
 {
 	"name": "Example: help",
 	"command": "help",
+	"form": "slash",
 	"world": "you",
 	"steps": [
 		{
 			"as": "you",
 			"in": "general",
 			"slash": "help",
-			"options": { "command": "purge" }
-		},
-		{ "send": "ip!help nonsense" }
+			"options": {
+				"command": "purge"
+			}
+		}
 	]
 }

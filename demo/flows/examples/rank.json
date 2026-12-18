@@ -1,6 +1,7 @@
 {
 	"name": "Example: rank",
 	"command": "rank",
+	"form": "text",
 	"description": "The ranks: SUB-10 (named sub-10 and Gold Pot) also gives SUB-15, which also gives SUB-20.",
 	"world": {
 		"users": [
@@ -31,83 +32,82 @@
 			{
 				"name": "mods"
 			}
+		],
+		"setup": [
+			{
+				"as": "you",
+				"in": "mods",
+				"slash": "quickrank"
+			},
+			{
+				"click": "Add a rank"
+			},
+			{
+				"select": ["SUB-20"],
+				"placeholder": "Choose a role"
+			},
+			{
+				"click": "Change"
+			},
+			{
+				"submit": {
+					"Names": "sub-20"
+				}
+			},
+			{
+				"click": "Add the rank"
+			},
+			{
+				"click": "Add a rank"
+			},
+			{
+				"select": ["SUB-15"],
+				"placeholder": "Choose a role"
+			},
+			{
+				"select": ["SUB-20"],
+				"placeholder": "Nothing else"
+			},
+			{
+				"click": "Change"
+			},
+			{
+				"submit": {
+					"Names": "sub-15"
+				}
+			},
+			{
+				"click": "Add the rank"
+			},
+			{
+				"click": "Add a rank"
+			},
+			{
+				"select": ["SUB-10"],
+				"placeholder": "Choose a role"
+			},
+			{
+				"select": ["SUB-15"],
+				"placeholder": "Nothing else"
+			},
+			{
+				"click": "Change"
+			},
+			{
+				"submit": {
+					"Names": "sub-10\nGold Pot"
+				}
+			},
+			{
+				"click": "Add the rank"
+			}
 		]
 	},
 	"steps": [
 		{
 			"as": "you",
-			"in": "mods",
-			"slash": "quickrank"
-		},
-		{
-			"click": "Add a rank"
-		},
-		{
-			"select": ["SUB-20"],
-			"placeholder": "Choose a role"
-		},
-		{
-			"click": "Change"
-		},
-		{
-			"submit": {
-				"Names": "sub-20"
-			}
-		},
-		{
-			"click": "Add the rank"
-		},
-		{
-			"click": "Add a rank"
-		},
-		{
-			"select": ["SUB-15"],
-			"placeholder": "Choose a role"
-		},
-		{
-			"select": ["SUB-20"],
-			"placeholder": "Nothing else"
-		},
-		{
-			"click": "Change"
-		},
-		{
-			"submit": {
-				"Names": "sub-15"
-			}
-		},
-		{
-			"click": "Add the rank"
-		},
-		{
-			"click": "Add a rank"
-		},
-		{
-			"select": ["SUB-10"],
-			"placeholder": "Choose a role"
-		},
-		{
-			"select": ["SUB-15"],
-			"placeholder": "Nothing else"
-		},
-		{
-			"click": "Change"
-		},
-		{
-			"submit": {
-				"Names": "sub-10\nGold Pot"
-			}
-		},
-		{
-			"click": "Add the rank"
-		},
-		{
-			"as": "you",
 			"in": "general",
 			"send": "ip!rank {member} gold pot"
-		},
-		{
-			"send": "ip!rank {member} sub-10"
 		}
 	]
 }

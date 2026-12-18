@@ -1,0 +1,16 @@
+{
+	"name": "Example: minesweeper",
+	"command": "minesweeper",
+	"form": "slash",
+	"world": "you",
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"slash": "minesweeper",
+			"options": {
+				"options": "3x3 0%"
+			}
+		}
+	]
+}

@@ -1,0 +1,13 @@
+{
+	"name": "Example: help",
+	"command": "help",
+	"form": "text",
+	"world": "you",
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!help purge"
+		}
+	]
+}

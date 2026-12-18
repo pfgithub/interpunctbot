@@ -1,6 +1,7 @@
 {
 	"name": "Example: send",
 	"command": "send",
+	"form": "slash",
 	"description": "You have Manage Messages. The message never pings anyone.",
 	"world": {
 		"users": [

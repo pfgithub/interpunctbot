@@ -1,0 +1,14 @@
+{
+	"name": "Example: slowmode",
+	"command": "slowmode",
+	"form": "text",
+	"description": "You have Manage Channels.",
+	"world": "you",
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!slowmode 45m"
+		}
+	]
+}
