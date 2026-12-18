@@ -443,7 +443,6 @@ export const settingsCommand: Command = command({
 		description: (t) => t.settings.command.description,
 		slashDescription: (t) => t.settings.command.slashDescription,
 		examples: [],
-		noExamples: "The panel is interactive: see the guide above.",
 	},
 	args: {},
 	requires: manageServer,

@@ -1,0 +1,37 @@
+{
+	"name": "Example: command (text)",
+	"command": "command",
+	"form": "text",
+	"world": {
+		"users": [
+			{
+				"name": "you",
+				"owner": true
+			}
+		],
+		"channels": [
+			{
+				"name": "general"
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!command"
+		},
+		{
+			"click": "Add a reply"
+		},
+		{
+			"submit": {
+				"Name": "rules",
+				"Reply": "Be nice, and keep it on topic."
+			}
+		},
+		{
+			"send": "ip!rules"
+		}
+	]
+}

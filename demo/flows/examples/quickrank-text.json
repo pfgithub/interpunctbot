@@ -1,0 +1,41 @@
+{
+	"name": "Example: quickrank (text)",
+	"command": "quickrank",
+	"form": "text",
+	"world": {
+		"users": [
+			{
+				"name": "you",
+				"owner": true
+			}
+		],
+		"botRoleOnTop": true,
+		"roles": [
+			{
+				"name": "Verified"
+			}
+		],
+		"channels": [
+			{
+				"name": "general"
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!quickrank"
+		},
+		{
+			"click": "Add a rank"
+		},
+		{
+			"select": ["Verified"],
+			"placeholder": "Choose a role"
+		},
+		{
+			"click": "Add the rank"
+		}
+	]
+}

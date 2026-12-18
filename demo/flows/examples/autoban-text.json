@@ -1,0 +1,34 @@
+{
+	"name": "Example: autoban (text)",
+	"command": "autoban",
+	"form": "text",
+	"world": {
+		"users": [
+			{
+				"name": "you",
+				"owner": true
+			}
+		],
+		"botRoleOnTop": true,
+		"channels": [
+			{
+				"name": "general"
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!autoban"
+		},
+		{
+			"click": "Add words"
+		},
+		{
+			"submit": {
+				"Words, one per line": "discord.gg\nfree nitro"
+			}
+		}
+	]
+}

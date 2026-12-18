@@ -1,0 +1,27 @@
+{
+	"name": "Example: settings",
+	"command": "settings",
+	"form": "slash",
+	"world": "you",
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"slash": "settings"
+		},
+		{
+			"click": 10,
+			"on": {
+				"contains": "inter·punct settings"
+			}
+		},
+		{
+			"click": "Change"
+		},
+		{
+			"submit": {
+				"Prefix for text commands": "!"
+			}
+		}
+	]
+}

@@ -292,7 +292,6 @@ export const speedrunCommand: Command = command({
 		description: (t) => t.speedrun.panel.description,
 		extendedDescription: (t) => t.speedrun.panel.extendedDescription,
 		examples: [],
-		noExamples: "The page is interactive.",
 	},
 	args: {},
 	requires,

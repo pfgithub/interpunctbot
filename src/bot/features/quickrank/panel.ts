@@ -895,7 +895,6 @@ export const quickrankCommand: Command = command({
 		description: (t) => t.quickrank.panel.command.description,
 		slashDescription: (t) => t.quickrank.panel.command.slashDescription,
 		examples: [],
-		noExamples: "The panel is interactive: see the guide above.",
 	},
 	args: {},
 	requires: manageServer,

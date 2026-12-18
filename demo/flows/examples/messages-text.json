@@ -1,0 +1,40 @@
+{
+	"name": "Example: messages (text)",
+	"command": "messages",
+	"form": "text",
+	"world": {
+		"users": [
+			{
+				"name": "you",
+				"owner": true
+			}
+		],
+		"channels": [
+			{
+				"name": "general"
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!messages"
+		},
+		{
+			"click": "Edit",
+			"on": {
+				"contains": "All settings"
+			}
+		},
+		{
+			"submit": {
+				"Channel": ["general"],
+				"Message": "Welcome {Mention}!"
+			}
+		},
+		{
+			"join": "newbie"
+		}
+	]
+}

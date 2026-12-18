@@ -326,7 +326,6 @@ export const pinbottomCommand: Command = command({
 		description: (t) => t.pinbottom.command.description,
 		extendedDescription: (t) => t.pinbottom.command.extendedDescription,
 		examples: [],
-		noExamples: "The list is interactive.",
 	},
 	args: {
 		old: arg.textOnly(arg.words({})),

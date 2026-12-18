@@ -1224,7 +1224,6 @@ export const autodeleteCommand: Command = command({
 		description: (t) => t.autodelete.command.description,
 		slashDescription: (t) => t.autodelete.command.slashDescription,
 		examples: [],
-		noExamples: "The panel is interactive: see the guide above.",
 	},
 	args: {},
 	requires: { guild: true, runner: ["manage_server", "manage_messages"] },
@@ -1238,7 +1237,6 @@ export const autodeleteListCommand = command({
 	docs: {
 		description: (t) => t.autodelete.command.listDescription,
 		examples: [],
-		noExamples: "The panel is interactive: see the guide above.",
 		hidden: true,
 	},
 	args: {},

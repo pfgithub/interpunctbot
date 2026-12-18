@@ -1,0 +1,134 @@
+{
+	"name": "Example: speedrun (text)",
+	"command": "speedrun",
+	"form": "text",
+	"world": {
+		"users": [
+			{
+				"name": "you",
+				"owner": true
+			}
+		],
+		"channels": [
+			{
+				"name": "general"
+			}
+		],
+		"external": {
+			"www.speedrun.com/api/v1/games?abbreviation=celeste&embed=categories": {
+				"data": [
+					{
+						"id": "game-celeste",
+						"names": {
+							"international": "Celeste"
+						},
+						"abbreviation": "celeste",
+						"weblink": "https://www.speedrun.com/celeste",
+						"assets": {},
+						"categories": {
+							"data": [
+								{
+									"id": "cat-any",
+									"name": "Any%",
+									"weblink": "https://www.speedrun.com/celeste#Any",
+									"type": "per-game",
+									"rules": "Timing starts when you select a file and ends when the credits start. Any difficulty and any assist settings but Assist Mode."
+								},
+								{
+									"id": "cat-red",
+									"name": "All Red Berries",
+									"weblink": "https://www.speedrun.com/celeste#All_Red_Berries",
+									"type": "per-game",
+									"rules": "Collect every red berry in chapters 1 to 7. Timing as for Any%."
+								},
+								{
+									"id": "cat-il",
+									"name": "Forsaken City",
+									"weblink": "https://www.speedrun.com/celeste#Any",
+									"type": "per-level",
+									"rules": "Timing starts when you select a file and ends when the credits start. Any difficulty and any assist settings but Assist Mode."
+								}
+							]
+						}
+					}
+				]
+			},
+			"www.speedrun.com/api/v1/games/game-celeste?embed=categories": {
+				"data": {
+					"id": "game-celeste",
+					"names": {
+						"international": "Celeste"
+					},
+					"abbreviation": "celeste",
+					"weblink": "https://www.speedrun.com/celeste",
+					"assets": {},
+					"categories": {
+						"data": [
+							{
+								"id": "cat-any",
+								"name": "Any%",
+								"weblink": "https://www.speedrun.com/celeste#Any",
+								"type": "per-game",
+								"rules": "Timing starts when you select a file and ends when the credits start. Any difficulty and any assist settings but Assist Mode."
+							},
+							{
+								"id": "cat-red",
+								"name": "All Red Berries",
+								"weblink": "https://www.speedrun.com/celeste#All_Red_Berries",
+								"type": "per-game",
+								"rules": "Collect every red berry in chapters 1 to 7. Timing as for Any%."
+							},
+							{
+								"id": "cat-il",
+								"name": "Forsaken City",
+								"weblink": "https://www.speedrun.com/celeste#Any",
+								"type": "per-level",
+								"rules": "Timing starts when you select a file and ends when the credits start. Any difficulty and any assist settings but Assist Mode."
+							}
+						]
+					}
+				}
+			},
+			"www.speedrun.com/api/v1/games/game-celeste/categories": {
+				"data": [
+					{
+						"id": "cat-any",
+						"name": "Any%",
+						"weblink": "https://www.speedrun.com/celeste#Any",
+						"type": "per-game",
+						"rules": "Timing starts when you select a file and ends when the credits start. Any difficulty and any assist settings but Assist Mode."
+					},
+					{
+						"id": "cat-red",
+						"name": "All Red Berries",
+						"weblink": "https://www.speedrun.com/celeste#All_Red_Berries",
+						"type": "per-game",
+						"rules": "Collect every red berry in chapters 1 to 7. Timing as for Any%."
+					},
+					{
+						"id": "cat-il",
+						"name": "Forsaken City",
+						"weblink": "https://www.speedrun.com/celeste#Any",
+						"type": "per-level",
+						"rules": "Timing starts when you select a file and ends when the credits start. Any difficulty and any assist settings but Assist Mode."
+					}
+				]
+			}
+		}
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!speedrun"
+		},
+		{
+			"click": "Choose a game"
+		},
+		{
+			"submit": {
+				"The game's speedrun.com page": "https://www.speedrun.com/celeste"
+			}
+		}
+	]
+}

@@ -1002,7 +1002,6 @@ export const ticketCommand: Command = command({
 		path: "/help/ticket/panel",
 		description: (t) => t.tickets.panel.description,
 		examples: [],
-		noExamples: "The panel is interactive: see the guide above.",
 	},
 	args: {},
 	requires: MANAGES_TICKETS,
