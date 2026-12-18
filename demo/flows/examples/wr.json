@@ -1,0 +1,261 @@
+{
+	"name": "Example: wr",
+	"command": "wr",
+	"form": "slash",
+	"description": "The server's game is Celeste on speedrun.com.",
+	"world": {
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "you"
+			}
+		],
+		"external": {
+			"www.speedrun.com/api/v1/games?abbreviation=celeste&embed=categories": {
+				"data": [
+					{
+						"id": "game-celeste",
+						"names": {
+							"international": "Celeste"
+						},
+						"abbreviation": "celeste",
+						"weblink": "https://www.speedrun.com/celeste",
+						"assets": {},
+						"categories": {
+							"data": [
+								{
+									"id": "cat-any",
+									"name": "Any%",
+									"weblink": "https://www.speedrun.com/celeste#Any",
+									"type": "per-game",
+									"rules": "Timing starts when you select a file and ends when the credits start. Any difficulty and any assist settings but Assist Mode."
+								},
+								{
+									"id": "cat-red",
+									"name": "All Red Berries",
+									"weblink": "https://www.speedrun.com/celeste#All_Red_Berries",
+									"type": "per-game",
+									"rules": "Collect every red berry in chapters 1 to 7. Timing as for Any%."
+								},
+								{
+									"id": "cat-il",
+									"name": "Forsaken City",
+									"weblink": "https://www.speedrun.com/celeste#Any",
+									"type": "per-level",
+									"rules": "Timing starts when you select a file and ends when the credits start. Any difficulty and any assist settings but Assist Mode."
+								}
+							]
+						}
+					}
+				]
+			},
+			"www.speedrun.com/api/v1/games/game-celeste?embed=categories": {
+				"data": {
+					"id": "game-celeste",
+					"names": {
+						"international": "Celeste"
+					},
+					"abbreviation": "celeste",
+					"weblink": "https://www.speedrun.com/celeste",
+					"assets": {},
+					"categories": {
+						"data": [
+							{
+								"id": "cat-any",
+								"name": "Any%",
+								"weblink": "https://www.speedrun.com/celeste#Any",
+								"type": "per-game",
+								"rules": "Timing starts when you select a file and ends when the credits start. Any difficulty and any assist settings but Assist Mode."
+							},
+							{
+								"id": "cat-red",
+								"name": "All Red Berries",
+								"weblink": "https://www.speedrun.com/celeste#All_Red_Berries",
+								"type": "per-game",
+								"rules": "Collect every red berry in chapters 1 to 7. Timing as for Any%."
+							},
+							{
+								"id": "cat-il",
+								"name": "Forsaken City",
+								"weblink": "https://www.speedrun.com/celeste#Any",
+								"type": "per-level",
+								"rules": "Timing starts when you select a file and ends when the credits start. Any difficulty and any assist settings but Assist Mode."
+							}
+						]
+					}
+				}
+			},
+			"www.speedrun.com/api/v1/games/game-celeste/categories": {
+				"data": [
+					{
+						"id": "cat-any",
+						"name": "Any%",
+						"weblink": "https://www.speedrun.com/celeste#Any",
+						"type": "per-game",
+						"rules": "Timing starts when you select a file and ends when the credits start. Any difficulty and any assist settings but Assist Mode."
+					},
+					{
+						"id": "cat-red",
+						"name": "All Red Berries",
+						"weblink": "https://www.speedrun.com/celeste#All_Red_Berries",
+						"type": "per-game",
+						"rules": "Collect every red berry in chapters 1 to 7. Timing as for Any%."
+					},
+					{
+						"id": "cat-il",
+						"name": "Forsaken City",
+						"weblink": "https://www.speedrun.com/celeste#Any",
+						"type": "per-level",
+						"rules": "Timing starts when you select a file and ends when the credits start. Any difficulty and any assist settings but Assist Mode."
+					}
+				]
+			},
+			"www.speedrun.com/api/v1/categories/cat-any": {
+				"data": {
+					"id": "cat-any",
+					"name": "Any%",
+					"weblink": "https://www.speedrun.com/celeste#Any",
+					"type": "per-game",
+					"rules": "Timing starts when you select a file and ends when the credits start. Any difficulty and any assist settings but Assist Mode."
+				}
+			},
+			"www.speedrun.com/api/v1/leaderboards/game-celeste/category/cat-any?embed=category,players,game": {
+				"data": {
+					"runs": [
+						{
+							"place": 1,
+							"run": {
+								"weblink": "https://www.speedrun.com/celeste/run/any1",
+								"comment": "Finally sub 27!",
+								"players": [
+									{
+										"rel": "user",
+										"id": "p1"
+									}
+								],
+								"times": {
+									"primary_t": 1605.43
+								}
+							}
+						},
+						{
+							"place": 2,
+							"run": {
+								"weblink": "https://www.speedrun.com/celeste/run/any2",
+								"comment": null,
+								"players": [
+									{
+										"rel": "user",
+										"id": "p2"
+									}
+								],
+								"times": {
+									"primary_t": 1612.9
+								}
+							}
+						},
+						{
+							"place": 3,
+							"run": {
+								"weblink": "https://www.speedrun.com/celeste/run/any3",
+								"comment": "pb",
+								"players": [
+									{
+										"rel": "user",
+										"id": "p3"
+									}
+								],
+								"times": {
+									"primary_t": 1650.0
+								}
+							}
+						}
+					],
+					"category": {
+						"data": {
+							"id": "cat-any",
+							"name": "Any%",
+							"weblink": "https://www.speedrun.com/celeste#Any",
+							"type": "per-game",
+							"rules": "Timing starts when you select a file and ends when the credits start. Any difficulty and any assist settings but Assist Mode."
+						}
+					},
+					"game": {
+						"data": {
+							"id": "game-celeste",
+							"names": {
+								"international": "Celeste"
+							},
+							"abbreviation": "celeste",
+							"weblink": "https://www.speedrun.com/celeste",
+							"assets": {}
+						}
+					},
+					"players": {
+						"data": [
+							{
+								"rel": "user",
+								"id": "p1",
+								"names": {
+									"international": "Lightning"
+								},
+								"weblink": "https://www.speedrun.com/users/Lightning",
+								"location": {
+									"country": {
+										"code": "ca"
+									}
+								}
+							},
+							{
+								"rel": "user",
+								"id": "p2",
+								"names": {
+									"international": "Strawberry"
+								},
+								"weblink": "https://www.speedrun.com/users/Strawberry",
+								"location": {
+									"country": {
+										"code": "se"
+									}
+								}
+							},
+							{
+								"rel": "user",
+								"id": "p3",
+								"names": {
+									"international": "Madeline"
+								},
+								"weblink": "https://www.speedrun.com/users/Madeline"
+							}
+						]
+					}
+				}
+			}
+		},
+		"setup": [
+			{
+				"as": "owner",
+				"in": "general",
+				"slash": "speedrun"
+			},
+			{
+				"click": "Choose a game"
+			},
+			{
+				"submit": {
+					"The game's speedrun.com page": "https://www.speedrun.com/celeste"
+				}
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"slash": "wr"
+		}
+	]
+}

@@ -1,0 +1,47 @@
+{
+	"name": "Example: trivia",
+	"command": "trivia",
+	"world": {
+		"users": [
+			{
+				"name": "alice",
+				"owner": true
+			},
+			{
+				"name": "bob"
+			}
+		],
+		"external": {
+			"opentdb.com/api.php?amount=1&encode=url3986": {
+				"response_code": 0,
+				"results": [
+					{
+						"category": "Science%20%26%20Nature",
+						"type": "multiple",
+						"difficulty": "easy",
+						"question": "What%20is%20the%20largest%20planet%20in%20the%20Solar%20System%3F",
+						"correct_answer": "Jupiter",
+						"incorrect_answers": ["Saturn", "Neptune", "Earth"]
+					}
+				]
+			}
+		}
+	},
+	"steps": [
+		{
+			"as": "alice",
+			"in": "general",
+			"send": "ip!trivia"
+		},
+		{
+			"click": "Saturn"
+		},
+		{
+			"as": "bob",
+			"click": "Jupiter"
+		},
+		{
+			"pause": 21000
+		}
+	]
+}

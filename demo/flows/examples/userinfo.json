@@ -1,0 +1,16 @@
+{
+	"name": "Example: userinfo",
+	"command": "userinfo",
+	"form": "slash",
+	"world": "alice and bob",
+	"steps": [
+		{
+			"as": "alice",
+			"in": "general",
+			"slash": "userinfo",
+			"options": {
+				"user": "bob"
+			}
+		}
+	]
+}

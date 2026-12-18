@@ -1,0 +1,15 @@
+{
+	"name": "Example: load",
+	"command": "load",
+	"world": "you",
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!load done!"
+		},
+		{
+			"pause": 31000
+		}
+	]
+}

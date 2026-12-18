@@ -135,8 +135,14 @@ describe("help as the website shows it", () => {
 				"a step failed",
 			).toBeUndefined();
 			const { as, in: channel } = session.current!; // the world is built
+			// Discord's timestamps (<t:…>) show as the time they name: not the same twice
 			expect(
-				t.discord.redact(session.transcript(channel, as)),
+				t.discord
+					.redact(session.transcript(channel, as))
+					.replace(
+						/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z/g,
+						"<time>",
+					),
 			).toMatchSnapshot();
 			site.examples.push({
 				command: flow.command!,

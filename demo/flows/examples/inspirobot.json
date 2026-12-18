@@ -1,0 +1,23 @@
+{
+	"name": "Example: inspirobot",
+	"command": "inspirobot",
+	"world": {
+		"users": [
+			{
+				"name": "you",
+				"owner": true
+			}
+		],
+		"external": {
+			"inspirobot.me/api?generate=true": "https://generated.inspirobot.me/a/poster.jpg",
+			"generated.inspirobot.me/a/poster.jpg": "JPEG"
+		}
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!inspirobot"
+		}
+	]
+}

@@ -1,0 +1,12 @@
+{
+	"name": "Example: about",
+	"command": "about",
+	"world": "you",
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!about"
+		}
+	]
+}
