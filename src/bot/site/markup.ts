@@ -112,7 +112,11 @@ export class SiteDocs {
 			"- ",
 			head,
 			" — ",
-			bindCalls(page.summaries.description, this.helpers(html)),
+			// an error page's overview: its More info link leads to the page that lists it
+			bindCalls(
+				page.overview ?? page.summaries.description,
+				this.helpers(html),
+			),
 		);
 	}
 
@@ -149,8 +153,7 @@ export class SiteDocs {
 					return str(MENTION + a + MENTION_END);
 				case "Emoji":
 					return str((isDocsEmoji(a) && EMOJI[a]) || "");
-				// as help in Discord shows it, which is what the website shows of a topic page
-				// (its recorded panel)
+				// as help in Discord shows it
 				case "Screenshot":
 					return said.screenshotLink(encodeURI(a)).node;
 				case "LinkDocs":

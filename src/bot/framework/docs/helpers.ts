@@ -159,7 +159,7 @@ function markdownHelpers(docs: DocsRegistry, depth = 0): Helpers {
 						"- [",
 						bind(page.summaries.title),
 						"](" + docsUrl(page.path) + "): ",
-						bind(page.summaries.description),
+						bind(page.overview ?? page.summaries.description),
 						"\n",
 					);
 				const inner = renderDocs(
@@ -225,7 +225,8 @@ function discordHelpers(docs: DocsRegistry, o: DiscordOpts): Helpers {
 					"- ",
 					bind(page.summaries.title),
 					": " + helpCommand(page.path) + " — ",
-					bind(page.summaries.description),
+					// an error page's overview: its More info link leads to the page that lists it
+					bind(page.overview ?? page.summaries.description),
 				);
 			}
 			case "LinkDocs": {
