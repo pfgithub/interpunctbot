@@ -39,7 +39,11 @@ function slashCommandNames(registered: SlashCommandList): string[] {
 }
 
 /** Each example flow's file and the command it names, if it names one. */
-function exampleFlows(): { file: string; command?: string }[] {
+function exampleFlows(): {
+	file: string;
+	command?: string;
+	form?: "slash" | "text";
+}[] {
 	const dir = appPath(EXAMPLE_FLOWS_DIR);
 	return fs
 		.readdirSync(dir)
@@ -49,7 +53,12 @@ function exampleFlows(): { file: string; command?: string }[] {
 				fs.readFileSync(path.join(dir, file), "utf-8"),
 			);
 			const command = isRecord(flow) ? flow.command : undefined;
-			return typeof command === "string" ? { file, command } : { file };
+			const form = isRecord(flow) ? flow.form : undefined;
+			return {
+				file,
+				...(typeof command === "string" && { command }),
+				...((form === "slash" || form === "text") && { form }),
+			};
 		});
 }
 
@@ -132,10 +141,13 @@ export function helpDrift(
 			);
 	problems.push(
 		...exampleProblems({
-			commands: withPages.map(({ name, page }) => ({
+			commands: withPages.map(({ name, page, slashPath, textNames }) => ({
 				name,
 				hidden: page?.docs.hidden,
-				examples: page?.docs.examples.length ?? 0,
+				forms: [
+					...(slashPath ? (["slash"] as const) : []),
+					...(textNames.length ? (["text"] as const) : []),
+				],
 				noExamples: page?.docs.noExamples,
 			})),
 			pageless,
@@ -149,8 +161,10 @@ export function helpDrift(
 					),
 					hidden: page.hidden,
 				})),
-			recorded: flows.flatMap((f) =>
-				f.command === undefined ? [] : [f.command],
+			recorded: flows.flatMap(({ file, command, form }) =>
+				command === undefined
+					? []
+					: [{ file, command, ...(form && { form }) }],
 			),
 		}),
 	);
