@@ -3,7 +3,8 @@
 import { $ } from "../dom.ts";
 import { findButton, typed, type ViewMessage } from "../../../sim/flow/view.ts";
 import type { StepOf } from "../../../sim/flow/format.ts";
-import { cleanUp, clearMarks, slashOptions } from "../playback.ts";
+import { cleanUp, clearMarks } from "../playback.ts";
+import { slashOptions } from "../chat-box.ts";
 import { buttonLabels } from "../render.ts";
 import { type PageState, logKinds } from "./page-state.ts";
 import { send, act } from "./server.ts";

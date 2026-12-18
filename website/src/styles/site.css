@@ -527,6 +527,55 @@ a:hover > code.ip-cmd {
 	font-style: italic;
 	margin: 0 0 4px;
 }
+/* an example's screenshots, numbered in the order the member took the steps; the last one,
+   ticked, is the channel as it ends */
+.ip-frames {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	counter-reset: frame;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+.ip-frame {
+	counter-increment: frame;
+	position: relative;
+	padding-left: 34px;
+	margin: 0;
+}
+.ip-frame::before {
+	content: counter(frame);
+	position: absolute;
+	left: 0;
+	top: 12px;
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	background: var(--background-tertiary);
+	color: var(--text-muted);
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 22px;
+	text-align: center;
+}
+.ip-frame-end::before {
+	content: "✓";
+	color: #23a55a;
+}
+.ip-frame > .ip-discord {
+	margin: 0;
+}
+.ip-frame-who,
+.ip-frame-note {
+	display: block;
+	color: var(--text-muted);
+	font-size: 13px;
+	margin: 0 0 4px;
+}
+.ip-frame-note {
+	margin: 4px 0 0;
+}
 /* links in the drawn messages' text are underlined too, unlike Discord: colour alone is too
    close to the text's */
 .ip-discord :is(.content, .text-display, .ephemeral-note) a {

@@ -43,16 +43,27 @@ export function moreSection(
 	return '\n\n<div id="more"></div>\n\n' + site.toSite(more);
 }
 
-// ------------------------------------------------------------------ help as Discord shows it
+// ------------------------------------------------------------------ examples
 
 /**
  * Recorded by tests/scenarios/help-site.test.ts (website/src/generated/discord.json): the
- * panel /help sends for each topic page, and the example flows (demo/flows/examples/), as
- * HTML drawn by the demo's renderer, which public/discord.css styles.
+ * example flows (demo/flows/examples/), each step as the member saw it as they took it and
+ * the channel as it ends, as HTML drawn by the demo's renderer, which public/discord.css
+ * styles.
  */
 export type HelpSite = {
-	panels: Record<string, string>;
-	examples: { command: string; description?: string; html: string }[];
+	examples: Example[];
+};
+
+type Example = {
+	command: string;
+	description?: string;
+	/** of a command with a slash and a text form: the one it uses */
+	form?: "slash" | "text";
+	/** each step's screenshot, oldest first (demo/ui/frames.ts) */
+	frames: { as: string; note?: string; html: string }[];
+	/** the channel as it ends */
+	html: string;
 };
 
 /** demo/ui/discord.css scoped to .ip-discord, so it styles nothing else on the website. */
@@ -65,11 +76,25 @@ export function scopedDiscordCss(css: string): string {
 	);
 }
 
-function exampleHtml(ex: HelpSite["examples"][number]): string {
+/**
+ * An example: what it sets up, its steps as screenshots in order, then the channel as it
+ * ends. One of a command with two forms shows only when the page shows commands in its form.
+ */
+function exampleHtml(ex: Example): string {
 	const setup = ex.description
 		? `<p class="ip-setup">${escapeHtml(ex.description)}</p>`
 		: "";
-	return `<div class="ip-example">${setup}${ex.html}</div>`;
+	// who takes each step, when more than one member does
+	const who = new Set(ex.frames.map((f) => f.as)).size > 1;
+	const frames = ex.frames.map(
+		(f) =>
+			`<li class="ip-frame">${who ? `<span class="ip-frame-who">${escapeHtml(f.as)}</span>` : ""}<div class="ip-discord">${f.html}</div>${f.note ? `<p class="ip-frame-note">${escapeHtml(f.note)}</p>` : ""}</li>`,
+	);
+	frames.push(
+		`<li class="ip-frame ip-frame-end"><div class="ip-discord">${ex.html}</div></li>`,
+	);
+	const form = ex.form ? ` data-form="${ex.form}"` : "";
+	return `<div class="ip-example"${form}>${setup}<ol class="ip-frames">${frames.join("")}</ol></div>`;
 }
 
 // ------------------------------------------------------------------ pages

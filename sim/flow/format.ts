@@ -294,6 +294,11 @@ export type Flow = {
 	 * channel ends up (tests/scenarios/help-site.test.ts)
 	 */
 	command?: string;
+	/**
+	 * an example of a command that has a slash and a text form: the form it uses, so the
+	 * website shows it when its readers choose that form (each form has its own examples)
+	 */
+	form?: "slash" | "text";
 	/** the flow pings @everyone/@here or a role on purpose (tests fail on these otherwise) */
 	allowPings?: boolean;
 	/** steps, and pairs of a user story's before and after steps */
@@ -347,6 +352,8 @@ export function parseFlow(value: unknown, source = "flow"): Flow {
 			? { ...json, world: preset(json.world) }
 			: (json as Flow);
 	if (typeof f.name !== "string") fail("no name");
+	if (f.form !== undefined && f.form !== "slash" && f.form !== "text")
+		fail(`form "${String(f.form)}": "slash" or "text"`);
 	if (!Array.isArray(f.steps)) fail("no steps");
 	const stepsOf = (items: FlowItem[], where: string) =>
 		items.flatMap((item, row) => {

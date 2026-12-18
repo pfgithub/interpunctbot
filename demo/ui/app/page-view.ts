@@ -8,7 +8,7 @@ import type { StepOf } from "../../../sim/flow/format.ts";
 import type { SideState } from "../../socket-messages.ts";
 import { escapeHtml } from "../markdown.ts";
 import { captionHint, paneHeadHtml } from "../captions.ts";
-import { slashHtml, slashOptions } from "../playback.ts";
+import { slashHtml, slashOptions } from "../chat-box.ts";
 import { avatarColor, renderMessages } from "../render.ts";
 import { type PageState, logKinds } from "./page-state.ts";
 import { stickToBottom, draw } from "./draw.ts";

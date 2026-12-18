@@ -17,7 +17,6 @@ import { helpDrift } from "./drift";
 import { toMarkdown } from "../framework/docs/helpers";
 import { logger } from "../../observability/log";
 import { appPath } from "../../paths";
-import { ownGet } from "../../lib/safekeys";
 import { HelpIndex } from "../framework/docs/help-index";
 import { finishText, siteUrl } from "./html";
 import { SiteDocs } from "./markup";
@@ -97,7 +96,7 @@ export async function generateSite(
 	log.info("pages generated", { pages: pages.length, dir: contentDir });
 }
 
-/** The recorded panels and examples (docs:record), or none yet. */
+/** The recorded examples (docs:record), or none yet. */
 async function readRecordedSite(generatedDir: string): Promise<HelpSite> {
 	try {
 		return JSON.parse(
@@ -105,7 +104,7 @@ async function readRecordedSite(generatedDir: string): Promise<HelpSite> {
 		) as HelpSite;
 	} catch (e) {
 		if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
-		return { panels: {}, examples: [] };
+		return { examples: [] };
 	}
 }
 
@@ -131,13 +130,17 @@ function sitePages(
 					cmd.page,
 					recordedSite.examples.filter((e) => e.command === cmd.name),
 				)
-			: // the panel /help sends, as recorded; the page's text without a recording
-				(ownGet(recordedSite.panels, docsPath) ??
-					site.toSite(page.body)) +
+			: // the text /help shows in Discord, as a web page, and the rest of it
+				site.toSite(page.body) +
 				inDiscord(site, docs, page.panel) +
 				moreSection(site, page.more);
 		// the page title is the frontmatter title; drop a leading duplicate heading
-		body = body.replace(/^\s*## [^\n]*\n/, "");
+		body = body
+			.replace(/^\s*## [^\n]*\n/, "")
+			.replace(
+				/^(<div class="ip-docs">)<h2 id="[^"]*">[^<]*<\/h2>/,
+				"$1",
+			);
 		pages.push({
 			file: fileFor(docsPath, paths),
 			path: siteUrl(docsPath),
@@ -251,10 +254,10 @@ function sidebarOf(site: SiteDocs, docs: DocsRegistry, paths: string[]) {
 	];
 }
 
-/** The recorded panels' and examples' styles, the bot's emojis, and the search index. */
+/** The recorded examples' styles, the bot's emojis, and the search index. */
 async function writeAssets(outDir: string, docs: DocsRegistry): Promise<void> {
 	await fs.mkdir(path.join(outDir, "public"), { recursive: true });
-	// the recorded panels' and examples' styles and the bot's emojis they show
+	// the recorded examples' styles and the bot's emojis they show
 	await fs.writeFile(
 		path.join(outDir, "public", "discord.css"),
 		scopedDiscordCss(

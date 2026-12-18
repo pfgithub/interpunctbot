@@ -238,35 +238,10 @@ small {
 	position: relative;
 	flex: none;
 }
-.fake-input {
+.pane-composer .fake-input {
 	margin: 0 16px 20px;
-	padding: 16px;
-	min-height: 56px;
-	box-sizing: border-box;
-	line-height: 22px;
-	background: var(--bg-3);
-	border: 1px solid var(--grey-border);
-	border-radius: 8px;
-	cursor: text;
-	white-space: pre-wrap;
-	overflow-wrap: anywhere;
 }
-.fake-input:empty::before {
-	content: attr(data-placeholder);
-	color: var(--muted);
-}
-.fake-input.typing::after {
-	content: "";
-	display: inline-block;
-	width: 1px;
-	height: 18px;
-	margin-left: 1px;
-	/* takes no room: the caret never wraps onto a line of its own */
-	margin-right: -2px;
-	/* inside the line's height, so the box doesn't grow when typing starts */
-	vertical-align: top;
-	margin-top: 2px;
-	background: var(--text);
+.pane-composer .fake-input.typing::after {
 	animation: caret 1s steps(1) infinite;
 }
 @keyframes caret {
@@ -282,28 +257,6 @@ body.animating #composer-area {
 }
 body.animating .pane-composer.docked .fake-input {
 	display: block;
-}
-.slash-cmd {
-	font-weight: 600;
-	color: var(--header);
-	margin-right: 8px;
-}
-.slash-opt {
-	display: inline-block;
-	/* no taller than the line, so the chat box doesn't grow when the first option shows */
-	vertical-align: top;
-	margin: 0 6px 0 0;
-	padding: 0 6px;
-	border-radius: 4px;
-	background: var(--bg-hover);
-}
-.slash-opt b {
-	font-weight: 600;
-	color: var(--muted);
-	margin-right: 6px;
-}
-.slash-opt b::after {
-	content: ":";
 }
 /* the flow animation's mouse cursor */
 #cursor {
@@ -710,82 +663,6 @@ textarea {
 	background: rgba(0, 0, 0, 0.7);
 	display: grid;
 	place-items: center;
-}
-.modal {
-	width: min(480px, 100%);
-	min-width: 0;
-	max-height: 100%;
-	display: flex;
-	flex-direction: column;
-	background: var(--bg-2);
-	border: 1px solid var(--border-strong);
-	border-radius: 8px;
-	overflow: hidden;
-}
-.modal-head {
-	display: flex;
-	justify-content: space-between;
-	padding: 16px;
-}
-.modal-title {
-	font-size: 20px;
-	font-weight: 600;
-	color: var(--header);
-}
-.modal-close {
-	background: none;
-	border: 0;
-	color: var(--muted);
-	cursor: pointer;
-	font-size: 18px;
-}
-.modal-fields {
-	padding: 0 16px 16px;
-	overflow-y: auto;
-	display: flex;
-	flex-direction: column;
-	gap: 16px;
-}
-.field {
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
-}
-.field-label {
-	font-weight: 600;
-	color: var(--header);
-}
-.field-description {
-	color: var(--muted);
-	font-size: 12px;
-}
-.field input[type="text"],
-.field textarea,
-.field select {
-	width: 100%;
-	padding: 10px;
-}
-.choices {
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
-}
-.choice {
-	display: flex;
-	gap: 8px;
-	align-items: center;
-	flex-wrap: wrap;
-}
-.choice small {
-	flex-basis: 100%;
-	padding-left: 24px;
-}
-.modal-foot {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	padding: 16px;
-	background: var(--bg-2);
 }
 .modal-tools {
 	display: flex;
