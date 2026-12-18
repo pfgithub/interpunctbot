@@ -375,7 +375,8 @@ describe("security audit", () => {
 			    "duration": "<:error:0> I don't know that unit. Use s, m, h, d, w, mo or y, like 10m.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
 			    "list": "<:warning:0> \`__proto__\` can't be a command's name. Choose another.",
-			    "quickrankName": "<:warning:0> \`__proto__\` can't be a name. Choose another.",
+			    "quickrankName": "<:warning:0> \`__proto__\` can't be a name. Choose another.
+			-# I kept what you typed on the page: change it there before you save the rank.",
 			    "rankName": "<:error:0> I don't know that rank. See the rank names in \`ip!quickrank\`.",
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			  },
@@ -385,7 +386,8 @@ describe("security audit", () => {
 			    "duration": "<:error:0> I don't know that unit. Use s, m, h, d, w, mo or y, like 10m.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
 			    "list": "<:warning:0> \`constructor\` can't be a command's name. Choose another.",
-			    "quickrankName": "<:warning:0> \`constructor\` can't be a name. Choose another.",
+			    "quickrankName": "<:warning:0> \`constructor\` can't be a name. Choose another.
+			-# I kept what you typed on the page: change it there before you save the rank.",
 			    "rankName": "<:error:0> I don't know that rank. See the rank names in \`ip!quickrank\`.",
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			  },
@@ -405,7 +407,8 @@ describe("security audit", () => {
 			    "duration": "<:error:0> I don't know that unit. Use s, m, h, d, w, mo or y, like 10m.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
 			    "list": "<:warning:0> \`prototype\` can't be a command's name. Choose another.",
-			    "quickrankName": "<:warning:0> \`prototype\` can't be a name. Choose another.",
+			    "quickrankName": "<:warning:0> \`prototype\` can't be a name. Choose another.
+			-# I kept what you typed on the page: change it there before you save the rank.",
 			    "rankName": "<:error:0> I don't know that rank. See the rank names in \`ip!quickrank\`.",
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			  },

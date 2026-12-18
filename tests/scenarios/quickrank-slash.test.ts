@@ -77,7 +77,23 @@ describe("/quickrank and /rank", () => {
 				? undefined
 				: t.discord.redact(JSON.stringify(dbJson(rows[0].quickrank)));
 		};
-		return { session, step, text, stored };
+		/** the panel as `as` sees it now (a warning may have come after it) */
+		const page = (as: string) =>
+			t.discord.redact(
+				session
+					.messagesFor(session.channel("general"), session.user(as))
+					.map((m) =>
+						messageTranscript(session.view(m), session.names()),
+					)
+					.filter((m) => m.includes("used /quickrank"))
+					.at(-1)!,
+			);
+		/** what the form `as` has open is filled with */
+		const filled = (as: string) =>
+			session.modals
+				.get(as)!
+				.data.components.map((c) => c.component?.value);
+		return { session, step, text, stored, page, filled };
 	}
 
 	/** The owner adds a rank for `role` named `name` on the panel (opened already). */
@@ -171,8 +187,8 @@ describe("/quickrank and /rank", () => {
 		);
 	}, 60_000);
 
-	it("Custom… time: a time typed in the form, or one it can't read", async () => {
-		const { step, text, stored } = await open();
+	it("Custom… time: a time it can't read is kept on the page, and the rank can't be added until it's fixed", async () => {
+		const { step, text, stored, page, filled } = await open();
 		await step("owner", { slash: "quickrank" });
 		await step("owner", { click: "Add a rank" });
 		await step("owner", {
@@ -183,10 +199,43 @@ describe("/quickrank and /rank", () => {
 		await step("owner", { submit: { Under: "soon" } });
 		expect(text("owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
+			  :warning: I can't read \`soon\` as a time: try something like \`7m 30s\` or \`1h\`.
+			  -# I kept what you typed on the page: change it there before you save the rank."
+		`);
+		expect(page("owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /quickrank):
+			  ## New rank
+			  **Role**
+			  -# The role this rank gives.
+			  **Also gives**
+			  -# Lower ranks that come with it: SUB-10 also gives SUB-15 and SUB-20.
+			  **Emoji**
+			  -# React with it on a member's message, then click ✅.
+			  **Time**
+			  -# For timed ranks: a time under this gives the rank.
+			  ⚠️ I can't read \`soon\` as a time: try something like \`7m 30s\` or \`1h\`.
+			  **Names** · none
+			  -# Typed after \`/rank\`, like \`/rank @member sub-10\`.
+			  This rank gives @SUB-10.
+			  Moderators give it from the member's message (**Apps** → **interpunct**).
+			  [‹ Cancel]
+			  ⟨select: Choose a role⟩
+			  ⟨select: Nothing else⟩
+			  ⟨select: No emoji⟩
+			  ⟨select: No time⟩
+			  [Change]
+			  [Add the rank]"
+		`);
+		await step("owner", { click: "Add the rank" });
+		expect(text("owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
 			  :warning: I can't read \`soon\` as a time: try something like \`7m 30s\` or \`1h\`."
 		`);
+		expect(await stored()).toBeUndefined();
 		await step("owner", { select: ["Custom…"], placeholder: "No time" });
+		expect(filled("owner")).toEqual(["soon"]);
 		await step("owner", { submit: { Under: "7m 30s" } });
+		expect(page("owner")).not.toContain("⚠️");
 		await step("owner", { click: "Add the rank" });
 		expect(await stored()).toMatchInlineSnapshot(
 			`"{"byName":{},"byTime":[{"ms":450000,"when":"under","role":"<role:SUB-10>"}],"byEmoji":{},"alsoGives":{}}"`,
@@ -247,7 +296,7 @@ describe("/quickrank and /rank", () => {
 		);
 	}, 60_000);
 
-	it("a role, a name or an emoji another rank has is refused", async () => {
+	it("a role or an emoji another rank has is refused; another rank's name is kept with a warning", async () => {
 		const { step, text } = await open();
 		await step("owner", { slash: "quickrank" });
 		await step("owner", { click: "Add a rank" });
@@ -281,12 +330,18 @@ describe("/quickrank and /rank", () => {
 		await step("owner", { submit: { Names: "SUB-10" } });
 		expect(text("owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
+			  :warning: \`SUB-10\` is another rank's name already: choose another.
+			  -# I kept what you typed on the page: change it there before you save the rank."
+		`);
+		await step("owner", { click: "Add the rank" });
+		expect(text("owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
 			  :warning: \`SUB-10\` is another rank's name already: choose another."
 		`);
 	}, 60_000);
 
-	it("a name with a comma, or one the bot can't store, is refused", async () => {
-		const { step, text, stored } = await open();
+	it("names with a comma or that the bot can't store are kept on the page, and the rank can't be added until they're changed", async () => {
+		const { step, text, stored, page, filled } = await open();
 		await step("owner", { slash: "quickrank" });
 		await step("owner", { click: "Add a rank" });
 		await step("owner", {
@@ -294,18 +349,52 @@ describe("/quickrank and /rank", () => {
 			placeholder: "Choose a role",
 		});
 		await step("owner", { click: "Change" });
-		await step("owner", { submit: { Names: "a, b" } });
+		await step("owner", { submit: { Names: "sub-10\na, b\n__proto__" } });
 		expect(text("owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: \`a, b\` can't be a name: names can't have commas."
+			  :warning: \`a, b\` can't be a name: names can't have commas.
+			  \`__proto__\` can't be a name. Choose another.
+			  -# I kept what you typed on the page: change it there before you save the rank."
 		`);
-		await step("owner", { click: "Change" });
-		await step("owner", { submit: { Names: "__proto__" } });
+		expect(page("owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /quickrank):
+			  ## New rank
+			  **Role**
+			  -# The role this rank gives.
+			  **Also gives**
+			  -# Lower ranks that come with it: SUB-10 also gives SUB-15 and SUB-20.
+			  **Emoji**
+			  -# React with it on a member's message, then click ✅.
+			  **Time**
+			  -# For timed ranks: a time under this gives the rank.
+			  **Names** · \`sub-10\`, \`a, b\`, \`__proto__\`
+			  -# Typed after \`/rank\`, like \`/rank @member sub-10\`.
+			  ⚠️ \`a, b\` can't be a name: names can't have commas.
+			  ⚠️ \`__proto__\` can't be a name. Choose another.
+			  This rank gives @SUB-10.
+			  Moderators give it from the member's message (**Apps** → **interpunct**) and with \`/rank\` and \`sub-10\`, \`a, b\`, and \`__proto__\`.
+			  [‹ Cancel]
+			  ⟨select: Choose a role⟩
+			  ⟨select: Nothing else⟩
+			  ⟨select: No emoji⟩
+			  ⟨select: No time⟩
+			  [Change]
+			  [Add the rank]"
+		`);
+		await step("owner", { click: "Add the rank" });
 		expect(text("owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: \`__proto__\` can't be a name. Choose another."
+			  :warning: \`a, b\` can't be a name: names can't have commas.
+			  \`__proto__\` can't be a name. Choose another."
 		`);
 		expect(await stored()).toBeUndefined();
+		await step("owner", { click: "Change" });
+		expect(filled("owner")).toEqual(["sub-10\na, b\n__proto__"]);
+		await step("owner", { submit: { Names: "sub-10\nab" } });
+		await step("owner", { click: "Add the rank" });
+		expect(await stored()).toMatchInlineSnapshot(
+			`"{"byName":{"sub-10":{"name":"sub-10","role":"<role:SUB-10>"},"ab":{"name":"ab","role":"<role:SUB-10>"}},"byTime":[],"byEmoji":{},"alsoGives":{}}"`,
+		);
 	}, 60_000);
 
 	it("@everyone, an integration's role and roles the presser can't give are refused", async () => {

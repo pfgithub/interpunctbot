@@ -7,6 +7,8 @@ import { useBot } from "../harness/bot";
 import { replyTo } from "../harness/conversation";
 import { parseFlow, type Step, type World } from "../../sim/flow/format";
 import { runFlow, type FlowSession } from "../../sim/flow/runner";
+import { messageTranscript } from "../../sim/flow/view";
+import { lastMessage } from "../harness/features/panels";
 
 const API = "www.speedrun.com/api/v1";
 
@@ -127,6 +129,29 @@ describe("speedrun", () => {
 	const shown = (s: FlowSession, user: string) =>
 		s.transcript("general", user);
 
+	/** Plays one more step as the owner in #general. */
+	async function step(s: FlowSession, one: Step) {
+		const r = await s.run({ as: "owner", in: "general", ...one });
+		expect(r.ok ? undefined : r.error).toBeUndefined();
+	}
+
+	/** The newest message the owner sees. */
+	const last = (s: FlowSession) => lastMessage(s, "general", "owner");
+
+	/** The page as the owner sees it now (a warning may have come after it). */
+	const panel = (s: FlowSession) =>
+		t.discord.redact(
+			s
+				.messagesFor(s.channel("general"), s.user("owner"))
+				.map((m) => messageTranscript(s.view(m), s.names()))
+				.filter((m) => m.includes("used /speedrun"))
+				.at(-1)!,
+		);
+
+	/** What the owner's open form is filled with. */
+	const filled = (s: FlowSession) =>
+		s.modals.get("owner")!.data.components.map((c) => c.component?.value);
+
 	const text = (s: FlowSession, user: string, cmd: string) =>
 		replyTo(t.discord, s.channel("general"), s.user(user), cmd);
 
@@ -179,28 +204,68 @@ describe("speedrun", () => {
 			});
 		});
 
-		it("a game that isn't on speedrun.com, an address without a name, a game without full-game categories", async () => {
+		it("a game that can't be used is kept on the page and in the form; the game chosen before stays", async () => {
+			const page = "The game's speedrun.com page";
 			const s = await play([
 				{ as: "owner", in: "general", slash: "speedrun" },
 				{ click: "Choose a game" },
-				{
-					submit: {
-						"The game's speedrun.com page":
-							"https://www.speedrun.com/nothing",
-					},
-				},
-				{ expect: { last: { contains: "has no game called" } } },
-				{ click: "Choose a game" },
-				{ submit: { "The game's speedrun.com page": "!!!" } },
-				{ expect: { last: { contains: "Give the game's" } } },
-				{ click: "Choose a game" },
-				{ submit: { "The game's speedrun.com page": "nolevels" } },
-				{ expect: { last: { contains: "no full-game categories" } } },
+				{ submit: { [page]: "https://www.speedrun.com/nothing" } },
 			]);
+			expect(last(s)).toMatchInlineSnapshot(`
+				"inter·punct (only owner, owner used a component):
+				  :warning: speedrun.com has no game called \`nothing\`. Check the address: the short name is the part after speedrun.com/.
+				  -# I kept what you typed: it's in the form when you open it again. Until then, the speedrun commands stay as they were."
+			`);
+			expect(panel(s)).toMatchInlineSnapshot(`
+				"inter·punct (only owner, edited, owner used /speedrun):
+				  ## 🏁 Speedrun
+				  -# Members look up the world record with /wr, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.
+				  -# No game yet, so the speedrun commands are off. Choose one to turn them on.
+				  ⚠️ You typed \`https://www.speedrun.com/nothing\`. speedrun.com has no game called \`nothing\`. Check the address: the short name is the part after speedrun.com/.
+				  [‹ All settings]
+				  [🏁 Choose a game]"
+			`);
 			expect(await stored(s)).toEqual({
 				speedrun_game: null,
 				speedrun_category: null,
 			});
+			await step(s, { click: "Choose a game" });
+			expect(filled(s)).toEqual(["https://www.speedrun.com/nothing"]);
+			await step(s, { submit: { [page]: "!!!" } });
+			expect(last(s)).toMatchInlineSnapshot(`
+				"inter·punct (only owner, owner used a component):
+				  :warning: Give the game's speedrun.com page, like https://www.speedrun.com/celeste, or its short name, like celeste.
+				  -# I kept what you typed: it's in the form when you open it again. Until then, the speedrun commands stay as they were."
+			`);
+			await step(s, { click: "Choose a game" });
+			await step(s, { submit: { [page]: "celeste" } });
+			expect(panel(s)).not.toContain("⚠️");
+			await step(s, { click: "Change game" });
+			expect(filled(s)).toEqual([undefined]);
+			await step(s, { submit: { [page]: "nolevels" } });
+			expect(last(s)).toMatchInlineSnapshot(`
+				"inter·punct (only owner, owner used a component):
+				  :warning: That game has no full-game categories, so there are no records to show. Choose another game.
+				  -# I kept what you typed: it's in the form when you open it again. Until then, the speedrun commands stay as they were."
+			`);
+			expect(panel(s)).toMatchInlineSnapshot(`
+				"inter·punct (only owner, edited, owner used /speedrun):
+				  ## 🏁 Speedrun
+				  -# Members look up the world record with /wr, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.
+				  **Game:** [Celeste](https://www.speedrun.com/celeste)
+				  -# /wr shows its records.
+				  ⚠️ You typed \`nolevels\`. That game has no full-game categories, so there are no records to show. Choose another game.
+				  [‹ All settings]
+				  [Change game]
+				  ⟨select: Default category⟩
+				  [Turn off]"
+			`);
+			expect(await stored(s)).toEqual({
+				speedrun_game: game.id,
+				speedrun_category: anyPct.id,
+			});
+			await step(s, { click: "Change game" });
+			expect(filled(s)).toEqual(["nolevels"]);
 		});
 
 		it("a game whose full-game categories are gone since: the page says it has none", async () => {
