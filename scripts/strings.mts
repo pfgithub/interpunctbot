@@ -11,6 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readCatalog } from "./strings/catalog.mts";
+import { FLAGS, readFlags } from "./strings/flags.mts";
 import { LEDGER, readLedger, status, type Pending } from "./strings/ledger.mts";
 import { dedent } from "./strings/rewrite.mts";
 
@@ -46,6 +47,12 @@ for (const p of pending) {
 	console.log(`\n${p.key}  ${where(p)}\n${indent(codeOf(p))}`);
 	if (p.was !== undefined) console.log(`  was:\n${indent(p.was)}`);
 }
+const flags = readFlags(root);
+if (flags.size > 0)
+	console.log(
+		`\n${flags.size} strings flagged in the review to come back to (${FLAGS}):\n` +
+			[...flags].map(([key, note]) => `  ${key}: ${note}`).join("\n"),
+	);
 if (pending.length > 0)
 	console.log(
 		"\nTo review them: npm run strings:record, then npm run strings:review (each string where it shows, to edit and approve).",

@@ -15,6 +15,8 @@ export type ReviewString = {
 	was?: string;
 	/** what the catalog's comments say about it */
 	note?: string;
+	/** the owner's note on what to come back to it for, if they flagged it (strings/flags.txt) */
+	flag?: string;
 	/** the catalog area it's in, to group the list by */
 	group: string;
 	/**
@@ -60,6 +62,9 @@ export type RenderResponse = {
 	/** what couldn't be given again (it shows as recorded), and why */
 	problems: string[];
 };
+
+/** Flag entry `key` with `note`; a blank note clears its flag. */
+export type FlagRequest = { key: string; note: string };
 
 export type SaveRequest = { key: string; source: string; approve: boolean };
 /** The entry's key, or why it couldn't be saved. */

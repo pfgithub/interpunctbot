@@ -41,6 +41,7 @@ const STATIC = new Map([
 	["/review", "ui/review/index.html"],
 	["/ui/review/page.ts", "ui/review/page.ts"],
 	["/ui/review/marks.ts", "ui/review/marks.ts"],
+	["/ui/review/order.ts", "ui/review/order.ts"],
 	["/ui/review/preview.ts", "ui/review/preview.ts"],
 	["/ui/review/site-page.ts", "ui/review/site-page.ts"],
 	["/ui/review/review.css", "ui/review/review.css"],

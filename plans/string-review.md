@@ -73,8 +73,8 @@ catalog, which the review can't show. Those known now:
   later as text with no tree. The help panel keeps trees in its state.
 
 The review page (`demo/review.ts`, `demo/ui/review/`) lists every string on the left: the
-waiting ones, all of them, or the ones no test made the bot send, with a search of their
-text, code and keys. Each area has a heading (press it to fold the area), and in it each
+waiting ones, all of them, the ones no test made the bot send, or the flagged ones, with a
+search of their text, code and keys. Each area has a heading (press it to fold the area), and in it each
 section of keys (`rule.which` for `autodelete.rule.which.all`) its own smaller one, in the
 catalogs' order; the area's own strings come first, then the functions and values beside
 its catalog. A row shows the string's text as it shows in its first context, made with the
@@ -125,11 +125,16 @@ entries under `<key>` they don't show, with where each is.
   goes to the next string.
 - **Save without approving** writes the code into its strings file only.
 - **Approve as it is** approves the code unchanged and goes to the next string.
-- **Next** (Alt+↓) goes to the next string.
+- **Next** (Alt+↓) goes to the next string in the list as it shows (`demo/ui/review/order.ts`):
+  its filter, search and folded areas.
+- **Flag** notes an issue to come back to, such as a string whose code needs rework and not
+  only its text. Flags are in `strings/flags.txt`, one line per string: its key and the
+  owner's note (JSON). Only the review page writes it, and `npm run strings` lists them. The
+  list marks a flagged string with ⚑, and **Flagged** shows only those.
 
 Saving checks the code first (`scripts/strings/check.mts`, a TypeScript language service):
 the strings file must type-check, and the entry must keep its type (what it takes and what
 it gives), which the code that uses it relies on. The page shows the same check's errors
 after a pause in typing. The saved file is formatted with prettier.
 
-Commit the catalogs and `strings/approved.txt` together.
+Commit the catalogs and `strings/approved.txt` together, and `strings/flags.txt` with them.
