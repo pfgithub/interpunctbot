@@ -138,26 +138,34 @@
 	color: var(--faint);
 	font-size: 12px;
 }
-/* a flagged string (strings/flags.txt): its mark in the list, and its note above the editor */
+/*
+ * flagged examples (strings/flags.txt): a string with one marked in the list; each example's
+ * flag under its label, and above the code those no longer recorded
+ */
 .s-row .flag-mark {
 	flex: none;
 	color: var(--warning);
 }
-#flag {
+.ex-flag {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 8px;
 	align-items: center;
-	margin-bottom: 8px;
+	margin-bottom: 6px;
 	font-size: 13px;
 }
-#flag .flag-note {
+.ex-flag:not(.flagged):not(.editing) .btn {
+	padding: 0 6px;
+	font-size: 12px;
+}
+.ex-flag .flag-note {
 	padding: 4px 8px;
 	border-left: 3px solid var(--warning);
 	background: var(--bg-3);
 	color: var(--text);
 	white-space: pre-wrap;
 }
-#flag textarea {
+.ex-flag textarea {
 	flex: 1;
 	padding: 6px;
 	background: var(--bg-3);
@@ -165,6 +173,19 @@
 	border-radius: 4px;
 	color: var(--text);
 	font: inherit;
+}
+.ex-flag .flag-gone {
+	flex-basis: 100%;
+	color: var(--muted);
+}
+.ex-flag .flag-gone blockquote {
+	margin: 4px 0 0;
+	padding-left: 8px;
+	border-left: 3px solid var(--border);
+	white-space: pre-wrap;
+}
+.context.flagged .context-body {
+	border-color: var(--warning);
 }
 .s-note {
 	color: var(--muted);

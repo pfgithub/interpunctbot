@@ -2,8 +2,18 @@
 // each other.
 
 import type { Context, PlacedTree } from "../scripts/strings/contexts.mts";
+import type { ExampleAt } from "../scripts/strings/flags.mts";
 
-export type { Context, PlacedTree };
+export type { Context, ExampleAt, PlacedTree };
+
+/** An example the owner flagged to come back to (strings/flags.txt). */
+export type ExampleFlag = ExampleAt & {
+	note: string;
+	/** the example's text when it was flagged */
+	text: string;
+	/** the context it is (an index into ReviewState.contexts), if it is still recorded */
+	context?: number;
+};
 
 export type ReviewString = {
 	/** the catalog entry's key (catalog.mts) */
@@ -15,8 +25,8 @@ export type ReviewString = {
 	was?: string;
 	/** what the catalog's comments say about it */
 	note?: string;
-	/** the owner's note on what to come back to it for, if they flagged it (strings/flags.txt) */
-	flag?: string;
+	/** its examples the owner flagged, with their notes on what to come back to them for */
+	flags: ExampleFlag[];
 	/** the catalog area it's in, to group the list by */
 	group: string;
 	/**
@@ -63,8 +73,12 @@ export type RenderResponse = {
 	problems: string[];
 };
 
-/** Flag entry `key` with `note`; a blank note clears its flag. */
-export type FlagRequest = { key: string; note: string };
+/** Flag entry `key`'s example with `note`; a blank note clears its flag. */
+export type FlagRequest = ExampleAt & {
+	key: string;
+	note: string;
+	text: string;
+};
 
 export type SaveRequest = { key: string; source: string; approve: boolean };
 /** The entry's key, or why it couldn't be saved. */

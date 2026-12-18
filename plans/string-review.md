@@ -127,10 +127,15 @@ entries under `<key>` they don't show, with where each is.
 - **Approve as it is** approves the code unchanged and goes to the next string.
 - **Next** (Alt+↓) goes to the next string in the list as it shows (`demo/ui/review/order.ts`):
   its filter, search and folded areas.
-- **Flag** notes an issue to come back to, such as a string whose code needs rework and not
-  only its text. Flags are in `strings/flags.txt`, one line per string: its key and the
-  owner's note (JSON). Only the review page writes it, and `npm run strings` lists them. The
-  list marks a flagged string with ⚑, and **Flagged** shows only those.
+- **⚑ Flag**, above each example, notes an issue with that example to come back to, such as
+  a message whose code needs rework and not only its text. Flags are in `strings/flags.txt`,
+  one line per example: the string's key, then the test that showed it, which of the
+  string's examples from that test it is, the owner's note and the example's text (JSON).
+  An example is known by its test and place rather than its text, so editing the string
+  keeps its flags. A flagged example shows before the others; one no longer recorded shows
+  above the code, with the test and text it had. Only the review page writes the file, and
+  `npm run strings` lists the flags. The list marks a string with a flagged example with ⚑,
+  and **Flagged** shows only those.
 
 Saving checks the code first (`scripts/strings/check.mts`, a TypeScript language service):
 the strings file must type-check, and the entry must keep its type (what it takes and what

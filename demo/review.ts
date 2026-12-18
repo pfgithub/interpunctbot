@@ -3,8 +3,8 @@
 // shown in the messages, forms and command lists the tests made the bot send with it
 // (npm run strings:record), each entry in them made again with the code as it is written
 // (scripts/strings/evaluate.mts). Saving checks the code's types and writes it into its
-// strings file; approving adds it to strings/approved.txt. Flagging a string with a note,
-// to come back to, writes strings/flags.txt. Local only: it listens on
+// strings file; approving adds it to strings/approved.txt. Flagging one of its examples with
+// a note, to come back to, writes strings/flags.txt. Local only: it listens on
 // 127.0.0.1.
 
 import fs from "node:fs";
@@ -25,7 +25,7 @@ import {
 	type TextNode,
 } from "../src/bot/framework/text-tree.ts";
 import { approve, readLedger, status } from "../scripts/strings/ledger.mts";
-import { readFlags, setFlag } from "../scripts/strings/flags.mts";
+import { type Flag, readFlags, setFlag } from "../scripts/strings/flags.mts";
 import {
 	dedent,
 	formatFile,
@@ -33,6 +33,7 @@ import {
 	rewrite,
 } from "../scripts/strings/rewrite.mts";
 import type {
+	ExampleFlag,
 	FlagRequest,
 	RenderRequest,
 	RenderResponse,
@@ -43,6 +44,7 @@ import type {
 } from "./review-api.ts";
 import { serveStatic } from "./static.ts";
 import { previewLine } from "./ui/review/preview.ts";
+import { exampleAt } from "./ui/review/examples.ts";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -215,7 +217,7 @@ export class Review {
 				status: p ? "waiting" : "approved",
 				...(p?.was !== undefined ? { was: p.was } : {}),
 				...(e.note ? { note: e.note } : {}),
-				...(flags.has(e.key) ? { flag: flags.get(e.key) } : {}),
+				flags: this.flagsOf(e.key, contexts, flags),
 				group: groupOf(e.key),
 				section: sectionOf(e.key),
 				preview,
@@ -312,14 +314,39 @@ export class Review {
 		return key;
 	}
 
-	/** Flag entry `key` with `note` to come back to, or clear its flag (a blank note). */
-	flag({ key, note }: FlagRequest): void {
+	/** Entry `key`'s flagged examples, each with its context if it is among `contexts`. */
+	private flagsOf(
+		key: string,
+		contexts: number[],
+		flags: Flag[],
+	): ExampleFlag[] {
+		const at = new Map(
+			contexts.map((i) => {
+				const { test, n } = exampleAt(this.contexts, contexts, i);
+				return [JSON.stringify([test, n]), i];
+			}),
+		);
+		return flags
+			.filter((f) => f.key === key)
+			.map(({ test, n, note, text }) => {
+				const context = at.get(JSON.stringify([test, n]));
+				return {
+					test,
+					n,
+					note,
+					text,
+					...(context !== undefined ? { context } : {}),
+				};
+			});
+	}
+
+	/** Flag an example with `note` to come back to, or clear its flag (a blank note). */
+	flag({ key, test, n, note, text }: FlagRequest): void {
 		this.reload();
 		setFlag(
 			this.root,
 			this.catalog.map((e) => e.key),
-			key,
-			note,
+			{ key, test, n, note, text },
 		);
 	}
 

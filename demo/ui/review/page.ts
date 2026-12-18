@@ -17,18 +17,21 @@ import {
 } from "../render.ts";
 import type {
 	Context,
+	ExampleAt,
+	ExampleFlag,
+	FlagRequest,
 	PlacedTree,
 	RenderRequest,
 	RenderResponse,
 	ReviewState,
 	ReviewString,
-	FlagRequest,
 	SaveResponse,
 } from "../../review-api.ts";
 import { liftMarks, mapShown, marksToHtml, withTrees } from "./preview.ts";
 import { sidebarHtml, sitePageHtml } from "./site-page.ts";
 import { START } from "./marks.ts";
 import { type Area, layout, nextKey } from "./order.ts";
+import { exampleAt } from "./examples.ts";
 
 /** How many contexts a string shows before "Show all". */
 const FIRST_CONTEXTS = 6;
@@ -101,7 +104,7 @@ function shown(): ReviewString[] {
 				: f === "unseen"
 					? !recordedIn(s)
 					: f === "flagged"
-						? s.flag !== undefined
+						? s.flags.length > 0
 						: true,
 		)
 		.filter(
@@ -121,7 +124,7 @@ function drawProgress(): void {
 	const recorded = state.recordedAt
 		? `Recorded ${new Date(state.recordedAt).toLocaleString()}; ${state.strings.filter((s) => !recordedIn(s)).length} strings not in any recording (Not recorded lists them).`
 		: "No recording: run npm run strings:record to see the strings where they show.";
-	const flagged = state.strings.filter((s) => s.flag !== undefined).length;
+	const flagged = state.strings.reduce((n, s) => n + s.flags.length, 0);
 	progress.innerHTML =
 		`${approved} of ${total} approved` +
 		(flagged
@@ -161,7 +164,7 @@ function isOpen(a: Area<ReviewString>): boolean {
  * The list: each area under its heading (pressed, it folds), and in it each section of
  * keys (`rule.which`) under a smaller one, the area's own strings and the functions and
  * values beside its catalog first (order.ts). Each row is the string's text as it shows,
- * flagged ones marked with their note.
+ * one with flagged examples marked, their notes in its title.
  */
 function drawList(): void {
 	const rows: string[] = [];
@@ -186,16 +189,18 @@ function drawList(): void {
 					"s-row",
 					s.status,
 					recordedIn(s) ? "" : "unseen",
-					s.flag !== undefined ? "flagged" : "",
+					s.flags.length ? "flagged" : "",
 					s.key === current?.key ? "current" : "",
 				].join(" ");
 				const name = s.key.includes("@")
 					? s.key.slice(s.key.indexOf("@") + 1)
 					: s.key.split(".").at(-1)!;
-				const title =
-					s.flag !== undefined ? `${s.key}\n⚑ ${s.flag}` : s.key;
+				const title = [
+					s.key,
+					...s.flags.map((f) => `⚑ ${f.note}`),
+				].join("\n");
 				rows.push(
-					`<button class="${cls}" data-key="${escapeHtml(s.key)}" title="${escapeHtml(title)}"><span class="dot"></span><span class="t">${escapeHtml(s.preview) || "<i>(no text)</i>"}</span>${s.flag !== undefined ? '<span class="flag-mark">⚑</span>' : ""}<span class="k">${escapeHtml(words(name))}</span></button>`,
+					`<button class="${cls}" data-key="${escapeHtml(s.key)}" title="${escapeHtml(title)}"><span class="dot"></span><span class="t">${escapeHtml(s.preview) || "<i>(no text)</i>"}</span>${s.flags.length ? '<span class="flag-mark">⚑</span>' : ""}<span class="k">${escapeHtml(words(name))}</span></button>`,
 				);
 			}
 		}
@@ -336,13 +341,17 @@ function drawBefore(c: Context): string {
 	return parts.length ? `<div class="before">${parts.join("")}</div>` : "";
 }
 
-/** The contexts to show for `s` (indexes): the pinned one, then different tests' first. */
+/**
+ * The contexts to show for `s` (indexes): the pinned one, the flagged ones, then different
+ * tests' first.
+ */
 function contextsFor(s: ReviewString): number[] {
 	const seen = new Set<string>();
+	const flagged = new Set(s.flags.flatMap((f) => f.context ?? []));
 	const first: number[] = [];
 	const rest: number[] = [];
 	for (const i of s.contexts) {
-		if (i === pinned) continue;
+		if (i === pinned || flagged.has(i)) continue;
 		const label = state.contexts[i]!.label;
 		(seen.has(label) ? rest : first).push(i);
 		seen.add(label);
@@ -351,6 +360,7 @@ function contextsFor(s: ReviewString): number[] {
 		...(pinned !== undefined && s.contexts.includes(pinned)
 			? [pinned]
 			: []),
+		...[...flagged].filter((i) => i !== pinned),
 		...first,
 		...rest,
 	];
@@ -459,7 +469,8 @@ async function drawContexts(): Promise<void> {
 	if (n !== renders || current !== s) return;
 	const parts = some.map((i, at) => {
 		const c = state.contexts[i]!;
-		return `<div class="context" data-context="${i}"><div class="context-label">${escapeHtml(c.label || "when the bot starts (commands)")}</div><div class="context-body">${drawBefore(c)}${drawMarked(c, res.trees[at] ?? c.trees, s)}</div></div>`;
+		const ex = exampleAt(state.contexts, s.contexts, i);
+		return `<div class="context${flagOf(s, ex) ? " flagged" : ""}" data-context="${i}"><div class="context-label">${escapeHtml(c.label || "when the bot starts (commands)")}</div>${flagHtml(s, ex, false)}<div class="context-body">${drawBefore(c)}${drawMarked(c, res.trees[at] ?? c.trees, s)}</div></div>`;
 	});
 	if (all.length > some.length)
 		parts.push(
@@ -510,40 +521,109 @@ function drawMeta(s: ReviewString): void {
 	meta.innerHTML = lines.map((l) => `<div>${l}</div>`).join("");
 }
 
-/**
- * The current string's flag: its note to come back to, with Edit and Clear, or a button to
- * flag it; `editing`, a box to write the note in.
- */
-function drawFlag(editing: boolean): void {
-	const s = current;
-	if (!s) return;
-	if (editing) {
-		flagEl.innerHTML = `<textarea id="flag-text" rows="2" placeholder="What to come back to it for: needs rework in the code, the form loses what was typed…"></textarea><button class="btn btn-primary" id="flag-save" title="Enter">Save flag</button><button class="btn btn-plain" id="flag-cancel" title="Escape">Cancel</button>`;
-		const box = $<HTMLTextAreaElement>("flag-text");
-		box.value = s.flag ?? "";
-		box.focus();
-		return;
-	}
-	flagEl.innerHTML =
-		s.flag === undefined
-			? `<button class="btn btn-plain" id="flag-edit" title="Note an issue with this string to come back to">⚑ Flag</button>`
-			: `<span class="flag-note">⚑ ${escapeHtml(s.flag)}</span><button class="btn btn-plain" id="flag-edit">Edit</button><button class="btn btn-plain" id="flag-clear">Clear flag</button>`;
+/** The flag of `s`'s example `at`, if it has one. */
+function flagOf(s: ReviewString, at: ExampleAt): ExampleFlag | undefined {
+	return s.flags.find((f) => f.test === at.test && f.n === at.n);
 }
 
-/** Flag the current string with `text` (strings/flags.txt); a blank text clears its flag. */
-async function saveFlag(text: string): Promise<void> {
+/**
+ * An example's flag: its note to come back to, with Edit and Clear, or a button to flag it;
+ * `editing`, a box to write the note in. A flag whose example is no longer recorded shows
+ * the test and the text it had.
+ */
+function flagHtml(s: ReviewString, at: ExampleAt, editing: boolean): string {
+	const flag = flagOf(s, at);
+	const data = `data-test="${escapeHtml(at.test)}" data-n="${at.n}"`;
+	const gone =
+		flag && flag.context === undefined
+			? `<div class="flag-gone">No longer recorded: ${escapeHtml(flag.test || "when the bot starts (commands)")}<blockquote>${escapeHtml(flag.text)}</blockquote></div>`
+			: "";
+	if (editing)
+		return `<div class="ex-flag editing" ${data}>${gone}<textarea class="flag-text" rows="2" placeholder="What to come back to this example for: needs rework in the code, the form loses what was typed…"></textarea><button class="btn btn-primary flag-save" title="Enter">Save flag</button><button class="btn btn-plain flag-cancel" title="Escape">Cancel</button></div>`;
+	if (!flag)
+		return `<div class="ex-flag" ${data}><button class="btn btn-plain flag-edit" title="Note an issue with this example to come back to">⚑ Flag</button></div>`;
+	return `<div class="ex-flag flagged" ${data}>${gone}<span class="flag-note">⚑ ${escapeHtml(flag.note)}</span><button class="btn btn-plain flag-edit">Edit</button><button class="btn btn-plain flag-clear">Clear flag</button></div>`;
+}
+
+/** The current string's flags whose examples are no longer recorded, above its code. */
+function drawGoneFlags(): void {
+	const s = current;
+	flagEl.innerHTML = s
+		? s.flags
+				.filter((f) => f.context === undefined)
+				.map((f) => flagHtml(s, f, false))
+				.join("")
+		: "";
+}
+
+/** Draw example flag `el` again, as a box to write its note in if `editing`. */
+function redrawFlag(el: HTMLElement, editing: boolean): void {
 	const s = current;
 	if (!s) return;
-	const request: FlagRequest = { key: s.key, note: text };
+	el.outerHTML = flagHtml(s, atOf(el), editing);
+	if (!editing) return;
+	const box = flagElOf(atOf(el))?.querySelector<HTMLTextAreaElement>(
+		".flag-text",
+	);
+	if (!box) return;
+	box.value = flagOf(s, atOf(el))?.note ?? "";
+	box.focus();
+}
+
+function atOf(el: HTMLElement): ExampleAt {
+	return { test: el.dataset.test ?? "", n: Number(el.dataset.n) };
+}
+
+/** Example `at`'s flag on the page, among the contexts or the gone flags. */
+function flagElOf(at: ExampleAt): HTMLElement | undefined {
+	return [...document.querySelectorAll<HTMLElement>(".ex-flag")].find(
+		(el) => el.dataset.test === at.test && Number(el.dataset.n) === at.n,
+	);
+}
+
+/**
+ * Flag the current string's example `el` with `text` (strings/flags.txt); a blank text
+ * clears its flag. The flag keeps the example's text, to know it by once it isn't recorded.
+ */
+async function saveFlag(el: HTMLElement, text: string): Promise<void> {
+	const s = current;
+	if (!s) return;
+	const at = atOf(el);
+	const was = flagOf(s, at);
+	const drawn = el
+		.closest(".context")
+		?.querySelector<HTMLElement>(".context-body")
+		?.innerText.replace(/\s+/g, " ")
+		.trim();
+	const request: FlagRequest = {
+		key: s.key,
+		...at,
+		note: text,
+		text: (drawn ?? was?.text ?? "").slice(0, 300),
+	};
 	await fetch("/api/flag", {
 		method: "POST",
 		body: JSON.stringify(request),
 	});
-	if (text.trim()) s.flag = text.trim();
-	else delete s.flag;
+	const context = was
+		? was.context
+		: Number(el.closest<HTMLElement>(".context")?.dataset.context);
+	s.flags = s.flags.filter((f) => f !== was);
+	if (text.trim())
+		s.flags.push({
+			...at,
+			note: text.trim(),
+			text: request.text,
+			...(context !== undefined && !Number.isNaN(context)
+				? { context }
+				: {}),
+		});
 	drawProgress();
 	drawList();
-	if (current === s) drawFlag(false);
+	if (current !== s) return;
+	el.closest(".context")?.classList.toggle("flagged", !!text.trim());
+	if (was && was.context === undefined && !text.trim()) drawGoneFlags();
+	else redrawFlag(el, false);
 }
 
 /** Lines of the editor: as many as its code has, a few more to write in. */
@@ -562,7 +642,7 @@ function select(key: string | undefined, from?: number): void {
 	editor.hidden = !current;
 	if (current) {
 		drawMeta(current);
-		drawFlag(false);
+		drawGoneFlags();
 		textArea.value = current.source;
 		fitEditor();
 		void drawContexts();
@@ -663,21 +743,34 @@ contextsEl.addEventListener("click", (e) => {
 	document.getElementById("main")!.scrollTop = 0;
 });
 contextsEl.addEventListener("submit", (e) => e.preventDefault());
-flagEl.addEventListener("click", (e) => {
-	const id = (e.target as HTMLElement).closest("button")?.id;
-	if (id === "flag-edit") drawFlag(true);
-	else if (id === "flag-cancel") drawFlag(false);
-	else if (id === "flag-clear") void saveFlag("");
-	else if (id === "flag-save")
-		void saveFlag($<HTMLTextAreaElement>("flag-text").value);
-});
-flagEl.addEventListener("keydown", (e) => {
-	if ((e.target as HTMLElement).id !== "flag-text") return;
+/** The flag buttons and note boxes, by the examples and above the code. */
+function onFlagClick(e: MouseEvent): void {
+	const button = (e.target as HTMLElement).closest("button");
+	const el = button?.closest<HTMLElement>(".ex-flag");
+	if (!button || !el) return;
+	e.stopPropagation();
+	if (button.classList.contains("flag-edit")) redrawFlag(el, true);
+	else if (button.classList.contains("flag-cancel")) redrawFlag(el, false);
+	else if (button.classList.contains("flag-clear")) void saveFlag(el, "");
+	else if (button.classList.contains("flag-save"))
+		void saveFlag(
+			el,
+			el.querySelector<HTMLTextAreaElement>(".flag-text")!.value,
+		);
+}
+function onFlagKey(e: KeyboardEvent): void {
+	const box = e.target as HTMLElement;
+	const el = box.closest<HTMLElement>(".ex-flag");
+	if (!box.classList.contains("flag-text") || !el) return;
 	if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
 		e.preventDefault();
-		void saveFlag((e.target as HTMLTextAreaElement).value);
-	} else if (e.key === "Escape") drawFlag(false);
-});
+		void saveFlag(el, (box as HTMLTextAreaElement).value);
+	} else if (e.key === "Escape") redrawFlag(el, false);
+}
+for (const el of [flagEl, contextsEl]) {
+	el.addEventListener("click", onFlagClick, true);
+	el.addEventListener("keydown", onFlagKey);
+}
 /** `fn` once nothing has called this for `ms`. */
 function debounced(fn: () => void, ms: number): () => void {
 	let timer: ReturnType<typeof setTimeout> | undefined;

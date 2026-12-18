@@ -48,10 +48,15 @@ for (const p of pending) {
 	if (p.was !== undefined) console.log(`  was:\n${indent(p.was)}`);
 }
 const flags = readFlags(root);
-if (flags.size > 0)
+if (flags.length > 0)
 	console.log(
-		`\n${flags.size} strings flagged in the review to come back to (${FLAGS}):\n` +
-			[...flags].map(([key, note]) => `  ${key}: ${note}`).join("\n"),
+		`\n${flags.length} examples flagged in the review to come back to (${FLAGS}):\n` +
+			flags
+				.map(
+					(f) =>
+						`  ${f.key}, in ${f.test || "the commands at start"}: ${f.note}`,
+				)
+				.join("\n"),
 	);
 if (pending.length > 0)
 	console.log(
