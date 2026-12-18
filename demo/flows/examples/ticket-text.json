@@ -1,0 +1,40 @@
+{
+	"name": "Example: ticket (text)",
+	"command": "ticket",
+	"form": "text",
+	"world": {
+		"users": [
+			{
+				"name": "you",
+				"owner": true
+			}
+		],
+		"botRoleOnTop": true,
+		"channels": [
+			{
+				"name": "general"
+			},
+			{
+				"name": "help-desk"
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "help-desk",
+			"send": "ip!ticket"
+		},
+		{
+			"click": "Make one"
+		},
+		{
+			"click": "Post the button"
+		},
+		{
+			"submit": {
+				"Channel": ["help-desk"]
+			}
+		}
+	]
+}

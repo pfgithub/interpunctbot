@@ -445,7 +445,6 @@ export const panelCommand: Command = command({
 		path: "/help/buttons/panel",
 		description: (t) => t.panels.builder.description,
 		examples: [],
-		noExamples: "The builder is interactive: see the guide above.",
 	},
 	args: {},
 	requires: manageServer,

@@ -1,0 +1,40 @@
+{
+	"name": "Example: messages",
+	"command": "messages",
+	"form": "slash",
+	"world": {
+		"users": [
+			{
+				"name": "you",
+				"owner": true
+			}
+		],
+		"channels": [
+			{
+				"name": "general"
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"slash": "msgs setup"
+		},
+		{
+			"click": "Edit",
+			"on": {
+				"contains": "All settings"
+			}
+		},
+		{
+			"submit": {
+				"Channel": ["general"],
+				"Message": "Welcome {Mention}!"
+			}
+		},
+		{
+			"join": "newbie"
+		}
+	]
+}

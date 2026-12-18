@@ -264,7 +264,6 @@ export const autobanCommand: Command = command({
 		description: (t) => t.autoban.command.description,
 		extendedDescription: (t) => t.autoban.command.extendedDescription,
 		examples: [],
-		noExamples: "The list is interactive.",
 	},
 	args: {},
 	requires,

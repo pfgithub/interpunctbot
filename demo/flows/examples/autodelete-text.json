@@ -1,0 +1,38 @@
+{
+	"name": "Example: autodelete (text)",
+	"command": "autodelete",
+	"form": "text",
+	"world": {
+		"users": [
+			{
+				"name": "you",
+				"owner": true
+			}
+		],
+		"channels": [
+			{
+				"name": "general"
+			},
+			{
+				"name": "bot-commands"
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!autodelete"
+		},
+		{
+			"click": "Add a rule"
+		},
+		{
+			"select": ["bot-commands"],
+			"placeholder": "Every channel"
+		},
+		{
+			"click": "Add the rule"
+		}
+	]
+}

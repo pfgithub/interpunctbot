@@ -1,0 +1,35 @@
+{
+	"name": "Example: pinbottom",
+	"command": "pinbottom",
+	"form": "slash",
+	"world": {
+		"users": [
+			{
+				"name": "you",
+				"owner": true
+			}
+		],
+		"botRoleOnTop": true,
+		"channels": [
+			{
+				"name": "general"
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"slash": "msgs pinbottom"
+		},
+		{
+			"click": "Keep a message at the bottom"
+		},
+		{
+			"submit": {
+				"Channel": ["general"],
+				"Message": "New here? Read the rules in #rules."
+			}
+		}
+	]
+}

@@ -1,0 +1,27 @@
+{
+	"name": "Example: settings (text)",
+	"command": "settings",
+	"form": "text",
+	"world": "you",
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!settings"
+		},
+		{
+			"click": 10,
+			"on": {
+				"contains": "inter·punct settings"
+			}
+		},
+		{
+			"click": "Change"
+		},
+		{
+			"submit": {
+				"Prefix for text commands": "!"
+			}
+		}
+	]
+}

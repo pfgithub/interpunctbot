@@ -15,7 +15,6 @@ export const autopublishCommand: Command = command({
 		extendedDescription: (t) =>
 			t.autodelete.autopublish.extendedDescription,
 		examples: [],
-		noExamples: "The page is interactive: see the description above.",
 	},
 	args: {},
 	requires: { guild: true, runner: ["manage_server", "manage_messages"] },

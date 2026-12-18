@@ -268,7 +268,6 @@ export const messagesCommand: Command = command({
 		path: "/help/messages/setup",
 		description: (t) => t.welcome.command.description,
 		examples: [],
-		noExamples: "The panel is interactive: see the guide above.",
 	},
 	args: {},
 	requires: manageServer,

@@ -474,7 +474,6 @@ export const savedRepliesCommand: Command = command({
 		path: "/help/customcommands/panel",
 		description: (t) => t.customCommands.panel.description,
 		examples: [],
-		noExamples: "The panel is interactive.",
 	},
 	args: {},
 	requires: manageServer,

@@ -1,0 +1,49 @@
+{
+	"name": "Example: panel (text)",
+	"command": "panel",
+	"form": "text",
+	"world": {
+		"users": [
+			{
+				"name": "you",
+				"owner": true
+			}
+		],
+		"botRoleOnTop": true,
+		"roles": [
+			{
+				"name": "Minecraft"
+			},
+			{
+				"name": "Valorant"
+			}
+		],
+		"channels": [
+			{
+				"name": "roles"
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "roles",
+			"send": "ip!panel"
+		},
+		{
+			"select": ["Minecraft", "Valorant"],
+			"placeholder": "Add role buttons"
+		},
+		{
+			"click": "Write the text"
+		},
+		{
+			"submit": {
+				"Text": "Pick the games you play."
+			}
+		},
+		{
+			"click": "Post"
+		}
+	]
+}

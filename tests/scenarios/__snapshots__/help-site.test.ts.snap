@@ -7,6 +7,56 @@ inter·punct:
   @you, :success: You made the right choice!"
 `;
 
+exports[`help as the website shows it > example autoban.json 1`] = `
+"inter·punct (only you, edited, you used /autoban):
+  ## 🚫 Autoban
+  -# I ban anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. My role must be above theirs.
+  **2 words:** \`discord.gg\` · \`free nitro\`
+  -# I don't say who I ban anywhere yet. Choose a channel, like a channel for moderators, and I'll say who I banned there, with **Unban**.
+  [‹ All settings]
+  ⟨select: Remove words⟩
+  [➕ Add words]
+  ⟨select: Channel where I say who I banned⟩"
+`;
+
+exports[`help as the website shows it > example autoban-text.json 1`] = `
+"you:
+  ip!autoban
+inter·punct (edited):
+  ## 🚫 Autoban
+  -# I ban anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. My role must be above theirs.
+  **2 words:** \`discord.gg\` · \`free nitro\`
+  -# I don't say who I ban anywhere yet. Choose a channel, like a channel for moderators, and I'll say who I banned there, with **Unban**.
+  [‹ All settings]
+  ⟨select: Remove words⟩
+  [➕ Add words]
+  ⟨select: Channel where I say who I banned⟩"
+`;
+
+exports[`help as the website shows it > example autodelete.json 1`] = `
+"inter·punct (only you, edited, you used /autodelete):
+  ## 🗑️ Autodelete
+  -# 1 rule
+  #bot-commands · after 1 minute
+  -# Every message
+  [‹ All settings]
+  [Edit]
+  [➕ Add a rule]"
+`;
+
+exports[`help as the website shows it > example autodelete-text.json 1`] = `
+"you:
+  ip!autodelete
+inter·punct (edited):
+  ## 🗑️ Autodelete
+  -# 1 rule
+  #bot-commands · after 1 minute
+  -# Every message
+  [‹ All settings]
+  [Edit]
+  [➕ Add a rule]"
+`;
+
 exports[`help as the website shows it > example autopublish.json 1`] = `
 "inter·punct (only you, edited, you used /autopublish):
   ## 📣 Publish announcements
@@ -157,6 +207,38 @@ inter·punct:
   @you,
   ## #ff8800
   Red 255 · green 136 · blue 0"
+`;
+
+exports[`help as the website shows it > example command.json 1`] = `
+"inter·punct (only you, edited, you used /command):
+  ## 💬 Saved replies
+  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
+  **\`ip!rules\`**
+  > Be nice, and keep it on topic.
+  [‹ All settings]
+  [Edit]
+  [➕ Add a reply] [📜 Add a quote list]
+you:
+  ip!rules
+inter·punct:
+  Be nice, and keep it on topic."
+`;
+
+exports[`help as the website shows it > example command-text.json 1`] = `
+"you:
+  ip!command
+inter·punct (edited):
+  ## 💬 Saved replies
+  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
+  **\`ip!rules\`**
+  > Be nice, and keep it on topic.
+  [‹ All settings]
+  [Edit]
+  [➕ Add a reply] [📜 Add a quote list]
+you:
+  ip!rules
+inter·punct:
+  Be nice, and keep it on topic."
 `;
 
 exports[`help as the website shows it > example connect4.json 1`] = `
@@ -388,6 +470,36 @@ inter·punct (you used /members):
   This server has 1 member with the role @cool (20.0%)"
 `;
 
+exports[`help as the website shows it > example messages.json 1`] = `
+"inter·punct (only you, edited, you used /msgs):
+  👋 Welcome · #general
+  -# Welcome @inter·punct!
+  🚪 Goodbye · Off
+  -# Nothing is posted when someone leaves.
+  [‹ All settings]
+  [Edit]
+  [Edit]
+  [Preview welcome] [Preview goodbye](off)
+inter·punct:
+  Welcome @newbie!"
+`;
+
+exports[`help as the website shows it > example messages-text.json 1`] = `
+"you:
+  ip!messages
+inter·punct (edited):
+  👋 Welcome · #general
+  -# Welcome @inter·punct!
+  🚪 Goodbye · Off
+  -# Nothing is posted when someone leaves.
+  [‹ All settings]
+  [Edit]
+  [Edit]
+  [Preview welcome] [Preview goodbye](off)
+inter·punct:
+  Welcome @newbie!"
+`;
+
 exports[`help as the website shows it > example minesweeper.json 1`] = `
 "you:
   ip!minesweeper 3x3 0%
@@ -421,6 +533,38 @@ exports[`help as the website shows it > example notdev.json 1`] = `
   ip!notdev
 inter·punct:
   @you, :error: Command \`notdev\` not found, type \`ip!botdev\` for a list of commands."
+`;
+
+exports[`help as the website shows it > example panel.json 1`] = `
+"inter·punct (only you, edited, you used /panel):
+  ## 🔘 A message with buttons
+  -# Posted in #roles: **Save** changes it there. Press a button to change it.
+  Pick the games you play.
+  [Minecraft] [Valorant]
+  [✏️ Write the text] [🔗 Add a link]
+  ⟨select: Add role buttons⟩
+  ⟨select: Post a copy in⟩
+  [Save] [Post a copy]
+inter·punct:
+  Pick the games you play.
+  [Minecraft] [Valorant]"
+`;
+
+exports[`help as the website shows it > example panel-text.json 1`] = `
+"you:
+  ip!panel
+inter·punct (edited):
+  ## 🔘 A message with buttons
+  -# Posted in #roles: **Save** changes it there. Press a button to change it.
+  Pick the games you play.
+  [Minecraft] [Valorant]
+  [✏️ Write the text] [🔗 Add a link]
+  ⟨select: Add role buttons⟩
+  ⟨select: Post a copy in⟩
+  [Save] [Post a copy]
+inter·punct:
+  Pick the games you play.
+  [Minecraft] [Valorant]"
 `;
 
 exports[`help as the website shows it > example papersoccer.json 1`] = `
@@ -469,6 +613,34 @@ inter·punct (edited):
   ⬛⬛⬛:ps_01100000::ps_01010000:
   -# ⬆️ @alice vs ⬇️ @bob
   [:rules: Rules] [Rematch]"
+`;
+
+exports[`help as the website shows it > example pinbottom.json 1`] = `
+"inter·punct (only you, edited, you used /msgs):
+  ## 📌 Kept at the bottom
+  -# A message I post again after each new message in its channel, so it's always the last one (at most once every 5 seconds).
+  **#general**
+  > New here? Read the rules in #rules.
+  [‹ All settings]
+  [Edit] [Stop]
+  [📌 Keep a message at the bottom]
+inter·punct:
+  New here? Read the rules in #rules."
+`;
+
+exports[`help as the website shows it > example pinbottom-text.json 1`] = `
+"you:
+  ip!pinbottom
+inter·punct (edited):
+  ## 📌 Kept at the bottom
+  -# A message I post again after each new message in its channel, so it's always the last one (at most once every 5 seconds).
+  **#general**
+  > New here? Read the rules in #rules.
+  [‹ All settings]
+  [Edit] [Stop]
+  [📌 Keep a message at the bottom]
+inter·punct:
+  New here? Read the rules in #rules."
 `;
 
 exports[`help as the website shows it > example ping.json 1`] = `
@@ -534,6 +706,42 @@ exports[`help as the website shows it > example purge-too-many-slash.json 1`] = 
   :error: The count must be between 1 and 100."
 `;
 
+exports[`help as the website shows it > example quickrank.json 1`] = `
+"inter·punct (only you, edited, you used /quickrank):
+  ## ⭐ Ranks
+  -# 1 rank
+  @Verified
+  **Who can give ranks**
+  -# Members with Manage Roles, the ranks below their highest role. Members with this role, every rank:
+  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.
+  **Add many ranks at once**
+  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
+  [‹ All settings]
+  [Edit]
+  ⟨select: Only members with Manage Roles⟩
+  [➕ Add a rank]
+  ⟨select: Choose roles⟩"
+`;
+
+exports[`help as the website shows it > example quickrank-text.json 1`] = `
+"you:
+  ip!quickrank
+inter·punct (edited):
+  ## ⭐ Ranks
+  -# 1 rank
+  @Verified
+  **Who can give ranks**
+  -# Members with Manage Roles, the ranks below their highest role. Members with this role, every rank:
+  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.
+  **Add many ranks at once**
+  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
+  [‹ All settings]
+  [Edit]
+  ⟨select: Only members with Manage Roles⟩
+  [➕ Add a rank]
+  ⟨select: Choose roles⟩"
+`;
+
 exports[`help as the website shows it > example randomword.json 1`] = `
 "you:
   ip!randomword banana
@@ -587,6 +795,44 @@ inter·punct:
   @you, :success: Sent in #general and #rules."
 `;
 
+exports[`help as the website shows it > example settings.json 1`] = `
+"inter·punct (only you, edited, you used /settings):
+  ## ⚙️ General
+  **Prefix:** \`!\`
+  -# Typed before text commands, like \`!help\`. Mentioning inter·punct always works too.
+  **Who can change settings:** members with Manage Server.
+  -# A server admin gives it to a role in Server Settings → Roles.
+  **Text commands that go wrong**
+  -# Who sees an error, and who is told a command doesn't exist. Slash commands always tell the person who used them.
+  **Fun commands and games:** on
+  -# Games already posted keep working either way.
+  [‹ All settings]
+  [Change]
+  ⟨select: Errors⟩
+  ⟨select: Unknown commands⟩
+  [Turn off]"
+`;
+
+exports[`help as the website shows it > example settings-text.json 1`] = `
+"you:
+  ip!settings
+inter·punct (edited):
+  ## ⚙️ General
+  **Prefix:** \`!\`
+  -# Typed before text commands, like \`!help\`. Mentioning inter·punct always works too.
+  **Who can change settings:** members with Manage Server.
+  -# A server admin gives it to a role in Server Settings → Roles.
+  **Text commands that go wrong**
+  -# Who sees an error, and who is told a command doesn't exist. Slash commands always tell the person who used them.
+  **Fun commands and games:** on
+  -# Games already posted keep working either way.
+  [‹ All settings]
+  [Change]
+  ⟨select: Errors⟩
+  ⟨select: Unknown commands⟩
+  [Turn off]"
+`;
+
 exports[`help as the website shows it > example slowmode.json 1`] = `
 "inter·punct (only you, you used /slowmode):
   :success: Slowmode in #general is 45 minutes now.
@@ -615,6 +861,32 @@ inter·punct:
   @you, :snakehead: :donotridesnake:"
 `;
 
+exports[`help as the website shows it > example speedrun.json 1`] = `
+"inter·punct (only you, edited, you used /speedrun):
+  ## 🏁 Speedrun
+  -# Members look up the world record with /wr, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.
+  **Game:** [Celeste](https://www.speedrun.com/celeste)
+  -# /wr shows its records.
+  [‹ All settings]
+  [Change game]
+  ⟨select: Default category⟩
+  [Turn off]"
+`;
+
+exports[`help as the website shows it > example speedrun-text.json 1`] = `
+"you:
+  ip!speedrun
+inter·punct (edited):
+  ## 🏁 Speedrun
+  -# Members look up the world record with /wr, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.
+  **Game:** [Celeste](https://www.speedrun.com/celeste)
+  -# /wr shows its records.
+  [‹ All settings]
+  [Change game]
+  ⟨select: Default category⟩
+  [Turn off]"
+`;
+
 exports[`help as the website shows it > example spoiler-no-image.json 1`] = `
 "you:
   ip!spoiler secret
@@ -632,6 +904,78 @@ exports[`help as the website shows it > example test-text.json 1`] = `
   ip!test
 inter·punct:
   @you, :success: I'm online and can reply."
+`;
+
+exports[`help as the website shows it > example ticket.json 1`] = `
+"inter·punct (only you, edited, you used /ticket):
+  ## 🎫 Tickets
+  -# Ready: members open tickets with [the button](https://discord.com/channels/<guild:Demo server>/<channel:help-desk>/<id>) in #help-desk.
+  **Category**
+  -# Each ticket is a channel in it that only the member and your staff can see.
+  **Staff**
+  -# Pinged when the member first writes in their ticket.
+  **Transcripts**
+  -# A copy of every message sent in tickets.
+  -# No channel yet? I'll make one that only your staff and I can see.
+  **Close tickets nobody wrote in**
+  -# When the member never writes.
+  **When a ticket closes**
+  -# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.
+  **Welcome message**
+  -# None: tickets start with “Thanks for opening a ticket. Write what you need here, and the staff will answer.”
+  **Question before it opens**
+  -# None: the ticket opens at once.
+  [‹ All settings]
+  ⟨select: Choose a category⟩
+  ⟨select: Nobody is pinged⟩
+  ⟨select: No transcripts⟩
+  [✨ Make one]
+  ⟨select: Never⟩
+  ⟨select: Delete it after a minute⟩
+  ⟨select: Only staff close tickets, nobody is told⟩
+  [Edit]
+  [Edit]
+  [📮 Change the button] [Open a test ticket] [Turn tickets off]
+inter·punct:
+  **Need help?** Press the button to open a ticket: a private channel where you can talk to the staff.
+  [🎫 Open a ticket]"
+`;
+
+exports[`help as the website shows it > example ticket-text.json 1`] = `
+"you:
+  ip!ticket
+inter·punct (edited):
+  ## 🎫 Tickets
+  -# Ready: members open tickets with [the button](https://discord.com/channels/<guild:Demo server>/<channel:help-desk>/<id>) in #help-desk.
+  **Category**
+  -# Each ticket is a channel in it that only the member and your staff can see.
+  **Staff**
+  -# Pinged when the member first writes in their ticket.
+  **Transcripts**
+  -# A copy of every message sent in tickets.
+  -# No channel yet? I'll make one that only your staff and I can see.
+  **Close tickets nobody wrote in**
+  -# When the member never writes.
+  **When a ticket closes**
+  -# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.
+  **Welcome message**
+  -# None: tickets start with “Thanks for opening a ticket. Write what you need here, and the staff will answer.”
+  **Question before it opens**
+  -# None: the ticket opens at once.
+  [‹ All settings]
+  ⟨select: Choose a category⟩
+  ⟨select: Nobody is pinged⟩
+  ⟨select: No transcripts⟩
+  [✨ Make one]
+  ⟨select: Never⟩
+  ⟨select: Delete it after a minute⟩
+  ⟨select: Only staff close tickets, nobody is told⟩
+  [Edit]
+  [Edit]
+  [📮 Change the button] [Open a test ticket] [Turn tickets off]
+inter·punct:
+  **Need help?** Press the button to open a ticket: a private channel where you can talk to the staff.
+  [🎫 Open a ticket]"
 `;
 
 exports[`help as the website shows it > example tictactoe.json 1`] = `
