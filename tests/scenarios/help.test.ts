@@ -143,7 +143,8 @@ describe("help", () => {
 	it("ip!help for an unknown page", async () => {
 		expect(await text(setup(), "ip!help nonsense")).toMatchInlineSnapshot(`
 			"<@<user:member>>, <:error:0> That help page could not be found. To see every topic, use \`ip!help\`.
-			More info: - help: \`ip!help help help\` — Show help for a command or topic, or the list of topics. Give a command name, like \`purge\` or \`slowmode\`, or a topic, like \`autodelete\`. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.
+			More info:
+			- help: \`ip!help help help\` — Show help for a command or topic, or the list of topics. Give a command name, like \`purge\` or \`slowmode\`, or a topic, like \`autodelete\`. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.
 			> More Info: <https://interpunct.info/errors/help-path-not-found>"
 		`);
 	});
@@ -156,7 +157,6 @@ describe("help", () => {
 			Some values are one word: everything up to the next space.
 			### Errors
 			- not-found: \`ip!help /arg/word/not-found\` — I need a word here.
-			More info: - Words: \`ip!help /arg/word\` — Give a single word with no spaces.
 			[On the website](<https://interpunct.info/arg/word?syntax=text>)
 			⟨select: Jump to a topic⟩
 			[‹ Back] [📣 Share]"
@@ -247,7 +247,8 @@ describe("help", () => {
 	it("/help command:nonsense", async () => {
 		expect(await slash(setup(), "nonsense")).toMatchInlineSnapshot(`
 			"<:error:0> That help page could not be found. To see every topic, use \`/help\`.
-			More info: - help: \`/help command:help help\` — Show help for a command or topic, or the list of topics. Give a command name, like \`purge\` or \`slowmode\`, or a topic, like \`autodelete\`. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.
+			More info:
+			- help: \`/help command:help help\` — Show help for a command or topic, or the list of topics. Give a command name, like \`purge\` or \`slowmode\`, or a topic, like \`autodelete\`. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.
 			> More Info: <https://interpunct.info/errors/help-path-not-found>"
 		`);
 	});

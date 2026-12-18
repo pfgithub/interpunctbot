@@ -324,6 +324,7 @@ describe("settings", () => {
 			);
 			expect(page.split("\n").slice(1, 21)).toMatchInlineSnapshot(`
 				[
+				  "## inter·punct settings",
 				  "-# For test guild. Each one's own command opens it too, like </quickrank:<id>>.",
 				  "👋 **Welcome and goodbye**",
 				  "-# Welcome: <#<channel:general>> · Goodbye: off",
@@ -343,7 +344,6 @@ describe("settings", () => {
 				  "-# Post a message with buttons members press to get roles. To change one: Apps → interpunct → Edit buttons on it.",
 				  "🏁 **Speedrun**",
 				  "-# On",
-				  "⚙️ **General**",
 				]
 			`);
 		});

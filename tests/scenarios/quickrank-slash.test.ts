@@ -639,7 +639,8 @@ describe("/quickrank and /rank", () => {
 				[
 				  "[4 flags 64] <:error:0> You need the **Manage Roles** permission or the quickrank role to give ranks. | pings {"parse":[],"users":[],"roles":[]}",
 				  "[4 flags 64] <:error:0> I don't know that rank. See the rank names in \`/quickrank\`.
-				More info: - Quickrank: \`/help command:quickrank\` — Let moderators give ranks from a member's message, by name or by a reaction.
+				More info:
+				- Quickrank: \`/help command:quickrank\` — Let moderators give ranks from a member's message, by name or by a reaction.
 				> More Info: <https://interpunct.info/errors/quickrank/invalid-role> | pings {"parse":[],"users":[],"roles":[]}",
 				]
 			`);

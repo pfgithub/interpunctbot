@@ -385,7 +385,7 @@ describe("dispatcher", () => {
 			expect(await run(s.general, s.owner, "ip!settings"))
 				.toMatchInlineSnapshot(`
 					[
-					  "[panel] <@<user:owner>>, ## inter·punct settings",
+					  "[panel] <@<user:owner>>, ",
 					]
 				`);
 			expect(await run(s.general, s.owner, "ip!settings events"))
