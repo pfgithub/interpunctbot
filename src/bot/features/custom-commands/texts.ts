@@ -2,7 +2,7 @@
 
 import { truncate } from "../../../lib/text";
 import { code, userMarkdown, type Catalog, type Text } from "../../framework";
-import type { CustomCommand, CustomCommands } from "./storage";
+import { commandsOf, type CustomCommand, type CustomCommands } from "./storage";
 
 /** What a custom command posts, in a line of the list of them. */
 function whatItPosts(t: Catalog, c: CustomCommand): Text {
@@ -27,7 +27,7 @@ export function allCommands(
 	panel: Text,
 ): Text {
 	return t.customCommands.list.all(
-		Object.entries(all)
+		commandsOf(all)
 			.sort(([a], [b]) => a.localeCompare(b))
 			.map(([name, c]) =>
 				t.customCommands.list.line(typed(name), whatItPosts(t, c)),

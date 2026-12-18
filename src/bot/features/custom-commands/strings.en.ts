@@ -120,8 +120,11 @@ To point a list at another paste, rename it or delete it, press **Edit** on it i
 		noText: (command: Text) =>
 			md`This saved reply has no text. Give it one with **Edit** in ${command}.`,
 	},
-	/** why a save didn't happen (save-reply.ts) */
+	/** why what a form was submitted with isn't a command (save-reply.ts) */
 	whyNot: {
+		/** what was typed is kept as a draft; `editWith` is /command */
+		kept: (why: Text, editWith: Text) =>
+			md`${why}\n-# Kept as you typed it in ${editWith}: it doesn't run until that's fixed with its **Edit**.`,
 		exists: (name: Text, editWith: Text) =>
 			md`There's already a command named ${name}: choose another name, or edit that one with ${editWith}.`,
 		reserved: (name: Text) =>
@@ -163,6 +166,20 @@ To point a list at another paste, rename it or delete it, press **Edit** on it i
 			panelName
 				? md`**${name}** 🔘 a saved panel\n-# Posts the role buttons saved as ${panelName}.`
 				: md`**${name}** 🔘 a saved panel\n-# Posts the role buttons.`,
+		/** a draft's card: a form's answer kept as typed, what's wrong with it, the start of its text */
+		draft: (
+			name: Text,
+			problem: Text | undefined,
+			preview: Text | undefined,
+		) => {
+			const why = problem
+				? md`-# ⚠️ ${problem}`
+				: // prettier-ignore
+					md`-# Nothing is wrong with it any more: submit its **Edit** form to use it.`;
+			return preview
+				? md`**${name}** doesn't run yet\n${why}\n${preview}`
+				: md`**${name}** doesn't run yet\n${why}`;
+		},
 		edit: "Edit",
 		// prettier-ignore
 		none: md`-# None yet. Add one here, or save a good answer from its message: Apps → interpunct → Save as a saved reply.`,

@@ -37,10 +37,13 @@ import {
 	buttonStyle,
 	MAX_LABEL,
 	MAX_URL,
+	urlProblem,
 	type PanelButton,
 } from "./stored-panel";
 import {
 	MAX_BUTTONS,
+	MAX_TEXT,
+	textProblem,
 	type Emoji,
 	type State,
 	type BuilderMsg,
@@ -51,6 +54,7 @@ import {
 	storedMarkdown,
 } from "./builder-state";
 import { plainOf } from "../../framework";
+import { truncate } from "../../../lib/text";
 
 const emojiText = (id: string | undefined, emojis: readonly Emoji[]) => {
 	if (!id) return undefined;
@@ -61,11 +65,17 @@ const emojiText = (id: string | undefined, emojis: readonly Emoji[]) => {
 
 // ---------------------------------------------------------------- rendering
 
-function previewButton(b: PanelButton, i: number, s: State) {
+/** What's wrong with a link button's URL; undefined for another button. */
+const linkProblem = (t: Catalog, b: PanelButton) =>
+	b.action.kind === "link" ? urlProblem(t, b.action.url ?? "") : undefined;
+
+function previewButton(t: Catalog, b: PanelButton, i: number, s: State) {
 	const emoji = emojiText(b.emoji, s.emojis);
+	// a link that can't be opened is marked ⚠️
+	const mark = linkProblem(t, b) ? "⚠️" : "🔗";
 	return button<BuilderMsg>({
 		label: userPlain(
-			b.action.kind === "link" ? `🔗 ${b.label}` : b.label || "​",
+			b.action.kind === "link" ? `${mark} ${b.label}` : b.label || "​",
 		),
 		...(emoji ? { emoji } : {}),
 		style: b.action.kind === "link" ? "secondary" : buttonStyle(b.color),
@@ -86,7 +96,7 @@ function renderMessage(s: State, ctx: Ctx) {
 			row<BuilderMsg>(
 				...s.buttons
 					.slice(i, i + MAX_ROW_BUTTONS)
-					.map((b, j) => previewButton(b, i + j, s)),
+					.map((b, j) => previewButton(ctx.t, b, i + j, s)),
 			),
 		);
 	const room = MAX_BUTTONS - s.buttons.length;
@@ -94,6 +104,7 @@ function renderMessage(s: State, ctx: Ctx) {
 	const where = s.posted
 		? v.postedIn(channelMention(s.posted.channel))
 		: v.howItWorks;
+	const bad = textProblem(ctx.t, s);
 	return layout<BuilderMsg>([
 		...(s.settings
 			? [settingsBackRow<BuilderMsg>(ctx.t, { t: "settings" })]
@@ -104,9 +115,11 @@ function renderMessage(s: State, ctx: Ctx) {
 				s.design
 					? v.design(userMarkdown(s.text))
 					: s.text
-						? userMarkdown(s.text)
+						? // text kept as typed can be longer than a message holds
+							userMarkdown(truncate(s.text, MAX_TEXT))
 						: v.noText,
 			),
+			...(bad ? [textBlock(warned(bad))] : []),
 			...rows,
 			...(s.note
 				? [
@@ -219,15 +232,20 @@ function sentence(t: Catalog, b: PanelButton): Text {
 	}
 }
 
+/** A problem under what it's about: small, marked ⚠️. */
+const warned = (problem: Text) => concatText(storedMarkdown("-# ⚠️ "), problem);
+
 function renderButton(s: State, i: number, ctx: Ctx) {
 	const v = ctx.t.panels.view;
 	const b = s.buttons[i]!;
+	const bad = linkProblem(ctx.t, b);
 	return layout<BuilderMsg>([
 		container<BuilderMsg>({}, [
 			textBlock(
 				v.buttonPage(i + 1, s.buttons.length, sentence(ctx.t, b)),
 			),
-			row<BuilderMsg>(previewButton(b, i, s)),
+			...(bad ? [textBlock(warned(bad))] : []),
+			row<BuilderMsg>(previewButton(ctx.t, b, i, s)),
 		]),
 		row<BuilderMsg>(
 			button({ label: v.changeText, on: { t: "label" } }),

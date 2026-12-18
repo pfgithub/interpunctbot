@@ -5,7 +5,9 @@
 //   paste's link, and an empty link deletes it;
 // - a panel's command (made before /panel, which posts a saved role-button message) shows
 //   the message it posts; Edit renames it, and an empty name deletes it.
-// Add a reply and Add a quote list open the same forms, empty.
+// Add a reply and Add a quote list open the same forms, empty. An answer that can't be a
+// command is kept as a draft (save-reply.ts): its card says what's wrong, and its Edit opens
+// its form with what was typed.
 
 import { openSettings } from "../settings";
 import {
@@ -44,10 +46,19 @@ import {
 	type Catalog,
 	type Ctx,
 	type Text,
+	type TextNode,
+	treeText,
 } from "../../framework";
-import { saveCommand, saveReply, whyNot, type Saved } from "./save-reply";
-import { pasteIdOf } from "./quote-lists";
-import { loadCustomCommands } from "./storage";
+import {
+	draftProblem,
+	problemText,
+	replyName,
+	saveTyped,
+	whyNot,
+	type Saved,
+	type Typed,
+} from "./save-reply";
+import { loadCustomCommands, type Draft } from "./storage";
 import { ownGet } from "../../../lib/safekeys";
 import { optional } from "../../../lib/optional";
 import { truncate } from "../../../lib/text";
@@ -58,7 +69,19 @@ type Reply = { name: string; type: "reply"; text: string; design?: Design };
 type Entry =
 	| Reply
 	| { name: string; type: "quotes"; pasteId?: string }
-	| { name: string; type: "panel"; panelName?: string };
+	| { name: string; type: "panel"; panelName?: string }
+	| {
+			/** its key (storage.ts draftKey) */
+			name: string;
+			type: "draft";
+			of: Draft["of"];
+			/** the name as typed */
+			typed: string;
+			/** the start of a reply's text */
+			value: string;
+			/** what's wrong with it, as its text's tree; none if nothing is any more */
+			problem?: TextNode;
+	  };
 
 type State = {
 	prefix: string;
@@ -79,8 +102,29 @@ const NAMES_MAX = 20;
 async function load(ctx: GuildCtx): Promise<State> {
 	const guild = ctx.guild;
 	const all = await loadCustomCommands(guild.id);
+	const editWith = await callOf(ctx, savedRepliesCommand);
 	const entries = Object.entries(all)
 		.map(([name, c]): Entry => {
+			if (c.type === "draft") {
+				const problem = draftProblem(ctx, all, c);
+				return {
+					name,
+					type: "draft",
+					of: c.of,
+					typed: c.name,
+					value: c.of === "reply" ? truncate(c.value, 400) : "",
+					...(problem
+						? {
+								problem: problemText(
+									ctx.t,
+									problem,
+									c.name,
+									editWith,
+								).node,
+							}
+						: {}),
+				};
+			}
 			if (c.type === "quotes")
 				return { name, type: "quotes", pasteId: c.pasteId };
 			if (c.type === "panel")
@@ -93,15 +137,23 @@ async function load(ctx: GuildCtx): Promise<State> {
 				...(design ? { design } : {}),
 			};
 		})
-		.sort((a, b) => a.name.localeCompare(b.name));
+		// by name, a draft after the command of its name
+		.sort(
+			(a, b) =>
+				nameOf(a).localeCompare(nameOf(b)) ||
+				Number(a.type === "draft") - Number(b.type === "draft"),
+		);
 	return { prefix: await guild.settings.loadPrefix(), entries };
 }
+
+/** An entry's name: a draft's as it would be stored. */
+const nameOf = (e: Entry) => (e.type === "draft" ? replyName(e.typed) : e.name);
 
 /** "And" the commands as members type them, the first NAMES_MAX of them, then how many more. */
 function andNames(t: Catalog, prefix: string, entries: Entry[]): Text {
 	const names = entries
 		.slice(0, NAMES_MAX)
-		.map((e) => code(typedCommand(prefix, e.name)));
+		.map((e) => code(typedCommand(prefix, nameOf(e))));
 	return t.customCommands.panel.andOthers(
 		names,
 		entries.length - names.length,
@@ -124,7 +176,7 @@ function preview(text: string): string {
 
 /** An entry's card: its name as members type it, then what it posts. */
 function entryText(t: Catalog, prefix: string, e: Entry): Text {
-	const name = code(typedCommand(prefix, e.name));
+	const name = code(typedCommand(prefix, nameOf(e)));
 	const p = t.customCommands.panel;
 	switch (e.type) {
 		case "reply":
@@ -135,6 +187,12 @@ function entryText(t: Catalog, prefix: string, e: Entry): Text {
 			return p.savedPanel(
 				name,
 				e.panelName ? code(e.panelName) : undefined,
+			);
+		case "draft":
+			return p.draft(
+				name,
+				e.problem && treeText(e.problem),
+				e.value ? userMarkdown(preview(e.value)) : undefined,
 			);
 	}
 }
@@ -242,7 +300,7 @@ function nameInput(t: Catalog, name?: string, required = true) {
 function listForm(
 	t: Catalog,
 	msg: Msg,
-	editing?: { name: string; pasteId: string },
+	editing?: { name: string; link: string },
 ) {
 	const p = t.customCommands.panel;
 	return modal<Msg>({
@@ -257,9 +315,7 @@ function listForm(
 					required: !editing,
 					maxLength: 100,
 					placeholder: p.linkSample,
-					...(editing
-						? { value: `https://pastebin.com/${editing.pasteId}` }
-						: {}),
+					...(editing?.link ? { value: editing.link } : {}),
 				}),
 			}),
 			modalText(p.howTo),
@@ -309,56 +365,68 @@ async function formFor(
 		case "quotes":
 			return listForm(ctx.t, msg, {
 				name: entry.name,
-				pasteId: now.pasteId,
+				link: `https://pastebin.com/${now.pasteId}`,
 			});
 		case "panel":
 			return panelCommandForm(ctx.t, msg, entry.name, now.panelName);
+		case "draft":
+			// what was typed, as it was typed
+			switch (now.of) {
+				case "reply":
+					return form(ctx.t, msg, {
+						name: now.name,
+						type: "reply",
+						text: now.value,
+					});
+				case "quotes":
+					return listForm(ctx.t, msg, {
+						name: now.name,
+						link: now.value,
+					});
+				case "panel":
+					return panelCommandForm(ctx.t, msg, now.name, now.value);
+			}
 	}
+}
+
+/** What the form for `msg` (on `entry`) was submitted with, or undefined when its entry is gone. */
+async function typedIn(
+	ctx: GuildCtx,
+	entry: Entry | undefined,
+	input: Input,
+): Promise<Typed | undefined> {
+	const name = input.text("name");
+	if (input.fields.has("text"))
+		return { of: "reply", name, value: input.text("text") };
+	if (input.fields.has("link"))
+		return { of: "quotes", name, value: input.text("link") };
+	// a panel's command (or its draft): renamed, or deleted with an empty name
+	if (!entry) return undefined;
+	const now = ownGet(await loadCustomCommands(ctx.guild.id), entry.name);
+	if (now?.type === "panel")
+		return { of: "panel", name, value: now.panelName };
+	if (now?.type === "draft" && now.of === "panel")
+		return { of: "panel", name, value: now.value };
+	return undefined;
 }
 
 /** Saves what the form for `msg` (on `entry`) was submitted with. */
 async function saveForm(
 	ctx: GuildCtx,
-	msg: Msg,
 	entry: Entry | undefined,
 	input: Input,
 ): Promise<{ outcome: Saved; name: string }> {
-	const guildId = ctx.guild.id;
 	const name = input.text("name");
-	const was = entry ? { was: entry.name } : {};
-	if (input.fields.has("text"))
-		return {
-			name,
-			outcome: await saveReply(ctx, guildId, {
-				...was,
-				name,
-				typed: input.text("text"),
-			}),
-		};
-	if (input.fields.has("link")) {
-		const link = input.text("link").trim();
-		const pasteId = pasteIdOf(link);
-		if (link && !pasteId) return { name, outcome: "not a paste link" };
-		return {
-			name,
-			outcome: await saveCommand(ctx, guildId, {
-				...was,
-				name,
-				command: pasteId ? { type: "quotes", pasteId } : undefined,
-			}),
-		};
-	}
-	// a panel's command: renamed, or deleted with an empty name
-	if (!entry || entry.type !== "panel") return { name, outcome: "missing" };
-	const now = ownGet(await loadCustomCommands(guildId), entry.name);
-	if (now?.type !== "panel") return { name, outcome: "missing" };
+	const typed = await typedIn(ctx, entry, input);
+	if (!typed) return { name, outcome: "missing" };
+	const of = entry
+		? entry.type === "draft"
+			? { draft: entry.name }
+			: { was: entry.name }
+		: {};
 	return {
 		name,
-		outcome: await saveCommand(ctx, guildId, {
-			...was,
-			name: name.trim() ? name : entry.name,
-			command: name.trim() ? now : undefined,
-		}),
+		outcome: await saveTyped(ctx, ctx.guild.id, { ...of, ...typed }),
 	};
 }
 
@@ -388,7 +456,7 @@ export const repliesPanel = element<State, Msg, InServer>({
 			const opened = await formFor(ctx, msg, entry);
 			return opened ? { modal: opened } : { state: await load(ctx) };
 		}
-		const { outcome, name } = await saveForm(ctx, msg, entry, ctx.input);
+		const { outcome, name } = await saveForm(ctx, entry, ctx.input);
 		const why = whyNot(
 			ctx.t,
 			outcome,

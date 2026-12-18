@@ -195,6 +195,73 @@ describe("/panel builder", () => {
 		`);
 	});
 
+	/** The values the form `user` has open is filled with, by its fields' keys. */
+	function formValues(session: FlowSession, user = "owner") {
+		const values: Record<string, unknown> = {};
+		JSON.stringify(session.modals.get(user)!.data, (_key, v: unknown) => {
+			const input = v as { custom_id?: unknown; value?: unknown } | null;
+			if (
+				input &&
+				typeof input === "object" &&
+				typeof input.custom_id === "string" &&
+				"value" in input
+			)
+				values[input.custom_id] = input.value;
+			return v;
+		});
+		return values;
+	}
+
+	/** The messages in #general everyone sees (what was posted). */
+	const publicIn = (session: FlowSession) =>
+		session
+			.messagesFor(session.channel("general"))
+			.filter((m) => !t.discord.ephemeralFor.has(m.id));
+
+	it("text that can't be posted is kept as typed: the builder says what's wrong, and Post waits", async () => {
+		const { session, last, builder } = await server();
+		const broken = design(1).slice(0, 20);
+		await play(session, [
+			{ as: "owner", in: "general", slash: "panel" },
+			{ click: "Write the text" },
+			{ submit: { Text: broken } },
+		]);
+		expect(last()).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  :warning: That design code is cut short or changed: copy it from the website again.
+			  -# The text stays as you typed it, and can't be posted until that's fixed."
+		`);
+		expect(builder()).toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /panel):
+			  ## 🔘 A message with buttons
+			  -# Members press a role's button to get it, and again to take it off.
+			  ipd1.i65WKqksSFWyMjT
+			  -# ⚠️ That design code is cut short or changed: copy it from the website again.
+			  [✏️ Write the text] [🔗 Add a link]
+			  ⟨select: Add role buttons⟩
+			  ⟨select: Post in⟩
+			  [Post]"
+		`);
+		await play(session, [{ click: "Write the text" }]);
+		expect(formValues(session)).toEqual({ text: broken });
+		await play(session, [{ click: "Post" }]);
+		expect(last()).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  :warning: That design code is cut short or changed: copy it from the website again.
+			  -# The text stays as you typed it, and can't be posted until that's fixed."
+		`);
+		expect(publicIn(session)).toEqual([]);
+		// fixed: posted
+		await play(session, [
+			{ click: "Write the text" },
+			{ submit: { Text: "Pick a role" } },
+			{ click: "Post" },
+		]);
+		expect(publicIn(session).map((m) => m.content)).toEqual([
+			"Pick a role",
+		]);
+	});
+
 	it("the text: too long, or a design whose link buttons join the buttons, as many as fit", async () => {
 		const { session, last, builder } = await server();
 		await play(session, [
@@ -210,8 +277,14 @@ describe("/panel builder", () => {
 		await play(session, [{ submit: { Text: "x".repeat(2001) } }]);
 		expect(last()).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: The text can have at most 2000 characters. For more, make it a design on the website."
+			  :warning: The text can have at most 2000 characters. For more, make it a design on the website.
+			  -# The text stays as you typed it, and can't be posted until that's fixed."
 		`);
+		expect(builder()).toContain(
+			"-# ⚠️ The text can have at most 2000 characters.",
+		);
+		await play(session, [{ click: "Write the text" }]);
+		expect(formValues(session)).toEqual({ text: "x".repeat(2001) });
 		await play(session, [
 			{ click: "Write the text" },
 			{ submit: { Text: design(1, 1) } },
@@ -279,37 +352,72 @@ describe("/panel builder", () => {
 		).toEqual([]);
 	});
 
-	it("link buttons: what's wrong with a link, and a button needs text or an emoji", async () => {
+	it("link buttons: a link that can't be opened is kept as typed and its button says what's wrong; a button needs text or an emoji", async () => {
 		const { session, last, builder } = await server();
 		await play(session, [{ as: "owner", in: "general", slash: "panel" }]);
 		const answers: string[] = [];
-		for (const link of ["not a link", "ftp://example.com", "   "]) {
+		for (const [label, link] of [
+			["A", "not a link"],
+			["B", "ftp://example.com"],
+			["C", "   "],
+		] as const) {
 			await play(session, [
 				{ click: "Add a link" },
-				{ submit: { Text: "Site", Link: link } },
+				{ submit: { Text: label, Link: link } },
 			]);
 			answers.push(last());
 		}
 		expect(answers).toMatchInlineSnapshot(`
 			[
 			  "inter·punct (only owner, owner used a component):
-			  :warning: Invalid URL. URL must start with \`http://\` or \`https://\`",
+			  :warning: Invalid URL. URL must start with \`http://\` or \`https://\`
+			  -# The button keeps the link as you typed it. Until it's fixed, the posted button opens a page that says what's wrong.",
 			  "inter·punct (only owner, owner used a component):
-			  :warning: URL must start with \`http://\` or \`https://\`",
+			  :warning: URL must start with \`http://\` or \`https://\`
+			  -# The button keeps the link as you typed it. Until it's fixed, the posted button opens a page that says what's wrong.",
 			  "inter·punct (only owner, owner used a component):
-			  :warning: No URL",
+			  :warning: No URL
+			  -# The button keeps the link as you typed it. Until it's fixed, the posted button opens a page that says what's wrong.",
 			]
 		`);
+		expect(builder()).toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /panel):
+			  ## 🔘 A message with buttons
+			  -# Members press a role's button to get it, and again to take it off. Press a button to change it.
+			  -# No text yet: **Write the text** puts a line above the buttons.
+			  [⚠️ A] [⚠️ B] [⚠️ C]
+			  [✏️ Write the text] [🔗 Add a link]
+			  ⟨select: Add role buttons⟩
+			  ⟨select: Post in⟩
+			  [Post]"
+		`);
+		await play(session, [{ click: "⚠️ A" }]);
+		expect(builder()).toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /panel):
+			  ## Button 1 of 3
+			  Opens not a link.
+			  -# ⚠️ Invalid URL. URL must start with \`http://\` or \`https://\`
+			  [⚠️ A]
+			  [Change the text] [Change the link]
+			  ⟨select: No emoji⟩
+			  [◀️ Earlier](off) [▶️ Later] [Remove] [Done]"
+		`);
+		await play(session, [{ click: "Change the link" }]);
+		expect(formValues(session)).toEqual({ url: "not a link" });
 		await play(session, [
-			{ click: "Add a link" },
-			{ submit: { Text: "Site", Link: "https://example.com" } },
-			{ click: "🔗 Site" },
+			{ submit: { Link: "https://example.com" } },
+			{ click: "Done" },
+			{ click: "⚠️ B" },
+			{ click: "Remove" },
+			{ click: "⚠️ C" },
+			{ click: "Remove" },
+			{ click: "🔗 A" },
 		]);
 		expect(builder()).toMatchInlineSnapshot(`
 			"inter·punct (only owner, edited, owner used /panel):
 			  ## Button 1 of 1
 			  Opens https://example.com.
-			  [🔗 Site]
+			  [🔗 A]
 			  [Change the text] [Change the link]
 			  ⟨select: No emoji⟩
 			  [◀️ Earlier](off) [▶️ Later](off) [Remove] [Done]"
@@ -324,8 +432,23 @@ describe("/panel builder", () => {
 		await play(session, [{ submit: { Link: "example.com" } }]);
 		expect(last()).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: Invalid URL. URL must start with \`http://\` or \`https://\`"
+			  :warning: Invalid URL. URL must start with \`http://\` or \`https://\`
+			  -# The button keeps the link as you typed it. Until it's fixed, the posted button opens a page that says what's wrong."
 		`);
+		// posted, its link opens the website's page that says what's wrong
+		await play(session, [{ click: "Done" }, { click: "Post" }]);
+		const link = allComponents(
+			publicIn(session)[0]!.components as Component[],
+		).find((c) => c.label === "A")!;
+		const url = new URL(link.url!);
+		expect([url.origin + url.pathname, url.searchParams.get("reason")])
+			.toMatchInlineSnapshot(`
+				[
+				  "https://interpunct.info/invalid-url.html",
+				  "Invalid URL. URL must start with \`http://\` or \`https://\`",
+				]
+			`);
+		await play(session, [{ click: "⚠️ A" }]);
 		await play(session, [{ click: "Change the text" }]);
 		expect(form(session)).toMatchInlineSnapshot(`
 			[
@@ -441,7 +564,7 @@ describe("/panel builder", () => {
 				`);
 			// its link's form starts empty: Discord refuses a form whose value is longer than the field takes
 			await play(session, [
-				{ click: "🔗 Docs" },
+				{ click: "⚠️ Docs" },
 				{ click: "Change the link" },
 			]);
 			const input = JSON.stringify(
@@ -477,14 +600,14 @@ describe("/panel builder", () => {
 				  ## 🔘 A message with buttons
 				  -# Members press a role's button to get it, and again to take it off. Press a button to change it.
 				  Read the rules
-				  [Pick] [🔗 Link] [Nothing] [Other]
+				  [Pick] [⚠️ Link] [Nothing] [Other]
 				  [✏️ Write the text] [🔗 Add a link]
 				  ⟨select: Add role buttons⟩
 				  ⟨select: Post in⟩
 				  [Post]"
 			`);
 			const pages: string[] = [];
-			for (const button of ["Pick", "🔗 Link", "Nothing", "Other"]) {
+			for (const button of ["Pick", "⚠️ Link", "Nothing", "Other"]) {
 				await play(session, [{ click: button }]);
 				pages.push(builder().split("\n")[2]!);
 				await play(session, [{ click: "Done" }]);

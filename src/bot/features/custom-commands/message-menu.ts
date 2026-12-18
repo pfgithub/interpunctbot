@@ -49,7 +49,7 @@ import {
 	Plain,
 } from "../../framework";
 import { savedRepliesCommand } from "./panel";
-import { replyName, saveReply, whyNot } from "./save-reply";
+import { replyName, saveTyped, whyNot } from "./save-reply";
 import { loadCustomCommands } from "./storage";
 import { firstLine, truncate } from "../../../lib/text";
 import { hasPermissions } from "../../../lib/permissions";
@@ -135,9 +135,10 @@ export const saveRoute = route({
 	parse: () => ({}),
 	async handle(ctx): Promise<Response> {
 		const name = ctx.input?.text("name") ?? "";
-		const outcome = await saveReply(ctx, ctx.guild.id, {
+		const outcome = await saveTyped(ctx, ctx.guild.id, {
+			of: "reply",
 			name,
-			typed: ctx.input?.text("text") ?? "",
+			value: ctx.input?.text("text") ?? "",
 		});
 		const editWith = await callOf(ctx, savedRepliesCommand);
 		const why = whyNot(ctx.t, outcome, name, editWith);

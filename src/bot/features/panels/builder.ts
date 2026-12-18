@@ -52,7 +52,7 @@ import {
 import { loadPanel, recentPanels } from "./storage";
 import {
 	MAX_BUTTONS,
-	MAX_TEXT,
+	textProblem,
 	type Emoji,
 	type State,
 	type BuilderMsg,
@@ -84,6 +84,8 @@ function message(
 ): { message: View } | { error: Text } {
 	if (!s.buttons.length && !s.text)
 		return { error: ctx.t.panels.builder.nothingYet };
+	const bad = textProblem(ctx.t, s);
+	if (bad) return { error: ctx.t.panels.builder.textProblem(bad) };
 	const shown = panelMessage(ctx, saved(s), "send");
 	if ("error" in shown || (!s.design && !replacesFancy)) return shown;
 	// the buttons where the design's Role buttons block is (else under it); a fancy message
@@ -174,20 +176,28 @@ function addRoles(ctx: GuildCtx, s: State, ids: RoleId[]) {
 	};
 }
 
-/** Write the text: the form, then plain text or a design (its link buttons join the buttons). */
+/**
+ * Write the text: the form, then plain text or a design (its link buttons join the
+ * buttons). Text that can't be posted is kept as typed, with a warning saying why.
+ */
 function setText(ctx: GuildCtx, s: State): Update<State, BuilderMsg> {
 	const plain = { ...s, note: undefined };
 	if (!ctx.input?.fields.has("text")) return { modal: textForm(ctx.t, s) };
-	const box = readBox(ctx.t, ctx.input.text("text"), (t) => t, ["buttons"]);
-	if ("problem" in box) return { response: warning(box.problem) };
-	if (!box.design) {
-		if (box.text.length > MAX_TEXT)
-			return {
-				response: warning(ctx.t.panels.builder.textTooLong(MAX_TEXT)),
-			};
-		return {
-			state: { ...plain, text: box.text, design: undefined },
+	const typed = ctx.input.text("text").trim();
+	const box = readBox(ctx.t, typed, (t) => t, ["buttons"]);
+	if ("problem" in box || !box.design) {
+		const state = {
+			...plain,
+			text: "problem" in box ? typed : box.text,
+			design: undefined,
 		};
+		const bad = textProblem(ctx.t, state);
+		return bad
+			? {
+					state,
+					response: warning(ctx.t.panels.builder.textProblem(bad)),
+				}
+			: { state };
 	}
 	// the design's own link buttons join the message's buttons, where they go
 	const { design, links } = takeLinkRows(box.design);
@@ -308,10 +318,12 @@ function addLink(ctx: GuildCtx, s: State): Update<State, BuilderMsg> {
 	if (!fields?.has("url")) return { modal: linkForm(ctx.t) };
 	const label = ctx.input!.text("label").trim();
 	const url = ctx.input!.text("url").trim();
-	// the form caps the label's length
+	// the form caps the label's length; a URL that can't be opened is kept as typed
 	const bad = urlProblem(ctx.t, url);
-	if (bad) return { response: warning(bad) };
 	return {
+		...(bad
+			? { response: warning(ctx.t.panels.builder.linkProblem(bad)) }
+			: {}),
 		state: {
 			...s,
 			buttons: [

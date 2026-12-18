@@ -879,7 +879,8 @@ exports[`panel builder: changing the picked button > url: bad 1`] = `
     "message": {
       "rows": undefined,
       "text": Text {
-        "markdown": "Invalid URL. URL must start with \`http://\` or \`https://\`",
+        "markdown": "Invalid URL. URL must start with \`http://\` or \`https://\`
+-# The button keeps the link as you typed it. Until it's fixed, the posted button opens a page that says what's wrong.",
         "pings": {
           "everyone": false,
           "roles": [],
@@ -889,6 +890,44 @@ exports[`panel builder: changing the picked button > url: bad 1`] = `
     },
     "tone": "warning",
     "visibility": "private",
+  },
+  "state": {
+    "buttons": [
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "accept",
+        "emoji": "🙂",
+        "label": "Cool",
+      },
+      {
+        "action": {
+          "kind": "link",
+          "url": "nope",
+        },
+        "color": "secondary",
+        "label": "Site",
+      },
+      {
+        "action": {
+          "kind": "role",
+          "role_id": "10",
+          "role_name": "cool",
+        },
+        "color": "primary",
+        "emoji": "🎲",
+        "label": "",
+      },
+    ],
+    "channel": "2",
+    "emojis": [],
+    "note": "Saved.",
+    "pick": 1,
+    "saved": [],
+    "text": "Pick a role",
   },
 }
 `;
