@@ -234,6 +234,16 @@ pre.codeblock code {
 	margin: 0 4px 3.2px 0;
 	vertical-align: middle;
 }
+a.mention {
+	text-decoration: none;
+}
+.message-link .link-sep {
+	margin: 0 2px;
+}
+.message-link .message-icon {
+	margin-bottom: 2px;
+	vertical-align: middle;
+}
 .mention:hover {
 	background: var(--blurple);
 	color: white;

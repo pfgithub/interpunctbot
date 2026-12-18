@@ -303,12 +303,12 @@ describe("ticket commands", () => {
 			"ip!ticket",
 		);
 		expect(t.discord.redact(panel.text)).toContain(
-			"-# Ready: members open tickets by reacting in <#<channel:rank-requests>>.\n-# Reacting to [this message](https://discord.com/channels/<guild:test guild>/<channel:rank-requests>/<id>) in <#<channel:rank-requests>> also opens a ticket.",
+			"-# Ready: members open tickets by reacting in <#<channel:rank-requests>>.\n-# Reacting to https://discord.com/channels/<guild:test guild>/<channel:rank-requests>/<id> also opens a ticket.",
 		);
 		await panel.press("Stop the reactions");
 		expect((await stored(s))?.invitationStopped).toBe(true);
 		expect(t.discord.redact(panel.text)).toContain(
-			"-# Almost ready: post the button.\n-# Reacting to [the old message](https://discord.com/channels/<guild:test guild>/<channel:rank-requests>/<id>) in <#<channel:rank-requests>> no longer opens a ticket.",
+			"-# Almost ready: post the button.\n-# Reacting to https://discord.com/channels/<guild:test guild>/<channel:rank-requests>/<id> no longer opens a ticket.",
 		);
 		const start = t.discord.mark();
 		t.discord.userReacts(s.invitation, s.member, "📬");

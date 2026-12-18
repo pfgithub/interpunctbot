@@ -83,6 +83,17 @@ function timestamp(seconds: number, style: string, now: number): string {
 	);
 }
 
+/** Discord's message icon, after a message link's channel. */
+const MESSAGE_ICON = [
+	'<svg class="message-icon" width="16" height="16" viewBox="0 0 24 24" aria-label="message">',
+	'<path fill="currentColor" d="M12 2C6.48 2 2 6.03 2 11c0 2.4 1.05 4.58 2.76 6.2-.2 1.5-.9 2.9-1.98 3.98a.5.5 0 0 0 .4.85c2.1-.13 4.04-.9 5.58-2.12.99.26 2.08.4 3.24.4 5.52 0 10-4.03 10-9S17.52 2 12 2Z"/>',
+	"</svg>",
+].join("");
+
+/** A link to a channel or a message on Discord, which Discord shows as a mention. */
+const DISCORD_LINK =
+	"https://(?:(?:ptb|canary)\\.)?discord(?:app)?\\.com/channels/(?:\\d+|@me)/(\\d+)(?:/(\\d+))?";
+
 type Rule = {
 	re: RegExp;
 	render: (m: RegExpExecArray, ctx: MdContext) => string;
@@ -131,6 +142,16 @@ const RULES: Rule[] = [
 	{
 		re: /<\/([\w -]+):(\d+)>/,
 		render: (m) => `<span class="mention">/${escapeHtml(m[1]!)}</span>`,
+	},
+	{
+		// Discord shows its own links as the channel, and a message icon for a message
+		re: new RegExp(`<(${DISCORD_LINK})>|(${DISCORD_LINK})(?![\\w/])`),
+		render: (m, ctx) => {
+			const url = m[1] ?? m[4]!;
+			const channel = m[2] ?? m[5]!;
+			const message = m[3] ?? m[6];
+			return `<a class="mention channel-mention${message ? " message-link" : ""}" href="${escapeHtml(ctx.href?.(url) ?? url)}"${ctx.newTab?.(url) === false ? "" : ' target="_blank" rel="noreferrer"'}>${CHANNEL_ICON}${escapeHtml(ctx.name?.(channel) ?? "unknown")}${message ? `<span class="link-sep">›</span>${MESSAGE_ICON}` : ""}</a>`;
+		},
 	},
 	{
 		re: /\[([^\]\n]+)\]\(<?(https?:\/\/[^\s)>]+)>?\)/,

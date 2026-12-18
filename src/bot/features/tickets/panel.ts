@@ -382,10 +382,7 @@ function olderLines(ctx: GuildCtx, config: State): Text[] {
 			? [
 					(config.invitationStopped
 						? said.invitationStopped
-						: said.invitation)(
-						messageUrl(ctx, invitation),
-						channelMention(invitation.channel),
-					),
+						: said.invitation)(messageUrl(ctx, invitation)),
 				]
 			: []),
 		...(logsChannel

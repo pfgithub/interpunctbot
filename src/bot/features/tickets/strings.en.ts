@@ -383,11 +383,11 @@ export const en = defineCatalog({
 		// prettier-ignore
 		noQuestion: md`-# None.`,
 		edit: "Edit",
-		/** `link` is the message's link */
-		invitationStopped: (link: string, channel: Text) =>
-			md`Reacting to [the old message](${new Text(link)}) in ${channel} no longer opens a ticket.`,
-		invitation: (link: string, channel: Text) =>
-			md`Reacting to [this message](${new Text(link)}) in ${channel} also opens a ticket.`,
+		/** `link` is the message's link, which Discord shows as its channel and a message icon */
+		invitationStopped: (link: string) =>
+			md`Reacting to ${new Text(link)} no longer opens a ticket.`,
+		invitation: (link: string) =>
+			md`Reacting to ${new Text(link)} also opens a ticket.`,
 		logsStopped: (channel: Text) =>
 			md`${channel} no longer gets a line when a ticket opens or closes.`,
 		logs: (channel: Text) =>

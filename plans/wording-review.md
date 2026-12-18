@@ -59,13 +59,13 @@ Ask of each sentence, in order:
 
 ### Examples
 
-| Before                                                                                                                 | After                                                                                                    |
-| ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| That's too long: a message holds 2000 characters, and this one comes to 2623. Shorten it.                              | This message is 2623 characters long. The limit is 2000.                                                 |
-| Ban members who join with certain words in their name: the list of words, to add or remove some.                       | Bans anyone who joins with one of these words in their name. Add or remove words here.                   |
-| Reacting to [a message](<>) in #help opens a ticket too, as set up before the button. To use only the button, stop it. | Reacting to [this message](<>) in #help also opens a ticket.                                             |
-| Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.                          | (cut: the select under it says when the channel is deleted)                                              |
-| Pick a game. For a two-player game, pick who to play against, or leave that empty so anyone can join.                  | Choose a game. For two-player games, choose an opponent, or leave the opponent blank to let anyone join. |
+| Before                                                                                                                 | After                                                                                                     |
+| ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| That's too long: a message holds 2000 characters, and this one comes to 2623. Shorten it.                              | This message is 2623 characters long. The limit is 2000.                                                  |
+| Ban members who join with certain words in their name: the list of words, to add or remove some.                       | Bans anyone who joins with one of these words in their name. Add or remove words here.                    |
+| Reacting to [a message](<>) in #help opens a ticket too, as set up before the button. To use only the button, stop it. | Reacting to `https://discord.com/channels/…` also opens a ticket (Discord shows the link as its channel). |
+| Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.                          | (cut: the select under it says when the channel is deleted)                                               |
+| Pick a game. For a two-player game, pick who to play against, or leave that empty so anyone can join.                  | Choose a game. For two-player games, choose an opponent, or leave the opponent blank to let anyone join.  |
 
 ## Areas
 
@@ -100,7 +100,7 @@ pinbottom, emoji, styles, games, fun, speedrun, debug, help.
 - `tickets.panel.dmOnCloseAbout`: "with who closed it": the DM itself shows it.
 - `tickets.panel.welcomeKept`: "Saved as you wrote it, but … until" folded three ideas into one.
 - `tickets.panel.noQuestion`: "the ticket opens at once" says what no question means.
-- `tickets.panel.invitation`: history ("as set up before the button"), "too" and an order whose "it" was unclear; the Stop the reactions button beside it says the rest.
+- `tickets.panel.invitation`, `tickets.panel.invitationStopped`: history ("as set up before the button"), "too" and an order whose "it" was unclear; the Stop the reactions button beside it says the rest. The message's link is written out, since Discord shows it as its channel and a message icon, so "in #channel" went too.
 - `tickets.panel.logs`: history ("as set up before the panel").
 - `tickets.panel.testFull`: the parenthesis held the reason; now one sentence says what's wrong.
 - `tickets.panel.testGone`: "is gone" for what happened, "was deleted".

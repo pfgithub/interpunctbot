@@ -668,7 +668,7 @@ describe("tickets", () => {
 		expect(t.discord.redact(panel.text)).toMatchInlineSnapshot(`
 			"## 🎫 Tickets
 			-# Ready: members open tickets by reacting in <#<channel:rank-requests>>.
-			-# Reacting to [this message](https://discord.com/channels/<guild:test guild>/<channel:rank-requests>/<id>) in <#<channel:rank-requests>> also opens a ticket.
+			-# Reacting to https://discord.com/channels/<guild:test guild>/<channel:rank-requests>/<id> also opens a ticket.
 			**Category**
 			-# New tickets are channels in it.
 			**Staff**
