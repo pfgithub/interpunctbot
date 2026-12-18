@@ -250,6 +250,11 @@ Manage Server and Manage Messages. {Interpunct} needs Manage Messages in the cha
 		ruleWord: "rule",
 		tooManyStored: (n: number) =>
 			md`This rule has ${n} texts to start with, more than the form holds. To change them, add a new rule and delete this one.`,
+		/** what was typed on the rule page that keeps it from being saved: one under its part */
+		problem: (problem: Text) => md`⚠️ ${problem}`,
+		/** the answer to a form kept with a problem (tooManyTyped, notATime, tooLong) */
+		kept: (problem: Text) =>
+			md`${problem}\n-# I kept what you typed on the page: change it there before you save the rule.`,
 		tooManyTyped: (max: number, n: number) =>
 			md`A rule can have at most ${max} texts to start with, and you typed ${n}: put the others in another rule.`,
 		notATime: (typed: Text) =>

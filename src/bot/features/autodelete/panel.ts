@@ -94,14 +94,24 @@ import {
 	object,
 	oneOf,
 	snowflake,
+	string,
 	type Check,
 	type Infer,
 } from "../../../db/stored-json";
 import { DAY, HOUR, MINUTE, SECOND, WEEK } from "../../../lib/time-units";
 import { plainOf } from "../../framework";
 
-/** A rule on the rule page: a delete rule's parts, and its id once it is stored. */
-const DRAFT = object(DELETE_PARTS, { id: number });
+/**
+ * A rule on the rule page: a delete rule's parts, its id once it is stored, and what was
+ * typed in a form that can't be part of a rule, kept until it's fixed.
+ */
+const DRAFT = object(DELETE_PARTS, {
+	id: number,
+	/** the prefixes form's text when it has more than MAX_PREFIXES texts */
+	prefixesTyped: string,
+	/** the Custom… form's text when it isn't a time a rule can wait */
+	afterTyped: string,
+});
 type Draft = Infer<typeof DRAFT>;
 
 /** the fields every page has */
@@ -224,7 +234,11 @@ function draftOf(r: AutodeleteRule): Draft | undefined {
 }
 
 /** The rule a draft saves; an edited rule starts unpaused. */
-const ruleOf = (d: Draft) => ({ ...d, type: "delete" as const, pausedIn: [] });
+const ruleOf = ({ prefixesTyped: _p, afterTyped: _a, ...d }: Draft) => ({
+	...d,
+	type: "delete" as const,
+	pausedIn: [],
+});
 
 /** A rule that would delete everything everyone says everywhere. */
 const everything = (d: Draft) =>
@@ -598,11 +612,41 @@ function whereAndFromParts(t: Catalog, d: Draft) {
 	];
 }
 
+/** What was typed in the prefixes form, when it has more texts than a rule takes. */
+function prefixesProblem(t: Catalog, d: Draft): Text | undefined {
+	if (d.prefixesTyped === undefined || d.messages.type !== "prefix")
+		return undefined;
+	return t.autodelete.draft.tooManyTyped(
+		MAX_PREFIXES,
+		d.messages.prefixes.length,
+	);
+}
+
+/** What was typed in the Custom… form, when it isn't a time a rule can wait. */
+function afterProblem(t: Catalog, d: Draft): Text | undefined {
+	if (d.afterTyped === undefined) return undefined;
+	return customTime(d.afterTyped) === undefined
+		? t.autodelete.draft.notATime(code(d.afterTyped))
+		: t.autodelete.draft.tooLong;
+}
+
+/** What was typed on the rule page that keeps it from being saved. */
+function typedProblems(t: Catalog, d: Draft): Text[] {
+	return [prefixesProblem(t, d), afterProblem(t, d)].filter(
+		(p): p is Text => p !== undefined,
+	);
+}
+
+/** The answer to a form whose text has a problem: it's named, and kept on the page. */
+const keptWith = (t: Catalog, problem: Text) =>
+	warning(t.autodelete.draft.kept(problem));
+
 /** Which messages: every one, chat only, or those starting with text (and Change). */
 function whichMessagesPart(t: Catalog, d: Draft) {
 	const prefixes =
 		d.messages.type === "prefix" ? d.messages.prefixes : undefined;
 	const words = t.autodelete.draft;
+	const problem = prefixesProblem(t, d);
 	return [
 		textBlock(words.whichHeading),
 		row<Msg>(
@@ -645,13 +689,18 @@ function whichMessagesPart(t: Catalog, d: Draft) {
 					),
 				]
 			: []),
+		...(problem ? [textBlock(words.problem(problem))] : []),
 	];
 }
 
-/** After how long the rule deletes, and whose messages it keeps. */
+/**
+ * After how long the rule deletes (none chosen while a time typed is wrong), and whose
+ * messages it keeps.
+ */
 function afterAndKeepParts(t: Catalog, d: Draft) {
 	const times = timesWith(TIMES, d.afterMs);
 	const words = t.autodelete.draft;
+	const problem = afterProblem(t, d);
 	return [
 		...part(
 			t,
@@ -663,13 +712,14 @@ function afterAndKeepParts(t: Catalog, d: Draft) {
 					...times.map((ms) => ({
 						label: t.framework.format.duration(ms),
 						value: String(ms),
-						default: ms === d.afterMs,
+						default: !problem && ms === d.afterMs,
 					})),
 					customTimeOption(t, words.customExample),
 				],
 				on: { t: "set", part: "after", values: [] },
 			}),
 		),
+		...(problem ? [textBlock(words.problem(problem))] : []),
 		...part(
 			t,
 			words.keep,
@@ -685,13 +735,18 @@ function afterAndKeepParts(t: Catalog, d: Draft) {
 	];
 }
 
-/** The rule as a sentence, and what can't work about it. */
-function draftSummary(t: Catalog, d: Draft, problem: Text | undefined) {
+/** The rule as a sentence, and what can't work about it; orange too while what was typed has a problem. */
+function draftSummary(
+	t: Catalog,
+	d: Draft,
+	problem: Text | undefined,
+	typed: boolean,
+) {
 	return container<Msg>(
 		{
 			accent: d.disabled
 				? ACCENT.off
-				: problem
+				: problem || typed
 					? ACCENT.warning
 					: ACCENT.on,
 		},
@@ -708,6 +763,7 @@ function renderDraft(d: Draft, ctx: GuildCtx) {
 	const problem = everything(d)
 		? words.everything
 		: cantDeleteWarning(ctx, d.channels.length ? d.channels : undefined);
+	const typed = typedProblems(t, d).length > 0;
 	const id = d.id;
 	return layout<Msg>([
 		draftTopRow(t, d),
@@ -717,7 +773,7 @@ function renderDraft(d: Draft, ctx: GuildCtx) {
 			...whichMessagesPart(t, d),
 			...afterAndKeepParts(t, d),
 		]),
-		draftSummary(t, d, problem),
+		draftSummary(t, d, problem, typed),
 		row<Msg>(
 			button({
 				label: id === undefined ? words.addRule : words.save,
@@ -778,9 +834,11 @@ function prefixForm(t: Catalog, d: Draft) {
 					style: "paragraph",
 					placeholder: words.placeholder,
 					maxLength: PREFIX_FORM_LENGTH,
-					...(d.messages.type === "prefix"
-						? { value: d.messages.prefixes.join("\n") }
-						: {}),
+					...(d.prefixesTyped !== undefined
+						? { value: d.prefixesTyped }
+						: d.messages.type === "prefix"
+							? { value: d.messages.prefixes.join("\n") }
+							: {}),
 				}),
 			}),
 		],
@@ -798,7 +856,9 @@ function customForm(t: Catalog, d: Draft) {
 				description: words.description,
 				key: "after",
 				input: textInput({
-					value: plainOf(t.framework.format.duration(d.afterMs)),
+					value:
+						d.afterTyped ??
+						plainOf(t.framework.format.duration(d.afterMs)),
 					maxLength: 50,
 				}),
 			}),
@@ -943,17 +1003,23 @@ function setPart(
 					: { modal: prefixForm(ctx.t, d) };
 			return withDraft(state, d, {
 				messages: { type: v[0] === "chat" ? "chat" : "all" },
+				prefixesTyped: undefined,
 			});
 		case "after": {
 			if (v[0] === CUSTOM_TIME) return { modal: customForm(ctx.t, d) };
 			const ms = pickedTime(v[0]);
-			return ms ? withDraft(state, d, { afterMs: ms }) : {};
+			return ms
+				? withDraft(state, d, { afterMs: ms, afterTyped: undefined })
+				: {};
 		}
 	}
 	return {};
 }
 
-/** The prefixes form: opens it, then sets the texts typed (none: every message). */
+/**
+ * The prefixes form: opens it, then sets the texts typed (none: every message); more than
+ * a rule takes are kept as typed, named in the answer and on the page.
+ */
 function setPrefixes(
 	ctx: GuildCtx,
 	state: State,
@@ -963,6 +1029,7 @@ function setPrefixes(
 	if (!ctx.input?.fields.has("prefixes")) {
 		// a rule stored before the form's limits can hold more than the form shows
 		if (
+			d.prefixesTyped === undefined &&
 			d.messages.type === "prefix" &&
 			(d.messages.prefixes.length > MAX_PREFIXES ||
 				d.messages.prefixes.join("\n").length > PREFIX_FORM_LENGTH)
@@ -976,32 +1043,30 @@ function setPrefixes(
 			};
 		return { modal: prefixForm(ctx.t, d) };
 	}
+	const typed = ctx.input.text("prefixes");
 	const prefixes = [
 		...new Set(
-			ctx.input
-				.text("prefixes")
+			typed
 				.split("\n")
 				.map((p) => p.trim())
 				.filter((p) => p),
 		),
 	];
-	if (prefixes.length > MAX_PREFIXES)
-		return {
-			response: warning(
-				ctx.t.autodelete.draft.tooManyTyped(
-					MAX_PREFIXES,
-					prefixes.length,
-				),
-			),
-		};
-	return withDraft(state, d, {
+	const next = withDraft(state, d, {
 		messages: prefixes.length
 			? { type: "prefix", prefixes }
 			: { type: "all" },
+		prefixesTyped: prefixes.length > MAX_PREFIXES ? typed : undefined,
 	});
+	const problem = prefixesProblem(ctx.t, next.state.draft);
+	return problem ? { ...next, response: keptWith(ctx.t, problem) } : next;
 }
 
-/** The Custom… form's answer: a time of at least a second and at most MAX_AFTER_MS. */
+/**
+ * The Custom… form's answer: a time of at least a second and at most MAX_AFTER_MS, or the
+ * text typed kept as it is when it isn't one (named in the answer and on the page). A blank
+ * one changes nothing.
+ */
 function setCustomTime(
 	ctx: GuildCtx,
 	state: State,
@@ -1009,23 +1074,30 @@ function setCustomTime(
 ): Update<State, Msg> {
 	const text = ctx.input?.text("after") ?? "";
 	const ms = customTime(text);
-	if (ms === undefined)
+	if (ms !== undefined && ms <= MAX_AFTER_MS)
+		return withDraft(state, d, { afterMs: ms, afterTyped: undefined });
+	if (!text.trim())
 		return {
 			response: warning(ctx.t.autodelete.draft.notATime(code(text))),
 		};
-	if (ms > MAX_AFTER_MS)
-		return {
-			response: warning(ctx.t.autodelete.draft.tooLong),
-		};
-	return withDraft(state, d, { afterMs: ms });
+	const next = withDraft(state, d, { afterTyped: text });
+	return {
+		...next,
+		response: keptWith(ctx.t, afterProblem(ctx.t, next.state.draft)!),
+	};
 }
 
-/** Adds the draft as a new rule (shown on the last page) or replaces the rule it changes. */
+/**
+ * Adds the draft as a new rule (shown on the last page) or replaces the rule it changes;
+ * while what was typed has a problem, says so instead.
+ */
 async function saveDraft(
 	ctx: GuildCtx,
 	state: State,
 	d: Draft,
 ): Promise<Update<State, Msg>> {
+	const problems = typedProblems(ctx.t, d);
+	if (problems.length) return { response: warning(joinText(problems, "\n")) };
 	const guildId = ctx.guild.id;
 	const { id, ...parts } = d;
 	if (id === undefined) {

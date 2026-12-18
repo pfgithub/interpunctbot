@@ -19,6 +19,7 @@ import {
 	type FakeMessage,
 } from "../../sim/fake-discord";
 import { lastMessage, panelSession, play } from "../harness/features/panels";
+import { messageTranscript } from "../../sim/flow/view";
 
 /** a guild whose autodelete limit is 1 (seeded) */
 const LIMITED = "300000000000000001";
@@ -97,6 +98,20 @@ describe("/autodelete", () => {
 	});
 	const shows = (session: ReturnType<typeof panelSession>, as = "owner") =>
 		lastMessage(session, "general", as);
+	/** the panel as the owner sees it now (a warning may have come after it) */
+	const panel = (session: ReturnType<typeof panelSession>) =>
+		session.discord.redact(
+			session
+				.messagesFor(session.channel("general"), session.user("owner"))
+				.map((m) => messageTranscript(session.view(m), session.names()))
+				.filter((m) => m.includes("used /autodelete"))
+				.at(-1)!,
+		);
+	/** what the owner's open form is filled with */
+	const filled = (session: ReturnType<typeof panelSession>) =>
+		session.modals
+			.get("owner")!
+			.data.components.map((c) => c.component?.value);
 
 	it("registers /autodelete with these options", async () => {
 		await t.bot.waitForEvent({ event: "slashCommandsSynced" });
@@ -216,7 +231,7 @@ describe("/autodelete", () => {
 			expect(await storedRules(s.guild.id)).toEqual([]);
 		});
 
-		it("a custom time that isn't a time is refused, and the page keeps the rule", async () => {
+		it("a custom time that isn't a time is kept on the page, and the rule can't be added until it's fixed", async () => {
 			const s = setup();
 			const session = s.deliver();
 			await play(session, [
@@ -228,10 +243,42 @@ describe("/autodelete", () => {
 			]);
 			expect(shows(session)).toMatchInlineSnapshot(`
 				"inter·punct (only owner, owner used a component):
+				  :warning: I can't read \`soon\` as a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.
+				  -# I kept what you typed on the page: change it there before you save the rule."
+			`);
+			expect(panel(session)).toMatchInlineSnapshot(`
+				"inter·punct (only owner, edited, owner used /autodelete):
+				  ## New rule
+				  **Delete messages in**
+				  -# Channels or categories. None chosen: every channel.
+				  **From**
+				  -# Users, bots or roles. None chosen: anyone.
+				  **Which messages**
+				  **Delete after**
+				  -# How long a message stays.
+				  ⚠️ I can't read \`soon\` as a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.
+				  **Keep the messages of**
+				  -# Members with these roles, like your moderators. None chosen: no one's are kept.
+				  Deletes every message in #auto after 1 minute.
+				  [‹ Cancel]
+				  ⟨select: Every channel⟩
+				  ⟨select: Anyone⟩
+				  ⟨select: Which messages⟩
+				  ⟨select: Delete after⟩
+				  ⟨select: No one⟩
+				  [Add the rule]"
+			`);
+			await play(session, [{ click: "Add the rule" }]);
+			expect(shows(session)).toMatchInlineSnapshot(`
+				"inter·punct (only owner, owner used a component):
 				  :warning: I can't read \`soon\` as a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`."
 			`);
+			expect(await storedRules(s.guild.id)).toEqual([]);
 			await play(session, [
 				{ select: ["Custom…"], placeholder: "Delete after" },
+			]);
+			expect(filled(session)).toEqual(["soon"]);
+			await play(session, [
 				{ submit: { "Delete after": "90s" } },
 				{ click: "Add the rule" },
 			]);
@@ -240,7 +287,7 @@ describe("/autodelete", () => {
 			]);
 		});
 
-		it("a custom time over a year is refused", async () => {
+		it("a custom time over a year is kept on the page; a time from the menu replaces it", async () => {
 			const s = setup();
 			const session = s.deliver();
 			await play(session, [
@@ -252,8 +299,25 @@ describe("/autodelete", () => {
 			]);
 			expect(shows(session)).toMatchInlineSnapshot(`
 				"inter·punct (only owner, owner used a component):
-				  :warning: A rule can wait at most a year: try a shorter time."
+				  :warning: A rule can wait at most a year: try a shorter time.
+				  -# I kept what you typed on the page: change it there before you save the rule."
 			`);
+			expect(panel(session)).toContain(
+				"⚠️ A rule can wait at most a year: try a shorter time.",
+			);
+			await play(session, [
+				{ select: ["Custom…"], placeholder: "Delete after" },
+			]);
+			expect(filled(session)).toEqual(["300000000 years"]);
+			session.dismiss("owner");
+			await play(session, [
+				{ select: ["1 hour"], placeholder: "Delete after" },
+			]);
+			expect(panel(session)).not.toContain("⚠️");
+			await play(session, [{ click: "Add the rule" }]);
+			expect(await storedRules(s.guild.id)).toMatchObject([
+				{ channels: [s.auto.id], afterMs: 3_600_000 },
+			]);
 		});
 
 		it("refuses past the server's autodelete limit", async () => {
@@ -363,7 +427,7 @@ describe("/autodelete", () => {
 		`);
 	});
 
-	it("the prefix form takes at most 25 texts", async () => {
+	it("more texts than a rule takes are kept on the page, and the rule can't be saved until they're fewer", async () => {
 		const s = setup();
 		await t.bot.query(
 			"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?)",
@@ -388,8 +452,50 @@ describe("/autodelete", () => {
 		]);
 		expect(shows(session)).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
+			  :warning: A rule can have at most 25 texts to start with, and you typed 26: put the others in another rule.
+			  -# I kept what you typed on the page: change it there before you save the rule."
+		`);
+		expect(panel(session)).toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /autodelete):
+			  ## Change the rule
+			  **Delete messages in**
+			  -# Channels or categories. None chosen: every channel.
+			  **From**
+			  -# Users, bots or roles. None chosen: anyone.
+			  **Which messages**
+			  -# Starting with \`!0\` or \`!1\` or \`!2\` or \`!3\` or \`!4\` or \`!5\` or \`!6\` or \`!7\` or \`!8\` or \`!9\` or \`!10\` or \`!11\` or \`!12\` or \`!13\` or \`!14\` or \`!15\` or \`!16\` or \`!17\` or \`!18\` or \`!19\` or \`!20\` or \`!21\` or \`!22\` or \`!23\` or \`!24\` and 1 more
+			  ⚠️ A rule can have at most 25 texts to start with, and you typed 26: put the others in another rule.
+			  **Delete after**
+			  -# How long a message stays.
+			  **Keep the messages of**
+			  -# Members with these roles, like your moderators. None chosen: no one's are kept.
+			  Deletes messages starting with \`!0\` or \`!1\` or \`!2\` and 23 more in every channel after 1 second.
+			  [‹ Cancel] [⏸️ Turn this rule off] [Delete this rule]
+			  ⟨select: Every channel⟩
+			  ⟨select: Anyone⟩
+			  ⟨select: Which messages⟩
+			  [Change]
+			  ⟨select: Delete after⟩
+			  ⟨select: No one⟩
+			  [Save changes]"
+		`);
+		await play(session, [{ click: "Save changes" }]);
+		expect(shows(session)).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
 			  :warning: A rule can have at most 25 texts to start with, and you typed 26: put the others in another rule."
 		`);
+		expect(await storedRules(s.guild.id)).toMatchObject([
+			{ messages: { type: "prefix", prefixes: ["!a"] } },
+		]);
+		await play(session, [{ click: "Change" }]);
+		expect(filled(session)).toEqual([tooMany.join("\n")]);
+		await play(session, [
+			{ submit: { "Starting with": tooMany.slice(1).join("\n") } },
+			{ click: "Save changes" },
+		]);
+		expect(await storedRules(s.guild.id)).toMatchObject([
+			{ messages: { type: "prefix", prefixes: tooMany.slice(1) } },
+		]);
 	});
 
 	it("stored rules show as cards and open on the rule page; saving one unchanged keeps it", async () => {

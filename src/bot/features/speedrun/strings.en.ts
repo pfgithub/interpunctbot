@@ -107,6 +107,12 @@ export const en = defineCatalog({
 		formLabel: "The game's speedrun.com page",
 		formDescription: "Its address, or the short name at its end",
 		formPlaceholder: "https://www.speedrun.com/celeste",
+		/** on the page: what was last typed in the form, and why it can't be used (notAGame, noSuchGame, noFullGame) */
+		tried: (typed: Text, problem: Text | Plain) =>
+			md`⚠️ You typed ${typed}. ${problem}`,
+		/** the answer to the form when the game typed can't be used */
+		kept: (problem: Text | Plain) =>
+			md`${problem}\n-# I kept what you typed: it's in the form when you open it again. Until then, the speedrun commands stay as they were.`,
 		notAGame:
 			"Give the game's speedrun.com page, like https://www.speedrun.com/celeste, or its short name, like celeste.",
 		noSuchGame: (abbreviation: Text) =>

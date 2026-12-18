@@ -2,6 +2,10 @@
 // the category /wr shows by default. Choose a game (a form: its page or short name), a menu
 // of its categories, Turn off. The old `speedrun set` and `speedrun disable` say where they
 // went (commands.ts).
+//
+// A game typed in the form that can't be used (not a speedrun.com page, no such game, no
+// full-game categories) is kept on the page with what's wrong, and fills the form the next
+// time it opens; the stored game stays as it was, so the commands keep using it.
 
 import { openSettings } from "../settings";
 import {
@@ -12,7 +16,6 @@ import {
 	command,
 	container,
 	element,
-	fail,
 	labelled,
 	layout,
 	modal,
@@ -22,7 +25,10 @@ import {
 	slashMention,
 	textBlock,
 	textInput,
+	type Text,
+	type Update,
 	userMarkdown,
+	warning,
 	userPlain,
 	type Catalog,
 	type Command,
@@ -45,7 +51,12 @@ type State = {
 	/** the game's full-game categories */
 	categories: { id: string; name: string }[];
 	defaultId?: string;
+	/** what was last typed in the form, when it couldn't be used, and why */
+	tried?: { typed: string; problem: Tried };
 };
+
+/** Why a game typed can't be used: not a page or short name, no such game, no categories. */
+type Tried = "notAGame" | "noSuchGame" | "noFullGame";
 
 type Msg =
 	| { t: "choose" }
@@ -77,14 +88,35 @@ function abbreviationOf(typed: string): string | undefined {
 	return /[A-Za-z0-9_]+(?=\/?(?:[?#].*)?$)/.exec(typed.trim())?.[0];
 }
 
+/** What's wrong with the game typed. */
+function triedProblem(
+	t: Catalog,
+	tried: NonNullable<State["tried"]>,
+): Text | Plain {
+	const said = t.speedrun.panel;
+	switch (tried.problem) {
+		case "notAGame":
+			return said.notAGame;
+		case "noSuchGame":
+			return said.noSuchGame(code(abbreviationOf(tried.typed) ?? ""));
+		case "noFullGame":
+			return said.noFullGame;
+	}
+}
+
 function render(state: State, ctx: Ctx) {
 	const { game, categories } = state;
 	const wr = slashMention("wr");
 	const t = ctx.t.speedrun.panel;
+	const tried = state.tried && [
+		textBlock(
+			t.tried(code(state.tried.typed), triedProblem(ctx.t, state.tried)),
+		),
+	];
 	return layout<Msg>([
 		...areaHeader<Msg>(ctx.t, speedrunArea, { t: "settings" }, t.intro(wr)),
 		game
-			? container<Msg>({ accent: ACCENT.on }, [
+			? container<Msg>({ accent: tried ? ACCENT.warning : ACCENT.on }, [
 					section<Msg>(
 						t.game(
 							ctx.t.speedrun.cards.link(
@@ -122,8 +154,12 @@ function render(state: State, ctx: Ctx) {
 								),
 							]
 						: [textBlock(t.noCategories)]),
+					...(tried ?? []),
 				])
-			: container<Msg>({ accent: ACCENT.off }, [textBlock(t.noGame)]),
+			: container<Msg>({ accent: tried ? ACCENT.warning : ACCENT.off }, [
+					textBlock(t.noGame),
+					...(tried ?? []),
+				]),
 		row<Msg>(
 			...(game
 				? [
@@ -145,7 +181,8 @@ function render(state: State, ctx: Ctx) {
 	]);
 }
 
-const form = (t: Catalog) =>
+/** The Choose a game form, filled with what was typed last when it couldn't be used. */
+const form = (t: Catalog, typed: string | undefined) =>
 	modal<Msg>({
 		title: t.speedrun.panel.formTitle,
 		items: [
@@ -156,6 +193,7 @@ const form = (t: Catalog) =>
 				input: textInput({
 					maxLength: 200,
 					placeholder: t.speedrun.panel.formPlaceholder,
+					...(typed === undefined ? {} : { value: typed }),
 				}),
 			}),
 		],
@@ -184,7 +222,12 @@ export const speedrunPanel = element<State, Msg, InServer>({
 				return { response: await openSettings(ctx) };
 			case "off":
 				await clearDefault(guildId);
-				return { state: { categories: [] } };
+				return {
+					state: {
+						categories: [],
+						...(state.tried && { tried: state.tried }),
+					},
+				};
 			case "category": {
 				const id = msg.values[0];
 				if (!state.game || !state.categories.some((c) => c.id === id))
@@ -194,49 +237,53 @@ export const speedrunPanel = element<State, Msg, InServer>({
 			}
 			case "choose": {
 				if (!ctx.input?.fields.has("game"))
-					return { modal: form(ctx.t) };
-				const typed = ctx.input.text("game");
-				const abbreviation = abbreviationOf(typed);
-				if (!abbreviation)
-					return {
-						response: fail(ctx.t.speedrun.panel.notAGame),
-					};
-				const games = await api.gamesByAbbreviation(abbreviation);
-				const game = games[0];
-				if (!game)
-					return {
-						response: fail(
-							ctx.t.speedrun.panel.noSuchGame(code(abbreviation)),
-						),
-					};
-				const categories = api.fullGame(game.categories.data);
-				// the first full-game category is the default until another is picked
-				const first = categories[0];
-				if (first) await saveDefault(guildId, game.id, first.id);
-				else await clearDefault(guildId);
-				return {
-					state: first
-						? {
-								game: {
-									id: game.id,
-									name: game.names.international,
-									url: game.weblink,
-								},
-								categories: categories.map((c) => ({
-									id: c.id,
-									name: c.name,
-								})),
-								defaultId: first.id,
-							}
-						: { categories: [] },
-					...(!first && {
-						response: fail(ctx.t.speedrun.panel.noFullGame),
-					}),
-				};
+					return { modal: form(ctx.t, state.tried?.typed) };
+				return await chooseGame(ctx, state, ctx.input.text("game"));
 			}
 		}
 	},
 });
+
+/**
+ * The form's answer: the game typed becomes the server's, with its first full-game
+ * category, or, when it can't be used, is kept on the page (and in the form) with why.
+ */
+async function chooseGame(
+	ctx: GuildCtx,
+	state: State,
+	typed: string,
+): Promise<Update<State, Msg>> {
+	const keep = (problem: Tried): Update<State, Msg> => {
+		const tried = { typed, problem };
+		return {
+			state: { ...state, tried },
+			response: warning(
+				ctx.t.speedrun.panel.kept(triedProblem(ctx.t, tried)),
+			),
+		};
+	};
+	const abbreviation = abbreviationOf(typed);
+	if (!abbreviation) return keep("notAGame");
+	const games = await api.gamesByAbbreviation(abbreviation);
+	const game = games[0];
+	if (!game) return keep("noSuchGame");
+	const categories = api.fullGame(game.categories.data);
+	// the first full-game category is the default until another is picked
+	const first = categories[0];
+	if (!first) return keep("noFullGame");
+	await saveDefault(ctx.guild.id, game.id, first.id);
+	return {
+		state: {
+			game: {
+				id: game.id,
+				name: game.names.international,
+				url: game.weblink,
+			},
+			categories: categories.map((c) => ({ id: c.id, name: c.name })),
+			defaultId: first.id,
+		},
+	};
+}
 
 export const speedrunCommand: Command = command({
 	name: "speedrun",

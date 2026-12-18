@@ -372,6 +372,11 @@ export const en = defineCatalog({
 			md`${role} is a rank already: Cancel, then Edit it.`,
 		emojiTaken: (emoji: Text, role: Text) =>
 			md`${emoji} gives ${role} already: choose another emoji.`,
+		/** what was typed on the rank page that keeps it from being saved: one under its part */
+		problem: (problem: Text) => md`⚠️ ${problem}`,
+		/** the answer to a form kept with problems (comma, reserved, nameTakenByRank, cantReadTime) */
+		kept: (problems: Text) =>
+			md`${problems}\n-# I kept what you typed on the page: change it there before you save the rank.`,
 		comma: (name: Text) =>
 			md`${name} can't be a name: names can't have commas.`,
 		reserved: (name: Text) => md`${name} can't be a name. Choose another.`,

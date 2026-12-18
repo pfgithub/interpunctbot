@@ -94,12 +94,17 @@ const RANK_FIELDS = {
 	gives: arrayOf(snowflake.role),
 };
 const RANK_OPTIONAL = { emoji: string, time: number };
+const DRAFT_OPTIONAL = {
+	...RANK_OPTIONAL,
+	/** a time typed in the Custom… form that isn't one, kept until it's fixed */
+	timeTyped: string,
+};
 const CHANGED_RANK = object(
 	{ ...RANK_FIELDS, editing: snowflake.role },
-	RANK_OPTIONAL,
+	DRAFT_OPTIONAL,
 );
 /** a new rank: its role is still to pick */
-const NEW_RANK = object(RANK_FIELDS, RANK_OPTIONAL);
+const NEW_RANK = object(RANK_FIELDS, DRAFT_OPTIONAL);
 const DRAFT = oneOf(CHANGED_RANK, NEW_RANK);
 type Draft = Infer<typeof DRAFT>;
 const isChange = (d: Draft): d is Infer<typeof CHANGED_RANK> => "editing" in d;
@@ -172,6 +177,41 @@ function rankProblem(ctx: GuildCtx, r: Rank): Text | undefined {
 	}
 	return undefined;
 }
+
+/**
+ * What's wrong with the names typed, a line for each: a name with a comma, one the settings
+ * can't store, or another rank's.
+ */
+function namesProblems(t: Catalog, ranks: readonly Rank[], d: Draft): Text[] {
+	const said = t.quickrank.panel;
+	return d.names.flatMap((n) => {
+		if (n.includes(",")) return [said.comma(code(n))];
+		// names are stored as object keys (QuickrankConfig.byName)
+		if (isPrototypeKey(n.toLowerCase())) return [said.reserved(code(n))];
+		const taken = ranks.some(
+			(r) =>
+				r.role !== editing(d) &&
+				r.names.some((x) => x.toLowerCase() === n.toLowerCase()),
+		);
+		return taken ? [said.nameTakenByRank(code(n))] : [];
+	});
+}
+
+/** The time typed in the Custom… form, when it isn't one. */
+const timeProblem = (t: Catalog, d: Draft): Text | undefined =>
+	d.timeTyped === undefined
+		? undefined
+		: t.quickrank.panel.cantReadTime(code(d.timeTyped));
+
+/** What was typed on the rank page that keeps it from being saved. */
+function typedProblems(t: Catalog, ranks: readonly Rank[], d: Draft): Text[] {
+	const time = timeProblem(t, d);
+	return [...namesProblems(t, ranks, d), ...(time ? [time] : [])];
+}
+
+/** The answer to a form whose text has problems: they're named, and it's kept on the page. */
+const keptWith = (t: Catalog, problems: readonly Text[]) =>
+	warning(t.quickrank.panel.kept(joinText(problems, "\n")));
 
 // ---------------------------------------------------------------- the list
 
@@ -330,10 +370,12 @@ function emojiPart(t: Catalog, d: Draft, emojis: readonly Emoji[]) {
 	];
 }
 
-/** The rank's time: a menu, or Custom… to type one. */
+/** The rank's time: a menu, or Custom… to type one; none chosen while a time typed is wrong. */
 function timePart(t: Catalog, d: Draft) {
 	const said = t.quickrank.panel;
 	const times = timesWith(TIMES, d.time);
+	const typed = timeProblem(t, d);
+	const chosen = (ms: number | undefined) => !typed && ms === d.time;
 	return [
 		textBlock(said.timeHeading),
 		row<Msg>(
@@ -343,20 +385,21 @@ function timePart(t: Catalog, d: Draft) {
 					{
 						label: said.noTime,
 						value: NONE,
-						default: d.time === undefined,
+						default: chosen(undefined),
 					},
 					...times.map((ms) => ({
 						label: said.underOption(
 							t.framework.format.duration(ms),
 						),
 						value: String(ms),
-						default: ms === d.time,
+						default: chosen(ms),
 					})),
 					customTimeOption(t, said.customExample),
 				],
 				on: { t: "set", part: "time", values: [] },
 			}),
 		),
+		...(typed ? [textBlock(said.problem(typed))] : []),
 	];
 }
 
@@ -365,6 +408,7 @@ function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
 	const changes = editing(d);
 	const emojis = state.emojis ?? [];
 	const trouble = d.role ? rankProblem(ctx, d) : undefined;
+	const typed = typedProblems(ctx.t, state.ranks, d).length > 0;
 	return layout<Msg>([
 		row<Msg>(
 			button({ label: said.cancel, on: { t: "cancel" } }),
@@ -391,14 +435,18 @@ function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
 				[said.names(d.names.map((n) => code(n)))],
 				button({ label: said.change, on: { t: "names" } }),
 			),
+			...namesProblems(ctx.t, state.ranks, d).map((p) =>
+				textBlock(said.problem(p)),
+			),
 		]),
 		container<Msg>(
 			{
-				accent: trouble
-					? ACCENT.warning
-					: d.role
-						? ACCENT.on
-						: undefined,
+				accent:
+					trouble || typed
+						? ACCENT.warning
+						: d.role
+							? ACCENT.on
+							: undefined,
 			},
 			[
 				textBlock(sentence(ctx.t, d, emojis)),
@@ -457,13 +505,15 @@ function customForm(t: Catalog, d: Draft) {
 				key: "time",
 				input: textInput({
 					maxLength: 50,
-					...(d.time === undefined
-						? {}
-						: {
-								value: plainOf(
-									t.framework.format.duration(d.time),
-								),
-							}),
+					...(d.timeTyped !== undefined
+						? { value: d.timeTyped }
+						: d.time === undefined
+							? {}
+							: {
+									value: plainOf(
+										t.framework.format.duration(d.time),
+									),
+								}),
 				}),
 			}),
 		],
@@ -634,14 +684,22 @@ function setPart(
 		case "time": {
 			if (v[0] === CUSTOM_TIME) return { modal: customForm(ctx.t, d) };
 			if (!v[0] || v[0] === NONE)
-				return withDraft(state, d, { time: undefined });
+				return withDraft(state, d, {
+					time: undefined,
+					timeTyped: undefined,
+				});
 			const ms = pickedTime(v[0]);
-			return ms ? withDraft(state, d, { time: ms }) : {};
+			return ms
+				? withDraft(state, d, { time: ms, timeTyped: undefined })
+				: {};
 		}
 	}
 }
 
-/** The names form: opens it, then checks and sets the names typed. */
+/**
+ * The names form: opens it, then sets the names typed, problems and all (named in the
+ * answer and on the page, where they keep the rank from being saved).
+ */
 function setNames(ctx: GuildCtx, state: State, d: Draft): Update<State, Msg> {
 	// the Change button opens the form; the form's answer comes back here
 	if (!ctx.input?.fields.has("names")) return { modal: namesForm(ctx.t, d) };
@@ -654,34 +712,17 @@ function setNames(ctx: GuildCtx, state: State, d: Draft): Update<State, Msg> {
 				.filter((n) => n),
 		),
 	];
-	const bad = names.find((n) => n.includes(","));
-	if (bad)
-		return {
-			response: warning(ctx.t.quickrank.panel.comma(code(bad))),
-		};
-	// names are stored as object keys (QuickrankConfig.byName)
-	const reserved = names.find((n) => isPrototypeKey(n.toLowerCase()));
-	if (reserved)
-		return {
-			response: warning(ctx.t.quickrank.panel.reserved(code(reserved))),
-		};
-	const taken = names.find((n) =>
-		state.ranks.some(
-			(r) =>
-				r.role !== editing(d) &&
-				r.names.some((x) => x.toLowerCase() === n.toLowerCase()),
-		),
-	);
-	if (taken)
-		return {
-			response: warning(
-				ctx.t.quickrank.panel.nameTakenByRank(code(taken)),
-			),
-		};
-	return withDraft(state, d, { names });
+	const next = withDraft(state, d, { names });
+	const problems = namesProblems(ctx.t, state.ranks, next.state.draft);
+	return problems.length
+		? { ...next, response: keptWith(ctx.t, problems) }
+		: next;
 }
 
-/** The Custom… form's answer: a time of at least a second. */
+/**
+ * The Custom… form's answer: a time of at least a second, or the text typed kept as it is
+ * when it isn't one (named in the answer and on the page). A blank one changes nothing.
+ */
 function setCustomTime(
 	ctx: GuildCtx,
 	state: State,
@@ -689,11 +730,17 @@ function setCustomTime(
 ): Update<State, Msg> {
 	const text = ctx.input?.text("time") ?? "";
 	const ms = customTime(text);
-	if (ms === undefined)
+	if (ms !== undefined)
+		return withDraft(state, d, { time: ms, timeTyped: undefined });
+	if (!text.trim())
 		return {
 			response: warning(ctx.t.quickrank.panel.cantReadTime(code(text))),
 		};
-	return withDraft(state, d, { time: ms });
+	const next = withDraft(state, d, { timeTyped: text });
+	return {
+		...next,
+		response: keptWith(ctx.t, [timeProblem(ctx.t, next.state.draft)!]),
+	};
 }
 
 /** Edit: the rank page for a rank, read again (it may be gone). */
@@ -734,14 +781,25 @@ async function setManagerRole(
 	return { state: await loadPanelState(ctx) };
 }
 
-/** Saves the draft as a rank (replacing the one it edits). */
+/**
+ * Saves the draft as a rank (replacing the one it edits), unless what was typed has a
+ * problem: then the page is drawn again with the ranks as stored now, and the answer names it.
+ */
 async function saveDraft(ctx: GuildCtx, d: Draft): Promise<Update<State, Msg>> {
 	for (const id of [d.role, ...d.gives]) {
 		const no = whyNotRankable(ctx, id);
 		if (no) return { response: warning(no) };
 	}
+	const fresh = await loadPanelState(ctx, { draft: d });
+	const problems = typedProblems(ctx.t, fresh.ranks, d);
+	if (problems.length)
+		return {
+			state: fresh,
+			response: warning(joinText(problems, "\n")),
+		};
+	const { timeTyped: _, ...rank } = d;
 	await updateQuickrankConfig(ctx.guild.id, (config) =>
-		saveRank(config, d, editing(d)),
+		saveRank(config, rank, editing(d)),
 	);
 	return { state: await loadPanelState(ctx) };
 }
