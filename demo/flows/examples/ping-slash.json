@@ -1,0 +1,13 @@
+{
+	"name": "Example: ping",
+	"command": "ping",
+	"form": "slash",
+	"world": "you",
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"slash": "ping"
+		}
+	]
+}

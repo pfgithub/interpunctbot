@@ -1,6 +1,7 @@
 {
 	"name": "Example: slowmode",
 	"command": "slowmode",
+	"form": "slash",
 	"description": "You have Manage Channels.",
 	"world": "you",
 	"steps": [
@@ -8,7 +9,9 @@
 			"as": "you",
 			"in": "general",
 			"slash": "slowmode",
-			"options": { "duration": "45m" }
+			"options": {
+				"duration": "45m"
+			}
 		}
 	]
 }

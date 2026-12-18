@@ -1,0 +1,29 @@
+{
+	"name": "Example: send",
+	"command": "send",
+	"form": "text",
+	"description": "You have Manage Messages. The message never pings anyone.",
+	"world": {
+		"users": [
+			{
+				"name": "you",
+				"owner": true
+			}
+		],
+		"channels": [
+			{
+				"name": "general"
+			},
+			{
+				"name": "rules"
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!send {#general} {#rules} Welcome to the server! Read the rules first."
+		}
+	]
+}

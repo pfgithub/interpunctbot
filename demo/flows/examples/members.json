@@ -1,6 +1,7 @@
 {
 	"name": "Example: members",
 	"command": "members",
+	"form": "text",
 	"description": "One member has the role cool.",
 	"world": {
 		"users": [
@@ -32,8 +33,6 @@
 			"send": "ip!members"
 		},
 		{
-			"as": "you",
-			"in": "general",
 			"send": "ip!members {@cool}"
 		}
 	]

@@ -1,0 +1,42 @@
+{
+	"name": "Example: members",
+	"command": "members",
+	"form": "slash",
+	"description": "One member has the role cool.",
+	"world": {
+		"users": [
+			{
+				"name": "you",
+				"owner": true,
+				"roles": ["cool"]
+			},
+			{
+				"name": "alice"
+			},
+			{
+				"name": "bob"
+			},
+			{
+				"name": "carol"
+			}
+		],
+		"roles": [
+			{
+				"name": "cool"
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"slash": "members"
+		},
+		{
+			"slash": "members",
+			"options": {
+				"role": "cool"
+			}
+		}
+	]
+}

@@ -1,0 +1,17 @@
+{
+	"name": "Example: purge",
+	"command": "purge",
+	"form": "slash",
+	"description": "The count is 1 to 100.",
+	"world": "you",
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"slash": "purge",
+			"options": {
+				"count": 101
+			}
+		}
+	]
+}
