@@ -377,6 +377,12 @@ export const en = defineCatalog({
 				: md`**Welcome message**\n${body}`,
 		noWelcome: (welcome: Text) =>
 			md`-# None: tickets start with “${welcome}”`,
+		/** under the welcome message: why it can't be posted, in sentences */
+		welcomeProblem: (problems: Text) =>
+			md`⚠️ ${problems} Until then, tickets start with the default welcome.`,
+		/** after saving a welcome message that can't be posted: why, in sentences */
+		welcomeKept: (problems: Text) =>
+			md`${problems}\nI saved it as you wrote it, but tickets start with the default welcome until that's fixed.`,
 		question: (body: Text) => md`**Question before it opens**\n${body}`,
 		// prettier-ignore
 		noQuestion: md`-# None: the ticket opens at once.`,
@@ -414,6 +420,14 @@ export const en = defineCatalog({
 			md`Your test ticket: ${channel}. Close it with its Close button.`,
 		cantSend: (channel: Text) =>
 			md`I can't send messages in ${channel}. Give my role **View Channel** and **Send Messages** there, then post it again.`,
+		/** the Open a ticket form couldn't post its message: why, in sentences */
+		notPosted: (problems: Text) =>
+			md`${problems}\nI didn't post it. The form keeps what you wrote for when you try again.`,
+		/** the panel's line about it, with why it can't be posted now (in sentences), if it can't */
+		unposted: (problems: Text | undefined) =>
+			problems
+				? md`⚠️ The message you wrote for the button isn't posted. ${problems}`
+				: md`⚠️ The message you wrote for the button isn't posted yet: send its form again.`,
 		/** `link` is the older message's link */
 		postedToo: (channel: Text, old: Text, link: string) =>
 			md`Posted in ${channel}. The button in ${old} still opens tickets too: delete [its message](${new Text(link)}) if you don't want it there.`,

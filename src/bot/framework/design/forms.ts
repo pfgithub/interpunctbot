@@ -20,6 +20,7 @@ import {
 	readDesignCode,
 } from "./code";
 import { Plain, plainText } from "../i18n";
+import { tooLongToPost } from "../fill-member";
 
 /** What a message box in a form starts with: the design's code, or the text. */
 export function boxValue(text: string, design: Design | undefined): string;
@@ -78,6 +79,44 @@ export function readBox(
 		};
 	const design = mapDesignTexts(read, vet);
 	return { text: designGist(design).trim() || "🖼️", design };
+}
+
+/**
+ * What a message box says, kept as typed (plans/framework.md, Modals): readBox's text and
+ * design, or a design code that doesn't read as it was typed, so the form shows it again;
+ * and what keeps it from being posted, if anything: readBox's problem, or a plain text too
+ * long to post with `added` characters around it (tooLongToPost).
+ */
+export function readBoxAsTyped(
+	t: Catalog,
+	typed: string,
+	vet: (text: string) => string = (text) => text,
+	blocks: readonly SlotName[] = [],
+	added = 0,
+): { text: string; design?: Design; problem?: Text } {
+	const box = readBox(t, typed, vet, blocks);
+	if ("problem" in box) return { text: typed.trim(), problem: box.problem };
+	const problem = box.design ? undefined : tooLongToPost(t, box.text, added);
+	return problem ? { ...box, problem } : box;
+}
+
+/**
+ * What keeps a text stored by readBoxAsTyped from being posted, as readBoxAsTyped said it
+ * (`designed`: it has a design, whose texts were checked with it); undefined if nothing.
+ */
+export function unpostable(
+	t: Catalog,
+	text: string,
+	designed: boolean,
+	blocks: readonly SlotName[] = [],
+	added = 0,
+): Text | undefined {
+	if (designed || !text) return undefined;
+	if (isDesignCode(text)) {
+		const read = readBox(t, text, (x) => x, blocks);
+		return "problem" in read ? read.problem : undefined;
+	}
+	return tooLongToPost(t, text, added);
 }
 
 /** A stored design, if it still checks out (undefined for none or a broken one). */

@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 import { textOf } from "../harness/layout";
 import { ALL_PERMISSIONS, Perm, type FakeUser } from "../../sim/fake-discord";
-import { Panel, untimed } from "../harness/features/panels";
+import { formValue, Panel, untimed } from "../harness/features/panels";
 import {
 	postTicketButton,
 	reactForTicket,
@@ -602,7 +602,7 @@ describe("tickets", () => {
 		expect([sees(before), sees(after)]).toEqual([false, false]);
 	});
 
-	it("Post the button refuses a channel the presser can't send in", async () => {
+	it("Post the button in a channel the presser can't send in: not posted, with a warning; the panel says why, and the form has what was typed", async () => {
 		const s = await setup({ stored: {} });
 		const modRole = s.guild.addRole("mod", MANAGES_TICKETS);
 		const mod = t.discord.createUser("mod");
@@ -619,10 +619,81 @@ describe("tickets", () => {
 		});
 		const panel = await Panel.open(t.discord, s.config, mod, "ip!ticket");
 		await panel.press("Post the button");
-		expect(warnings(await panel.submit({ Channel: [hidden.id] }))).toEqual([
-			"<:warning:0> You can't send messages in <#<channel:staff-only>>, so I won't post there for you: choose another channel.",
-		]);
+		expect(
+			warnings(
+				await panel.submit({
+					Channel: [hidden.id],
+					Message: "Ask the staff here.",
+					Button: "Ask",
+				}),
+			),
+		).toMatchInlineSnapshot(`
+			[
+			  "<:warning:0> You can't send messages in <#<channel:staff-only>>, so I won't post there for you: choose another channel.
+			I didn't post it. The form keeps what you wrote for when you try again.",
+			]
+		`);
 		expect(t.discord.botMessagesIn(hidden)).toEqual([]);
+		expect(t.discord.redact(panel.text)).toContain(
+			"⚠️ The message you wrote for the button isn't posted. You can't send messages in <#<channel:staff-only>>, so I won't post there for you: choose another channel.",
+		);
+		await panel.press("Post the button");
+		expect(
+			["channel", "text", "label"].map((k) => formValue(panel.form, k)),
+		).toEqual([[hidden.id], "Ask the staff here.", "Ask"]);
+		// in a channel they can send in, it's posted as they typed it
+		await panel.submit({ Channel: [s.config.id] });
+		const posted = t.discord.botMessagesIn(s.config).at(-1)!;
+		expect(posted.content).toBe("Ask the staff here.");
+		expect((await stored(s))?.unposted).toBeUndefined();
+		expect(panel.text).not.toContain("isn't posted");
+	});
+
+	it("Post the button with a design code that doesn't read: not posted, with a warning, and the form has it again", async () => {
+		const s = await setup({ stored: {} });
+		const panel = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!ticket",
+		);
+		await panel.press("Post the button");
+		expect(
+			warnings(
+				await panel.submit({
+					Channel: [s.requests.id],
+					Message: "ipd1.cut-short",
+				}),
+			),
+		).toMatchInlineSnapshot(`
+			[
+			  "<:warning:0> That design code is cut short or changed: copy it from the website again.
+			I didn't post it. The form keeps what you wrote for when you try again.",
+			]
+		`);
+		expect(t.discord.redact(panel.text)).toMatchInlineSnapshot(`
+			"## 🎫 Tickets
+			-# Ready: members open tickets by reacting in <#<channel:rank-requests>>.
+			-# Reacting to [a message](https://discord.com/channels/<guild:test guild>/<channel:rank-requests>/<id>) in <#<channel:rank-requests>> opens a ticket too, as set up before the button. To use only the button, stop it.
+			**Category**
+			-# Each ticket is a channel in it that only the member and your staff can see.
+			**Staff**
+			-# Pinged when the member first writes in their ticket.
+			**Transcripts**
+			-# A copy of every message sent in tickets.
+			-# No channel yet? I'll make one that only your staff and I can see.
+			**Close tickets nobody wrote in**
+			-# When the member never writes.
+			**When a ticket closes**
+			-# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.
+			**Welcome message**
+			> Please describe your request.
+			**Question before it opens**
+			-# None: the ticket opens at once.
+			⚠️ The message you wrote for the button isn't posted. That design code is cut short or changed: copy it from the website again."
+		`);
+		await panel.press("Post the button");
+		expect(formValue(panel.form, "text")).toBe("ipd1.cut-short");
 	});
 
 	it("the transcripts menu refuses a channel the presser can't send in", async () => {
@@ -686,7 +757,7 @@ describe("tickets", () => {
 		).toHaveLength(1);
 	});
 
-	it("a welcome longer than a message holds is refused", async () => {
+	it("a welcome longer than a message holds is saved as typed, with a warning; the panel says why, the form has it again, and tickets start with the default welcome", async () => {
 		const s = await setup({ stored: {} });
 		const panel = await Panel.open(
 			t.discord,
@@ -694,16 +765,24 @@ describe("tickets", () => {
 			s.owner,
 			"ip!ticket",
 		);
+		const typed = "c".repeat(2500);
 		await panel.press("Edit");
-		expect(
-			warnings(
-				await panel.submit({ "Welcome message": "c".repeat(2500) }),
-			),
-		).toEqual([
-			"<:warning:0> That's too long: a message holds 2000 characters, and this one comes to 2631. Shorten it.",
-		]);
-		expect((await stored(s))?.welcome).toBe(
-			"Please describe your request.",
+		expect(warnings(await panel.submit({ "Welcome message": typed })))
+			.toMatchInlineSnapshot(`
+			[
+			  "<:warning:0> That's too long: a message holds 2000 characters, and this one comes to 2631. Shorten it.
+			I saved it as you wrote it, but tickets start with the default welcome until that's fixed.",
+			]
+		`);
+		expect((await stored(s))?.welcome).toBe(typed);
+		expect(t.discord.redact(panel.text)).toContain(
+			"⚠️ That's too long: a message holds 2000 characters, and this one comes to 2631. Shorten it. Until then, tickets start with the default welcome.",
+		);
+		await panel.press("Edit");
+		expect(formValue(panel.form, "welcome")).toBe(typed);
+		const { header } = await openTicket(s);
+		expect(t.discord.redact(textOf(header))).toMatchInlineSnapshot(
+			`"<@<user:member>>, Thanks for opening a ticket. Write what you need here, and the staff will answer."`,
 		);
 	});
 

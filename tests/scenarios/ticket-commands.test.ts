@@ -228,10 +228,11 @@ describe("ticket commands", () => {
 		await panel.press("Change the button");
 		expect(replies(await panel.submit({ Channel: [s.transcripts.id] })))
 			.toMatchInlineSnapshot(`
-			[
-			  "<:warning:0> I can't send messages in <#<channel:transcripts>>. Give my role **View Channel** and **Send Messages** there, then post it again.",
-			]
-		`);
+				[
+				  "<:warning:0> I can't send messages in <#<channel:transcripts>>. Give my role **View Channel** and **Send Messages** there, then post it again.
+				I didn't post it. The form keeps what you wrote for when you try again.",
+				]
+			`);
 		expect(
 			t.discord.callsSince(
 				start,
@@ -241,6 +242,24 @@ describe("ticket commands", () => {
 			),
 		).toEqual([]);
 		expect((await stored(s))?.button?.channel).toBe(s.requests.id);
+		// what was typed is kept for the form, until a message is posted
+		expect((await stored(s))?.unposted).toEqual({
+			text: "Need a rank? Ask us here.",
+			label: "Ask for a rank",
+			channel: s.transcripts.id,
+		});
+		// once I can send there, the panel says it's waiting to be sent again
+		s.guild.setOverwrites(s.transcripts, []);
+		await t.discord.eventsHandled();
+		const again = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!ticket",
+		);
+		expect(again.text).toContain(
+			"⚠️ The message you wrote for the button isn't posted yet: send its form again.",
+		);
 	});
 
 	it("Post the button in another channel: the one posted before keeps opening tickets, and the reply says so", async () => {

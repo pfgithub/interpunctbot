@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { textOf } from "../harness/layout";
-import { Panel } from "../harness/features/panels";
+import { formValue, Panel } from "../harness/features/panels";
 import {
 	Perm,
 	type FakeChannel,
@@ -218,7 +218,7 @@ describe("welcome / goodbye messages", () => {
 		]);
 	});
 
-	it("welcome: a channel the setter can't send in is refused", async () => {
+	it("welcome: a channel the setter can't send in is saved with a warning, and nothing is posted there until someone who can saves it", async () => {
 		const s = setup();
 		const modRole = s.guild.addRole("mod", Perm.ManageGuild);
 		const mod = t.discord.createUser("mod");
@@ -233,28 +233,27 @@ describe("welcome / goodbye messages", () => {
 				},
 			],
 		});
-		const panel = await openPanel(s, mod);
-		const form = await t.discord.waitForInteractionResponse(
-			t.discord.clickButton(panel, mod, buttonIds(panel, "Edit")[0]!),
-		);
-		const answer = await t.discord.waitForInteractionResponse(
-			t.discord.submitLabelledModal(
-				s.config,
-				mod,
-				form.data.custom_id,
-				{
-					channel: { type: 8, values: [hidden.id] },
-					message: { type: 4, value: "hi {Mention}" },
-				},
-				{ message: panel },
-			),
-		);
-		expect(t.discord.redact(textOf(answer.data))).toContain(
-			"You can't send messages in <#<channel:staff-only>>, so I won't post there for you",
-		);
+		expect(await save(s, "welcome", hidden, "hi {Mention}", mod))
+			.toMatchInlineSnapshot(`
+			{
+			  "notes": [
+			    "<:warning:0> You can't send messages in <#<channel:staff-only>>, so I won't post there for you: choose another channel.
+			I saved it as you wrote it, but it isn't posted until that's fixed.",
+			  ],
+			  "panel": "👋 Welcome · <#<channel:staff-only>>
+			-# hi <@<user:bot>>
+			⚠️ Whoever saved it last can't send messages in <#<channel:staff-only>>, so I don't post it there for them: someone who can has to save it
+			🚪 Goodbye · Off
+			-# Nothing is posted when someone leaves.",
+			}
+		`);
 		await nothingSent(() =>
 			s.guild.addMember(t.discord.createUser("newbie")),
 		);
+		// the owner can send there: saved by them, it's posted
+		await save(s, "welcome", hidden, "hi {Mention}");
+		const { greet } = await join(s, hidden, "later");
+		expect(t.discord.redact(greet.body.content)).toBe("hi <@<user:later>>");
 	});
 
 	it("Edit on a welcome as posted (Apps → interpunct): the welcome's form, and saving it edits that message too", async () => {
@@ -298,33 +297,99 @@ describe("welcome / goodbye messages", () => {
 		);
 	});
 
-	it("welcome: a message longer than a message holds once filled in is refused", async () => {
+	it("welcome: a message longer than a message holds once filled in is saved as typed, with a warning; the panel says why, the form has it again, and it isn't posted", async () => {
 		const s = setup();
-		const panel = await openPanel(s);
-		const form = await t.discord.waitForInteractionResponse(
-			t.discord.clickButton(panel, s.owner, buttonIds(panel, "Edit")[0]!),
+		const typed = "a".repeat(1990) + " {Mention}";
+		const panel = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!messages",
 		);
-		const answer = await t.discord.waitForInteractionResponse(
-			t.discord.submitLabelledModal(
-				s.config,
-				s.owner,
-				form.data.custom_id,
-				{
-					channel: { type: 8, values: [s.welcome.id] },
-					message: {
-						type: 4,
-						value: "a".repeat(1990) + " {Mention}",
-					},
-				},
-				{ message: panel },
-			),
+		await panel.press("Edit", { nth: 0 });
+		const responses = await panel.submit({
+			Channel: [s.welcome.id],
+			Message: typed,
+		});
+		expect(t.discord.redact(textOf(responses.at(-1)!.data)))
+			.toMatchInlineSnapshot(`
+			"<:warning:0> That's too long: a message holds 2000 characters, and this one comes to 2014 with {Mention} and {Name} filled in. Shorten it.
+			I saved it as you wrote it, but it isn't posted until that's fixed."
+		`);
+		expect(t.discord.redact(panel.text)).toContain(
+			"⚠️ That's too long: a message holds 2000 characters, and this one comes to 2014 with {Mention} and {Name} filled in. Shorten it. Until then, it isn't posted.",
 		);
-		expect(t.discord.redact(textOf(answer.data))).toContain(
-			"That's too long: a message holds 2000 characters, and this one comes to 2014 with {Mention} and {Name} filled in. Shorten it.",
-		);
+		// nothing to preview: it can't be posted
+		expect(panel.button("Preview welcome")?.disabled).toBe(true);
+		await panel.press("Edit", { nth: 0 });
+		expect(formValue(panel.form, "message")).toBe(typed);
+		expect(formValue(panel.form, "channel")).toEqual([s.welcome.id]);
 		await nothingSent(() =>
 			s.guild.addMember(t.discord.createUser("newbie")),
 		);
+		expect(
+			await save(
+				s,
+				"welcome",
+				s.welcome,
+				"a".repeat(1900) + " {Mention}",
+			),
+		).toMatchObject({ notes: [] });
+		await join(s, s.welcome, "later");
+	});
+
+	it("welcome: a design code that doesn't read is saved as typed, with a warning; the panel says why, the form has it again, and it isn't posted", async () => {
+		const s = setup();
+		const typed = "ipd1.cut-short";
+		expect(await save(s, "welcome", s.welcome, typed))
+			.toMatchInlineSnapshot(`
+			{
+			  "notes": [
+			    "<:warning:0> That design code is cut short or changed: copy it from the website again.
+			I saved it as you wrote it, but it isn't posted until that's fixed.",
+			  ],
+			  "panel": "👋 Welcome · <#<channel:welcome>>
+			-# ipd1.cut-short
+			⚠️ That design code is cut short or changed: copy it from the website again. Until then, it isn't posted.
+			🚪 Goodbye · Off
+			-# Nothing is posted when someone leaves.",
+			}
+		`);
+		const panel = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!messages",
+		);
+		await panel.press("Edit", { nth: 0 });
+		expect(formValue(panel.form, "message")).toBe(typed);
+		await nothingSent(() =>
+			s.guild.addMember(t.discord.createUser("newbie")),
+		);
+	});
+
+	it("Edit on a welcome as posted, saved too long: the setting is saved with a warning, and that message stays", async () => {
+		const s = setup();
+		await save(s, "welcome", s.welcome, "Welcome {Mention}");
+		const { greet } = await join(s, s.welcome);
+		const posted = t.discord.botMessagesIn(s.welcome).at(-1)!;
+		const typed = "b".repeat(2001) + " {Mention}";
+		expect(await editPosted(s, posted, s.welcome, typed))
+			.toMatchInlineSnapshot(`
+			"<:warning:0> That's too long: a message holds 2000 characters, and this one comes to 2025 with {Mention} and {Name} filled in. Shorten it.
+			I saved it as you wrote it, but it isn't posted until that's fixed."
+		`);
+		expect(t.discord.redact(posted.content)).toBe(
+			t.discord.redact(greet.body.content),
+		);
+		const panel = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!messages",
+		);
+		await panel.press("Edit", { nth: 0 });
+		expect(formValue(panel.form, "message")).toBe(typed);
 	});
 
 	it("Edit on a welcome without {Mention}, saved with one: the setting changes, the posted message stays", async () => {

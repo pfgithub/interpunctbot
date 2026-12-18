@@ -12,14 +12,15 @@ import {
 	MAX_MODAL_TEXT,
 	modal,
 	modalText,
-	readBox,
+	readBoxAsTyped,
 	selectInput,
 	setterMentions,
 	storedDesign,
 	textInput,
+	isDesignCode,
 	presserCantPostIn,
-	tooLongToPost,
 	type Text,
+	unpostable,
 	withoutUnsendable,
 } from "../../framework";
 import { loadMemberMessage, saveMemberMessage, type Which } from "./storage";
@@ -28,7 +29,7 @@ import type { ChannelId, GuildId } from "../../../lib/snowflake";
 import { type AllowedMentions } from "../../../lib/allowed-mentions";
 
 import type { WelcomeMsg } from "./panel";
-import { plainOf } from "../../framework";
+import { joinText, plainOf } from "../../framework";
 
 /** One message as the panel shows it. */
 export type Side = {
@@ -41,6 +42,8 @@ export type Side = {
 	mentions?: AllowedMentions;
 	/** members it couldn't be posted for since it last was, and since when (ms) (storage.ts) */
 	missed?: { count: number; since: number; refused?: true };
+	/** whoever saved it last can't send messages in its channel (storage.ts) */
+	setterCantPost?: true;
 };
 
 /** A message is on when it has a channel and a message. */
@@ -61,6 +64,7 @@ export async function save(guildId: GuildId, w: Which, s: Side): Promise<void> {
 					...(s.channel ? { channel: s.channel } : {}),
 					...(s.mentions ? { mentions: s.mentions } : {}),
 					...(s.design ? { design: s.design } : {}),
+					...(s.setterCantPost ? { setterCantPost: true } : {}),
 				}
 			: undefined,
 	);
@@ -102,42 +106,66 @@ export function form(
 			}),
 			modalText(words.hint),
 			modalText(
-				designHint(t, plainOf(s.message || words.start), s.design),
+				designHint(
+					t,
+					// a design code that doesn't read: the editor starts anew
+					s.message && !isDesignCode(s.message)
+						? s.message
+						: plainOf(words.start),
+					s.design,
+				),
 			),
 		],
 		...target,
 	});
 }
 
-/** What the form says: the message to save, or why it can't be. */
-export function readForm(
-	ctx: Ctx,
-): { side: Side; note?: Text } | { problem: Text } {
+/**
+ * Why the message's text can't be posted as it is (a design code that doesn't read, or too
+ * long), as a sentence; undefined if it can.
+ */
+export const textProblem = (t: Catalog, s: Side): Text | undefined =>
+	unpostable(t, s.message, !!s.design);
+
+/**
+ * What the form says: the message to save as it was typed, and what to tell the presser
+ * about it (mentions taken out, and what keeps it from being posted).
+ */
+export function readForm(ctx: Ctx): { side: Side; notes: Text[] } {
 	// the channel menu's value; none chosen: the message is off
 	const channel = ctx.input?.channels("channel")[0];
 	const notYours = channel && presserCantPostIn(ctx, channel);
-	if (notYours) return { problem: ctx.t.welcome.form.cantPost(notYours) };
-	let note: Text | undefined;
+	let removed = false;
 	const strip = (t: string) => {
 		const vetted = withoutUnsendable(ctx, t, "all");
-		if (vetted.removed) note = ctx.t.welcome.form.mentionsRemoved;
+		removed ||= vetted.removed;
 		return vetted.text;
 	};
-	// a design of pictures only still counts as written
-	const box = readBox(ctx.t, ctx.input?.text("message") ?? "", strip);
-	if ("problem" in box) return { problem: box.problem };
+	// a design of pictures only still counts as written; a plain message is a message's
+	// content (a design's texts have more room)
+	const box = readBoxAsTyped(ctx.t, ctx.input?.text("message") ?? "", strip);
 	const { text: message, design } = box;
-	// a plain message is a message's content (a design's texts have more room)
-	const tooLong = design ? undefined : tooLongToPost(ctx.t, message);
-	if (tooLong) return { problem: tooLong };
 	// saved as it is: what's missing shows in the panel
 	const side: Side = {
 		channel,
 		message,
 		...(design ? { design } : {}),
 		...(message ? { mentions: setterMentions(ctx, message) } : {}),
+		...(notYours ? { setterCantPost: true } : {}),
 	};
-	return note ? { side, note } : { side };
+	const problems = [
+		...(notYours ? [ctx.t.framework.format.sentence(notYours)] : []),
+		...(box.problem ? [box.problem] : []),
+	];
+	return {
+		side,
+		notes: [
+			...(removed ? [ctx.t.welcome.form.mentionsRemoved] : []),
+			...(problems.length
+				? [ctx.t.welcome.form.kept(joinText(problems, " "))]
+				: []),
+		],
+	};
 }
 
 export async function loadSide(
@@ -154,5 +182,6 @@ export async function loadSide(
 		...(m.mentions ? { mentions: m.mentions } : {}),
 		...(design ? { design } : {}),
 		...(m.missed ? { missed: m.missed } : {}),
+		...(m.setterCantPost ? { setterCantPost: true } : {}),
 	};
 }

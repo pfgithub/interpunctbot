@@ -26,8 +26,15 @@ export const en = defineCatalog({
 			return md`-# And ${list}: to change one, keep a message there again and it replaces the old one.`;
 		},
 		add: "Keep a message at the bottom",
-		/** why the bot can't post there (a sentence without its full stop) */
-		cantPost: (why: Text) => md`${why}.`,
+		/** a channel's message (`pin`), then what keeps it from being posted, in sentences */
+		notPosted: (pin: Text, problems: Text) =>
+			md`${pin}\n⚠️ ${problems} Until then, it isn't posted.`,
+		/** the message was saved by someone who can't send messages in its channel */
+		setterCantPost: (channel: Text) =>
+			md`Whoever saved it last can't send messages in ${channel}, so I don't post it there for them: someone who can has to save it.`,
+		/** after saving a message that can't be posted: why, in sentences */
+		kept: (problems: Text) =>
+			md`${problems}\nI saved it as you wrote it, but it isn't posted until that's fixed.`,
 		// prettier-ignore
 		noText: md`Write the message to keep.`,
 		// prettier-ignore

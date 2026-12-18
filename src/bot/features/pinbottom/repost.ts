@@ -10,6 +10,8 @@ import {
 	storedDesign,
 	textWithMentions,
 	type BackgroundCtx,
+	cantPostIn,
+	unpostable,
 } from "../../framework";
 import { logger } from "../../../observability/log";
 import { mentionsIn } from "../../../lib/allowed-mentions";
@@ -54,18 +56,35 @@ export function forgetLastPost(channelId: ChannelId): void {
 	windows.delete(channelId);
 }
 
-type RepostCtx = Pick<BackgroundCtx, "guild" | "guilds" | "discord">;
+type RepostCtx = Pick<BackgroundCtx, "guild" | "guilds" | "discord" | "t">;
 
 /**
- * Posts the channel's pinbottom message again, if it has one, and deletes the previous copy;
- * throws if it can't post.
+ * Whether the channel's message can't be posted, as the panel shows (panel.ts): its text
+ * can't be, it was saved by someone who can't send messages there, or I can't (cantPostIn).
+ */
+function held(
+	ctx: RepostCtx,
+	channelId: ChannelId,
+	p: Pinbottom & { message: string },
+): boolean {
+	return (
+		!!p.setterCantPost ||
+		!!unpostable(ctx.t, p.message, !!storedDesign(p.design)) ||
+		!!cantPostIn(ctx, channelId)
+	);
+}
+
+/**
+ * Posts the channel's pinbottom message again, if it has one that can be posted, and deletes
+ * the previous copy; throws if it can't post.
  */
 export async function repost(
 	ctx: RepostCtx,
 	channelId: ChannelId,
 ): Promise<void> {
 	const p = await loadPinbottom(ctx.guild.id, channelId);
-	if (!p?.message) return;
+	if (!p?.message || held(ctx, channelId, { ...p, message: p.message }))
+		return;
 	const open = windows.get(channelId);
 	if (open) {
 		open.again = ctx;

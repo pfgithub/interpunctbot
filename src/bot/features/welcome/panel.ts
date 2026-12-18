@@ -6,7 +6,9 @@
 // prefilled with the current text, {Mention} and {Name} explained beside it). A message is
 // on when it has both; without a channel or text it is off. Whatever the form has is
 // saved, even unfinished or in a channel inter·punct can't post in yet: the panel shows
-// what's missing under the message, and opens with it again later. Preview sends the
+// what's missing under the message, and opens with it again later. A text that can't be
+// posted (a design code that doesn't read, or too long) is saved as it was typed too, with a
+// warning, and the panel says what's wrong with it until it's fixed. Preview sends the
 // message exactly as it is posted, only to the person pressing it, as the member.
 //
 // Edit message (Apps → interpunct) on a posted welcome or goodbye message opens the same
@@ -28,6 +30,7 @@ import {
 	escapeNoPings,
 	type GuildCtx,
 	type InServer,
+	joinText,
 	layout,
 	manageServer,
 	type Plain,
@@ -55,6 +58,7 @@ import {
 	readForm,
 	save,
 	type Side,
+	textProblem,
 } from "./member-message";
 
 type State = { welcome: Side; goodbye: Side };
@@ -116,7 +120,10 @@ function gist(ctx: GuildCtx, message: string): Text {
 	return userMarkdown(out + (message.includes("\n") ? " …" : ""));
 }
 
-/** One message: a card with its status, the start of its text, Edit, and what's missing. */
+/**
+ * One message: a card with its status, the start of its text, Edit, what's wrong with its
+ * text and what's missing.
+ */
 function card(ctx: GuildCtx, w: Which, s: Side) {
 	const words = ctx.t.welcome.which[w];
 	const status =
@@ -124,7 +131,9 @@ function card(ctx: GuildCtx, w: Which, s: Side) {
 			? channelMention(s.channel)
 			: ctx.t.welcome.panel.off;
 	const problem = notPosted(ctx, w, s);
-	const accent = problem ? ACCENT.warning : isOn(s) ? ACCENT.on : undefined;
+	const broken = textProblem(ctx.t, s);
+	const accent =
+		problem || broken ? ACCENT.warning : isOn(s) ? ACCENT.on : undefined;
 	return container<WelcomeMsg>(accent === undefined ? {} : { accent }, [
 		section<WelcomeMsg>(
 			[
@@ -141,6 +150,7 @@ function card(ctx: GuildCtx, w: Which, s: Side) {
 			],
 			button({ label: ctx.t.welcome.panel.edit, on: { t: "edit", w } }),
 		),
+		...(broken ? [textBlock(ctx.t.welcome.panel.textProblem(broken))] : []),
 		...(problem ? [textBlock(ctx.t.welcome.panel.problem(problem))] : []),
 	]);
 }
@@ -171,6 +181,10 @@ function missing(ctx: GuildCtx, s: Side): Text | undefined {
 	if (s.channel) {
 		const problem = cantPostIn(ctx, s.channel);
 		if (problem) return problem;
+		if (s.setterCantPost)
+			return ctx.t.welcome.panel.setterCantPost(
+				channelMention(s.channel),
+			);
 		return s.message ? undefined : ctx.t.welcome.panel.noMessage;
 	}
 	return s.message ? ctx.t.welcome.panel.noChannel : undefined;
@@ -201,7 +215,8 @@ export const messagesPanel = element<State, WelcomeMsg, InServer>({
 				...WHICH.map((w) =>
 					button<WelcomeMsg>({
 						label: ctx.t.welcome.which[w].preview,
-						disabled: !state[w].message,
+						disabled:
+							!state[w].message || !!textProblem(ctx.t, state[w]),
 						on: { t: "preview", w },
 					}),
 				),
@@ -220,15 +235,15 @@ export const messagesPanel = element<State, WelcomeMsg, InServer>({
 				};
 			case "save": {
 				const read = readForm(ctx);
-				if ("problem" in read) return warn(read.problem);
 				await save(guildId, msg.w, read.side);
 				const next = { ...state, [msg.w]: read.side };
-				return read.note
-					? { state: next, ...warn(read.note) }
+				return read.notes.length
+					? { state: next, ...warn(joinText(read.notes, "\n")) }
 					: { state: next };
 			}
 			case "preview": {
-				if (!s.message) return {};
+				// what can't be posted has nothing to preview
+				if (!s.message || textProblem(ctx.t, s)) return {};
 				// exactly what a member would see (events.ts posts it), with the presser as
 				// the member: only to them, and pinging no one
 				const text = (t: string) =>
@@ -283,7 +298,15 @@ async function welcomeSummary(ctx: GuildCtx): Promise<Plain> {
 		const title = ctx.t.welcome.which[w].title;
 		const { channel } = s[w];
 		return isOn(s[w]) && channel
-			? area.on(title, channel, !!(missing(ctx, s[w]) || s[w].missed))
+			? area.on(
+					title,
+					channel,
+					!!(
+						missing(ctx, s[w]) ||
+						s[w].missed ||
+						textProblem(ctx.t, s[w])
+					),
+				)
 			: area.off(title);
 	};
 	return area.both(one("welcome"), one("goodbye"));

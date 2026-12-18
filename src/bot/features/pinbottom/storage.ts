@@ -1,12 +1,14 @@
 // pinbottom's settings: per channel, in the guild's `pinbottom` JSON column. A channel's
 // entry has the message kept at its bottom (text, or a design's texts with the design), what
-// it may ping, and the copy posted last.
+// it may ping, and the copy posted last. A text that can't be posted (a design code that
+// doesn't read, or too long) is kept as it was typed, and isn't posted (repost.ts).
 
 import type { NotPromise } from "../../../db/guild-row";
 import {
 	allowedMentions,
 	arrayOf,
 	jsonSetting,
+	literal,
 	object,
 	recordOf,
 	snowflake,
@@ -29,6 +31,11 @@ const PIN = object(
 		design: arrayOf(unknown),
 		/** the id of the copy posted last */
 		lastCopy: snowflake.message,
+		/**
+		 * whoever saved it last can't send messages in the channel themselves, so it isn't
+		 * posted there for them until someone who can saves it
+		 */
+		setterCantPost: literal(true),
 	},
 );
 export type Pinbottom = Infer<typeof PIN>;

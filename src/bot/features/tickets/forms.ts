@@ -16,6 +16,7 @@ import {
 } from "../../framework";
 import type { Msg } from "./panel";
 import type { TicketConfig } from "./storage";
+import type { ChannelId } from "../../../lib/snowflake";
 import { plainOf } from "../../framework";
 
 /** The bot's parts a welcome message's design can place. */
@@ -75,8 +76,17 @@ export function questionForm(t: Catalog, config: TicketConfig) {
 	});
 }
 
-/** The posted Open a ticket message, for its form: its text or design, and the button's label. */
-export type Posted = { text: string; design?: Design; label?: string };
+/**
+ * The Open a ticket message for its form: its text or design, the button's label, and for one
+ * that couldn't be posted, the box as it was typed and the channel chosen.
+ */
+export type Posted = {
+	text: string;
+	design?: Design;
+	label?: string;
+	typed?: string;
+	channel?: ChannelId;
+};
 
 export function postForm(
 	t: Catalog,
@@ -85,6 +95,7 @@ export function postForm(
 ) {
 	const form = t.tickets.forms.post;
 	const text = posted?.text || form.text;
+	const channel = posted?.channel ?? config.button?.channel;
 	return modal<Msg>({
 		title: config.button ? form.change : form.post,
 		items: [
@@ -100,9 +111,7 @@ export function postForm(
 						ChannelType.GuildText,
 						ChannelType.GuildAnnouncement,
 					],
-					...(config.button
-						? { defaults: [config.button.channel] }
-						: {}),
+					...(channel ? { defaults: [channel] } : {}),
 				},
 			}),
 			labelled({
@@ -112,7 +121,7 @@ export function postForm(
 				input: textInput({
 					style: "paragraph",
 					maxLength: MAX_MODAL_TEXT,
-					value: boxValue(text, posted?.design),
+					value: posted?.typed ?? boxValue(text, posted?.design),
 				}),
 			}),
 			modalText(designHint(t, plainOf(text), posted?.design, ["open"])),
