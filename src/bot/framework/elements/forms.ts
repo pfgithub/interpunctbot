@@ -68,7 +68,9 @@ export function splitForm(customId: string): {
 function refusal(r: Response): boolean {
 	return (
 		r.kind === "error" ||
-		(r.kind === "reply" && (r.tone === "warning" || r.tone === "error"))
+		(r.kind === "reply" &&
+			!r.saved &&
+			(r.tone === "warning" || r.tone === "error"))
 	);
 }
 

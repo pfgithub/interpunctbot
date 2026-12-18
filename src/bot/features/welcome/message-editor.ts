@@ -214,6 +214,7 @@ export const memberMessageEditRoute = route({
 		return reply(joinText([...said, ...read.notes], "\n"), {
 			visibility: "private",
 			tone: on ? "success" : "warning",
+			saved: true,
 		});
 	},
 });

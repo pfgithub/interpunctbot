@@ -450,6 +450,8 @@ describe("welcome / goodbye messages", () => {
 				{ message: menu },
 			),
 		);
+		// saved, problems and all: nothing to keep editing
+		expect(JSON.stringify(answer.data)).not.toContain("Keep editing");
 		await waitForBot(t.discord);
 		return t.discord.redact(textOf(answer.data));
 	}

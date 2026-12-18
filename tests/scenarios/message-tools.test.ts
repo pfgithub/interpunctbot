@@ -231,6 +231,24 @@ describe("message tools", () => {
 			expect(
 				inputsOf(again).map((i) => i.value ?? i.default_values),
 			).toEqual([[{ id: s.general.id, type: "channel" }], typed]);
+			// sent once it fits: the form is done with, and Keep editing says so
+			await t.discord.waitForInteractionResponse(
+				t.discord.submitLabelledModal(
+					s.general,
+					s.owner,
+					modal.data.custom_id,
+					{
+						channels: { type: 8, values: [s.general.id] },
+						value: { type: 4, value: "short" },
+					},
+				),
+			);
+			const late = await t.discord.waitForInteractionResponse(
+				t.discord.clickButton(refused, s.owner, keep.custom_id!),
+			);
+			expect(t.discord.redact(late.data.content)).toBe(
+				"This form is out of date. Open it again to start a new one.",
+			);
 		});
 
 		it("ip!send without channels answers with Write, which opens the form; each checks Manage Messages", async () => {

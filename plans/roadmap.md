@@ -85,7 +85,7 @@ Found during the cleanup and not yet done. Small; any task touching the code can
 
 - **"I can't see this channel, so I can't answer here" (owner report, not investigated):** `framework/interactions/run.ts` (`cantSeeChannel`) refuses every slash command in a channel the bot can't see, but many work there (a slash command's answer doesn't need it). The refusal should only apply to commands that can't work there.
 - **Minesweeper is broken (owner report, not investigated):** Discord changed how it parses spoilers, and `ip!minesweeper`'s grid no longer lays out. The fix is a zero-width space (U+200B) between each `||` pair: `||💥||`, U+200B, `||⬜||` instead of `||💥||||⬜||`. When fixing it, remind the owner to fix https://pfg.pw/sitepages/discordsweeper too.
-- Text that is now cut to Discord's limits when sent (E2) should be refused at input with a clear error instead: welcome/goodbye and ticket welcome messages, reminders, custom command text (slash allows 6000). A long line is cut at 2000 UTF-16 units, which can split an emoji or a markdown span.
+- Reminder text that is now cut to Discord's limits when sent (E2; slash allows 6000) should be refused at input with a clear error instead. A long line is cut at 2000 UTF-16 units, which can split an emoji or a markdown span.
 - `GuildState` member counts have no floor at 0 and survive while a guild is unavailable (the edge floors its own count).
 - The edge could drop `GUILD_CREATE` members other than the bot's before relaying (CPU and transient memory only).
 - Edge sockets use named pipes on native Windows (E2), not yet run on real Windows: on the first run, watch for "REST proxy listening on \\?\pipe\…". Check which npm Dependabot uses (the lockfile needs npm ≥ 11.11).

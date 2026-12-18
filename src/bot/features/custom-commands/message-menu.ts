@@ -38,6 +38,7 @@ import {
 	textInput,
 	typedCommand,
 	warning,
+	savedWarning,
 	joinText,
 	mention,
 	userMarkdown,
@@ -142,7 +143,7 @@ export const saveRoute = route({
 		});
 		const editWith = await callOf(ctx, savedRepliesCommand);
 		const why = whyNot(ctx.t, outcome, name, editWith);
-		if (why) return warning(why);
+		if (why) return savedWarning(why);
 		const prefix = await ctx.guild.settings.loadPrefix();
 		const typed = code(typedCommand(prefix, replyName(name)));
 		return reply(ctx.t.customCommands.menu.saved(typed, editWith), {

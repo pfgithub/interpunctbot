@@ -56,7 +56,7 @@ describe("panelMessage", () => {
 	const ctx = (roles: string[]) =>
 		testCtx({ guilds: guilds(), userId: "5", roles });
 
-	it("role buttons carry their sender; other buttons", () => {
+	it("role buttons carry their sender; other buttons; a link it can't open", () => {
 		const panel: SavedPanel = {
 			content: "Pick",
 			rows: [
@@ -80,7 +80,12 @@ describe("panelMessage", () => {
 				],
 			],
 		};
-		expect(ids(panelMessage(ctx(["11"]), panel, "send"))).toEqual([
+		// a link it can't open isn't sent
+		expect(ids(panelMessage(ctx(["11"]), panel, "send"))).toContain(
+			"URL must start with `http://` or `https://`",
+		);
+		// a preview's opens the website's page that says what's wrong
+		expect(ids(panelMessage(ctx(["11"]), panel, "preview"))).toEqual([
 			"GRANTROLE|10|5",
 			"NONE",
 			{

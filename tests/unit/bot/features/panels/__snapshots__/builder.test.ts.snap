@@ -880,7 +880,7 @@ exports[`panel builder: changing the picked button > url: bad 1`] = `
       "rows": undefined,
       "text": Text {
         "markdown": "Invalid URL. URL must start with \`http://\` or \`https://\`
--# The button keeps the link as you typed it. Until it's fixed, the posted button opens a page that says what's wrong.",
+-# The button keeps the link as you typed it, and can't be posted until that's fixed.",
         "pings": {
           "everyone": false,
           "roles": [],

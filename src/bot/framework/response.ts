@@ -47,6 +47,11 @@ export type Response =
 			 * to): for a server's own text, like a saved reply
 			 */
 			asIs?: boolean;
+			/**
+			 * a form's answer that saved what was typed, problems and all: a warning tone
+			 * then isn't a refusal, so it gets no "Keep editing" (elements/forms.ts)
+			 */
+			saved?: true;
 	  }
 	/**
 	 * edit the message the button is on; a layout may replace a legacy message, not the
@@ -97,6 +102,7 @@ export function reply(
 		onSent?: (sent: Sent) => Promise<void>;
 		deleteAfterMs?: number;
 		asIs?: boolean;
+		saved?: true;
 	} = {},
 ): Extract<Response, { kind: "reply" }> {
 	return {
@@ -105,6 +111,7 @@ export function reply(
 		visibility: opts.visibility ?? "public",
 		tone: opts.tone,
 		...(opts.onSent && { onSent: opts.onSent }),
+		...(opts.saved && { saved: opts.saved }),
 		...(opts.deleteAfterMs !== undefined && {
 			deleteAfterMs: opts.deleteAfterMs,
 		}),
@@ -179,6 +186,16 @@ export function warning(
 		visibility: "private",
 		tone: "warning",
 	});
+}
+
+/**
+ * A form's warning for what it saved as typed, problems and all (plans/framework.md,
+ * Modals): only the presser sees it, and it gets no "Keep editing".
+ */
+export function savedWarning(
+	text: MarkdownLike,
+): Extract<Response, { kind: "reply" }> {
+	return { ...warning(text), saved: true };
 }
 
 export function fail(text: TextLike): Extract<Response, { kind: "error" }> {
