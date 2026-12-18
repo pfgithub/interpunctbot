@@ -81,7 +81,7 @@ describe("slash commands", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "<:success:0> I'm online and can reply.",
+				    "content": "<:success:0> inter·punct is online and can reply.",
 				  },
 				  "kind": "callback",
 				  "type": 4,
@@ -229,7 +229,7 @@ describe("slash commands", () => {
 				type: 4,
 				data: {
 					content:
-						"This only works in a server. Use it in a server channel where I am.",
+						"This only works in a server. Use it in a server channel inter·punct is in.",
 					flags: EPHEMERAL,
 					allowed_mentions: { parse: [] },
 				},
@@ -252,7 +252,7 @@ describe("slash commands", () => {
 			const r = await run(hidden, s.member, "test");
 			expect(r.data).toEqual({
 				content:
-					"I can't see this channel, so I can't answer here. Give my role the **View Channel** permission in this channel's permissions, then try again.",
+					"inter·punct can't see this channel, so it can't answer here. Give inter·punct's role the **View Channel** permission in this channel's permissions, then try again.",
 				flags: EPHEMERAL,
 				allowed_mentions: { parse: [], users: [], roles: [] },
 				components: [],
@@ -320,7 +320,7 @@ describe("slash commands", () => {
 				type: 4,
 				data: {
 					content:
-						"I can't see this channel, so I can't answer here. Give my role the **View Channel** permission in this channel's permissions, then try again.",
+						"inter·punct can't see this channel, so it can't answer here. Give inter·punct's role the **View Channel** permission in this channel's permissions, then try again.",
 					flags: EPHEMERAL,
 					allowed_mentions: { parse: [], users: [], roles: [] },
 					components: [],
@@ -413,7 +413,7 @@ describe("slash commands", () => {
 			expect(
 				stableTimes(textOf(t.discord.redact(r.data))),
 			).toMatchInlineSnapshot(
-				`"⏰ I'll DM you <t:TIME:R>, on <t:TIME:f>."`,
+				`"⏰ You'll get a DM <t:TIME:R>, on <t:TIME:f>."`,
 			);
 			expect(r.data.flags).toBe(EPHEMERAL | (1 << 15));
 
@@ -507,7 +507,7 @@ describe("slash commands", () => {
 			]);
 			expect(r.data.content).toMatchInlineSnapshot(
 				`
-				"<:error:0> I need a length of time here, like 10s, 5m or 1h.
+				"<:error:0> This needs a length of time, like 10s, 5m or 1h.
 				Usage: \`/remindme when:<time> message:[message]\`
 				[Help: remindme](<https://interpunct.info/help/fun/remindme>)"
 			`,

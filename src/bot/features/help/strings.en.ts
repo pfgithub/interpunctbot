@@ -115,17 +115,17 @@ export const en = defineCatalog({
 		page: (body: Text, url: Text) =>
 			md`${body}\n\n**Full Help**: <${url}?syntax=text>`,
 		command: (typed: Text, help: Text) =>
-			md`I don't know the command ${typed}. To see the commands, use ${help}.`,
+			md`There's no command ${typed}. To see the commands, use ${help}.`,
 		/** what the bot's mention alone answers */
 		mention: (prefix: Text, help: Text, typedHelp: Text) =>
-			md`My prefix for text commands here is ${prefix}. To see what I can do, use ${help} or ${typedHelp}.`,
+			md`inter·punct's prefix for text commands here is ${prefix}. To see what it can do, use ${help} or ${typedHelp}.`,
 	},
 	/** the welcome a new server gets, and invite (onboarding.ts) */
 	onboarding: {
 		welcome: (settings: Text, help: Text, prefix: Text) =>
 			md`## 👋 Thanks for adding inter·punct
-I help run your server: tickets, welcome messages, role buttons, ranks, autodelete rules, and games for your members.
-- **Set me up:** ${settings} has every part in one place. You need Manage Server to change settings.
+inter·punct helps run your server: tickets, welcome messages, role buttons, ranks, autodelete rules, and games for your members.
+- **Set it up:** ${settings} has every part in one place. You need Manage Server to change settings.
 - **Find a command:** ${help}, or type / and pick one. Text commands start with ${prefix}.
 -# Some parts need more permissions than the invite gives, like Manage Messages for autodelete. Each part's page says what it needs.`,
 		openSettings: "Open settings",
@@ -362,11 +362,13 @@ To give or remove a role, the role must also be below the highest role of whoeve
 			detail: "A server admin can move your highest role above it, in Server Settings → Roles.",
 		},
 		errorsOurpermsManageRoles: {
-			overview: "I need the Manage Roles permission to do that.",
+			overview:
+				"inter·punct needs the Manage Roles permission to do that.",
 			detail: "Give {Interpunct} a role with Manage Roles, in Server Settings → Roles.",
 		},
 		errorsOurpermsManageRolesNotHighEnough: {
-			overview: "I can't give that role: it isn't below my highest role.",
+			overview:
+				"inter·punct can't give that role: the role must be below inter·punct's highest role.",
 			detail: "In Server Settings → Roles, drag {Interpunct}'s role above the roles it should give.",
 		},
 		helpAdministration: {
@@ -441,8 +443,8 @@ Type # and pick the channel, or paste its ID (right-click the channel → Copy C
 		},
 		argChannelNotFound: {
 			overview:
-				"I need a channel here. Type # and pick the channel, or use its ID.",
-			detail: "The channel must be on this server. I can't find channels by name.",
+				"This needs a channel. Type # and pick the channel, or use its ID.",
+			detail: "The channel must be on this server. inter·punct can't find channels by name.",
 		},
 		argChannelThreadNotAllowed: {
 			overview:
@@ -467,7 +469,7 @@ The role is always the last value in a command: everything after the other value
 		},
 		argRoleNotFound: {
 			overview:
-				"I can't find that role. Mention it, type its exact name, or use its ID.",
+				"Couldn't find that role. Mention it, type its exact name, or use its ID.",
 			detail: "",
 		},
 		argUser: {
@@ -484,7 +486,7 @@ Type @ and pick the user, or paste their user ID. Typing a username without @ do
 		},
 		argUserNotFound: {
 			overview:
-				"I need a user here. Type @ and pick them, or use their user ID.",
+				"This needs a user. Type @ and pick them, or use their user ID.",
 			detail: "",
 		},
 		argEmoji: {
@@ -503,7 +505,7 @@ To get an emoji's ID, send it with a backslash in front, like \`\\:pog:\`. Disco
 		},
 		argEmojiNotFound: {
 			overview:
-				"I need a custom emoji from this server here. Pick it from the emoji menu or use its ID.",
+				"This needs a custom emoji from this server. Pick it from the emoji menu or use its ID.",
 			detail: "",
 		},
 		argDuration: {
@@ -541,12 +543,12 @@ Units don't depend on case. Each line lists every spelling that works.
 - Years (365.24 days): y, yr, year, years`,
 		},
 		argDurationNotFound: {
-			overview: "I need a length of time here, like 10s, 5m or 1h.",
+			overview: "This needs a length of time, like 10s, 5m or 1h.",
 			detail: "",
 		},
 		argDurationBadUnit: {
 			overview:
-				"I don't know that unit. Use s, m, h, d, w, mo or y, like 10m.",
+				"That isn't a unit of time. Use s, m, h, d, w, mo or y, like 10m.",
 			detail: "{LinkSummary|/arg/duration/units}",
 		},
 		argDurationInThePast: {
@@ -567,7 +569,7 @@ Write the number with digits, like \`25\`. Each command says which numbers it ac
 {LinkSummary|/arg/number/not-found}`,
 		},
 		argNumberNotFound: {
-			overview: "I need a number here, written with digits, like 25.",
+			overview: "This needs a number, written with digits, like 25.",
 			detail: "",
 		},
 		argEnum: {
@@ -593,7 +595,7 @@ Some values are one word: everything up to the next space.
 {LinkSummary|/arg/word/not-found}`,
 		},
 		argWordNotFound: {
-			overview: "I need a word here.",
+			overview: "This needs a word.",
 			detail: "",
 		},
 	},

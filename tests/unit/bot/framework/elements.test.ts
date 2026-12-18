@@ -145,7 +145,7 @@ describe("pressing", () => {
 		);
 		expect(otherKind.stale).toBe("refused");
 		expect(errorOf(otherKind.responses[0]!)).toBe(
-			"This message is out of date, and I couldn't update it. Use the command again to get a new one.",
+			"This message is out of date, and inter·punct couldn't update it. Use the command again to get a new one.",
 		);
 	});
 
@@ -169,7 +169,7 @@ describe("pressing", () => {
 		expect(r.stale).toBe("refused");
 		expect(r.error).toBeInstanceOf(TypeError);
 		expect(errorOf(r.responses[0]!)).toBe(
-			"This message is out of date, and I couldn't update it. Use the command again to get a new one.",
+			"This message is out of date, and inter·punct couldn't update it. Use the command again to get a new one.",
 		);
 	});
 
@@ -194,7 +194,7 @@ describe("pressing", () => {
 		);
 		expect(r.stale).toBe("refused");
 		expect(errorOf(r.responses[0]!)).toBe(
-			"This message is out of date, and I couldn't update it. Use the command again to get a new one.",
+			"This message is out of date, and inter·punct couldn't update it. Use the command again to get a new one.",
 		);
 	});
 

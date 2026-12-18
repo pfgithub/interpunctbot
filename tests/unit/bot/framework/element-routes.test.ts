@@ -75,7 +75,7 @@ describe("element routes", () => {
 		const h = await setup();
 		await h.handle(press("OLD|1|PANL|0|x"));
 		expect(lastContent(h)).toBe(
-			"<:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
+			"<:error:0> This message is out of date, and inter·punct couldn't update it. Use the command again to get a new one.",
 		);
 		const id = await h.elements.insert("LCOUNT", { count: 4 }, 0);
 		await h.handle(press(`OLD|${id.toString(36)}|LCOUNT|x|x`));

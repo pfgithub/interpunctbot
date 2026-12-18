@@ -210,7 +210,7 @@ describe("styles: samples of every message feature", () => {
 		expect(msgs[5]!.flags & (1 << 2)).toBe(1 << 2); // no previews
 		expect(calls[6]!.body.poll.answers).toHaveLength(3);
 		expect(msgs[8]!.content).toMatch(
-			new RegExp(`^<@${s.owner.id}>, <:warning:\\d+> I saved`),
+			new RegExp(`^<@${s.owner.id}>, <:warning:\\d+> Saved`),
 		);
 		expect(msgs[9]!.content).toMatch(
 			new RegExp(`^<@${s.owner.id}>, <:success:\\d+> The prefix is now`),
@@ -553,16 +553,14 @@ describe("styles: samples of every message feature", () => {
 
 		const emoji = await press(s, panel, "Error");
 		expect(emoji.r.data.flags).toBe(EPHEMERAL);
-		expect(emoji.r.data.content).toMatch(
-			/^<:error:\d+> I can't find rule 7/,
-		);
+		expect(emoji.r.data.content).toMatch(/^<:error:\d+> There's no rule 7/);
 		const perm = await press(s, panel, "Permission error");
 		expect(perm.r.data.content).toBe(
 			"<:error:0> You need the **Manage Server** permission to change the bot's settings.",
 		);
 		const internal = await press(s, panel, "Internal error");
 		expect(internal.r.data.content).toMatch(
-			/^<:error:0> Something went wrong on my side, and I couldn't finish that\. .*this code: `\w+`/,
+			/^<:error:0> Something went wrong on inter·punct's side, and it couldn't finish that\. .*this code: `\w+`/,
 		);
 		expect(internal.r.data.flags).toBe(EPHEMERAL);
 
@@ -579,11 +577,11 @@ describe("styles: samples of every message feature", () => {
 
 		const failure = await post(s, "ip!styles errors failure", 1);
 		expect(failure.msgs[0]!.content).toMatch(
-			new RegExp(`^<@${s.owner.id}>, <:error:\\d+> I can't find rule 7`),
+			new RegExp(`^<@${s.owner.id}>, <:error:\\d+> There's no rule 7`),
 		);
 		const text = await post(s, "ip!styles errors internal", 1);
 		expect(text.msgs[0]!.content).toMatch(
-			/Something went wrong on my side, and I couldn't finish that\. .*this code: `\w+`/,
+			/Something went wrong on inter·punct's side, and it couldn't finish that\. .*this code: `\w+`/,
 		);
 		// a sample: nothing was reported
 		const [reports] = await t.bot.query(

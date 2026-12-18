@@ -5,7 +5,7 @@ import { defineCatalog, md } from "../../framework/i18n";
 export const en = defineCatalog({
 	/** what every old log command (and `settings logging`) answers after "isn't a command anymore." */
 	// prettier-ignore
-	gone: md`I stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.`,
+	gone: md`inter·punct stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.`,
 	/** the logging topic page (docs text) */
 	page: {
 		title: "Logging (removed)",

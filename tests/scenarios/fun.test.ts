@@ -116,7 +116,9 @@ describe("fun commands", () => {
 		);
 		expect(
 			stableTimes(textOf(t.discord.redact(remind.data))),
-		).toMatchInlineSnapshot(`"⏰ I'll DM you <t:TIME:R>, on <t:TIME:f>."`);
+		).toMatchInlineSnapshot(
+			`"⏰ You'll get a DM <t:TIME:R>, on <t:TIME:f>."`,
+		);
 	});
 
 	it("in DMs", async () => {
@@ -417,7 +419,7 @@ describe("fun commands", () => {
 		expect(
 			stableTimes(textOf(t.discord.redact(confirm.body))),
 		).toMatchInlineSnapshot(
-			`"<@<user:member>>, ⏰ I'll DM you <t:TIME:R>, on <t:TIME:f>."`,
+			`"<@<user:member>>, ⏰ You'll get a DM <t:TIME:R>, on <t:TIME:f>."`,
 		);
 		const dm = t.discord.dmChannelFor(s.member);
 		const sent = await t.discord.waitForBotMessage(dm, {
@@ -485,7 +487,7 @@ describe("fun commands", () => {
 			const confirm = await setReminder(s, "5s");
 			const r = await press(confirm, s.member);
 			expect(textOf(r.data)).toMatchInlineSnapshot(
-				`"Reminder canceled. I won't send it. To remind yourself at another time, set a new one."`,
+				`"Reminder canceled: it won't be sent. To remind yourself at another time, set a new one."`,
 			);
 			const pending = await t.bot.query(
 				"select key from timed_events where key like ? and completed = 0",
@@ -733,7 +735,9 @@ describe("fun commands", () => {
 		expect(r.data.flags).toBe(EPHEMERAL | COMPONENTS_V2);
 		expect(
 			stableTimes(textOf(t.discord.redact(r.data))),
-		).toMatchInlineSnapshot(`"⏰ I'll DM you <t:TIME:R>, on <t:TIME:f>."`);
+		).toMatchInlineSnapshot(
+			`"⏰ You'll get a DM <t:TIME:R>, on <t:TIME:f>."`,
+		);
 		expect(r.data.allowed_mentions).toEqual({
 			parse: [],
 			users: [],
@@ -1010,7 +1014,9 @@ describe("fun commands", () => {
 		const call = await t.discord.waitForBotMessage(s.general, {
 			after: start,
 		});
-		expect(call.body.content).toContain("Something went wrong on my side");
+		expect(call.body.content).toContain(
+			"Something went wrong on inter·punct's side",
+		);
 		expect(call.body._files ?? []).toEqual([]);
 		expect(
 			t.discord.externalCalls

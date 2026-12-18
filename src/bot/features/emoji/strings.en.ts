@@ -26,7 +26,7 @@ export const en = defineCatalog({
 		letEveryone: "Let everyone use it",
 		picture: "Picture",
 		// prettier-ignore
-		botNeedsPermission: md`-# ⚠️ I need **Manage Expressions** to change who can use it. A server admin can give it to my role in Server Settings → Roles.`,
+		botNeedsPermission: md`-# ⚠️ inter·punct needs **Manage Expressions** to change who can use it. A server admin can give it to inter·punct's role in Server Settings → Roles.`,
 		// prettier-ignore
 		howRolesWork: md`-# Members with any of the roles can use it, in messages and reactions. Nobody chosen: everyone can.`,
 		// prettier-ignore
@@ -39,7 +39,7 @@ export const en = defineCatalog({
 		description:
 			"See who can use one of this server's emojis, and choose the roles that can.",
 		extendedDescription:
-			"Anyone can see who can use an emoji. With Manage Expressions, a role menu chooses the roles that can use it, all at once; with none chosen, everyone can. {Interpunct} needs Manage Expressions too.\n\n### Common problems\n- \"I need a custom emoji from this server here\" → Pick one of this server's own emojis. Emojis from other servers and Discord's built-in emojis can't be limited.\n- No role menu → You need Manage Expressions to change who can use an emoji.",
+			"Anyone can see who can use an emoji. With Manage Expressions, a role menu chooses the roles that can use it, all at once; with none chosen, everyone can. {Interpunct} needs Manage Expressions too.\n\n### Common problems\n- \"This needs a custom emoji from this server\" → Pick one of this server's own emojis. Emojis from other servers and Discord's built-in emojis can't be limited.\n- No role menu → You need Manage Expressions to change who can use an emoji.",
 		examples: ["emoji :pog:"],
 		args: { emoji: "One of this server's custom emojis" },
 	},
@@ -67,7 +67,7 @@ export const en = defineCatalog({
 {CmdSummary|emoji}
 
 ### Common problems
-- "I need a custom emoji from this server here" → Pick a custom emoji from this server. Emojis from other servers and Discord's built-in emojis can't be limited.
+- "This needs a custom emoji from this server" → Pick a custom emoji from this server. Emojis from other servers and Discord's built-in emojis can't be limited.
 - No role menu → You need Manage Expressions to change who can use an emoji.`,
 	},
 });

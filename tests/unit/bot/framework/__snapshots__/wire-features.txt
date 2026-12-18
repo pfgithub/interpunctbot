@@ -45,14 +45,14 @@
     data: allowed_mentions={"parse":[],"users":[],"roles":[]} flags=32832
       ActionRow
         Button style=Secondary custom_id="#0#E|AUTOBAN|zik0zl|0|s" label="‹ All settings"
-      TextDisplay content="## 🚫 Autoban\n-# I ban anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. My role must be above theirs."
+      TextDisplay content="## 🚫 Autoban\n-# inter·punct bans anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. inter·punct's role must be above theirs."
       Container
         TextDisplay content="-# No words yet, so autoban is off. Words people put in spam accounts' names, like an invite link, go well here."
       ActionRow
         Button style=Primary custom_id="#1#E|AUTOBAN|zik0zl|0|a" label="Add words" emoji={"name":"➕"}
-      TextDisplay content="-# I don't say who I ban anywhere yet. Choose a channel, like a channel for moderators, and I'll say who I banned there, with **Unban**."
+      TextDisplay content="-# Bans aren't announced anywhere yet. Choose a channel, like a channel for moderators, and inter·punct says who it banned there, with **Unban**."
       ActionRow
-        ChannelSelect custom_id="#2#E|AUTOBAN|zik0zl|0|c" placeholder="Channel where I say who I banned" min_values=0 max_values=1 default_values=[] channel_types=[0]
+        ChannelSelect custom_id="#2#E|AUTOBAN|zik0zl|0|c" placeholder="Channel where bans are announced" min_values=0 max_values=1 default_values=[] channel_types=[0]
 - "/autoban (as a member)"
 -
   respond: type=4
@@ -73,7 +73,7 @@
         ActionRow
           ChannelSelect custom_id="#1#E|TICKETS|zik0zm|0|v,category" placeholder="Choose a category" default_values=[] channel_types=[4]
         Section
-          TextDisplay content="-# No category yet? I'll make one that only your staff and I can see."
+          TextDisplay content="-# No category yet? inter·punct makes one for your staff: nobody else can see it."
           accessory: Button style=Primary custom_id="#2#E|TICKETS|zik0zm|0|m,category" label="Make one" emoji={"name":"✨"}
         TextDisplay content="**Staff**\n-# Pinged when the member first writes in their ticket."
         ActionRow
@@ -336,19 +336,19 @@
 - "ip!set managebotrole "
 - send="20"
   body:
-    content="<@30>, `ip!set managebotrole` isn't a command anymore. There's no bot manager role: changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."
+    content="<@30>, `ip!set managebotrole` isn't a command anymore. There's no bot manager role: changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
 - "ip!set managebotrole (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!set managebotrole` isn't a command anymore. There's no bot manager role: changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."
+    content="<@30>, `ip!set managebotrole` isn't a command anymore. There's no bot manager role: changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."
     allowed_mentions={"parse":[],"users":["30"],"roles":[]}
     components=[]
 - "ip!set managebotrole (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!set managebotrole` isn't a command anymore. There's no bot manager role: changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."
+    content="<@31>, `ip!set managebotrole` isn't a command anymore. There's no bot manager role: changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
 - "ip!autoban "
@@ -357,28 +357,28 @@
     TextDisplay content="<@30>, "
     ActionRow
       Button style=Secondary custom_id="#0#E|AUTOBAN|zik0zp|0|s" label="‹ All settings"
-    TextDisplay content="## 🚫 Autoban\n-# I ban anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. My role must be above theirs."
+    TextDisplay content="## 🚫 Autoban\n-# inter·punct bans anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. inter·punct's role must be above theirs."
     Container
       TextDisplay content="-# No words yet, so autoban is off. Words people put in spam accounts' names, like an invite link, go well here."
     ActionRow
       Button style=Primary custom_id="#1#E|AUTOBAN|zik0zp|0|a" label="Add words" emoji={"name":"➕"}
-    TextDisplay content="-# I don't say who I ban anywhere yet. Choose a channel, like a channel for moderators, and I'll say who I banned there, with **Unban**."
+    TextDisplay content="-# Bans aren't announced anywhere yet. Choose a channel, like a channel for moderators, and inter·punct says who it banned there, with **Unban**."
     ActionRow
-      ChannelSelect custom_id="#2#E|AUTOBAN|zik0zp|0|c" placeholder="Channel where I say who I banned" min_values=0 max_values=1 default_values=[] channel_types=[0]
+      ChannelSelect custom_id="#2#E|AUTOBAN|zik0zp|0|c" placeholder="Channel where bans are announced" min_values=0 max_values=1 default_values=[] channel_types=[0]
 - "ip!autoban (alerting)"
 - send="20"
   body: allowed_mentions={"parse":[],"users":["30"],"roles":[]} flags=32768
     TextDisplay content="<@30>, "
     ActionRow
       Button style=Secondary custom_id="#0#E|AUTOBAN|zik0zq|0|s" label="‹ All settings"
-    TextDisplay content="## 🚫 Autoban\n-# I ban anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. My role must be above theirs."
+    TextDisplay content="## 🚫 Autoban\n-# inter·punct bans anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. inter·punct's role must be above theirs."
     Container
       TextDisplay content="-# No words yet, so autoban is off. Words people put in spam accounts' names, like an invite link, go well here."
     ActionRow
       Button style=Primary custom_id="#1#E|AUTOBAN|zik0zq|0|a" label="Add words" emoji={"name":"➕"}
-    TextDisplay content="-# I don't say who I ban anywhere yet. Choose a channel, like a channel for moderators, and I'll say who I banned there, with **Unban**."
+    TextDisplay content="-# Bans aren't announced anywhere yet. Choose a channel, like a channel for moderators, and inter·punct says who it banned there, with **Unban**."
     ActionRow
-      ChannelSelect custom_id="#2#E|AUTOBAN|zik0zq|0|c" placeholder="Channel where I say who I banned" min_values=0 max_values=1 default_values=[] channel_types=[0]
+      ChannelSelect custom_id="#2#E|AUTOBAN|zik0zq|0|c" placeholder="Channel where bans are announced" min_values=0 max_values=1 default_values=[] channel_types=[0]
 - "ip!autoban (as a member)"
 - send="20"
   body:
@@ -451,7 +451,7 @@
       ActionRow
         ChannelSelect custom_id="#1#E|TICKETS|zik0zr|0|v,category" placeholder="Choose a category" default_values=[] channel_types=[4]
       Section
-        TextDisplay content="-# No category yet? I'll make one that only your staff and I can see."
+        TextDisplay content="-# No category yet? inter·punct makes one for your staff: nobody else can see it."
         accessory: Button style=Primary custom_id="#2#E|TICKETS|zik0zr|0|m,category" label="Make one" emoji={"name":"✨"}
       TextDisplay content="**Staff**\n-# Pinged when the member first writes in their ticket."
       ActionRow
@@ -503,7 +503,7 @@
       ActionRow
         ChannelSelect custom_id="#1#E|TICKETS|zik0zs|0|v,category" placeholder="Choose a category" default_values=[] channel_types=[4]
       Section
-        TextDisplay content="-# No category yet? I'll make one that only your staff and I can see."
+        TextDisplay content="-# No category yet? inter·punct makes one for your staff: nobody else can see it."
         accessory: Button style=Primary custom_id="#2#E|TICKETS|zik0zs|0|m,category" label="Make one" emoji={"name":"✨"}
       TextDisplay content="**Staff**\n-# Pinged when the member first writes in their ticket."
       ActionRow
@@ -855,5 +855,8 @@
 - "create ticket (DM)"
 -
   respond: type=4
-    data: content="This only works in a server. Use it in a server channel where I am." flags=64 allowed_mentions={"parse":[]}
+    data:
+      content="This only works in a server. Use it in a server channel inter·punct is in."
+      flags=64
+      allowed_mentions={"parse":[]}
 - rows={"10":{}}

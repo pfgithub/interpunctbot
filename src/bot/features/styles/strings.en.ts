@@ -37,7 +37,7 @@ export const en = defineCatalog({
 		examples: ["styles"],
 		onlyErrorsTakesKind: "Only the errors topic takes an error kind.",
 		/** the first line of the list of topics */
-		listHeading: md`**Message styles**: one sample of every kind of message I send, to compare with the demo. Send one of these to post its samples here:`,
+		listHeading: md`**Message styles**: one sample of every kind of message inter·punct sends, to compare with the demo. Send one of these to post its samples here:`,
 		/** a topic in the list: the command that posts it, and what it has */
 		listLine: (call: Text, summary: Plain | string) =>
 			md`- ${call}: ${summary}`,
@@ -69,7 +69,7 @@ export const en = defineCatalog({
 	/** the error samples (errors.ts) */
 	errors: {
 		failure: (list: Text) =>
-			md`I can't find rule 7. To see the rules and their numbers, use ${list}.`,
+			md`There's no rule 7. To see the rules and their numbers, use ${list}.`,
 		/** what the permission error says the member can't do */
 		permissionAction: "change the bot's settings",
 		noPermissionError:
@@ -297,7 +297,7 @@ A second paragraph after an empty line.`,
 		pollLayouts: "Components v2 layouts",
 		markersLabel:
 			"the next two messages: a text command's answers with the warning and success markers, as commands send them",
-		warning: md`I saved the welcome message, but I can't send messages in #welcome. Give my role Send Messages there.`,
+		warning: md`Saved the welcome message, but inter·punct can't send messages in #welcome. Give inter·punct's role Send Messages there.`,
 		success: md`The prefix is now \`!\`. Try it: \`!help\``,
 	},
 	/** the buttons topic (components.ts) */

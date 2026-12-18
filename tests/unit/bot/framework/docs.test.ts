@@ -141,7 +141,7 @@ describe("hidden pages", () => {
 			}),
 		);
 		expect(answer).toBe(
-			"There's more after the last option than I can use.\nUsage: ip!vote",
+			"There's more after the last option than the command takes.\nUsage: ip!vote",
 		);
 		expect(answer).not.toContain("interpunct.info");
 	});

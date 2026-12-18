@@ -21,7 +21,7 @@ Saved replies are your own text commands, like \`rules\` or \`faq\`, that reply 
 - Quote lists: \`ip!help customcommands quotes\` — Make a command that replies with a random quote from a pastebin list.
 
 ### Common problems
-- "… is one of my own commands" → Pick a name that isn't one of <@<user:bot>>'s commands.
+- "… is one of inter·punct's own commands" → Pick a name that isn't one of <@<user:bot>>'s commands.
 - "… takes nothing after its name" → Use the saved reply on its own. To answer someone, reply to their message with it.
 - Mentions in the text are shown but don't ping anyone.
 

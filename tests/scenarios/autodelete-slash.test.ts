@@ -243,8 +243,8 @@ describe("/autodelete", () => {
 			]);
 			expect(shows(session)).toMatchInlineSnapshot(`
 				"inter·punct (only owner, owner used a component):
-				  :warning: I can't read \`soon\` as a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.
-				  -# I kept what you typed on the page: change it there before you save the rule."
+				  :warning: \`soon\` isn't a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.
+				  -# What you typed is kept on the page: change it there before you save the rule."
 			`);
 			expect(panel(session)).toMatchInlineSnapshot(`
 				"inter·punct (only owner, edited, owner used /autodelete):
@@ -256,7 +256,7 @@ describe("/autodelete", () => {
 				  **Which messages**
 				  **Delete after**
 				  -# How long a message stays.
-				  ⚠️ I can't read \`soon\` as a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.
+				  ⚠️ \`soon\` isn't a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.
 				  **Keep the messages of**
 				  -# Members with these roles, like your moderators. None chosen: no one's are kept.
 				  Deletes every message in #auto after 1 minute.
@@ -271,7 +271,7 @@ describe("/autodelete", () => {
 			await play(session, [{ click: "Add the rule" }]);
 			expect(shows(session)).toMatchInlineSnapshot(`
 				"inter·punct (only owner, owner used a component):
-				  :warning: I can't read \`soon\` as a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`."
+				  :warning: \`soon\` isn't a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`."
 			`);
 			expect(await storedRules(s.guild.id)).toEqual([]);
 			await play(session, [
@@ -300,7 +300,7 @@ describe("/autodelete", () => {
 			expect(shows(session)).toMatchInlineSnapshot(`
 				"inter·punct (only owner, owner used a component):
 				  :warning: A rule can wait at most a year: try a shorter time.
-				  -# I kept what you typed on the page: change it there before you save the rule."
+				  -# What you typed is kept on the page: change it there before you save the rule."
 			`);
 			expect(panel(session)).toContain(
 				"⚠️ A rule can wait at most a year: try a shorter time.",
@@ -453,7 +453,7 @@ describe("/autodelete", () => {
 		expect(shows(session)).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
 			  :warning: A rule can have at most 25 texts to start with, and you typed 26: put the others in another rule.
-			  -# I kept what you typed on the page: change it there before you save the rule."
+			  -# What you typed is kept on the page: change it there before you save the rule."
 		`);
 		expect(panel(session)).toMatchInlineSnapshot(`
 			"inter·punct (only owner, edited, owner used /autodelete):
@@ -815,7 +815,7 @@ describe("/autodelete", () => {
 			const steps = addRuleSteps({ in: ["auto"], after: "1m" });
 			await play(session, [open(), ...steps.slice(0, -1)]);
 			expect(shows(session)).toContain(
-				"⚠️ I can't delete messages in #auto: give @inter·punct **Manage Messages** there",
+				"⚠️ Can't delete messages in #auto: give @inter·punct **Manage Messages** there",
 			);
 			await play(session, steps.slice(-1));
 			expect(shows(session)).toMatchInlineSnapshot(`
@@ -824,7 +824,7 @@ describe("/autodelete", () => {
 				  -# 1 rule · ⚠️ 1 needs fixing
 				  #auto · after 1 minute
 				  -# Every message
-				  ⚠️ I can't delete messages in #auto: give @inter·punct **Manage Messages** there
+				  ⚠️ Can't delete messages in #auto: give @inter·punct **Manage Messages** there
 				  [‹ All settings]
 				  [Edit]
 				  [➕ Add a rule]"
@@ -849,7 +849,7 @@ describe("/autodelete", () => {
 				  -# 1 rule · ⚠️ 1 needs fixing
 				  Every channel · after 1 minute
 				  -# Every message from @mod
-				  ⚠️ I can't delete messages in most channels: give @inter·punct **Manage Messages**
+				  ⚠️ Can't delete messages in most channels: give @inter·punct **Manage Messages**
 				  [‹ All settings]
 				  [Edit]
 				  [➕ Add a rule]"

@@ -811,7 +811,7 @@ exports[`panel builder: changing the picked button > role: can't be given 1`] = 
     "message": {
       "rows": undefined,
       "text": Text {
-        "markdown": "I can't give <@&16>: it isn't below my highest role. Drag my role above it in Server Settings → Roles.",
+        "markdown": "inter·punct can't give <@&16>: it isn't below inter·punct's highest role. Drag inter·punct's role above it in Server Settings → Roles.",
         "pings": {
           "everyone": false,
           "roles": [],

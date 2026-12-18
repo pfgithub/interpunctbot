@@ -226,12 +226,12 @@ describe("autoban", () => {
 			  :error: You need the **Ban Members** permission to use /autoban.
 			inter·punct (only owner, owner used /autoban):
 			  ## 🚫 Autoban
-			  -# I ban anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. My role must be above theirs.
+			  -# inter·punct bans anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. inter·punct's role must be above theirs.
 			  -# No words yet, so autoban is off. Words people put in spam accounts' names, like an invite link, go well here.
-			  -# I don't say who I ban anywhere yet. Choose a channel, like a channel for moderators, and I'll say who I banned there, with **Unban**.
+			  -# Bans aren't announced anywhere yet. Choose a channel, like a channel for moderators, and inter·punct says who it banned there, with **Unban**.
 			  [‹ All settings]
 			  [➕ Add words]
-			  ⟨select: Channel where I say who I banned⟩"
+			  ⟨select: Channel where bans are announced⟩"
 		`);
 	}, 60_000);
 
@@ -245,7 +245,7 @@ describe("autoban", () => {
 					expect: {
 						last: {
 							contains:
-								"I don't have **Ban Members**, so I can't ban anyone yet.",
+								"inter·punct doesn't have **Ban Members**, so it can't ban anyone yet.",
 						},
 					},
 				},
@@ -318,10 +318,10 @@ describe("autoban", () => {
 				s.owner,
 				"ip!autoban",
 			);
-			expect(panel.text).toContain("I don't say who I ban anywhere yet");
-			await panel.choose("Channel where I say who I banned", [mods.id]);
+			expect(panel.text).toContain("Bans aren't announced anywhere yet");
+			await panel.choose("Channel where bans are announced", [mods.id]);
 			expect(t.discord.redact(panel.text)).toContain(
-				"When I ban someone, I say so in <#<channel:mods>>, with **Unban**.",
+				"When inter·punct bans someone, it says so in <#<channel:mods>>, with **Unban**.",
 			);
 			expect(dbJson(await column(s.guild.id, "autoban"))).toEqual({
 				words: ["twitch.tv"],
@@ -349,7 +349,7 @@ describe("autoban", () => {
 				s.owner,
 			);
 			expect(t.discord.redact(notice.text)).toBe(
-				"🚫 I banned **twitch.tv/spam** (<@<user:twitch.tv/spam>>) when they joined: their name has “twitch.tv”.",
+				"🚫 Banned **twitch.tv/spam** (<@<user:twitch.tv/spam>>) when they joined: their name has “twitch.tv”.",
 			);
 			await notice.press("Unban", s.owner);
 			expect(s.guild.bans.has(spammer.id)).toBe(false);
@@ -404,7 +404,7 @@ describe("autoban", () => {
 			expect(replies.map((r) => t.discord.redact(r.data?.content)))
 				.toMatchInlineSnapshot(`
 				[
-				  "<:error:0> I need the **Ban Members** permission in this server to do that. Give it to my role in Server Settings → Roles, then try again.",
+				  "<:error:0> inter·punct needs the **Ban Members** permission in this server to do that. Give it to inter·punct's role in Server Settings → Roles, then try again.",
 				]
 			`);
 			expect(s.guild.bans.has(spammer.id)).toBe(true);
@@ -427,7 +427,7 @@ describe("autoban", () => {
 				s.owner,
 			);
 			expect(t.discord.redact(notice.text)).toBe(
-				"⚠️ **twitch.tv mod** (<@<user:twitch.tv mod>>) joined with “twitch.tv” in their name, but I couldn't ban them: my highest role isn't above theirs. A moderator can ban them from their profile.",
+				"⚠️ **twitch.tv mod** (<@<user:twitch.tv mod>>) joined with “twitch.tv” in their name, but inter·punct couldn't ban them: inter·punct's highest role isn't above theirs. A moderator can ban them from their profile.",
 			);
 			expect(
 				t.discord.callsSince(start, (c) => c.route.startsWith("PUT")),
@@ -464,7 +464,7 @@ describe("autoban", () => {
 			);
 			const { notice, start } = await joinAndNotice(s, "twitch.tv/spam");
 			expect(t.discord.redact(notice.text)).toBe(
-				"⚠️ **twitch.tv/spam** (<@<user:twitch.tv/spam>>) joined with “twitch.tv” in their name, but I couldn't ban them: I don't have **Ban Members**. A moderator can ban them from their profile.",
+				"⚠️ **twitch.tv/spam** (<@<user:twitch.tv/spam>>) joined with “twitch.tv” in their name, but inter·punct couldn't ban them: inter·punct doesn't have **Ban Members**. A moderator can ban them from their profile.",
 			);
 			expect(
 				t.discord.callsSince(start, (c) => c.route.startsWith("PUT")),
@@ -477,7 +477,7 @@ describe("autoban", () => {
 			s.guild.botRole.permissions &= ~Perm.BanMembers;
 			const { user, notice } = await joinAndNotice(s, "twitch.tv/spam");
 			expect(t.discord.redact(notice.text)).toBe(
-				"⚠️ **twitch.tv/spam** (<@<user:twitch.tv/spam>>) joined with “twitch.tv” in their name, but I couldn't ban them: Discord refused. A moderator can ban them from their profile.",
+				"⚠️ **twitch.tv/spam** (<@<user:twitch.tv/spam>>) joined with “twitch.tv” in their name, but inter·punct couldn't ban them: Discord refused. A moderator can ban them from their profile.",
 			);
 			expect(s.guild.bans.has(user.id)).toBe(false);
 		});
@@ -505,7 +505,7 @@ describe("autoban", () => {
 			expect(replies.map((r) => t.discord.redact(textOf(r.data ?? {}))))
 				.toMatchInlineSnapshot(`
 				[
-				  "<:error:0> I couldn't unban them: they may be unbanned already.",
+				  "<:error:0> Couldn't unban them: they may be unbanned already.",
 				]
 			`);
 			expect(notice.button("Unban")).toBeDefined();
@@ -530,13 +530,13 @@ describe("autoban", () => {
 				"ip!autoban",
 			);
 			const replies = await panel.choose(
-				"Channel where I say who I banned",
+				"Channel where bans are announced",
 				[locked.id],
 			);
 			expect(replies.map((r) => t.discord.redact(textOf(r.data ?? {}))))
 				.toMatchInlineSnapshot(`
 				[
-				  "<:warning:0> I can't send messages in <#<channel:locked>>: give me **Send Messages** there, or choose another channel.",
+				  "<:warning:0> inter·punct can't send messages in <#<channel:locked>>: give it **Send Messages** there, or choose another channel.",
 				]
 			`);
 			expect(dbJson(await column(s.guild.id, "autoban"))).toEqual([

@@ -34,7 +34,7 @@ describe("text commands", () => {
 			after: start,
 		});
 		expect(reply.body.content).toBe(
-			`<@${member.id}>, <:success:0> I'm online and can reply.`,
+			`<@${member.id}>, <:success:0> inter·punct is online and can reply.`,
 		);
 		expect(reply.body.allowed_mentions).toEqual({
 			parse: [],
@@ -61,7 +61,7 @@ describe("text commands", () => {
 			after: start,
 		});
 		expect(reply.body.content).toMatch(
-			/^<@\d+>, ✅ I'm online and can reply/,
+			/^<@\d+>, ✅ inter·punct is online and can reply/,
 		);
 	});
 
@@ -90,7 +90,7 @@ describe("text commands", () => {
 			after: start,
 		});
 		expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-			`"<@<user:member>>, <:error:0> I don't know the command \`ip!definitelynotacommand\`. To see the commands, use </help:<id>>."`,
+			`"<@<user:member>>, <:error:0> There's no command \`ip!definitelynotacommand\`. To see the commands, use </help:<id>>."`,
 		);
 	});
 

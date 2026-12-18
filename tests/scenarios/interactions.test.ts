@@ -116,7 +116,7 @@ describe("interaction responses", () => {
 			["callback", 4],
 		]);
 		expect(t.discord.redact(responses[0]!.data.content)).toBe(
-			"<:success:0> I'm online and can reply.",
+			"<:success:0> inter·punct is online and can reply.",
 		);
 	});
 

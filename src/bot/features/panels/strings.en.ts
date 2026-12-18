@@ -39,9 +39,9 @@ Pressing a role button gives or removes the role, and only the member who presse
 A role button keeps checking the member who posted it: it works only while they are in the server and can still give the role.
 
 ### Common problems
-- "I can't give that role: it isn't below my highest role." → move {Interpunct}'s role above that role in Server Settings → Roles.
+- "inter·punct can't give that role: the role must be below inter·punct's highest role." → move {Interpunct}'s role above that role in Server Settings → Roles.
 - A member presses the button and gets "This button can't give @role any more" → the member who posted it left or can no longer give the role. Open it with Edit buttons and press Save: the buttons then check you.
-- A member presses the button and gets "I can't give @role: I need Manage Roles, and my highest role must be above it." → Give {Interpunct} Manage Roles, and move its role above that role in Server Settings → Roles.
+- A member presses the button and gets "inter·punct can't give @role: inter·punct needs Manage Roles, and its highest role must be above that role." → Give {Interpunct} Manage Roles, and move its role above that role in Server Settings → Roles.
 - A member presses an older button and gets "There was an error giving you the role" → {Interpunct} has lost Manage Roles, or the role is now above {Interpunct}'s highest role.
 - Posting says "You do not have permission to give people @role" → you need Manage Roles, and your highest role must be above every role the panel gives.
 - To take a message down, delete it.
@@ -78,18 +78,18 @@ A role button keeps checking the member who posted it: it works only while they 
 		senderCant: (icon: Text, role: Text) =>
 			md`${icon} This button can't give ${role} any more: the member who posted it can no longer give that role.`,
 		botCant: (icon: Text, role: Text) =>
-			md`${icon} I can't give ${role}: I need Manage Roles, and my highest role must be above it.`,
+			md`${icon} inter·punct can't give ${role}: inter·punct needs Manage Roles, and its highest role must be above that role.`,
 		/** why a panel's role button can't give its role */
 		missing: (role: Text) =>
 			md`Role ${role} does not exist on this server.`,
 		runner: (role: Text) =>
 			md`You do not have permission to give people ${role}. You must have permission to Manage Roles and your highest role must be higher than the role you are trying to give.`,
 		bot: (role: Text) =>
-			md`I do not have permission to give people ${role}. I must have permission to Manage Roles and my highest role must be higher than the role I am trying to give.`,
+			md`inter·punct doesn't have permission to give people ${role}. It needs Manage Roles, and its highest role must be higher than the role it gives.`,
 		/** a role with its name, in an error */
 		roleNamed: (role: Text, name: Text) => md`${role} (@${name})`,
 		// prettier-ignore
-		cantGiveHere: md`This button can't give its role here: the role doesn't exist, or you or I can't give it.`,
+		cantGiveHere: md`This button can't give its role here: the role doesn't exist, or you or inter·punct can't give it.`,
 		unsupported: "This button doesn't do anything yet.",
 		// prettier-ignore
 		expired: md`This confirmation is no longer valid`,
@@ -126,9 +126,9 @@ A role button keeps checking the member who posted it: it works only while they 
 		notBelowYours: (role: Text) =>
 			md`You can't give ${role}: it isn't below your highest role.`,
 		// prettier-ignore
-		botNoPermission: md`I need the **Manage Roles** permission to give roles. Give it to my role in Server Settings → Roles.`,
+		botNoPermission: md`inter·punct needs the **Manage Roles** permission to give roles. Give it to inter·punct's role in Server Settings → Roles.`,
 		notBelowMine: (role: Text) =>
-			md`I can't give ${role}: it isn't below my highest role. Drag my role above it in Server Settings → Roles.`,
+			md`inter·punct can't give ${role}: it isn't below inter·punct's highest role. Drag inter·punct's role above it in Server Settings → Roles.`,
 	},
 	/** /panel's builder */
 	builder: {

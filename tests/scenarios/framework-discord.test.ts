@@ -12,7 +12,7 @@ import type { FakeMessage } from "../../sim/fake-discord";
 import { allComponents, type Component } from "../../sim/flow/view";
 
 const V2 = 1 << 15;
-const INTERNAL_ERROR = "<:error:0> Something went wrong on my side";
+const INTERNAL_ERROR = "<:error:0> Something went wrong on inter·punct's side";
 
 const texts = (m: { components: unknown[] }) =>
 	allComponents(m.components as Component[])

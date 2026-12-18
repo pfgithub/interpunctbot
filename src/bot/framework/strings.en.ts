@@ -38,7 +38,8 @@ export const en = defineCatalog({
 		usageWithLink: (usage: Plain, link: string): Plain =>
 			plain`Usage: ${usage} (${link})`,
 		/** a usage error whose arguments parsed but left words over */
-		extraArguments: "There's more after the last option than I can use.",
+		extraArguments:
+			"There's more after the last option than the command takes.",
 		/** an error page's heading */
 		errorTitle: "## Error",
 		/** under an error page: its main page */
@@ -111,10 +112,10 @@ export const en = defineCatalog({
 	errors: {
 		/** an error the bot didn't expect, with the report's code */
 		internal: (code: string) =>
-			md`Something went wrong on my side, and I couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: \`${code}\`. [Support server](<https://interpunct.info/support>)`,
+			md`Something went wrong on inter·punct's side, and it couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: \`${code}\`. [Support server](<https://interpunct.info/support>)`,
 		/** Discord refused a call for a missing permission */
 		missingPermissions: (code: string) =>
-			md`Discord refused me a permission I needed for that. Check my role's permissions in this channel and the channel's own permissions, then try again. If it happens again, tell the support server this code: \`${code}\`. [Support server](<https://interpunct.info/support>)`,
+			md`Discord refused inter·punct a permission it needed for that. Check inter·punct's role permissions in this channel and the channel's own permissions, then try again. If it happens again, tell the support server this code: \`${code}\`. [Support server](<https://interpunct.info/support>)`,
 		/** an interaction answered too late to open a form */
 		// a template without values: prettier would format it as Markdown
 		// prettier-ignore
@@ -153,18 +154,18 @@ export const en = defineCatalog({
 			md`You can only ${action} in a server, not in DMs.`,
 		ownerOnly: (action: Text) => md`Only the bot's owner can ${action}.`,
 		botNeedsInServer: (permission: Plain, action: Text) =>
-			md`I need the **${permission}** permission in this server to ${action}. Give it to my role in Server Settings → Roles, then try again.`,
+			md`inter·punct needs the **${permission}** permission in this server to ${action}. Give it to inter·punct's role in Server Settings → Roles, then try again.`,
 		botNeedsHere: (permission: Plain, action: Text) =>
-			md`I need the **${permission}** permission in this channel to ${action}. Give it to my role in the channel's permissions, then try again.`,
+			md`inter·punct needs the **${permission}** permission in this channel to ${action}. Give it to inter·punct's role in the channel's permissions, then try again.`,
 		botNeedsIn: (permission: Plain, channel: Text, action: Text) =>
-			md`I need the **${permission}** permission in ${channel} to ${action}. Give it to my role in the channel's permissions, then try again.`,
+			md`inter·punct needs the **${permission}** permission in ${channel} to ${action}. Give it to inter·punct's role in the channel's permissions, then try again.`,
 		youNeed: (permission: Plain, action: Text) =>
 			md`You need the **${permission}** permission to ${action}.`,
 		youNeedHere: (permission: Plain, action: Text) =>
 			md`You need the **${permission}** permission in this channel to ${action}.`,
 		/** a member with the old bot manager role, which doesn't count */
 		botManagerRole: (role: Text, action: Text) =>
-			md`You need the **Manage Server** permission to ${action}. The ${role} role doesn't count anymore, because I no longer have a bot manager role. A server admin can give Manage Server to a role in Server Settings → Roles.`,
+			md`You need the **Manage Server** permission to ${action}. The ${role} role doesn't count anymore, because inter·punct no longer has a bot manager role. A server admin can give Manage Server to a role in Server Settings → Roles.`,
 		/** why the bot can't post in a channel: sentences without their full stop */
 		// a template without values: prettier would format it as Markdown
 		// prettier-ignore
@@ -172,14 +173,14 @@ export const en = defineCatalog({
 		notTextChannel: (channel: Text) =>
 			md`${channel} isn't a text channel: choose another channel`,
 		cantSee: (channel: Text) =>
-			md`I can't see ${channel}: give me **View Channel** and **Send Messages** there, or choose another channel`,
+			md`inter·punct can't see ${channel}: give it **View Channel** and **Send Messages** there, or choose another channel`,
 		cantSend: (channel: Text) =>
-			md`I can't send messages in ${channel}: give me **Send Messages** there, or choose another channel`,
+			md`inter·punct can't send messages in ${channel}: give it **Send Messages** there, or choose another channel`,
 		/** why the member may not have the bot post or change a channel: without a full stop */
 		youCantSend: (channel: Text) =>
-			md`You can't send messages in ${channel}, so I won't post there for you: choose another channel`,
+			md`You can't send messages in ${channel}, so inter·punct won't post there for you: choose another channel`,
 		youCantManage: (channel: Text) =>
-			md`You can't see ${channel} or manage its permissions, so I won't change them for you`,
+			md`You can't see ${channel} or manage its permissions, so inter·punct won't change them for you`,
 	},
 	/** what an argument error shows: before its docs page's summary, or without a page (args/) */
 	args: {
@@ -202,12 +203,12 @@ export const en = defineCatalog({
 		keepEditing: "Keep editing",
 		/** a press that can't act and can't redraw the message */
 		inactive:
-			"This message is out of date, and I couldn't update it. Use the command again to get a new one.",
+			"This message is out of date, and inter·punct couldn't update it. Use the command again to get a new one.",
 		/** a retired element's press, then where it went */
 		newHome: (now: Text) => md`These buttons have a new home. ${now}`,
 		/** a button the bot no longer has */
 		goneButton:
-			"I don't have this button anymore, so it does nothing. Use the command again to get new buttons.",
+			"This button doesn't exist anymore, so it does nothing. Use the command again to get new buttons.",
 		/** a form no handler takes */
 		expiredForm:
 			"This form is out of date. Open it again from its button or command.",
@@ -217,22 +218,22 @@ export const en = defineCatalog({
 		/** a command in a channel the bot can't see */
 		// a template without values: prettier would format it as Markdown
 		// prettier-ignore
-		cantSeeChannel: md`I can't see this channel, so I can't answer here. Give my role the **View Channel** permission in this channel's permissions, then try again.`,
+		cantSeeChannel: md`inter·punct can't see this channel, so it can't answer here. Give inter·punct's role the **View Channel** permission in this channel's permissions, then try again.`,
 		/** a command or press in DMs that only works in a server */
 		serverOnly:
-			"This only works in a server. Use it in a server channel where I am.",
+			"This only works in a server. Use it in a server channel inter·punct is in.",
 		/** someone else's press: "Only @a can change this panel." */
 		onlyFor: (who: Text, what: Plain | string) =>
 			md`Only ${who} can ${what}.`,
 	},
 	/** the message menu (Apps → inter·punct, menu.ts) */
 	menu: {
-		messageGone: "I can't find that message.",
-		nothingToDo: "There's nothing I can do with this message.",
+		messageGone: "Couldn't find that message.",
+		nothingToDo: "There's nothing to do with this message.",
 		/** the menu's question; `link` is the message's link */
 		whatToDo: (link: string) => md`What do you want to do with ${link}?`,
 		actionGone: "That action is no longer available.",
-		messageGoneNow: "I can't find that message any more.",
+		messageGoneNow: "That message isn't there any more.",
 	},
 	/** confirmations of destructive actions (asking.ts) */
 	asking: {

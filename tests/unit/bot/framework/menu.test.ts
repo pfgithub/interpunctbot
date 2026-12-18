@@ -125,8 +125,8 @@ describe("the message context menu", () => {
 		await handle(menu("41"));
 		await handle(menu("43"));
 		expect(sent.map(data).map((d) => [d.content, d.flags])).toEqual([
-			["There's nothing I can do with this message.", 64],
-			["<:error:0> I can't find that message.", 64],
+			["There's nothing to do with this message.", 64],
+			["<:error:0> Couldn't find that message.", 64],
 		]);
 	});
 
@@ -146,8 +146,8 @@ describe("the message context menu", () => {
 			"<:error:0> not mine",
 			"from the bot",
 			"<:error:0> That action is no longer available.",
-			"<:error:0> I can't find that message any more.",
-			"<:error:0> I can't find that message any more.",
+			"<:error:0> That message isn't there any more.",
+			"<:error:0> That message isn't there any more.",
 		]);
 		expect(new Set(usage)).toEqual(new Set(["component|MSGACT|ok"]));
 	});

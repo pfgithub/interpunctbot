@@ -29,13 +29,13 @@ inter·punct:
 exports[`help as the website shows it > example autoban.json 1`] = `
 "inter·punct (only you, edited, you used /autoban):
   ## 🚫 Autoban
-  -# I ban anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. My role must be above theirs.
+  -# inter·punct bans anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. inter·punct's role must be above theirs.
   **2 words:** \`discord.gg\` · \`free nitro\`
-  -# I don't say who I ban anywhere yet. Choose a channel, like a channel for moderators, and I'll say who I banned there, with **Unban**.
+  -# Bans aren't announced anywhere yet. Choose a channel, like a channel for moderators, and inter·punct says who it banned there, with **Unban**.
   [‹ All settings]
   ⟨select: Remove words⟩
   [➕ Add words]
-  ⟨select: Channel where I say who I banned⟩"
+  ⟨select: Channel where bans are announced⟩"
 `;
 
 exports[`help as the website shows it > example autoban-text.json 1`] = `
@@ -43,13 +43,13 @@ exports[`help as the website shows it > example autoban-text.json 1`] = `
   ip!autoban
 inter·punct (edited):
   ## 🚫 Autoban
-  -# I ban anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. My role must be above theirs.
+  -# inter·punct bans anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. inter·punct's role must be above theirs.
   **2 words:** \`discord.gg\` · \`free nitro\`
-  -# I don't say who I ban anywhere yet. Choose a channel, like a channel for moderators, and I'll say who I banned there, with **Unban**.
+  -# Bans aren't announced anywhere yet. Choose a channel, like a channel for moderators, and inter·punct says who it banned there, with **Unban**.
   [‹ All settings]
   ⟨select: Remove words⟩
   [➕ Add words]
-  ⟨select: Channel where I say who I banned⟩"
+  ⟨select: Channel where bans are announced⟩"
 `;
 
 exports[`help as the website shows it > example autodelete.json 1`] = `
@@ -380,7 +380,7 @@ exports[`help as the website shows it > example help.json 1`] = `
   In the text form, your command message is one of them. @inter·punct asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. @inter·punct needs Manage Messages in the channel.
   To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → interpunct → Delete from here down.
   ### Common problems
-  - "I need the Manage Messages permission in this channel to use purge." → Give @inter·punct Manage Messages in the channel.
+  - "inter·punct needs the Manage Messages permission in this channel to use purge." → Give @inter·punct Manage Messages in the channel.
   - "That message is more than 100 messages up" → Delete from a message further down, then again.
   **you**: \`/purge count:4\`
   **you**: \`/purge count:101\`
@@ -401,7 +401,7 @@ inter·punct:
   In the text form, your command message is one of them. @inter·punct asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. @inter·punct needs Manage Messages in the channel.
   To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → interpunct → Delete from here down.
   ### Common problems
-  - "I need the Manage Messages permission in this channel to use purge." → Give @inter·punct Manage Messages in the channel.
+  - "inter·punct needs the Manage Messages permission in this channel to use purge." → Give @inter·punct Manage Messages in the channel.
   - "That message is more than 100 messages up" → Delete from a message further down, then again.
   **you**: ip!purge 4
   **you**: ip!purge 101
@@ -680,7 +680,7 @@ inter·punct:
 exports[`help as the website shows it > example pinbottom.json 1`] = `
 "inter·punct (only you, edited, you used /msgs):
   ## 📌 Kept at the bottom
-  -# A message I post again after each new message in its channel, so it's always the last one (at most once every 5 seconds).
+  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds).
   **#general**
   > New here? Read the rules in #rules.
   [‹ All settings]
@@ -695,7 +695,7 @@ exports[`help as the website shows it > example pinbottom-text.json 1`] = `
   ip!pinbottom
 inter·punct (edited):
   ## 📌 Kept at the bottom
-  -# A message I post again after each new message in its channel, so it's always the last one (at most once every 5 seconds).
+  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds).
   **#general**
   > New here? Read the rules in #rules.
   [‹ All settings]
@@ -817,7 +817,7 @@ exports[`help as the website shows it > example randomword.json 1`] = `
 "you:
   ip!randomword banana
 inter·punct:
-  @you, :error: There's more after the last option than I can use.
+  @you, :error: There's more after the last option than the command takes.
   Usage: \`ip!randomword\`
   For example: \`ip!randomword\`
   [Help: randomword](<https://interpunct.info/help/fun/randomword>)"
@@ -835,13 +835,13 @@ exports[`help as the website shows it > example rank-slash.json 1`] = `
   @member got @SUB-20, @SUB-15, and @SUB-10, from @you.
 inter·punct (only you, you used /rank):
   Gave @member @SUB-20, @SUB-15, and @SUB-10.
-  -# I posted it in the channel.
+  -# Posted it in the channel.
   [↩️ Undo]"
 `;
 
 exports[`help as the website shows it > example remindme.json 1`] = `
 "inter·punct (only you, you used /remindme):
-  ⏰ I'll DM you <time>, on <time>.
+  ⏰ You'll get a DM <time>, on <time>.
   [Cancel reminder]"
 `;
 
@@ -849,7 +849,7 @@ exports[`help as the website shows it > example remindme-text.json 1`] = `
 "you:
   ip!remindme 1d stretch
 inter·punct:
-  @you, ⏰ I'll DM you <time>, on <time>.
+  @you, ⏰ You'll get a DM <time>, on <time>.
   [Cancel reminder]"
 `;
 
@@ -981,14 +981,14 @@ inter·punct:
 
 exports[`help as the website shows it > example test.json 1`] = `
 "inter·punct (you used /test):
-  :success: I'm online and can reply."
+  :success: inter·punct is online and can reply."
 `;
 
 exports[`help as the website shows it > example test-text.json 1`] = `
 "you:
   ip!test
 inter·punct:
-  @you, :success: I'm online and can reply."
+  @you, :success: inter·punct is online and can reply."
 `;
 
 exports[`help as the website shows it > example ticket.json 1`] = `
@@ -1001,7 +1001,7 @@ exports[`help as the website shows it > example ticket.json 1`] = `
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
   -# A copy of every message sent in tickets.
-  -# No channel yet? I'll make one that only your staff and I can see.
+  -# No channel yet? inter·punct makes one for your staff: nobody else can see it.
   **Close tickets nobody wrote in**
   -# When the member never writes.
   **When a ticket closes**
@@ -1038,7 +1038,7 @@ inter·punct (edited):
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
   -# A copy of every message sent in tickets.
-  -# No channel yet? I'll make one that only your staff and I can see.
+  -# No channel yet? inter·punct makes one for your staff: nobody else can see it.
   **Close tickets nobody wrote in**
   -# When the member never writes.
   **When a ticket closes**

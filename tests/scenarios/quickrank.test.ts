@@ -185,7 +185,7 @@ describe("quickrank / rank", () => {
 		expect(
 			answer.replace(/`[a-z0-9]{1,10}`/g, "`<code>`"),
 		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:error:0> Discord refused me a permission I needed for that. Check my role's permissions in this channel and the channel's own permissions, then try again. If it happens again, tell the support server this code: \`<code>\`. [Support server](<https://interpunct.info/support>)"`,
+			`"<@<user:owner>>, <:error:0> Discord refused inter·punct a permission it needed for that. Check inter·punct's role permissions in this channel and the channel's own permissions, then try again. If it happens again, tell the support server this code: \`<code>\`. [Support server](<https://interpunct.info/support>)"`,
 		);
 		expect(
 			t.discord
@@ -225,7 +225,7 @@ describe("quickrank / rank", () => {
 		await deliver(s, { named: [["sub-10", s.sub10]] });
 		expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> nonsense`))
 			.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:0> I don't know that rank. See the rank names in \`ip!quickrank\`.
+				"<@<user:owner>>, <:error:0> There's no rank by that name. See the rank names in \`ip!quickrank\`.
 
 				More info:
 				- Quickrank: \`ip!help quickrank\` — Let moderators give ranks from a member's message, by name or by a reaction.
@@ -332,7 +332,7 @@ describe("quickrank / rank", () => {
 		await deliver(s, { named: [["sub-10", s.sub10]] });
 		expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`))
 			.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:0> I can't give that role: it isn't below my highest role.
+				"<@<user:owner>>, <:error:0> inter·punct can't give that role: the role must be below inter·punct's highest role.
 
 				More info:
 				- Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
@@ -348,7 +348,7 @@ describe("quickrank / rank", () => {
 		s.guild.updateRole(s.botRole, { position: 1 });
 		expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`))
 			.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:0> I can't give that role: it isn't below my highest role.
+				"<@<user:owner>>, <:error:0> inter·punct can't give that role: the role must be below inter·punct's highest role.
 
 				More info:
 				- Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
@@ -514,7 +514,7 @@ describe("quickrank / rank", () => {
 			[
 				4,
 				expect.stringMatching(
-					/^<:error:0> Something went wrong on my side/,
+					/^<:error:0> Something went wrong on inter·punct's side/,
 				),
 			],
 		]);
@@ -587,19 +587,19 @@ describe("quickrank / rank", () => {
 			);
 		};
 		expect(await typed("soon")).toEqual([
-			"<:warning:0> I can't read `soon` as a time: try something like `9:41` or `12m 5s`.",
+			"<:warning:0> `soon` isn't a time: try something like `9:41` or `12m 5s`.",
 		]);
 		expect(await typed("25:00")).toEqual([
 			"<:warning:0> No timed rank is for a time of `25:00`.",
 		]);
 		// under 15 minutes, the smallest time it is under
 		expect(await typed("12:30")).toEqual([
-			"Gave <@<user:member>> <@&<role:SUB-15>>.\n-# I posted it under their message.",
+			"Gave <@<user:member>> <@&<role:SUB-15>>.\n-# Posted it under their message.",
 		]);
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-15"]);
 	});
 
-	it("Give a rank where I can't post: the role is given, the panel says so and Undo works", async () => {
+	it("Give a rank where inter·punct can't post: the role is given, the panel says so and Undo works", async () => {
 		const s = setup();
 		await deliver(s, { times: [[15, s.sub15]] });
 		const { ix } = await messageMenu(s);
@@ -634,7 +634,7 @@ describe("quickrank / rank", () => {
 			t.discord.redact(textOf(r.data)),
 		);
 		expect(answer).toEqual([
-			"Gave <@<user:member>> <@&<role:SUB-15>>.\n-# Discord didn't let me post it in that channel.",
+			"Gave <@<user:member>> <@&<role:SUB-15>>.\n-# Discord didn't let inter·punct post it in that channel.",
 		]);
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-15"]);
 		// Undo still takes the role back
@@ -857,7 +857,7 @@ describe("quickrank / rank", () => {
 			"ip!quickrank",
 		);
 		expect(refused.text).toContain(
-			"⚠️ I need the **Manage Roles** permission to give ranks. Give it to my role in Server Settings → Roles.",
+			"⚠️ inter·punct needs the **Manage Roles** permission to give ranks. Give it to inter·punct's role in Server Settings → Roles.",
 		);
 	});
 
@@ -950,7 +950,7 @@ describe("quickrank / rank", () => {
 			await deliver(s, { times: [[10, s.sub10]] });
 			expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> subway`))
 				.toMatchInlineSnapshot(`
-					"<@<user:owner>>, <:error:0> I need a number of minutes after sub, like sub-10.
+					"<@<user:owner>>, <:error:0> Give a number of minutes after sub, like sub-10.
 
 					More info:
 					- Quickrank: \`ip!help quickrank\` — Let moderators give ranks from a member's message, by name or by a reaction.
@@ -969,7 +969,7 @@ describe("quickrank / rank", () => {
 			);
 			expect(await cmd(s, s.owner, "ip!rank nobody sub-5"))
 				.toMatchInlineSnapshot(`
-					"<@<user:owner>>, <:error:0> I need a user here. Type @ and pick them, or use their user ID.
+					"<@<user:owner>>, <:error:0> This needs a user. Type @ and pick them, or use their user ID.
 					Usage: \`ip!rank <member> <ranks>\`
 					For example: \`ip!rank @member gold pot\`
 					[Help: rank](<https://interpunct.info/help/quickrank/rank>)"
@@ -986,7 +986,7 @@ describe("quickrank / rank", () => {
 			});
 			expect(
 				await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub--5`),
-			).toContain("I need a number of minutes after sub, like sub-10.");
+			).toContain("Give a number of minutes after sub, like sub-10.");
 			expect(rolesOf(s.guild, s.member)).toEqual([]);
 		});
 
@@ -1031,7 +1031,7 @@ describe("quickrank / rank", () => {
 			const start = t.discord.mark();
 			expect(await cmd(s, s.owner, `ip!rank <@${stranger.id}> sub-10`))
 				.toMatchInlineSnapshot(`
-					"<@<user:owner>>, <:error:0> I could not find that member on this server.
+					"<@<user:owner>>, <:error:0> Couldn't find that member on this server.
 
 					More info:
 					- Quickrank: \`ip!help quickrank\` — Let moderators give ranks from a member's message, by name or by a reaction.
@@ -1164,7 +1164,7 @@ describe("quickrank / rank", () => {
 			expect(
 				await rankByReaction(s, target, s.owner, emoji),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:0> @SUB-10 is above my highest role: move my role above it to let me give it. | pings {"parse":[],"users":["<user:owner>"],"roles":[]}"`,
+				`"<@<user:owner>>, <:error:0> @SUB-10 is above inter·punct's highest role: move inter·punct's role above it so it can give the role. | pings {"parse":[],"users":["<user:owner>"],"roles":[]}"`,
 			);
 			expect(rolesOf(s.guild, s.member)).toEqual([]);
 		});
@@ -1181,7 +1181,7 @@ describe("quickrank / rank", () => {
 			expect(
 				await rankByReaction(s, target, s.owner, emoji),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:0> I need the **Manage Roles** permission to give @SUB-10. | pings {"parse":[],"users":["<user:owner>"],"roles":[]}"`,
+				`"<@<user:owner>>, <:error:0> inter·punct needs the **Manage Roles** permission to give @SUB-10. | pings {"parse":[],"users":["<user:owner>"],"roles":[]}"`,
 			);
 			expect(rolesOf(s.guild, s.member)).toEqual([]);
 		});

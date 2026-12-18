@@ -3,13 +3,13 @@
 exports[`fun commands > argument errors 1`] = `
 {
   "accept all now": [
-    "<@<user:member>>, <:error:0> There's more after the last option than I can use.
+    "<@<user:member>>, <:error:0> There's more after the last option than the command takes.
 Usage: \`ip!accept all\`
 For example: \`ip!accept all\`
 [Help: accept all](<https://interpunct.info/help/fun/accept-all>)",
   ],
   "award": [
-    "<@<user:member>>, <:error:0> I need a user here. Type @ and pick them, or use their user ID.
+    "<@<user:member>>, <:error:0> This needs a user. Type @ and pick them, or use their user ID.
 Usage: \`ip!award <user> <award>\`
 For example: \`ip!award @owner best owner\`
 [Help: award](<https://interpunct.info/help/fun/award>)",
@@ -18,37 +18,37 @@ For example: \`ip!award @owner best owner\`
     "<@<user:member>>, <:error:0> Usage: \`ip!award <user> <award>\` (<https://interpunct.info/help/fun/award>)",
   ],
   "award nobody best": [
-    "<@<user:member>>, <:error:0> I need a user here. Type @ and pick them, or use their user ID.
+    "<@<user:member>>, <:error:0> This needs a user. Type @ and pick them, or use their user ID.
 Usage: \`ip!award <user> <award>\`
 For example: \`ip!award @owner best owner\`
 [Help: award](<https://interpunct.info/help/fun/award>)",
   ],
   "color": [
-    "<@<user:member>>, <:error:0> I need a word here.
+    "<@<user:member>>, <:error:0> This needs a word.
 Usage: \`ip!color <hex code>\`
 For example: \`ip!color #ff8800\`
 [Help: color](<https://interpunct.info/help/fun/color>)",
   ],
   "cube x": [
-    "<@<user:member>>, <:error:0> There's more after the last option than I can use.
+    "<@<user:member>>, <:error:0> There's more after the last option than the command takes.
 Usage: \`ip!cube\`
 For example: \`ip!cube\`
 [Help: cube](<https://interpunct.info/help/fun/cube>)",
   ],
   "members nosuchrole": [
-    "<@<user:member>>, <:error:0> I can't find that role. Mention it, type its exact name, or use its ID.
+    "<@<user:member>>, <:error:0> Couldn't find that role. Mention it, type its exact name, or use its ID.
 Usage: \`ip!members [role]\`
 For example: \`ip!members\`
 [Help: members](<https://interpunct.info/help/fun/members>)",
   ],
   "minesweeper huge": [
-    "<@<user:member>>, <:error:0> I don't know the option huge. Options: a difficulty (easy, medium, hard, veryhard, epic, ultra), a mine percentage like 20%, a size like 10x10, a theme (numbers, customemojis, emojis), flag, group.
+    "<@<user:member>>, <:error:0> There's no option huge. Options: a difficulty (easy, medium, hard, veryhard, epic, ultra), a mine percentage like 20%, a size like 10x10, a theme (numbers, customemojis, emojis), flag, group.
 Usage: \`ip!minesweeper [options]\`
 For example: \`ip!minesweeper 3x3 0%\`
 [Help: minesweeper](<https://interpunct.info/help/fun/minesweeper>)",
   ],
   "ping now": [
-    "<@<user:member>>, <:error:0> There's more after the last option than I can use.
+    "<@<user:member>>, <:error:0> There's more after the last option than the command takes.
 Usage: \`ip!ping\`
 For example: \`ip!ping\`
 [Help: ping](<https://interpunct.info/help/fun/ping>)",
@@ -57,13 +57,13 @@ For example: \`ip!ping\`
     "<@<user:member>>, To play a game, use </play:<id>>. To pretend to play a song, give its name: \`ip!play never gonna give you up\`",
   ],
   "remindme": [
-    "<@<user:member>>, <:error:0> I need a length of time here, like 10s, 5m or 1h.
+    "<@<user:member>>, <:error:0> This needs a length of time, like 10s, 5m or 1h.
 Usage: \`ip!remindme <time> [message]\`
 For example: \`ip!remindme 1d stretch\`
 [Help: remindme](<https://interpunct.info/help/fun/remindme>)",
   ],
   "remindme soon x": [
-    "<@<user:member>>, <:error:0> I need a length of time here, like 10s, 5m or 1h.
+    "<@<user:member>>, <:error:0> This needs a length of time, like 10s, 5m or 1h.
 Usage: \`ip!remindme <time> [message]\`
 For example: \`ip!remindme 1d stretch\`
 [Help: remindme](<https://interpunct.info/help/fun/remindme>)",
@@ -72,7 +72,7 @@ For example: \`ip!remindme 1d stretch\`
     "<@<user:member>>, ",
   ],
   "stats now": [
-    "<@<user:member>>, <:error:0> There's more after the last option than I can use.
+    "<@<user:member>>, <:error:0> There's more after the last option than the command takes.
 Usage: \`ip!stats\`
 For example: \`ip!stats\`
 [Help: stats](<https://interpunct.info/help/fun/stats>)",
@@ -84,13 +84,13 @@ For example: \`ip!stats\`
     "<@<user:member>>, ",
   ],
   "userinfo": [
-    "<@<user:member>>, <:error:0> I need a user here. Type @ and pick them, or use their user ID.
+    "<@<user:member>>, <:error:0> This needs a user. Type @ and pick them, or use their user ID.
 Usage: \`ip!userinfo <user>\`
 For example: \`ip!userinfo @owner\`
 [Help: userinfo](<https://interpunct.info/help/fun/userinfo>)",
   ],
   "userinfo nobody": [
-    "<@<user:member>>, <:error:0> I need a user here. Type @ and pick them, or use their user ID.
+    "<@<user:member>>, <:error:0> This needs a user. Type @ and pick them, or use their user ID.
 Usage: \`ip!userinfo <user>\`
 For example: \`ip!userinfo @owner\`
 [Help: userinfo](<https://interpunct.info/help/fun/userinfo>)",

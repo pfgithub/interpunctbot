@@ -42,21 +42,21 @@ Choose a channel on the {Command|autoban} page, like a channel for moderators, a
 		/** a word that matched, quoted */
 		quoted: (word: string) => md`“${word}”`,
 		/** why the bot couldn't ban them */
-		notAbove: "my highest role isn't above theirs",
+		notAbove: "inter·punct's highest role isn't above theirs",
 		// prettier-ignore
-		noBanMembers: md`I don't have **Ban Members**`,
+		noBanMembers: md`inter·punct doesn't have **Ban Members**`,
 		refused: "Discord refused",
 		/** the ban's audit log reason */
 		banReason: (words: readonly string[]) =>
 			plain`Name contains disallowed words: ${words.join(", ")}`,
 		banned: (who: Text, words: Text) =>
-			md`🚫 I banned ${who} when they joined: their name has ${words}.`,
+			md`🚫 Banned ${who} when they joined: their name has ${words}.`,
 		couldNotBan: (who: Text, words: Text, why: Text | Plain | string) =>
-			md`⚠️ ${who} joined with ${words} in their name, but I couldn't ban them: ${why}. A moderator can ban them from their profile.`,
+			md`⚠️ ${who} joined with ${words} in their name, but inter·punct couldn't ban them: ${why}. A moderator can ban them from their profile.`,
 		unban: "Unban",
 		/** the unban's audit log reason, before "by <name>" */
 		unbanned: "Unbanned",
-		unbanFailed: "I couldn't unban them: they may be unbanned already.",
+		unbanFailed: "Couldn't unban them: they may be unbanned already.",
 		/** the notice after Unban */
 		unbannedBy: (by: Text, user: Text) =>
 			md`${by} unbanned ${user}. They can join again with an invite.`,
@@ -64,9 +64,9 @@ Choose a channel on the {Command|autoban} page, like a channel for moderators, a
 	panel: {
 		/** under the heading (markdown) */
 		// prettier-ignore
-		about: md`I ban anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. My role must be above theirs.`,
+		about: md`inter·punct bans anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. inter·punct's role must be above theirs.`,
 		// prettier-ignore
-		cantBan: md`⚠️ I don't have **Ban Members**, so I can't ban anyone yet. A server admin can give it to my role in Server Settings → Roles.`,
+		cantBan: md`⚠️ inter·punct doesn't have **Ban Members**, so it can't ban anyone yet. A server admin can give it to inter·punct's role in Server Settings → Roles.`,
 		/** the list: "**3 words:** `a` · `b` · and 1 more" (each word in code style) */
 		list: (count: number, words: readonly Text[], others: number) => {
 			const shown =
@@ -82,10 +82,10 @@ Choose a channel on the {Command|autoban} page, like a channel for moderators, a
 			plain`Words ${from}–${to} of ${of}`,
 		add: "Add words",
 		channel: (channel: Text) =>
-			md`When I ban someone, I say so in ${channel}, with **Unban**.`,
+			md`When inter·punct bans someone, it says so in ${channel}, with **Unban**.`,
 		// prettier-ignore
-		noChannel: md`-# I don't say who I ban anywhere yet. Choose a channel, like a channel for moderators, and I'll say who I banned there, with **Unban**.`,
-		channelPlaceholder: "Channel where I say who I banned",
+		noChannel: md`-# Bans aren't announced anywhere yet. Choose a channel, like a channel for moderators, and inter·punct says who it banned there, with **Unban**.`,
+		channelPlaceholder: "Channel where bans are announced",
 	},
 	form: {
 		title: "Add autoban words",

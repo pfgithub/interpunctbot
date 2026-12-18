@@ -370,7 +370,7 @@ describe("tickets", () => {
 			.filter((r) => r.kind !== "callback" || r.type === 4)
 			.map((r) => textOf(r.data));
 		expect(said).toEqual([
-			"I couldn't open a ticket: the category is full (Discord allows 50 channels in a category). Delete old tickets, or choose another category above.",
+			"Couldn't open a ticket: the category is full (Discord allows 50 channels in a category). Delete old tickets, or choose another category above.",
 		]);
 	});
 
@@ -388,7 +388,7 @@ describe("tickets", () => {
 			.filter((r) => r.kind !== "callback" || r.type === 4)
 			.map((r) => textOf(r.data));
 		expect(said).toEqual([
-			"I couldn't open a ticket: the category is gone. Choose another one above.",
+			"Couldn't open a ticket: the category is gone. Choose another one above.",
 		]);
 	});
 
@@ -468,9 +468,9 @@ describe("tickets", () => {
 			  "-# Members can't open tickets yet: fix the category.
 			⚠️ Everyone can see <#<channel:TICKETS>>, so everyone would see every ticket. In the category's permissions, turn off **View Channel** for @everyone.",
 			  "-# Members can't open tickets yet: fix the category.
-			⚠️ I need **View Channel** and **Manage Channels** in <#<channel:TICKETS>> to make tickets. Turn them on for my role in the category's permissions.",
+			⚠️ inter·punct needs **View Channel** and **Manage Channels** in <#<channel:TICKETS>> to make tickets. Turn them on for inter·punct's role in the category's permissions.",
 			  "-# Members can't open tickets yet: fix the category.
-			⚠️ I need **View Channel** and **Manage Channels** in <#<channel:TICKETS>> to make tickets. Turn them on for my role in the category's permissions.",
+			⚠️ inter·punct needs **View Channel** and **Manage Channels** in <#<channel:TICKETS>> to make tickets. Turn them on for inter·punct's role in the category's permissions.",
 			]
 		`);
 
@@ -510,7 +510,7 @@ describe("tickets", () => {
 		);
 	});
 
-	it("Make one, Fix it and Staff, when Discord refuses for a permission: the warning says what my role needs", async () => {
+	it("Make one, Fix it and Staff, when Discord refuses for a permission: the warning says what inter·punct's role needs", async () => {
 		const s = await setup({
 			categoryAccess: "visible",
 			botPermissions:
@@ -535,13 +535,13 @@ describe("tickets", () => {
 		expect(said).toMatchInlineSnapshot(`
 			[
 			  [
-			    "<:warning:0> I couldn't do that: my role needs **Manage Channels** and **Manage Roles** in the server settings.",
+			    "<:warning:0> Couldn't do that: inter·punct's role needs **Manage Channels** and **Manage Roles** in the server settings.",
 			  ],
 			  [
-			    "<:warning:0> I couldn't do that: my role needs **Manage Channels** and **Manage Roles** in the server settings.",
+			    "<:warning:0> Couldn't do that: inter·punct's role needs **Manage Channels** and **Manage Roles** in the server settings.",
 			  ],
 			  [
-			    "<:warning:0> I couldn't do that: my role needs **Manage Channels** and **Manage Roles** in the server settings.",
+			    "<:warning:0> Couldn't do that: inter·punct's role needs **Manage Channels** and **Manage Roles** in the server settings.",
 			  ],
 			]
 		`);
@@ -559,7 +559,7 @@ describe("tickets", () => {
 		expect(
 			warnings(await panel.choose("Nobody is pinged", [helpers.id])),
 		).toEqual([
-			"<:warning:0> You can't see <#<channel:TICKETS>> or manage its permissions, so I won't change them for you.",
+			"<:warning:0> You can't see <#<channel:TICKETS>> or manage its permissions, so inter·punct won't change them for you.",
 		]);
 		expect(
 			s.category.permission_overwrites.some((o) => o.id === helpers.id),
@@ -629,13 +629,13 @@ describe("tickets", () => {
 			),
 		).toMatchInlineSnapshot(`
 			[
-			  "<:warning:0> You can't send messages in <#<channel:staff-only>>, so I won't post there for you: choose another channel.
-			I didn't post it. The form keeps what you wrote for when you try again.",
+			  "<:warning:0> You can't send messages in <#<channel:staff-only>>, so inter·punct won't post there for you: choose another channel.
+			It isn't posted. The form keeps what you wrote for when you try again.",
 			]
 		`);
 		expect(t.discord.botMessagesIn(hidden)).toEqual([]);
 		expect(t.discord.redact(panel.text)).toContain(
-			"⚠️ The message you wrote for the button isn't posted. You can't send messages in <#<channel:staff-only>>, so I won't post there for you: choose another channel.",
+			"⚠️ The message you wrote for the button isn't posted. You can't send messages in <#<channel:staff-only>>, so inter·punct won't post there for you: choose another channel.",
 		);
 		await panel.press("Post the button");
 		expect(
@@ -668,7 +668,7 @@ describe("tickets", () => {
 		).toMatchInlineSnapshot(`
 			[
 			  "<:warning:0> That design code is cut short or changed: copy it from the website again.
-			I didn't post it. The form keeps what you wrote for when you try again.",
+			It isn't posted. The form keeps what you wrote for when you try again.",
 			]
 		`);
 		expect(t.discord.redact(panel.text)).toMatchInlineSnapshot(`
@@ -681,7 +681,7 @@ describe("tickets", () => {
 			-# Pinged when the member first writes in their ticket.
 			**Transcripts**
 			-# A copy of every message sent in tickets.
-			-# No channel yet? I'll make one that only your staff and I can see.
+			-# No channel yet? inter·punct makes one for your staff: nobody else can see it.
 			**Close tickets nobody wrote in**
 			-# When the member never writes.
 			**When a ticket closes**
@@ -715,7 +715,7 @@ describe("tickets", () => {
 		expect(
 			warnings(await panel.choose("No transcripts", [hidden.id])),
 		).toEqual([
-			"<:warning:0> You can't send messages in <#<channel:staff-only>>, so I won't post there for you: choose another channel.",
+			"<:warning:0> You can't send messages in <#<channel:staff-only>>, so inter·punct won't post there for you: choose another channel.",
 		]);
 		expect((await stored(s))?.transcripts).toBeUndefined();
 	});
@@ -771,7 +771,7 @@ describe("tickets", () => {
 			.toMatchInlineSnapshot(`
 			[
 			  "<:warning:0> That's too long: a message holds 2000 characters, and this one comes to 2631. Shorten it.
-			I saved it as you wrote it, but tickets start with the default welcome until that's fixed.",
+			Saved as you wrote it, but tickets start with the default welcome until that's fixed.",
 			]
 		`);
 		expect((await stored(s))?.welcome).toBe(typed);
@@ -814,7 +814,7 @@ describe("tickets", () => {
 		t.discord.refuseRoutes.set(ROUTES.createChannel, 1);
 		expect(warnings(await panel.press("Make one"))).toEqual([
 			expect.stringMatching(
-				/^<:error:0> Something went wrong on my side/,
+				/^<:error:0> Something went wrong on inter·punct's side/,
 			),
 		]);
 	});

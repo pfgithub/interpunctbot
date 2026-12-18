@@ -126,7 +126,7 @@ describe("saved replies: /command and the message menu", () => {
 		await s.run({ click: "Add a reply" });
 		await s.run({ submit: { Name: "help", Reply: "x" } });
 		expect(lastMessage(s, "help", "mod")).toContain(
-			"`help` is one of my own commands.",
+			"`help` is one of inter·punct's own commands.",
 		);
 		expect(await stored(s.guild.id)).toEqual({
 			rules: { type: "reply", text: "Be nice" },
@@ -138,7 +138,7 @@ describe("saved replies: /command and the message menu", () => {
 			  ## 💬 Saved replies
 			  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
 			  **\`ip!help\`** doesn't run yet
-			  -# ⚠️ \`help\` is one of my own commands. Choose another name.
+			  -# ⚠️ \`help\` is one of inter·punct's own commands. Choose another name.
 			  > x
 			  **\`ip!rules\`**
 			  > Be nice
@@ -499,7 +499,7 @@ describe("saved replies: /command and the message menu", () => {
 				expect: {
 					last: {
 						contains:
-							"I couldn't reply there: I can't send messages in that channel.",
+							"Couldn't reply there: inter·punct can't send messages in that channel.",
 					},
 				},
 			},

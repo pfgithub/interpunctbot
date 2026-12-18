@@ -235,18 +235,18 @@ describe("welcome / goodbye messages", () => {
 		});
 		expect(await save(s, "welcome", hidden, "hi {Mention}", mod))
 			.toMatchInlineSnapshot(`
-			{
-			  "notes": [
-			    "<:warning:0> You can't send messages in <#<channel:staff-only>>, so I won't post there for you: choose another channel.
-			I saved it as you wrote it, but it isn't posted until that's fixed.",
-			  ],
-			  "panel": "👋 Welcome · <#<channel:staff-only>>
-			-# hi <@<user:bot>>
-			⚠️ Whoever saved it last can't send messages in <#<channel:staff-only>>, so I don't post it there for them: someone who can has to save it
-			🚪 Goodbye · Off
-			-# Nothing is posted when someone leaves.",
-			}
-		`);
+				{
+				  "notes": [
+				    "<:warning:0> You can't send messages in <#<channel:staff-only>>, so inter·punct won't post there for you: choose another channel.
+				Saved as you wrote it, but it isn't posted until that's fixed.",
+				  ],
+				  "panel": "👋 Welcome · <#<channel:staff-only>>
+				-# hi <@<user:bot>>
+				⚠️ Whoever saved it last can't send messages in <#<channel:staff-only>>, so inter·punct doesn't post it there for them: someone who can has to save it
+				🚪 Goodbye · Off
+				-# Nothing is posted when someone leaves.",
+				}
+			`);
 		await nothingSent(() =>
 			s.guild.addMember(t.discord.createUser("newbie")),
 		);
@@ -314,7 +314,7 @@ describe("welcome / goodbye messages", () => {
 		expect(t.discord.redact(textOf(responses.at(-1)!.data)))
 			.toMatchInlineSnapshot(`
 			"<:warning:0> That's too long: a message holds 2000 characters, and this one comes to 2014 with {Mention} and {Name} filled in. Shorten it.
-			I saved it as you wrote it, but it isn't posted until that's fixed."
+			Saved as you wrote it, but it isn't posted until that's fixed."
 		`);
 		expect(t.discord.redact(panel.text)).toContain(
 			"⚠️ That's too long: a message holds 2000 characters, and this one comes to 2014 with {Mention} and {Name} filled in. Shorten it. Until then, it isn't posted.",
@@ -346,7 +346,7 @@ describe("welcome / goodbye messages", () => {
 			{
 			  "notes": [
 			    "<:warning:0> That design code is cut short or changed: copy it from the website again.
-			I saved it as you wrote it, but it isn't posted until that's fixed.",
+			Saved as you wrote it, but it isn't posted until that's fixed.",
 			  ],
 			  "panel": "👋 Welcome · <#<channel:welcome>>
 			-# ipd1.cut-short
@@ -377,7 +377,7 @@ describe("welcome / goodbye messages", () => {
 		expect(await editPosted(s, posted, s.welcome, typed))
 			.toMatchInlineSnapshot(`
 			"<:warning:0> That's too long: a message holds 2000 characters, and this one comes to 2025 with {Mention} and {Name} filled in. Shorten it.
-			I saved it as you wrote it, but it isn't posted until that's fixed."
+			Saved as you wrote it, but it isn't posted until that's fixed."
 		`);
 		expect(t.discord.redact(posted.content)).toBe(
 			t.discord.redact(greet.body.content),
@@ -416,7 +416,7 @@ describe("welcome / goodbye messages", () => {
 			),
 		);
 		expect(t.discord.redact(textOf(answer.data))).toContain(
-			"I left this one as it was: it doesn't show who it was for.",
+			"This one is left as it was: it doesn't show who it was for.",
 		);
 		await waitForBot(t.discord);
 		expect(greet.content).toBe("Hello there!");
@@ -486,7 +486,7 @@ describe("welcome / goodbye messages", () => {
 		expect(
 			await editPosted(s, bye, s.welcome, "So long, {Name}"),
 		).toMatchInlineSnapshot(
-			`"<:success:0> Saved: the goodbye message is posted in <#<channel:welcome>> when someone leaves. I changed this one too."`,
+			`"<:success:0> Saved: the goodbye message is posted in <#<channel:welcome>> when someone leaves. This one is changed too."`,
 		);
 		expect(bye.content).toBe("So long, leaver");
 		expect(await editPosted(s, bye, s.welcome, "")).toMatchInlineSnapshot(
@@ -524,14 +524,14 @@ describe("welcome / goodbye messages", () => {
 		expect(await card()).toMatchInlineSnapshot(`
 			[
 			  "-# Bye inter·punct",
-			  "⚠️ I can't send messages in <#<channel:welcome>>: give me **Send Messages** there, or choose another channel. A member left without it <t:…:R>",
+			  "⚠️ inter·punct can't send messages in <#<channel:welcome>>: give it **Send Messages** there, or choose another channel. A member left without it <t:…:R>",
 			]
 		`);
 		await nothingSent(() => t.discord.memberLeaves(s.guild, leavers[1]!));
 		expect(await card()).toMatchInlineSnapshot(`
 			[
 			  "-# Bye inter·punct",
-			  "⚠️ I can't send messages in <#<channel:welcome>>: give me **Send Messages** there, or choose another channel. 2 members left without it since <t:…:R>",
+			  "⚠️ inter·punct can't send messages in <#<channel:welcome>>: give it **Send Messages** there, or choose another channel. 2 members left without it since <t:…:R>",
 			]
 		`);
 	});
@@ -690,7 +690,7 @@ describe("welcome / goodbye messages", () => {
 				  "notes": [],
 				  "panel": "👋 Welcome · <#<channel:locked>>
 				-# Welcome <@<user:bot>>
-				⚠️ I can't send messages in <#<channel:locked>>: give me **Send Messages** there, or choose another channel
+				⚠️ inter·punct can't send messages in <#<channel:locked>>: give it **Send Messages** there, or choose another channel
 				🚪 Goodbye · Off
 				-# Nothing is posted when someone leaves.",
 				}
@@ -718,7 +718,7 @@ describe("welcome / goodbye messages", () => {
 			"<@<user:owner>>, 
 			👋 Welcome · <#<channel:welcome>>
 			-# Welcome <@<user:bot>>
-			⚠️ I can't send messages in <#<channel:welcome>>: give me **Send Messages** there, or choose another channel. 2 members joined without it since <t:…:R>
+			⚠️ inter·punct can't send messages in <#<channel:welcome>>: give it **Send Messages** there, or choose another channel. 2 members joined without it since <t:…:R>
 			🚪 Goodbye · Off
 			-# Nothing is posted when someone leaves."
 		`);
@@ -736,7 +736,7 @@ describe("welcome / goodbye messages", () => {
 			"<@<user:owner>>, 
 			👋 Welcome · <#<channel:welcome>>
 			-# Welcome <@<user:bot>>
-			⚠️ 2 members joined without it since <t:…:R>. I can post in <#<channel:welcome>> now, so the next one gets it
+			⚠️ 2 members joined without it since <t:…:R>. inter·punct can post in <#<channel:welcome>> now, so the next one gets it
 			🚪 Goodbye · Off
 			-# Nothing is posted when someone leaves."
 		`);
@@ -773,7 +773,7 @@ describe("welcome / goodbye messages", () => {
 			"<@<user:owner>>, 
 			👋 Welcome · <#<channel:welcome>>
 			-# Welcome <@<user:bot>>
-			⚠️ A member joined without it <t:…:R>: Discord didn't let me post in <#<channel:welcome>>. Check that I have **View Channel** and **Send Messages** there
+			⚠️ A member joined without it <t:…:R>: Discord didn't let inter·punct post in <#<channel:welcome>>. Check that inter·punct has **View Channel** and **Send Messages** there
 			🚪 Goodbye · Off
 			-# Nothing is posted when someone leaves."
 		`);

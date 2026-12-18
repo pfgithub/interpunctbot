@@ -144,19 +144,19 @@ Their messages disappear after the time, with no notice. Members with Manage Mes
 	/** the panel */
 	panel: {
 		cantDelete: (channels: Text, bot: Text) =>
-			md`⚠️ I can't delete messages in ${channels}: give ${bot} **Manage Messages** there`,
+			md`⚠️ Can't delete messages in ${channels}: give ${bot} **Manage Messages** there`,
 		pausedStuck: (channels: Text, bot: Text) =>
-			md`⏸️ Paused in ${channels}: I couldn't delete messages there, so I stopped trying. Give ${bot} **Manage Messages** there, and the rule starts again with the next message`,
+			md`⏸️ Paused in ${channels}: messages there couldn't be deleted, so the rule stopped trying. Give ${bot} **Manage Messages** there, and the rule starts again with the next message`,
 		pausedBack: (channels: Text) =>
-			md`⏸️ Paused in ${channels}, where I couldn't delete messages. I can now: the rule starts again with the next message there`,
+			md`⏸️ Paused in ${channels}, where messages couldn't be deleted. They can be now: the rule starts again with the next message there`,
 		cantDeleteMost: (bot: Text) =>
-			md`⚠️ I can't delete messages in most channels: give ${bot} **Manage Messages**`,
+			md`⚠️ Can't delete messages in most channels: give ${bot} **Manage Messages**`,
 		// prettier-ignore
 		publishGone: md`⚠️ That channel is gone: remove it from the list`,
 		notAnnouncement: (channel: Text) =>
 			md`⚠️ ${channel} isn't an announcement channel any more: messages there can't be published`,
 		cantPublish: (channel: Text, bot: Text) =>
-			md`⚠️ I can't publish others' messages in ${channel}: give ${bot} **Manage Messages** there`,
+			md`⚠️ Can't publish others' messages in ${channel}: give ${bot} **Manage Messages** there`,
 		/** a rule's card: its first line, then a small one */
 		card: (head: Text, sub: Text, off: boolean) =>
 			off ? md`⏸️ **Off** · ${head}\n-# ${sub}` : md`${head}\n-# ${sub}`,
@@ -254,11 +254,11 @@ Their messages disappear after the time, with no notice. Members with Manage Mes
 		problem: (problem: Text) => md`⚠️ ${problem}`,
 		/** the answer to a form kept with a problem (tooManyTyped, notATime, tooLong) */
 		kept: (problem: Text) =>
-			md`${problem}\n-# I kept what you typed on the page: change it there before you save the rule.`,
+			md`${problem}\n-# What you typed is kept on the page: change it there before you save the rule.`,
 		tooManyTyped: (max: number, n: number) =>
 			md`A rule can have at most ${max} texts to start with, and you typed ${n}: put the others in another rule.`,
 		notATime: (typed: Text) =>
-			md`I can't read ${typed} as a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.`,
+			md`${typed} isn't a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.`,
 		// prettier-ignore
 		tooLong: md`A rule can wait at most a year: try a shorter time.`,
 	},

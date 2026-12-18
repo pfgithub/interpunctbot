@@ -112,7 +112,7 @@ export const en = defineCatalog({
 			md`⚠️ You typed ${typed}. ${problem}`,
 		/** the answer to the form when the game typed can't be used */
 		kept: (problem: Text | Plain) =>
-			md`${problem}\n-# I kept what you typed: it's in the form when you open it again. Until then, the speedrun commands stay as they were.`,
+			md`${problem}\n-# What you typed is kept: it's in the form when you open it again. Until then, the speedrun commands stay as they were.`,
 		notAGame:
 			"Give the game's speedrun.com page, like https://www.speedrun.com/celeste, or its short name, like celeste.",
 		noSuchGame: (abbreviation: Text) =>

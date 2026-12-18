@@ -88,7 +88,7 @@
 					"expect": {
 						"last": {
 							"from": "bot",
-							"contains": "I can't publish others' messages in #updates"
+							"contains": "Can't publish others' messages in #updates"
 						}
 					}
 				}

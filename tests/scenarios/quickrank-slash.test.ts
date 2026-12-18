@@ -199,8 +199,8 @@ describe("/quickrank and /rank", () => {
 		await step("owner", { submit: { Under: "soon" } });
 		expect(text("owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: I can't read \`soon\` as a time: try something like \`7m 30s\` or \`1h\`.
-			  -# I kept what you typed on the page: change it there before you save the rank."
+			  :warning: \`soon\` isn't a time: try something like \`7m 30s\` or \`1h\`.
+			  -# What you typed is kept on the page: change it there before you save the rank."
 		`);
 		expect(page("owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, edited, owner used /quickrank):
@@ -213,7 +213,7 @@ describe("/quickrank and /rank", () => {
 			  -# React with it on a member's message, then click ✅.
 			  **Time**
 			  -# For timed ranks: a time under this gives the rank.
-			  ⚠️ I can't read \`soon\` as a time: try something like \`7m 30s\` or \`1h\`.
+			  ⚠️ \`soon\` isn't a time: try something like \`7m 30s\` or \`1h\`.
 			  **Names** · none
 			  -# Typed after \`/rank\`, like \`/rank @member sub-10\`.
 			  This rank gives @SUB-10.
@@ -229,7 +229,7 @@ describe("/quickrank and /rank", () => {
 		await step("owner", { click: "Add the rank" });
 		expect(text("owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: I can't read \`soon\` as a time: try something like \`7m 30s\` or \`1h\`."
+			  :warning: \`soon\` isn't a time: try something like \`7m 30s\` or \`1h\`."
 		`);
 		expect(await stored()).toBeUndefined();
 		await step("owner", { select: ["Custom…"], placeholder: "No time" });
@@ -331,7 +331,7 @@ describe("/quickrank and /rank", () => {
 		expect(text("owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
 			  :warning: \`SUB-10\` is another rank's name already: choose another.
-			  -# I kept what you typed on the page: change it there before you save the rank."
+			  -# What you typed is kept on the page: change it there before you save the rank."
 		`);
 		await step("owner", { click: "Add the rank" });
 		expect(text("owner")).toMatchInlineSnapshot(`
@@ -354,7 +354,7 @@ describe("/quickrank and /rank", () => {
 			"inter·punct (only owner, owner used a component):
 			  :warning: \`a, b\` can't be a name: names can't have commas.
 			  \`__proto__\` can't be a name. Choose another.
-			  -# I kept what you typed on the page: change it there before you save the rank."
+			  -# What you typed is kept on the page: change it there before you save the rank."
 		`);
 		expect(page("owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, edited, owner used /quickrank):
@@ -464,7 +464,7 @@ describe("/quickrank and /rank", () => {
 			  ## ⭐ Ranks
 			  -# 1 rank
 			  @SUB-10 · \`sub-10\`
-			  ⚠️ I can't give @SUB-10: it isn't below my highest role. Drag my role above it in Server Settings → Roles.
+			  ⚠️ inter·punct can't give @SUB-10: it isn't below inter·punct's highest role. Drag inter·punct's role above it in Server Settings → Roles.
 			  **Who can give ranks**
 			  -# Members with Manage Roles, the ranks below their highest role. Members with this role, every rank:
 			  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.
@@ -591,7 +591,7 @@ describe("/quickrank and /rank", () => {
 			).toMatchInlineSnapshot(
 				`
 				"[4 flags 32832] Gave <@<user:member>> <@&<role:SUB-10>>.
-				-# I posted it in the channel.
+				-# Posted it in the channel.
 				[↩️ Undo] | pings {"parse":[],"users":[],"roles":[]}"
 			`,
 			);
@@ -638,7 +638,7 @@ describe("/quickrank and /rank", () => {
 			expect(replies).toMatchInlineSnapshot(`
 				[
 				  "[4 flags 64] <:error:0> You need the **Manage Roles** permission or the quickrank role to give ranks. | pings {"parse":[],"users":[],"roles":[]}",
-				  "[4 flags 64] <:error:0> I don't know that rank. See the rank names in \`/quickrank\`.
+				  "[4 flags 64] <:error:0> There's no rank by that name. See the rank names in \`/quickrank\`.
 				More info:
 				- Quickrank: \`/help command:quickrank\` — Let moderators give ranks from a member's message, by name or by a reaction.
 				> More Info: <https://interpunct.info/errors/quickrank/invalid-role> | pings {"parse":[],"users":[],"roles":[]}",

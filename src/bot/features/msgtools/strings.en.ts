@@ -20,7 +20,7 @@ export const en = defineCatalog({
 	moved: {
 		/** `editmsg`, `updatemsg` */
 		// prettier-ignore
-		edit: md`To edit a message I sent, right-click it (on a phone, hold it), then **Apps** → **interpunct** → **Edit**.`,
+		edit: md`To edit a message inter·punct sent, right-click it (on a phone, hold it), then **Apps** → **interpunct** → **Edit**.`,
 		/** `viewmsgsource` */
 		// prettier-ignore
 		source: md`To see a message's text with its formatting, right-click it (on a phone, hold it), then **Apps** → **interpunct** → **View source**.`,
@@ -28,19 +28,19 @@ export const en = defineCatalog({
 	/** Edit (edit.ts) */
 	edit: {
 		notMine: (author: Text) =>
-			md`That message was sent by ${author}, but I can only edit my own messages.`,
+			md`That message was sent by ${author}, but inter·punct can only edit its own messages.`,
 		needPermission: (channel: Text) =>
-			md`You need permission to Manage Messages in ${channel} in order to edit my message.`,
-		gone: "I can't find that message any more.",
+			md`You need permission to Manage Messages in ${channel} in order to edit inter·punct's message.`,
+		gone: "That message isn't there any more.",
 		tooManyParts:
-			"That design and my buttons on the message are too many parts for one message. Make the design smaller.",
+			"That design and inter·punct's buttons on the message are too many parts for one message. Make the design smaller.",
 		tooLong: (max: number, length: number) =>
-			plain`I can't edit in more than ${max} characters (that's ${length}).`,
+			plain`A message can be at most ${max} characters (that's ${length}).`,
 		// prettier-ignore
 		edited: md`Edited!`,
 		/** `problem` is why the posted message isn't a design */
 		notADesign: (problem: Plain) =>
-			md`I can't open that message as a design: ${problem}`,
+			md`That message can't be opened as a design: ${problem}`,
 		tooLongForEditor: (length: number, max: number) =>
 			plain`That message has ${length} characters, more than the editor holds (${max}).`,
 		title: "Edit message",
@@ -64,16 +64,16 @@ export const en = defineCatalog({
 	send: {
 		title: "Send a message",
 		channels: "Channels",
-		channelsAbout: "I post it in each one.",
+		channelsAbout: "inter·punct posts it in each one.",
 		message: "Message",
 		messageAbout: "Text, or a design code from the website.",
 		/** a sentence without its full stop */
 		needPermission: (channel: Text) =>
-			md`You need **Manage Messages** in ${channel} to have me post there`,
+			md`You need **Manage Messages** in ${channel} to have inter·punct post there`,
 		/** a reason (a sentence without its full stop) as a sentence */
 		refused: (why: Text) => md`${why}.`,
 		couldNotPost: (channel: Text) =>
-			md`I couldn't post in ${channel}: check that I can View Channel and Send Messages there.`,
+			md`Couldn't post in ${channel}: check that inter·punct can View Channel and Send Messages there.`,
 		sentIn: (channels: readonly Text[]) =>
 			md`Sent in ${andList(channels)}.`,
 		empty: "The message is empty.",

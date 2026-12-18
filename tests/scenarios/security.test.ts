@@ -87,7 +87,7 @@ describe("security audit", () => {
 			nth: 1,
 		});
 		expect(textOf(warning.data)).toContain(
-			"I took the mentions out: only someone with **Mention Everyone** can put @everyone, @here, members or roles in it.",
+			"The mentions were taken out: only someone with **Mention Everyone** can put @everyone, @here, members or roles in it.",
 		);
 		await waitForBot(t.discord);
 		const after = t.discord.mark();
@@ -166,7 +166,7 @@ describe("security audit", () => {
 			const reply = await t.discord.waitForBotMessage(s.general, {
 				after: start,
 			});
-			expect(reply.body.content).toContain("I don't know the command");
+			expect(reply.body.content).toContain("There's no command");
 		}
 	});
 
@@ -373,32 +373,32 @@ describe("security audit", () => {
 			    "command": "(no reply)",
 			    "customCommand": "<:warning:0> \`__proto__\` can't be a command's name. Choose another.
 			-# Kept as you typed it in </command:<id>>: it doesn't run until that's fixed with its **Edit**.",
-			    "duration": "<:error:0> I don't know that unit. Use s, m, h, d, w, mo or y, like 10m.",
+			    "duration": "<:error:0> That isn't a unit of time. Use s, m, h, d, w, mo or y, like 10m.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
 			    "list": "<:warning:0> \`__proto__\` can't be a command's name. Choose another.
 			-# Kept as you typed it in </command:<id>>: it doesn't run until that's fixed with its **Edit**.",
 			    "quickrankName": "<:warning:0> \`__proto__\` can't be a name. Choose another.
-			-# I kept what you typed on the page: change it there before you save the rank.",
-			    "rankName": "<:error:0> I don't know that rank. See the rank names in \`ip!quickrank\`.",
+			-# What you typed is kept on the page: change it there before you save the rank.",
+			    "rankName": "<:error:0> There's no rank by that name. See the rank names in \`ip!quickrank\`.",
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			  },
 			  "constructor": {
-			    "command": "<:error:0> I don't know the command \`ip!constructor\`. To see the commands, use </help:<id>>.",
+			    "command": "<:error:0> There's no command \`ip!constructor\`. To see the commands, use </help:<id>>.",
 			    "customCommand": "<:warning:0> \`constructor\` can't be a command's name. Choose another.
 			-# Kept as you typed it in </command:<id>>: it doesn't run until that's fixed with its **Edit**.",
-			    "duration": "<:error:0> I don't know that unit. Use s, m, h, d, w, mo or y, like 10m.",
+			    "duration": "<:error:0> That isn't a unit of time. Use s, m, h, d, w, mo or y, like 10m.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
 			    "list": "<:warning:0> \`constructor\` can't be a command's name. Choose another.
 			-# Kept as you typed it in </command:<id>>: it doesn't run until that's fixed with its **Edit**.",
 			    "quickrankName": "<:warning:0> \`constructor\` can't be a name. Choose another.
-			-# I kept what you typed on the page: change it there before you save the rank.",
-			    "rankName": "<:error:0> I don't know that rank. See the rank names in \`ip!quickrank\`.",
+			-# What you typed is kept on the page: change it there before you save the rank.",
+			    "rankName": "<:error:0> There's no rank by that name. See the rank names in \`ip!quickrank\`.",
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			  },
 			  "hasOwnProperty": {
-			    "command": "<:error:0> I don't know the command \`ip!hasOwnProperty\`. To see the commands, use </help:<id>>.",
+			    "command": "<:error:0> There's no command \`ip!hasOwnProperty\`. To see the commands, use </help:<id>>.",
 			    "customCommand": "(saved)",
-			    "duration": "<:error:0> I don't know that unit. Use s, m, h, d, w, mo or y, like 10m.",
+			    "duration": "<:error:0> That isn't a unit of time. Use s, m, h, d, w, mo or y, like 10m.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
 			    "list": "<:warning:0> There's already a command named \`hasownproperty\`: choose another name, or edit that one with </command:<id>>.
 			-# Kept as you typed it in </command:<id>>: it doesn't run until that's fixed with its **Edit**.",
@@ -407,22 +407,22 @@ describe("security audit", () => {
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			  },
 			  "prototype": {
-			    "command": "<:error:0> I don't know the command \`ip!prototype\`. To see the commands, use </help:<id>>.",
+			    "command": "<:error:0> There's no command \`ip!prototype\`. To see the commands, use </help:<id>>.",
 			    "customCommand": "<:warning:0> \`prototype\` can't be a command's name. Choose another.
 			-# Kept as you typed it in </command:<id>>: it doesn't run until that's fixed with its **Edit**.",
-			    "duration": "<:error:0> I don't know that unit. Use s, m, h, d, w, mo or y, like 10m.",
+			    "duration": "<:error:0> That isn't a unit of time. Use s, m, h, d, w, mo or y, like 10m.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
 			    "list": "<:warning:0> \`prototype\` can't be a command's name. Choose another.
 			-# Kept as you typed it in </command:<id>>: it doesn't run until that's fixed with its **Edit**.",
 			    "quickrankName": "<:warning:0> \`prototype\` can't be a name. Choose another.
-			-# I kept what you typed on the page: change it there before you save the rank.",
-			    "rankName": "<:error:0> I don't know that rank. See the rank names in \`ip!quickrank\`.",
+			-# What you typed is kept on the page: change it there before you save the rank.",
+			    "rankName": "<:error:0> There's no rank by that name. See the rank names in \`ip!quickrank\`.",
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			  },
 			  "toString": {
-			    "command": "<:error:0> I don't know the command \`ip!toString\`. To see the commands, use </help:<id>>.",
+			    "command": "<:error:0> There's no command \`ip!toString\`. To see the commands, use </help:<id>>.",
 			    "customCommand": "(saved)",
-			    "duration": "<:error:0> I don't know that unit. Use s, m, h, d, w, mo or y, like 10m.",
+			    "duration": "<:error:0> That isn't a unit of time. Use s, m, h, d, w, mo or y, like 10m.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
 			    "list": "<:warning:0> There's already a command named \`tostring\`: choose another name, or edit that one with </command:<id>>.
 			-# Kept as you typed it in </command:<id>>: it doesn't run until that's fixed with its **Edit**.",

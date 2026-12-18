@@ -201,7 +201,7 @@
 				"expect": {
 					"last": {
 						"from": "bot",
-						"contains": "I don't know the command"
+						"contains": "There's no command"
 					}
 				}
 			}

@@ -198,7 +198,7 @@ describe("interaction dispatch", () => {
 			"fine",
 			"<:error:0> This command no longer exists. To see the commands, use `/help`.",
 			"routed",
-			"<:error:0> I don't have this button anymore, so it does nothing. Use the command again to get new buttons.",
+			"<:error:0> This button doesn't exist anymore, so it does nothing. Use the command again to get new buttons.",
 			"<:error:0> This form is out of date. Open it again from its button or command.",
 		]);
 		// what's gone is counted under "unknown" names, never its own
@@ -359,9 +359,9 @@ describe("interaction dispatch", () => {
 		await handle(click("E|GONE|1|0|x"));
 		await handle({ ...slash("ok"), guild_id: undefined });
 		expect(sent.map(content)).toEqual([
-			"<:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
-			"<:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
-			"This only works in a server. Use it in a server channel where I am.",
+			"<:error:0> This message is out of date, and inter·punct couldn't update it. Use the command again to get a new one.",
+			"<:error:0> This message is out of date, and inter·punct couldn't update it. Use the command again to get a new one.",
+			"This only works in a server. Use it in a server channel inter·punct is in.",
 		]);
 	});
 });

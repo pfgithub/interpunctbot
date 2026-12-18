@@ -87,7 +87,7 @@ describe("pinbottom", () => {
 		expect(seen(s, "owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, edited, owner used /msgs):
 			  ## 📌 Kept at the bottom
-			  -# A message I post again after each new message in its channel, so it's always the last one (at most once every 5 seconds).
+			  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds).
 			  **#other**
 			  > rules
 			  [‹ All settings]
@@ -124,12 +124,14 @@ describe("pinbottom", () => {
 			],
 		});
 		await play(s, ...keep("locked", "@here rules", "mod"), {
-			expect: { last: { contains: "I can't send messages in" } },
+			expect: {
+				last: { contains: "inter·punct can't send messages in" },
+			},
 		});
 		expect(t.discord.botMessagesIn(locked)).toEqual([]);
 		const other = s.channel("other");
 		await play(s, ...keep("other", "@here rules", "mod"), {
-			expect: { last: { contains: "I took the mentions out" } },
+			expect: { last: { contains: "The mentions were taken out" } },
 		});
 		expect(t.discord.botMessagesIn(other).map((m) => m.content)).toEqual([
 			"rules",
@@ -163,16 +165,16 @@ describe("pinbottom", () => {
 		expect(seen(s, "mod")).toMatchInlineSnapshot(`
 			"inter·punct (only mod, edited, mod used /msgs):
 			  ## 📌 Kept at the bottom
-			  -# A message I post again after each new message in its channel, so it's always the last one (at most once every 5 seconds).
+			  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds).
 			  **#hidden**
 			  > rules
-			  ⚠️ Whoever saved it last can't send messages in #hidden, so I don't post it there for them: someone who can has to save it. Until then, it isn't posted.
+			  ⚠️ Whoever saved it last can't send messages in #hidden, so inter·punct doesn't post it there for them: someone who can has to save it. Until then, it isn't posted.
 			  [‹ All settings]
 			  [Edit] [Stop]
 			  [📌 Keep a message at the bottom]
 			inter·punct (only mod, mod used a component):
-			  :warning: You can't send messages in #hidden, so I won't post there for you: choose another channel.
-			  I saved it as you wrote it, but it isn't posted until that's fixed."
+			  :warning: You can't send messages in #hidden, so inter·punct won't post there for you: choose another channel.
+			  Saved as you wrote it, but it isn't posted until that's fixed."
 		`);
 		expect(t.discord.botMessagesIn(hidden)).toEqual([]);
 		expect(await chat(s, hidden)).toEqual([]);
@@ -196,7 +198,7 @@ describe("pinbottom", () => {
 		expect(lastMessage(s, "general", "owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
 			  :warning: That's too long: a message holds 2000 characters, and this one comes to 2500. Shorten it.
-			  I saved it as you wrote it, but it isn't posted until that's fixed."
+			  Saved as you wrote it, but it isn't posted until that's fixed."
 		`);
 		expect(seen(s, "owner")).toContain(
 			"⚠️ That's too long: a message holds 2000 characters, and this one comes to 2500. Shorten it. Until then, it isn't posted.",
@@ -242,8 +244,8 @@ describe("pinbottom", () => {
 		await play(s, ...keep("hidden", "rules"));
 		expect(lastMessage(s, "general", "owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: I can't see #hidden: give me **View Channel** and **Send Messages** there, or choose another channel.
-			  I saved it as you wrote it, but it isn't posted until that's fixed."
+			  :warning: inter·punct can't see #hidden: give it **View Channel** and **Send Messages** there, or choose another channel.
+			  Saved as you wrote it, but it isn't posted until that's fixed."
 		`);
 		expect(t.discord.botMessagesIn(hidden)).toEqual([]);
 	}, 30_000);
@@ -258,7 +260,7 @@ describe("pinbottom", () => {
 		expect(lastMessage(s, "general", "owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
 			  :warning: That channel is gone: choose another channel.
-			  I saved it as you wrote it, but it isn't posted until that's fixed."
+			  Saved as you wrote it, but it isn't posted until that's fixed."
 		`);
 		expect(t.discord.botMessagesIn(other)).toEqual([]);
 	}, 30_000);
@@ -476,11 +478,11 @@ describe("pinbottom", () => {
 			"owner:
 			  ip!pinbottom #other rules
 			inter·punct:
-			  @owner, :warning: I didn't save what you typed after \`pinbottom\`: messages kept at the bottom are set here now.
+			  @owner, :warning: What you typed after \`pinbottom\` wasn't saved: messages kept at the bottom are set here now.
 			inter·punct:
 			  @owner,
 			  ## 📌 Kept at the bottom
-			  -# A message I post again after each new message in its channel, so it's always the last one (at most once every 5 seconds).
+			  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds).
 			  -# None yet. Rules or a how-to that should never scroll away go well here.
 			  [‹ All settings]
 			  [📌 Keep a message at the bottom]"

@@ -146,7 +146,7 @@ describe("misc commands", () => {
 		expect(await run(s.general, s.owner, "ip!spyfall"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, \`ip!spyfall\` isn't a command anymore. Use </play:<id>> for the games I have.",
+				  "<@<user:owner>>, \`ip!spyfall\` isn't a command anymore. Use </play:<id>> for inter·punct's games.",
 				]
 			`);
 	});
@@ -164,7 +164,7 @@ describe("misc commands", () => {
 		expect(await run(s.general, s.owner, "ip!log download"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, \`ip!log download\` isn't a command anymore. I stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.",
+				  "<@<user:owner>>, \`ip!log download\` isn't a command anymore. inter·punct stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.",
 				]
 			`);
 	});
@@ -174,7 +174,7 @@ describe("misc commands", () => {
 		const dm = t.discord.dmChannelFor(s.member);
 		expect(await run(dm, s.member, "ip!test")).toMatchInlineSnapshot(`
 			[
-			  "<@<user:member>>, <:success:0> I'm online and can reply.",
+			  "<@<user:member>>, <:success:0> inter·punct is online and can reply.",
 			]
 		`);
 		expect(await run(dm, s.member, "ip!purge 5")).toMatchInlineSnapshot(`
@@ -219,7 +219,7 @@ describe("misc commands", () => {
 			const s = setup();
 			const crash = (await run(s.general, s.member, "ip!crash"))[0]!;
 			expect(crash.replace(/`\w+`/g, "`CODE`")).toMatchInlineSnapshot(
-				`"<@<user:member>>, <:error:0> Something went wrong on my side, and I couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: \`CODE\`. [Support server](<https://interpunct.info/support>)"`,
+				`"<@<user:member>>, <:error:0> Something went wrong on inter·punct's side, and it couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: \`CODE\`. [Support server](<https://interpunct.info/support>)"`,
 			);
 			expect(await run(s.general, s.member, "ip!warn"))
 				.toMatchInlineSnapshot(`
@@ -327,19 +327,19 @@ describe("misc commands", () => {
 			expect(await run(s.general, s.owner, "ip!log enable"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, \`ip!log enable\` isn't a command anymore. I stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.",
+					  "<@<user:owner>>, \`ip!log enable\` isn't a command anymore. inter·punct stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.",
 					]
 				`);
 			expect(await run(s.general, s.owner, "ip!log disable"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, \`ip!log disable\` isn't a command anymore. I stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.",
+					  "<@<user:owner>>, \`ip!log disable\` isn't a command anymore. inter·punct stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.",
 					]
 				`);
 			expect(await run(s.general, s.owner, "ip!log reset"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, \`ip!log reset\` isn't a command anymore. I stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.",
+					  "<@<user:owner>>, \`ip!log reset\` isn't a command anymore. inter·punct stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.",
 					]
 				`);
 		});
@@ -352,15 +352,13 @@ describe("misc commands", () => {
 				]);
 			// postmsg (a message-creator code for a long-text prompt) was removed with the codes
 			const [postmsg] = await run(s.general, s.member, "ip!postmsg");
-			expect(postmsg).toContain("I don't know the command `ip!postmsg`");
+			expect(postmsg).toContain("There's no command `ip!postmsg`");
 		});
 
 		it("createthread was removed", async () => {
 			const s = setup();
 			const [reply] = await run(s.general, s.member, "ip!createthread");
-			expect(reply).toContain(
-				"I don't know the command `ip!createthread`",
-			);
+			expect(reply).toContain("There's no command `ip!createthread`");
 		});
 	});
 });

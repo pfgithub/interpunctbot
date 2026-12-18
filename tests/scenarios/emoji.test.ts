@@ -120,7 +120,7 @@ describe("emoji", () => {
 		const page = await open(s, s.owner);
 		expect(page.select("Roles that can use it")).toBeUndefined();
 		expect(t.discord.redact(page.text)).toContain(
-			"I need **Manage Expressions** to change who can use it.",
+			"inter·punct needs **Manage Expressions** to change who can use it.",
 		);
 	});
 
@@ -184,11 +184,11 @@ describe("emoji", () => {
 			await cmd(dm, s.member, `ip!emoji ${s.emoji.id}`),
 		]).toMatchInlineSnapshot(`
 			[
-			  "<@<user:owner>>, <:error:0> I need a custom emoji from this server here. Pick it from the emoji menu or use its ID.
+			  "<@<user:owner>>, <:error:0> This needs a custom emoji from this server. Pick it from the emoji menu or use its ID.
 			Usage: \`ip!emoji <emoji>\`
 			For example: \`ip!emoji :pog:\`
 			[Help: emoji](<https://interpunct.info/help/emoji/emoji>)",
-			  "<@<user:owner>>, <:error:0> I need a custom emoji from this server here. Pick it from the emoji menu or use its ID.
+			  "<@<user:owner>>, <:error:0> This needs a custom emoji from this server. Pick it from the emoji menu or use its ID.
 			Usage: \`ip!emoji <emoji>\`
 			For example: \`ip!emoji :pog:\`
 			[Help: emoji](<https://interpunct.info/help/emoji/emoji>)",

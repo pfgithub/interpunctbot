@@ -46,10 +46,10 @@ In a ticket, the first message has a rank menu: the ranks you pick go to the mem
 
 ### Common problems
 - Reacting does nothing: rank emojis must be custom emojis from this server, and you need Manage Roles or a role that may give ranks.
-- "I can't give that role: it isn't below my highest role." → Move {Interpunct}'s role above the rank roles in Server Settings → Roles.
-- "@role is above my highest role" (after a reaction) → Move {Interpunct}'s role above that role in Server Settings → Roles.
+- "inter·punct can't give that role: the role must be below inter·punct's highest role." → Move {Interpunct}'s role above the rank roles in Server Settings → Roles.
+- "@role is above inter·punct's highest role" (after a reaction) → Move {Interpunct}'s role above that role in Server Settings → Roles.
 - "@role is above your highest role" or "You need the Manage Roles permission" (after a reaction) → You need Manage Roles with your highest role above that role, or a role that may give ranks.
-- "I could not find that member on this server." → They aren't on the server any more.
+- "Couldn't find that member on this server." → They aren't on the server any more.
 - More errors: {LinkDocs|/errors/quickrank}`;
 
 const setupPage = `## Quickrank setup
@@ -95,15 +95,15 @@ export const en = defineCatalog({
 		},
 		invalidRole: {
 			overview:
-				"I don't know that rank. See the rank names in {Command|quickrank}.",
+				"There's no rank by that name. See the rank names in {Command|quickrank}.",
 			detail: "Rank names are set in {Command|quickrank}; separate several names with commas.",
 		},
 		invalidMember: {
-			overview: "I could not find that member on this server.",
+			overview: "Couldn't find that member on this server.",
 			detail: "Mention the member (or use their ID) as the first argument of {Command|rank}.",
 		},
 		invalidSubTime: {
-			overview: "I need a number of minutes after sub, like sub-10.",
+			overview: "Give a number of minutes after sub, like sub-10.",
 			detail: "",
 		},
 		deletedRole: {
@@ -182,7 +182,7 @@ export const en = defineCatalog({
 		alsoGives: (rank: string, gives: Plain | string): Plain =>
 			plain`${rank} also gives ${gives}`,
 		cantReadTime: (typed: Text) =>
-			md`I can't read ${typed} as a time: try something like \`9:41\` or \`12m 5s\`.`,
+			md`${typed} isn't a time: try something like \`9:41\` or \`12m 5s\`.`,
 		noTimedRank: (typed: Text) =>
 			md`No timed rank is for a time of ${typed}.`,
 		/** the panel once the roles are taken back */
@@ -192,11 +192,11 @@ export const en = defineCatalog({
 		gave: (member: Text, roles: Text, where: Text) =>
 			md`Gave ${member} ${roles}.\n-# ${where}`,
 		// prettier-ignore
-		postedInChannel: md`I posted it in the channel.`,
+		postedInChannel: md`Posted it in the channel.`,
 		// prettier-ignore
-		postedUnderMessage: md`I posted it under their message.`,
+		postedUnderMessage: md`Posted it under their message.`,
 		// prettier-ignore
-		couldNotPost: md`Discord didn't let me post it in that channel.`,
+		couldNotPost: md`Discord didn't let inter·punct post it in that channel.`,
 		undo: "Undo",
 		chooseRank: "Choose a rank",
 		/** one of several selects of ranks */
@@ -234,9 +234,9 @@ export const en = defineCatalog({
 		aboveYours: (icon: Text, role: Text) =>
 			md`${icon} ${role} is above your highest role, so you can't give it.`,
 		iNeedManageRoles: (icon: Text, role: Text) =>
-			md`${icon} I need the **Manage Roles** permission to give ${role}.`,
+			md`${icon} inter·punct needs the **Manage Roles** permission to give ${role}.`,
 		aboveMine: (icon: Text, role: Text) =>
-			md`${icon} ${role} is above my highest role: move my role above it to let me give it.`,
+			md`${icon} ${role} is above inter·punct's highest role: move inter·punct's role above it so it can give the role.`,
 	},
 	/** a ticket's rank menu and the Rank button of older tickets (ticket-menu.ts, ticket-ranking.ts) */
 	ticket: {
@@ -284,9 +284,9 @@ export const en = defineCatalog({
 		// prettier-ignore
 		roleDeleted: md`⚠️ One of its roles was deleted: Edit it to choose another.`,
 		// prettier-ignore
-		botNeedsManageRoles: md`⚠️ I need the **Manage Roles** permission to give ranks. Give it to my role in Server Settings → Roles.`,
+		botNeedsManageRoles: md`⚠️ inter·punct needs the **Manage Roles** permission to give ranks. Give it to inter·punct's role in Server Settings → Roles.`,
 		botCantGive: (role: Text) =>
-			md`⚠️ I can't give ${role}: it isn't below my highest role. Drag my role above it in Server Settings → Roles.`,
+			md`⚠️ inter·punct can't give ${role}: it isn't below inter·punct's highest role. Drag inter·punct's role above it in Server Settings → Roles.`,
 		// prettier-ignore
 		empty: md`A rank is a role your moderators give in two clicks, like a speedrun time or a verified tag. It can give other roles with it.`,
 		// prettier-ignore
@@ -376,14 +376,14 @@ export const en = defineCatalog({
 		problem: (problem: Text) => md`⚠️ ${problem}`,
 		/** the answer to a form kept with problems (comma, reserved, nameTakenByRank, cantReadTime) */
 		kept: (problems: Text) =>
-			md`${problems}\n-# I kept what you typed on the page: change it there before you save the rank.`,
+			md`${problems}\n-# What you typed is kept on the page: change it there before you save the rank.`,
 		comma: (name: Text) =>
 			md`${name} can't be a name: names can't have commas.`,
 		reserved: (name: Text) => md`${name} can't be a name. Choose another.`,
 		nameTakenByRank: (name: Text) =>
 			md`${name} is another rank's name already: choose another.`,
 		cantReadTime: (typed: Text) =>
-			md`I can't read ${typed} as a time: try something like \`7m 30s\` or \`1h\`.`,
+			md`${typed} isn't a time: try something like \`7m 30s\` or \`1h\`.`,
 		/** what deletedAlready calls it: "That rank was deleted already." */
 		rankWord: "rank",
 	},

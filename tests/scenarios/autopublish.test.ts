@@ -282,7 +282,7 @@ describe("/autopublish", () => {
 			  ## 📣 Publish announcements
 			  -# Every new message in these announcement channels is published to the servers that follow them, the moment it's sent. Messages someone published already are skipped.
 			  Published: #news
-			  ⚠️ I can't publish others' messages in #news: give @inter·punct **Manage Messages** there
+			  ⚠️ Can't publish others' messages in #news: give @inter·punct **Manage Messages** there
 			  [‹ Back]
 			  ⟨select: Choose announcement channels⟩"
 		`);

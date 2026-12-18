@@ -143,7 +143,7 @@ export const en = defineCatalog({
 	close: {
 		/** `icon` is the error emoji */
 		deleteFailed: (icon: Text) =>
-			md`${icon} There was an error deleting this channel. Maybe I don't have permissions?`,
+			md`${icon} There was an error deleting this channel. Maybe inter·punct is missing permissions?`,
 		closeFailed: (icon: Text) =>
 			md`${icon} There was an error closing the ticket.`,
 		/** the notice in the ticket: why, then when the channel goes */
@@ -256,12 +256,12 @@ export const en = defineCatalog({
 		cantSend: (category: Text) =>
 			md`⚠️ @everyone can't send messages in ${category}, so members couldn't write in their ticket. In the category's permissions, set **Send Messages** for @everyone to neutral.`,
 		botNeeds: (category: Text) =>
-			md`⚠️ I need **View Channel** and **Manage Channels** in ${category} to make tickets. Turn them on for my role in the category's permissions.`,
+			md`⚠️ inter·punct needs **View Channel** and **Manage Channels** in ${category} to make tickets. Turn them on for inter·punct's role in the category's permissions.`,
 		transcripts: (channel: Text) =>
-			md`⚠️ I can't send messages in ${channel}, so transcripts won't be copied there.`,
+			md`⚠️ inter·punct can't send messages in ${channel}, so transcripts won't be copied there.`,
 		/** a warning reply: the warning tone adds the sign */
 		// prettier-ignore
-		cantMake: md`I couldn't do that: my role needs **Manage Channels** and **Manage Roles** in the server settings.`,
+		cantMake: md`Couldn't do that: inter·punct's role needs **Manage Channels** and **Manage Roles** in the server settings.`,
 		/** the channels the panel makes */
 		categoryName: "Tickets",
 		transcriptsName: "ticket-transcripts",
@@ -347,15 +347,15 @@ export const en = defineCatalog({
 		// prettier-ignore
 		makeCategory: (problem: Text | undefined) =>
 			problem
-				? md`${problem}\n-# No category yet? I'll make one that only your staff and I can see.`
-				: md`-# No category yet? I'll make one that only your staff and I can see.`,
+				? md`${problem}\n-# No category yet? inter·punct makes one for your staff: nobody else can see it.`
+				: md`-# No category yet? inter·punct makes one for your staff: nobody else can see it.`,
 		makeOne: "Make one",
 		fixIt: "Fix it",
 		// prettier-ignore
 		transcriptsHeading: md`**Transcripts**\n-# A copy of every message sent in tickets.`,
 		noTranscripts: "No transcripts",
 		// prettier-ignore
-		makeTranscripts: md`-# No channel yet? I'll make one that only your staff and I can see.`,
+		makeTranscripts: md`-# No channel yet? inter·punct makes one for your staff: nobody else can see it.`,
 		// prettier-ignore
 		autocloseHeading: md`**Close tickets nobody wrote in**\n-# When the member never writes.`,
 		never: "Never",
@@ -382,7 +382,7 @@ export const en = defineCatalog({
 			md`⚠️ ${problems} Until then, tickets start with the default welcome.`,
 		/** after saving a welcome message that can't be posted: why, in sentences */
 		welcomeKept: (problems: Text) =>
-			md`${problems}\nI saved it as you wrote it, but tickets start with the default welcome until that's fixed.`,
+			md`${problems}\nSaved as you wrote it, but tickets start with the default welcome until that's fixed.`,
 		question: (body: Text) => md`**Question before it opens**\n${body}`,
 		// prettier-ignore
 		noQuestion: md`-# None: the ticket opens at once.`,
@@ -411,18 +411,18 @@ export const en = defineCatalog({
 		unpinged: (warnings: Text) =>
 			md`${warnings} Turn on **Allow anyone to @mention this role** in the role's settings.`,
 		testFull: (max: number) =>
-			md`I couldn't open a ticket: the category is full (Discord allows ${max} channels in a category). Delete old tickets, or choose another category above.`,
+			md`Couldn't open a ticket: the category is full (Discord allows ${max} channels in a category). Delete old tickets, or choose another category above.`,
 		// prettier-ignore
-		testGone: md`I couldn't open a ticket: the category is gone. Choose another one above.`,
+		testGone: md`Couldn't open a ticket: the category is gone. Choose another one above.`,
 		testOpenAlready: (channel: Text) =>
 			md`You have a ticket open already: ${channel}. Close it with its Close button to open a test one.`,
 		testOpen: (channel: Text) =>
 			md`Your test ticket: ${channel}. Close it with its Close button.`,
 		cantSend: (channel: Text) =>
-			md`I can't send messages in ${channel}. Give my role **View Channel** and **Send Messages** there, then post it again.`,
+			md`inter·punct can't send messages in ${channel}. Give inter·punct's role **View Channel** and **Send Messages** there, then post it again.`,
 		/** the Open a ticket form couldn't post its message: why, in sentences */
 		notPosted: (problems: Text) =>
-			md`${problems}\nI didn't post it. The form keeps what you wrote for when you try again.`,
+			md`${problems}\nIt isn't posted. The form keeps what you wrote for when you try again.`,
 		/** the panel's line about it, with why it can't be posted now (in sentences), if it can't */
 		unposted: (problems: Text | undefined) =>
 			problems

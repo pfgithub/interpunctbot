@@ -8,7 +8,7 @@ export const en = defineCatalog({
 	channelCheck: {
 		/** the lines of what the bot lacks, then how to give it */
 		lacking: (lines: Text) =>
-			md`In this channel I don't have:\n${lines}\n-# Give them to my role in Server Settings → Roles, or in this channel's permissions.`,
+			md`In this channel inter·punct doesn't have:\n${lines}\n-# Give them to inter·punct's role in Server Settings → Roles, or in this channel's permissions.`,
 		// prettier-ignore
 		sendMessages: md`- **Send Messages**, to answer text commands`,
 		// prettier-ignore
@@ -28,9 +28,9 @@ export const en = defineCatalog({
 		examples: ["test"],
 		/** the answer, then what the bot lacks in the channel */
 		onlineHere: (missing: Text) =>
-			md`I'm online and can reply here.\n${missing}`,
+			md`inter·punct is online and can reply here.\n${missing}`,
 		// prettier-ignore
-		online: md`I'm online and can reply.`,
+		online: md`inter·punct is online and can reply.`,
 	},
 	/** the hidden test commands' docs and answers */
 	samples: {

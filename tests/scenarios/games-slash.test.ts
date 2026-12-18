@@ -146,7 +146,7 @@ describe("trivia, randomword and calculator from /play", () => {
 		);
 		// the word and the bot's win in one reply to the picture; nothing pings
 		expect(result.body.content).toMatch(
-			/^Time's up: the word was \*\*.+\*\*\. Nobody typed it in time, so I get the trophy\.\n-# My trophies since I restarted: 🏆+$/,
+			/^Time's up: the word was \*\*.+\*\*\. Nobody typed it in time, so inter·punct gets the trophy\.\n-# inter·punct's trophies since it restarted: 🏆+$/,
 		);
 		const shown = t.discord
 			.botMessagesIn(session.channel("games"))

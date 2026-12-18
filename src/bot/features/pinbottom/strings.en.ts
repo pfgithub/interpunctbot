@@ -10,7 +10,7 @@ export const en = defineCatalog({
 	panel: {
 		/** under the heading (markdown) */
 		// prettier-ignore
-		about: md`A message I post again after each new message in its channel, so it's always the last one (at most once every 5 seconds).`,
+		about: md`A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds).`,
 		/** a channel's message: the channel, ✨ for a design, then the start of it as a quote */
 		pin: (channel: Text, designed: boolean, preview: Text) =>
 			designed
@@ -31,14 +31,14 @@ export const en = defineCatalog({
 			md`${pin}\n⚠️ ${problems} Until then, it isn't posted.`,
 		/** the message was saved by someone who can't send messages in its channel */
 		setterCantPost: (channel: Text) =>
-			md`Whoever saved it last can't send messages in ${channel}, so I don't post it there for them: someone who can has to save it.`,
+			md`Whoever saved it last can't send messages in ${channel}, so inter·punct doesn't post it there for them: someone who can has to save it.`,
 		/** after saving a message that can't be posted: why, in sentences */
 		kept: (problems: Text) =>
-			md`${problems}\nI saved it as you wrote it, but it isn't posted until that's fixed.`,
+			md`${problems}\nSaved as you wrote it, but it isn't posted until that's fixed.`,
 		// prettier-ignore
 		noText: md`Write the message to keep.`,
 		// prettier-ignore
-		mentionsRemoved: md`I took the mentions out: only someone with **Mention Everyone** can put @everyone, @here, members or roles in it.`,
+		mentionsRemoved: md`The mentions were taken out: only someone with **Mention Everyone** can put @everyone, @here, members or roles in it.`,
 	},
 	form: {
 		addTitle: "Keep a message at the bottom",
@@ -54,7 +54,7 @@ export const en = defineCatalog({
 		extendedDescription:
 			"After someone sends a message in the channel, {Interpunct} posts the message again and deletes its previous copy, at most once every 5 seconds. Each channel can have one. The message can be text or a design from the website. It's also in {Command|settings}.",
 		// prettier-ignore
-		oldIgnored: md`I didn't save what you typed after \`pinbottom\`: messages kept at the bottom are set here now.`,
+		oldIgnored: md`What you typed after \`pinbottom\` wasn't saved: messages kept at the bottom are set here now.`,
 	},
 	/** its part of /settings */
 	area: {

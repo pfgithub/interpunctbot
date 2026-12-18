@@ -241,7 +241,7 @@ describe("opting into user install or DMs", () => {
 		);
 		expect(contents).toEqual([
 			"rolled in a DM",
-			"This only works in a server. Use it in a server channel where I am.",
+			"This only works in a server. Use it in a server channel inter·punct is in.",
 		]);
 	});
 

@@ -53,7 +53,7 @@ describe("error reports", () => {
 				after: start,
 			});
 			expect(reply.body.content).toContain(
-				"Something went wrong on my side",
+				"Something went wrong on inter·punct's side",
 			);
 			codes.push(
 				/this code: `([0-9a-z]+)`/.exec(reply.body.content)![1]!,

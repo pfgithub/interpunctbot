@@ -118,8 +118,8 @@ describe("ticket commands", () => {
 		}
 		expect(out).toMatchInlineSnapshot(`
 			[
-			  "⚠️ I can't send messages in <#<channel:transcripts>>, so transcripts won't be copied there.",
-			  "⚠️ I can't send messages in <#<channel:transcripts>>, so transcripts won't be copied there.",
+			  "⚠️ inter·punct can't send messages in <#<channel:transcripts>>, so transcripts won't be copied there.",
+			  "⚠️ inter·punct can't send messages in <#<channel:transcripts>>, so transcripts won't be copied there.",
 			  "",
 			]
 		`);
@@ -164,7 +164,7 @@ describe("ticket commands", () => {
 		);
 		await panel.choose("Choose a category", [inCategory.category.id]);
 		expect(problems(panel)).toBe(
-			"⚠️ I need **View Channel** and **Manage Channels** in <#<channel:TICKETS>> to make tickets. Turn them on for my role in the category's permissions.",
+			"⚠️ inter·punct needs **View Channel** and **Manage Channels** in <#<channel:TICKETS>> to make tickets. Turn them on for inter·punct's role in the category's permissions.",
 		);
 		expect(panel.button("Open a test ticket")?.disabled).toBe(true);
 	});
@@ -229,8 +229,8 @@ describe("ticket commands", () => {
 		expect(replies(await panel.submit({ Channel: [s.transcripts.id] })))
 			.toMatchInlineSnapshot(`
 				[
-				  "<:warning:0> I can't send messages in <#<channel:transcripts>>. Give my role **View Channel** and **Send Messages** there, then post it again.
-				I didn't post it. The form keeps what you wrote for when you try again.",
+				  "<:warning:0> inter·punct can't send messages in <#<channel:transcripts>>. Give inter·punct's role **View Channel** and **Send Messages** there, then post it again.
+				It isn't posted. The form keeps what you wrote for when you try again.",
 				]
 			`);
 		expect(
@@ -925,7 +925,7 @@ describe("ticket commands", () => {
 			matchText: /error deleting/,
 		});
 		expect(t.discord.redact(said.body.content)).toBe(
-			"<:error:0> There was an error deleting this channel. Maybe I don't have permissions?",
+			"<:error:0> There was an error deleting this channel. Maybe inter·punct is missing permissions?",
 		);
 		expect(channel.name).toBe("closing-ticket-" + s.member.id);
 	});

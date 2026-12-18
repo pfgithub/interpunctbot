@@ -507,7 +507,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 			kind: "edit_original",
 			data: {
 				content: expect.stringMatching(
-					/^<:error:0> Discord refused me a permission I needed for that\. Check my role's permissions in this channel and the channel's own permissions, then try again\. If it happens again, tell the support server this code: `\w+`\./,
+					/^<:error:0> Discord refused inter·punct a permission it needed for that\. Check inter·punct's role permissions in this channel and the channel's own permissions, then try again\. If it happens again, tell the support server this code: `\w+`\./,
 				),
 				allowed_mentions: { parse: [] },
 			},

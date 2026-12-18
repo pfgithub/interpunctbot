@@ -151,7 +151,7 @@ describe("settings", () => {
 			expect(
 				await cmd(s, s.member, `ip!set managebotrole <@&${role.id}>`),
 			).toMatchInlineSnapshot(
-				`"<@<user:member>>, \`ip!set managebotrole\` isn't a command anymore. There's no bot manager role: changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."`,
+				`"<@<user:member>>, \`ip!set managebotrole\` isn't a command anymore. There's no bot manager role: changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."`,
 			);
 			expect(await column(s.guild.id, "manage_bot_role")).toBeFalsy();
 		});
@@ -168,7 +168,7 @@ describe("settings", () => {
 			t.discord.deliverGuild(guild);
 			const s = { channel };
 			expect(await cmd(s, manager, "ip!settings")).toMatchInlineSnapshot(
-				`"<@<user:manager>>, <:error:0> You need the **Manage Server** permission to use </settings:<id>>. The @bot managers role doesn't count anymore, because I no longer have a bot manager role. A server admin can give Manage Server to a role in Server Settings → Roles."`,
+				`"<@<user:manager>>, <:error:0> You need the **Manage Server** permission to use </settings:<id>>. The @bot managers role doesn't count anymore, because inter·punct no longer has a bot manager role. A server admin can give Manage Server to a role in Server Settings → Roles."`,
 			);
 		});
 	});
@@ -249,7 +249,7 @@ describe("settings", () => {
 			expect(
 				await cmd(s, s.owner, "ip!nosuchcommand"),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:0> I don't know the command \`ip!nosuchcommand\`. To see the commands, use </help:<id>>."`,
+				`"<@<user:owner>>, <:error:0> There's no command \`ip!nosuchcommand\`. To see the commands, use </help:<id>>."`,
 			);
 		}, 60_000);
 
@@ -282,7 +282,7 @@ describe("settings", () => {
 				[
 				  "<@<user:member>>, \`set prefix\` has a new home. Open </settings:<id>>, then **General**.",
 				  "<@<user:member>>, \`prefix\` has a new home. Open </settings:<id>>, then **General**.",
-				  "<@<user:member>>, \`set managebotrole\` isn't a command anymore. There's no bot manager role: changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles.",
+				  "<@<user:member>>, \`set managebotrole\` isn't a command anymore. There's no bot manager role: changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles.",
 				  "<@<user:member>>, \`set showerrors\` has a new home. Open </settings:<id>>, then **General**.",
 				  "<@<user:member>>, \`set showunknowncommand\` has a new home. Open </settings:<id>>, then **General**.",
 				  "<@<user:member>>, \`fun\` has a new home. Open </settings:<id>>, then **General**.",

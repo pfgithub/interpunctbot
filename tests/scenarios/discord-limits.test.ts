@@ -108,7 +108,9 @@ describe("an answer Discord refuses (Invalid Form Body)", () => {
 			[204, 4],
 		]);
 		expect(r.type).toBe(4);
-		expect(r.data.content).toContain("Something went wrong on my side");
+		expect(r.data.content).toContain(
+			"Something went wrong on inter·punct's side",
+		);
 		// the join was stored before the answer: the message still shows the old render, so
 		// the next press redraws the game as stored (E1), and its buttons act
 		const redraw = await t.discord.waitForInteractionResponse(

@@ -93,7 +93,7 @@
 						"last": {
 							"from": "bot",
 							"contains": [
-								"I can't send messages in #welcome",
+								"inter·punct can't send messages in #welcome",
 								"2 members joined without it"
 							]
 						}

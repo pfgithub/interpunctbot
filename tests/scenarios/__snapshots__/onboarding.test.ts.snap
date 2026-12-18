@@ -3,8 +3,8 @@
 exports[`onboarding > a new server gets a welcome in its system channel; Getting started and Open settings answer only the presser 1`] = `
 "inter·punct:
   ## 👋 Thanks for adding inter·punct
-  I help run your server: tickets, welcome messages, role buttons, ranks, autodelete rules, and games for your members.
-  - **Set me up:** /settings has every part in one place. You need Manage Server to change settings.
+  inter·punct helps run your server: tickets, welcome messages, role buttons, ranks, autodelete rules, and games for your members.
+  - **Set it up:** /settings has every part in one place. You need Manage Server to change settings.
   - **Find a command:** /help, or type / and pick one. Text commands start with \`ip!\`.
   -# Some parts need more permissions than the invite gives, like Manage Messages for autodelete. Each part's page says what it needs.
   [⚙️ Open settings] [📖 Getting started] [Support server](<https://interpunct.info/support>)

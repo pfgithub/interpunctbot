@@ -1070,12 +1070,12 @@ exports[`games on the wire > connect 4 1`] = `
 exports[`games on the wire > goi without Use External Emojis: ip!goi and /play goi refuse 1`] = `
 - route="POST /channels/:channel/messages"
   body:
-    content="<@<user:alice>>, ❌ I need the **Use External Emojis** permission in this channel to play goi. Give it to my role in the channel's permissions, then try again."
+    content="<@<user:alice>>, ❌ inter·punct needs the **Use External Emojis** permission in this channel to play goi. Give it to inter·punct's role in the channel's permissions, then try again."
     allowed_mentions={"parse":[]}
 - route="POST /interactions callback"
   body: type=4
     data:
-      content="<:error:0> I need the **Use External Emojis** permission in this channel to play goi. Give it to my role in the channel's permissions, then try again."
+      content="<:error:0> inter·punct needs the **Use External Emojis** permission in this channel to play goi. Give it to inter·punct's role in the channel's permissions, then try again."
       allowed_mentions={"parse":[]}
       flags=64
 `;
@@ -1468,7 +1468,7 @@ exports[`games on the wire > paper soccer 1`] = `
 exports[`games on the wire > rock paper scissors keeps working after a restart; a libfancy button has expired 1`] = `
 kind="callback" type=4
   data:
-    content="<:error:0> This game ended when I restarted. To start a new one, use </play:<id>>."
+    content="<:error:0> This game ended when inter·punct restarted. To start a new one, use </play:<id>>."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
     flags=64
@@ -1774,14 +1774,14 @@ ip!randomword="<@<user:alice>>, <:error:0> Fun commands and games are turned off
 `;
 
 exports[`the game commands' text forms > with words after the name 1`] = `
-ip!tictactoe extra words="<@<user:alice>>, <:error:0> There's more after the last option than I can use.\\nUsage: \`ip!tictactoe\`\\nFor example: \`ip!tictactoe\`\\n[Help: tictactoe](<https://interpunct.info/help/fun/tictactoe>)"
-ip!circlegame extra words="<@<user:alice>>, <:error:0> There's more after the last option than I can use.\\nUsage: \`ip!circlegame\`\\nFor example: \`ip!circlegame\`\\n[Help: circlegame](<https://interpunct.info/help/fun/circlegame>)"
-ip!papersoccer extra words="<@<user:alice>>, <:error:0> There's more after the last option than I can use.\\nUsage: \`ip!papersoccer\`\\n[Help: papersoccer](<https://interpunct.info/help/fun/papersoccer>)"
-ip!ultimatetictactoe extra words="<@<user:alice>>, <:error:0> There's more after the last option than I can use.\\nUsage: \`ip!ultimatetictactoe\`\\n[Help: ultimatetictactoe](<https://interpunct.info/help/fun/ultimatetictactoe>)"
+ip!tictactoe extra words="<@<user:alice>>, <:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!tictactoe\`\\nFor example: \`ip!tictactoe\`\\n[Help: tictactoe](<https://interpunct.info/help/fun/tictactoe>)"
+ip!circlegame extra words="<@<user:alice>>, <:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!circlegame\`\\nFor example: \`ip!circlegame\`\\n[Help: circlegame](<https://interpunct.info/help/fun/circlegame>)"
+ip!papersoccer extra words="<@<user:alice>>, <:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!papersoccer\`\\n[Help: papersoccer](<https://interpunct.info/help/fun/papersoccer>)"
+ip!ultimatetictactoe extra words="<@<user:alice>>, <:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!ultimatetictactoe\`\\n[Help: ultimatetictactoe](<https://interpunct.info/help/fun/ultimatetictactoe>)"
 ip!infinitetictactoe extra words="<board>"
 ip!connect4 extra words="<board>"
 ip!checkers extra words="<board>"
-ip!calculator extra words="<@<user:alice>>, <:error:0> There's more after the last option than I can use.\\nUsage: \`ip!calculator\`\\nFor example: \`ip!calculator\`\\n[Help: calculator](<https://interpunct.info/help/fun/calculator>)"
+ip!calculator extra words="<@<user:alice>>, <:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!calculator\`\\nFor example: \`ip!calculator\`\\n[Help: calculator](<https://interpunct.info/help/fun/calculator>)"
 ip!battleship extra words="<board>"
-ip!goi extra words="<@<user:alice>>, <:error:0> There's more after the last option than I can use.\\nUsage: \`ip!goi\`\\nFor example: \`ip!goi\`\\n[Help: goi](<https://interpunct.info/help/fun/goi>)"
+ip!goi extra words="<@<user:alice>>, <:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!goi\`\\nFor example: \`ip!goi\`\\n[Help: goi](<https://interpunct.info/help/fun/goi>)"
 `;

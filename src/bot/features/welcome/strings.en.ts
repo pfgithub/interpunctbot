@@ -28,7 +28,7 @@ A new member sees, for example, "Welcome {Mention|@newbie} (newbie)!" in {Mentio
 {CmdSummary|messages}
 
 ### Common problems
-- "I can't send messages in #channel" or "I can't see #channel" under a message in the panel: give {Interpunct} View Channel and Send Messages in that channel, or choose another one.
+- "inter·punct can't send messages in #channel" or "inter·punct can't see #channel" under a message in the panel: give {Interpunct} View Channel and Send Messages in that channel, or choose another one.
 - "2 members joined without it": {Interpunct} couldn't post the message for them (the channel was deleted, or it lost its permissions there). It doesn't try again for them. Fix what the panel says; the note goes away when the next message is posted, or when you save the message.
 - Your @everyone, role or other mentions disappeared: only people with the Mention Everyone permission can put mentions in these messages.
 - To put a mention or a custom emoji in a message: send it in any channel, right-click the message (long-press on mobile), Copy Text, and paste it into the form.`,
@@ -64,9 +64,9 @@ A new member sees, for example, "Welcome {Mention|@newbie} (newbie)!" in {Mentio
 			/** after the form from Edit message */
 			savedOn: (channel: Text, redone: Redone) =>
 				redone === "changed"
-					? md`Saved: the welcome message is posted in ${channel} when someone joins. I changed this one too.`
+					? md`Saved: the welcome message is posted in ${channel} when someone joins. This one is changed too.`
 					: redone === "kept"
-						? md`Saved: the welcome message is posted in ${channel} when someone joins. I left this one as it was: it doesn't show who it was for.`
+						? md`Saved: the welcome message is posted in ${channel} when someone joins. This one is left as it was: it doesn't show who it was for.`
 						: md`Saved: the welcome message is posted in ${channel} when someone joins.`,
 			// prettier-ignore
 			savedOff: (hasChannel: boolean) =>
@@ -89,9 +89,9 @@ A new member sees, for example, "Welcome {Mention|@newbie} (newbie)!" in {Mentio
 			preview: "Preview goodbye",
 			savedOn: (channel: Text, redone: Redone) =>
 				redone === "changed"
-					? md`Saved: the goodbye message is posted in ${channel} when someone leaves. I changed this one too.`
+					? md`Saved: the goodbye message is posted in ${channel} when someone leaves. This one is changed too.`
 					: redone === "kept"
-						? md`Saved: the goodbye message is posted in ${channel} when someone leaves. I left this one as it was: it doesn't show who it was for.`
+						? md`Saved: the goodbye message is posted in ${channel} when someone leaves. This one is left as it was: it doesn't show who it was for.`
 						: md`Saved: the goodbye message is posted in ${channel} when someone leaves.`,
 			// prettier-ignore
 			savedOff: (hasChannel: boolean) =>
@@ -108,7 +108,7 @@ A new member sees, for example, "Welcome {Mention|@newbie} (newbie)!" in {Mentio
 			"Text, or a design code from the website. Empty: off.",
 		/** after saving a message that can't be posted: why, in sentences */
 		kept: (problems: Text) =>
-			md`${problems}\nI saved it as you wrote it, but it isn't posted until that's fixed.`,
+			md`${problems}\nSaved as you wrote it, but it isn't posted until that's fixed.`,
 		// prettier-ignore
 		mentionsRemoved: md`Other mentions were removed: only someone with **Mention Everyone** can put @everyone, @here, members or roles in it.`,
 	},
@@ -127,14 +127,14 @@ A new member sees, for example, "Welcome {Mention|@newbie} (newbie)!" in {Mentio
 			md`⚠️ ${problem} Until then, it isn't posted.`,
 		/** the message was saved by someone who can't send messages in its channel */
 		setterCantPost: (channel: Text) =>
-			md`Whoever saved it last can't send messages in ${channel}, so I don't post it there for them: someone who can has to save it`,
+			md`Whoever saved it last can't send messages in ${channel}, so inter·punct doesn't post it there for them: someone who can has to save it`,
 		/** why it isn't posted, then how many members missed it */
 		problemAndMissed: (problem: Text, missed: Text) =>
 			md`${problem}. ${missed}`,
 		refused: (missed: Text, channel: Text) =>
-			md`${missed}: Discord didn't let me post in ${channel}. Check that I have **View Channel** and **Send Messages** there`,
+			md`${missed}: Discord didn't let inter·punct post in ${channel}. Check that inter·punct has **View Channel** and **Send Messages** there`,
 		canPostNow: (missed: Text, channel: Text) =>
-			md`${missed}. I can post in ${channel} now, so the next one gets it`,
+			md`${missed}. inter·punct can post in ${channel} now, so the next one gets it`,
 		// prettier-ignore
 		noMessage: md`No message: write one to turn it on`,
 		// prettier-ignore

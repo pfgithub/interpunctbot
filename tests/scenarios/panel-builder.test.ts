@@ -678,7 +678,7 @@ describe("/panel builder", () => {
 			  "owner, Booster: inter·punct (only owner, owner used a component):
 			  :warning: @Booster belongs to an integration (like a bot's own role or the Server Booster role), so nobody can give it.",
 			  "owner, High: inter·punct (only owner, owner used a component):
-			  :warning: I can't give @High: it isn't below my highest role. Drag my role above it in Server Settings → Roles.",
+			  :warning: inter·punct can't give @High: it isn't below inter·punct's highest role. Drag inter·punct's role above it in Server Settings → Roles.",
 			  "manager, Cool: inter·punct (only manager, manager used a component):
 			  :warning: You need the **Manage Roles** permission to make role buttons.",
 			  "mod, Above mods: inter·punct (only mod, mod used a component):
@@ -686,7 +686,7 @@ describe("/panel builder", () => {
 			  "owner, Gone: inter·punct (only owner, owner used a component):
 			  :warning: That role was deleted.",
 			  "owner, Cool: inter·punct (only owner, owner used a component):
-			  :warning: I need the **Manage Roles** permission to give roles. Give it to my role in Server Settings → Roles.",
+			  :warning: inter·punct needs the **Manage Roles** permission to give roles. Give it to inter·punct's role in Server Settings → Roles.",
 			]
 		`);
 	});

@@ -7,13 +7,13 @@ exports[`demo flows > story-autoban.json (after) 1`] = `
 #mods
 inter·punct (only admin, edited, admin used /autoban):
   ## 🚫 Autoban
-  -# I ban anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. My role must be above theirs.
+  -# inter·punct bans anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. inter·punct's role must be above theirs.
   **2 words:** \`discord.gg\` · \`free nitro\`
-  -# I don't say who I ban anywhere yet. Choose a channel, like a channel for moderators, and I'll say who I banned there, with **Unban**.
+  -# Bans aren't announced anywhere yet. Choose a channel, like a channel for moderators, and inter·punct says who it banned there, with **Unban**.
   [‹ All settings]
   ⟨select: Remove words⟩
   [➕ Add words]
-  ⟨select: Channel where I say who I banned⟩"
+  ⟨select: Channel where bans are announced⟩"
 `;
 
 exports[`demo flows > story-autoban-join.json (after) 1`] = `
@@ -23,24 +23,24 @@ exports[`demo flows > story-autoban-join.json (after) 1`] = `
 #mods
 inter·punct (only admin, edited, admin used /autoban):
   ## 🚫 Autoban
-  -# I ban anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. My role must be above theirs.
+  -# inter·punct bans anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. inter·punct's role must be above theirs.
   **1 word:** \`nitro\`
-  -# I don't say who I ban anywhere yet. Choose a channel, like a channel for moderators, and I'll say who I banned there, with **Unban**.
+  -# Bans aren't announced anywhere yet. Choose a channel, like a channel for moderators, and inter·punct says who it banned there, with **Unban**.
   [‹ All settings]
   ⟨select: Remove words⟩
   [➕ Add words]
-  ⟨select: Channel where I say who I banned⟩
+  ⟨select: Channel where bans are announced⟩
 inter·punct (only admin, edited, admin used /autoban):
   ## 🚫 Autoban
-  -# I ban anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. My role must be above theirs.
+  -# inter·punct bans anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. inter·punct's role must be above theirs.
   **1 word:** \`nitro\`
-  When I ban someone, I say so in #mods, with **Unban**.
+  When inter·punct bans someone, it says so in #mods, with **Unban**.
   [‹ All settings]
   ⟨select: Remove words⟩
   [➕ Add words]
-  ⟨select: Channel where I say who I banned⟩
+  ⟨select: Channel where bans are announced⟩
 inter·punct:
-  🚫 I banned **free nitro giveaway** (@free nitro giveaway) when they joined: their name has “nitro”.
+  🚫 Banned **free nitro giveaway** (@free nitro giveaway) when they joined: their name has “nitro”.
   [Unban]
 inter·punct (edited):
   @admin unbanned @Nitro Sam. They can join again with an invite."
@@ -113,7 +113,7 @@ inter·punct (only admin, admin used /autodelete):
   -# 1 rule · ⚠️ 1 needs fixing
   #clips · after 1 minute
   -# Every message
-  ⚠️ I can't delete messages in #clips: give @inter·punct **Manage Messages** there
+  ⚠️ Can't delete messages in #clips: give @inter·punct **Manage Messages** there
   [‹ All settings]
   [Edit]
   [➕ Add a rule]
@@ -155,7 +155,7 @@ inter·punct (only admin, edited, admin used /autodelete):
   ## 📣 Publish announcements
   -# Every new message in these announcement channels is published to the servers that follow them, the moment it's sent. Messages someone published already are skipped.
   Published: #updates
-  ⚠️ I can't publish others' messages in #updates: give @inter·punct **Manage Messages** there
+  ⚠️ Can't publish others' messages in #updates: give @inter·punct **Manage Messages** there
   [‹ Back]
   ⟨select: Choose announcement channels⟩
 
@@ -189,7 +189,7 @@ inter·punct (only admin, edited, admin used /ticket):
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
   -# A copy of every message sent in tickets.
-  -# No channel yet? I'll make one that only your staff and I can see.
+  -# No channel yet? inter·punct makes one for your staff: nobody else can see it.
   **Close tickets nobody wrote in**
   -# When the member never writes.
   **When a ticket closes**
@@ -218,18 +218,18 @@ inter·punct (only member, member used /purge):
 admin:
   ip!purge
 inter·punct:
-  @admin, :error: I need a number here, written with digits, like 25.
+  @admin, :error: This needs a number, written with digits, like 25.
   Usage: \`ip!purge <message count>\`
   For example: \`ip!purge 4\`
   [Help: purge](<https://interpunct.info/help/channels/purge>)
 admin:
   ip!purj 5
 inter·punct:
-  @admin, :error: I don't know the command \`ip!purj\`. To see the commands, use /help.
+  @admin, :error: There's no command \`ip!purj\`. To see the commands, use /help.
 member:
   @inter·punct
 inter·punct:
-  @member, My prefix for text commands here is \`ip!\`. To see what I can do, use /help or \`ip!help\`.
+  @member, inter·punct's prefix for text commands here is \`ip!\`. To see what it can do, use /help or \`ip!help\`.
 inter·punct (only admin, admin used /ticket):
   ## 🎫 Tickets
   -# Almost ready: post the button where members ask for help.
@@ -239,7 +239,7 @@ inter·punct (only admin, admin used /ticket):
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
   -# A copy of every message sent in tickets.
-  -# No channel yet? I'll make one that only your staff and I can see.
+  -# No channel yet? inter·punct makes one for your staff: nobody else can see it.
   **Close tickets nobody wrote in**
   -# When the member never writes.
   **When a ticket closes**
@@ -266,7 +266,7 @@ inter·punct (only admin, edited, admin used a component):
 admin:
   ip!purge 5
 inter·punct:
-  @admin, :error: I need the **Manage Messages** permission in this channel to use /purge. Give it to my role in the channel's permissions, then try again."
+  @admin, :error: inter·punct needs the **Manage Messages** permission in this channel to use /purge. Give it to inter·punct's role in the channel's permissions, then try again."
 `;
 
 exports[`demo flows > story-fancy-everywhere.json (after) 1`] = `
@@ -294,7 +294,7 @@ inter·punct (only admin, edited, admin used /ticket):
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
   -# A copy of every message sent in tickets.
-  -# No channel yet? I'll make one that only your staff and I can see.
+  -# No channel yet? inter·punct makes one for your staff: nobody else can see it.
   **Close tickets nobody wrote in**
   -# When the member never writes.
   **When a ticket closes**
@@ -419,7 +419,7 @@ inter·punct (only admin, admin used /interpunct):
   What do you want to do with https://discord.com/channels/<guild:Gaming>/<channel:welcome>/<id>?
   [Save as a saved reply] [Edit] [View source] [Delete from here down]
 inter·punct (only admin, admin used a component):
-  :success: Saved: the welcome message is posted in #welcome when someone joins. I changed this one too.
+  :success: Saved: the welcome message is posted in #welcome when someone joins. This one is changed too.
 inter·punct:
   ## Welcome to Gaming, @sam!
   Glad you're here, **sam**. Three things to do first:
@@ -595,7 +595,7 @@ inter·punct (only owner, owner used a component):
   -# Not set up: choose a category.
   **Category**
   -# Each ticket is a channel in it that only the member and your staff can see.
-  -# No category yet? I'll make one that only your staff and I can see.
+  -# No category yet? inter·punct makes one for your staff: nobody else can see it.
   **Staff**
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
@@ -723,8 +723,8 @@ exports[`demo flows > story-onboarding.json (after) 1`] = `
 "#general
 inter·punct:
   ## 👋 Thanks for adding inter·punct
-  I help run your server: tickets, welcome messages, role buttons, ranks, autodelete rules, and games for your members.
-  - **Set me up:** /settings has every part in one place. You need Manage Server to change settings.
+  inter·punct helps run your server: tickets, welcome messages, role buttons, ranks, autodelete rules, and games for your members.
+  - **Set it up:** /settings has every part in one place. You need Manage Server to change settings.
   - **Find a command:** /help, or type / and pick one. Text commands start with \`ip!\`.
   -# Some parts need more permissions than the invite gives, like Manage Messages for autodelete. Each part's page says what it needs.
   [⚙️ Open settings] [📖 Getting started] [Support server](<https://interpunct.info/support>)
@@ -764,10 +764,10 @@ inter·punct (only owner, owner used a component):
 inter·punct (only member, member used a component):
   :error: You need the **Manage Server** permission to do that.
 inter·punct (owner used /test):
-  :warning: I'm online and can reply here.
-  In this channel I don't have:
+  :warning: inter·punct is online and can reply here.
+  In this channel inter·punct doesn't have:
   - **Manage Messages**, for autodelete and purge
-  -# Give them to my role in Server Settings → Roles, or in this channel's permissions.
+  -# Give them to inter·punct's role in Server Settings → Roles, or in this channel's permissions.
 member:
   ip!invite
 inter·punct:
@@ -828,7 +828,7 @@ member:
 #mods
 inter·punct (only mod, edited, mod used /msgs):
   ## 📌 Kept at the bottom
-  -# A message I post again after each new message in its channel, so it's always the last one (at most once every 5 seconds).
+  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds).
   -# None yet. Rules or a how-to that should never scroll away go well here.
   [‹ All settings]
   [📌 Keep a message at the bottom]"
@@ -950,15 +950,15 @@ inter·punct:
 member:
   ip!motivation
 inter·punct:
-  @member, :error: I don't know the command \`ip!motivation\`. To see the commands, use /help."
+  @member, :error: There's no command \`ip!motivation\`. To see the commands, use /help."
 `;
 
 exports[`demo flows > story-reminders.json (after) 1`] = `
 "#general
 inter·punct (only member, edited, member used /remindme):
-  Reminder canceled. I won't send it. To remind yourself at another time, set a new one.
+  Reminder canceled: it won't be sent. To remind yourself at another time, set a new one.
 inter·punct (only member, member used /remindme):
-  ⏰ I'll DM you <time>, on <time>.
+  ⏰ You'll get a DM <time>, on <time>.
   [Cancel reminder]"
 `;
 
@@ -1245,7 +1245,7 @@ inter·punct:
   @member got @Verified, from @mod.
 inter·punct (only mod, mod used a component):
   Gave @member @Verified.
-  -# I posted it in the channel.
+  -# Posted it in the channel.
   [↩️ Undo]"
 `;
 
@@ -1354,7 +1354,7 @@ inter·punct (only admin, edited, admin used /ticket):
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
   -# A copy of every message sent in tickets.
-  -# No channel yet? I'll make one that only your staff and I can see.
+  -# No channel yet? inter·punct makes one for your staff: nobody else can see it.
   **Close tickets nobody wrote in**
   -# When the member never writes.
   **When a ticket closes**
@@ -1406,7 +1406,7 @@ inter·punct (only admin, edited, admin used /msgs):
 inter·punct (only admin, edited, admin used /settings):
   👋 Welcome · #welcome
   -# Welcome @inter·punct! Say hi 👋
-  ⚠️ I can't send messages in #welcome: give me **Send Messages** there, or choose another channel. 2 members joined without it since <time>
+  ⚠️ inter·punct can't send messages in #welcome: give it **Send Messages** there, or choose another channel. 2 members joined without it since <time>
   🚪 Goodbye · Off
   -# Nothing is posted when someone leaves.
   [‹ All settings]

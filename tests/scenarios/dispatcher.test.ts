@@ -209,7 +209,7 @@ describe("dispatcher", () => {
 			expect(await run(s.general, s.member, "ip!   test"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:success:0> I'm online and can reply.",
+					  "<@<user:member>>, <:success:0> inter·punct is online and can reply.",
 					]
 				`);
 			expect(
@@ -226,7 +226,7 @@ describe("dispatcher", () => {
 				`<@${bot}>    test`,
 			])
 				expect(await run(s.general, s.member, text)).toEqual([
-					"<@<user:member>>, <:success:0> I'm online and can reply.",
+					"<@<user:member>>, <:success:0> inter·punct is online and can reply.",
 				]);
 			// a mention somewhere else in the message isn't a prefix
 			expect(
@@ -237,7 +237,7 @@ describe("dispatcher", () => {
 		it("a custom prefix: matched case-insensitively, the mention keeps working", async () => {
 			const s = await setup({ prefix: "q!" });
 			const works = [
-				"<@<user:member>>, <:success:0> I'm online and can reply.",
+				"<@<user:member>>, <:success:0> inter·punct is online and can reply.",
 			];
 			expect(await run(s.general, s.member, "Q!test")).toEqual(works);
 			expect(await run(s.general, s.member, "q!TEST")).toEqual(works);
@@ -253,7 +253,7 @@ describe("dispatcher", () => {
 		it("a custom prefix with capitals matches in any case", async () => {
 			const s = await setup({ prefix: "Q!" });
 			const works = [
-				"<@<user:member>>, <:success:0> I'm online and can reply.",
+				"<@<user:member>>, <:success:0> inter·punct is online and can reply.",
 			];
 			expect(await run(s.general, s.member, "Q!test")).toEqual(works);
 			expect(await run(s.general, s.member, "q!test")).toEqual(works);
@@ -276,7 +276,7 @@ describe("dispatcher", () => {
 			expect(await run(s.general, s.member, "$notacommand"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> I don't know the command \`$notacommand\`. To see the commands, use </help:<id>>.",
+					  "<@<user:member>>, <:error:0> There's no command \`$notacommand\`. To see the commands, use </help:<id>>.",
 					]
 				`);
 		});
@@ -297,7 +297,7 @@ describe("dispatcher", () => {
 				return { general, member, manager, owner: guild.owner };
 			}
 			const notFound = (who: string) => [
-				`<@<user:${who}>>, <:error:0> I don't know the command \`ip!notacommand\`. To see the commands, use </help:<id>>.`,
+				`<@<user:${who}>>, <:error:0> There's no command \`ip!notacommand\`. To see the commands, use </help:<id>>.`,
 			];
 
 			// errors hidden: the unknown-command reply still shows, to everyone
@@ -351,10 +351,10 @@ describe("dispatcher", () => {
 			const s = await setup();
 			const dm = t.discord.dmChannelFor(s.member);
 			expect(await run(dm, s.member, "hello there")).toEqual([
-				"<@<user:member>>, <:error:0> I don't know the command `ip!hello`. To see the commands, use </help:<id>>.",
+				"<@<user:member>>, <:error:0> There's no command `ip!hello`. To see the commands, use </help:<id>>.",
 			]);
 			expect(await run(s.general, s.member, "ip!hello")).toEqual([
-				"<@<user:member>>, <:error:0> I don't know the command `ip!hello`. To see the commands, use </help:<id>>.",
+				"<@<user:member>>, <:error:0> There's no command `ip!hello`. To see the commands, use </help:<id>>.",
 			]);
 		});
 
@@ -362,7 +362,7 @@ describe("dispatcher", () => {
 			const s = await setup();
 			const dm = t.discord.dmChannelFor(s.member);
 			const works = [
-				"<@<user:member>>, <:success:0> I'm online and can reply.",
+				"<@<user:member>>, <:success:0> inter·punct is online and can reply.",
 			];
 			expect(await run(dm, s.member, "test")).toEqual(works);
 			expect(await run(dm, s.member, "ip!test")).toEqual(works);
@@ -372,7 +372,7 @@ describe("dispatcher", () => {
 			expect(await run(dm, s.member, "hello there"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> I don't know the command \`ip!hello\`. To see the commands, use </help:<id>>.",
+					  "<@<user:member>>, <:error:0> There's no command \`ip!hello\`. To see the commands, use </help:<id>>.",
 					]
 				`);
 		});
@@ -407,7 +407,7 @@ describe("dispatcher", () => {
 			expect(await run(s.general, s.member, "ip!testing"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> I don't know the command \`ip!testing\`. To see the commands, use </help:<id>>.",
+					  "<@<user:member>>, <:error:0> There's no command \`ip!testing\`. To see the commands, use </help:<id>>.",
 					]
 				`);
 		});
@@ -419,7 +419,7 @@ describe("dispatcher", () => {
 			expect(await run(s.general, s.member, "ip!warn eventuallyx"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> There's more after the last option than I can use.
+					  "<@<user:member>>, <:error:0> There's more after the last option than the command takes.
 					Usage: \`ip!warn\`",
 					]
 				`);
@@ -451,7 +451,7 @@ describe("dispatcher", () => {
 			await t.discord.barrier(s.general);
 			expect(sentSince(start, s.general)).toMatchInlineSnapshot(`
 				[
-				  "<@<id>>, <:success:0> I'm online and can reply.",
+				  "<@<id>>, <:success:0> inter·punct is online and can reply.",
 				]
 			`);
 		});

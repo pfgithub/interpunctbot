@@ -163,7 +163,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!rules"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> I don't know the command \`ip!rules\`. To see the commands, use </help:<id>>.",
+					  "<@<user:member>>, <:error:0> There's no command \`ip!rules\`. To see the commands, use </help:<id>>.",
 					]
 				`);
 		});
@@ -225,7 +225,7 @@ describe("custom commands and quote lists", () => {
 				body: "",
 			});
 			expect(await run(s.general, s.member, "ip!maths")).toEqual([
-				"<@<user:member>>, <:error:0> I couldn't get the list maths: pastebin didn't answer. Try again in a bit.",
+				"<@<user:member>>, <:error:0> Couldn't get the list maths: pastebin didn't answer. Try again in a bit.",
 			]);
 		});
 
@@ -464,7 +464,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!mathsx"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> I don't know the command \`ip!mathsx\`. To see the commands, use </help:<id>>.",
+					  "<@<user:member>>, <:error:0> There's no command \`ip!mathsx\`. To see the commands, use </help:<id>>.",
 					]
 				`);
 			expect(await run(s.general, s.member, "ip!maths 99"))
@@ -509,7 +509,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!gone"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> I couldn't get the list gone from pastebin: <https://pastebin.com/GoNe1234> was deleted or isn't public.
+					  "<@<user:member>>, <:error:0> Couldn't get the list gone from pastebin: <https://pastebin.com/GoNe1234> was deleted or isn't public.
 					> More Info: <https://interpunct.info/lists>",
 					]
 				`);
@@ -558,7 +558,7 @@ describe("custom commands and quote lists", () => {
 			const dm = t.discord.dmChannelFor(s.member);
 			expect(await run(dm, s.member, "quote")).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:0> I don't know the command \`ip!quote\`. To see the commands, use </help:<id>>.",
+				  "<@<user:member>>, <:error:0> There's no command \`ip!quote\`. To see the commands, use </help:<id>>.",
 				]
 			`);
 		});

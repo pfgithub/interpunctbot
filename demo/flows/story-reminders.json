@@ -94,7 +94,7 @@
 				"expect": {
 					"last": {
 						"from": "bot",
-						"contains": "I'll DM you",
+						"contains": "You'll get a DM",
 						"buttons": ["Cancel reminder"]
 					}
 				}

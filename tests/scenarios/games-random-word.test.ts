@@ -117,7 +117,7 @@ describe("random word", () => {
 		expect(posted).toHaveLength(2);
 		expect(posted[1]).toMatch(
 			new RegExp(
-				`^Time's up: the word was \\*\\*${word}\\*\\*\\. Nobody typed it in time, so I get the trophy\\.\\n-# My trophies since I restarted: 🏆+$`,
+				`^Time's up: the word was \\*\\*${word}\\*\\*\\. Nobody typed it in time, so inter·punct gets the trophy\\.\\n-# inter·punct's trophies since it restarted: 🏆+$`,
 			),
 		);
 	});
@@ -143,9 +143,9 @@ describe("random word", () => {
 		expect(said.slice(-2)).toMatchInlineSnapshot(`
 			[
 			  "🏆 <@<user:member>> typed **<word>** first, in N seconds, and gets a trophy.
-			-# Their trophies since I restarted: 🏆🏆🏆🏆",
+			-# Their trophies since inter·punct restarted: 🏆🏆🏆🏆",
 			  "🏆 <@<user:member>> typed **<word>** first, in N seconds, and gets a trophy.
-			-# Their trophies since I restarted: 🏆🏆🏆🏆🏆",
+			-# Their trophies since inter·punct restarted: 🏆🏆🏆🏆🏆",
 			]
 		`);
 
@@ -190,7 +190,7 @@ describe("random word", () => {
 		expect(await run(s.general, s.member, "ip!randomword banana"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:0> There's more after the last option than I can use.
+				  "<@<user:member>>, <:error:0> There's more after the last option than the command takes.
 				Usage: \`ip!randomword\`
 				For example: \`ip!randomword\`
 				[Help: randomword](<https://interpunct.info/help/fun/randomword>)",

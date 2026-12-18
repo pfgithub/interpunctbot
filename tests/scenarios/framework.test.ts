@@ -185,27 +185,27 @@ describe("command framework", () => {
 		const s = setup();
 		expect(await text(s.general, s.member, "ip!fwtest echo"))
 			.toMatchInlineSnapshot(`
-				"<@<user:member>>, <:error:0> I need a word here.
+				"<@<user:member>>, <:error:0> This needs a word.
 				Usage: \`ip!fwtest echo <word>\`
 				[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>)"
 			`);
 		expect(await text(s.general, s.member, "ip!fwtest echo a b"))
 			.toMatchInlineSnapshot(`
-				"<@<user:member>>, <:error:0> There's more after the last option than I can use.
+				"<@<user:member>>, <:error:0> There's more after the last option than the command takes.
 				Usage: \`ip!fwtest echo <word>\`
 				[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>)"
 			`);
 		// the same as another feature's command (slowmode)
 		expect(await text(s.general, s.owner, "ip!slowmode 5s nowhere"))
 			.toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:error:0> I need a channel here. Type # and pick the channel, or use its ID.
-			Usage: \`ip!slowmode <time> [channel]\`
-			For example: \`ip!slowmode 45 minutes\`
-			[Help: slowmode](<https://interpunct.info/help/channels/slowmode>)"
-		`);
+				"<@<user:owner>>, <:error:0> This needs a channel. Type # and pick the channel, or use its ID.
+				Usage: \`ip!slowmode <time> [channel]\`
+				For example: \`ip!slowmode 45 minutes\`
+				[Help: slowmode](<https://interpunct.info/help/channels/slowmode>)"
+			`);
 		expect(await text(s.general, s.owner, "ip!fwtest channel nowhere 1h"))
 			.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:0> I need a channel here. Type # and pick the channel, or use its ID.
+				"<@<user:owner>>, <:error:0> This needs a channel. Type # and pick the channel, or use its ID.
 				Usage: \`ip!fwtest channel <#channel> <time>\`
 				[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>)"
 			`);
@@ -216,7 +216,7 @@ describe("command framework", () => {
 				`ip!fwtest channel <#${s.other.id}> 5 parsecs`,
 			),
 		).toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:error:0> I don't know that unit. Use s, m, h, d, w, mo or y, like 10m.
+			"<@<user:owner>>, <:error:0> That isn't a unit of time. Use s, m, h, d, w, mo or y, like 10m.
 			Usage: \`ip!fwtest channel <#channel> <time>\`
 			[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>)"
 		`);
@@ -250,7 +250,7 @@ describe("command framework", () => {
 			})),
 		});
 		expect(await text(s.general, s.owner, cmd)).toBe(
-			"<@<user:owner>>, <:error:0> I need the **Manage Messages** permission in <#<channel:other>> to use </fwtest perms channel:<id>>. Give it to my role in the channel's permissions, then try again.",
+			"<@<user:owner>>, <:error:0> inter·punct needs the **Manage Messages** permission in <#<channel:other>> to use </fwtest perms channel:<id>>. Give it to inter·punct's role in the channel's permissions, then try again.",
 		);
 		const { option, resolved } = channelOption(s.other);
 		const res = await slash(
@@ -261,7 +261,7 @@ describe("command framework", () => {
 			resolved,
 		);
 		expect(t.discord.redact(res.data.content)).toBe(
-			"<:error:0> I need the **Manage Messages** permission in <#<channel:other>> to use </fwtest perms channel:<id>>. Give it to my role in the channel's permissions, then try again.",
+			"<:error:0> inter·punct needs the **Manage Messages** permission in <#<channel:other>> to use </fwtest perms channel:<id>>. Give it to inter·punct's role in the channel's permissions, then try again.",
 		);
 		expect(res.data.flags).toBe(64);
 		const general = channelOption(s.general);
@@ -472,7 +472,7 @@ describe("command framework", () => {
 		const crash = await slash(s.general, s.member, ["fwtest", "crash"]);
 		expect(crash.data).toMatchObject({
 			content: expect.stringContaining(
-				"<:error:0> Something went wrong on my side",
+				"<:error:0> Something went wrong on inter·punct's side",
 			),
 			flags: 64,
 		});
@@ -482,7 +482,7 @@ describe("command framework", () => {
 				"`<code>`",
 			),
 		).toMatchInlineSnapshot(
-			`"<@<user:member>>, <:error:0> Something went wrong on my side, and I couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: \`<code>\`. [Support server](<https://interpunct.info/support>)"`,
+			`"<@<user:member>>, <:error:0> Something went wrong on inter·punct's side, and it couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: \`<code>\`. [Support server](<https://interpunct.info/support>)"`,
 		);
 		// one report per surface (the stacks differ), written after the reply
 		await vi.waitFor(async () => {

@@ -104,7 +104,7 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 	/** the games' buttons posted before the games were elements (old-buttons.ts) */
 	oldButtons: {
 		restarted: (play: Text) =>
-			md`This game ended when I restarted. To start a new one, use ${play}.`,
+			md`This game ended when inter·punct restarted. To start a new one, use ${play}.`,
 	},
 	/** what every game shares: its buttons, its message and its answers */
 	shared: {
@@ -483,11 +483,11 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 			md`🏆 ${player} typed **${word}** first, in ${seconds(ms)} seconds, and gets a trophy.`,
 		/** `trophies`: the 🏆s */
 		theirTrophies: (trophies: string) =>
-			md`-# Their trophies since I restarted: ${trophies}`,
+			md`-# Their trophies since inter·punct restarted: ${trophies}`,
 		nobody: (word: Text) =>
-			md`Time's up: the word was **${word}**. Nobody typed it in time, so I get the trophy.`,
+			md`Time's up: the word was **${word}**. Nobody typed it in time, so inter·punct gets the trophy.`,
 		myTrophies: (trophies: string) =>
-			md`-# My trophies since I restarted: ${trophies}`,
+			md`-# inter·punct's trophies since it restarted: ${trophies}`,
 		docs: {
 			description:
 				"Post a random word as an image; the first member to type it wins a trophy. You have 10 seconds, and capitalization doesn't matter. The message says when the time is up. {Interpunct} answers under the picture with who typed it first, or, if nobody typed it in time, with the word, and wins the trophy itself. Trophies are counted until {Interpunct} restarts. A member with 5 trophies can spend them to choose the word: {Slash|play} with the game Random Word and a word (slash only, so nobody sees the word first). The text command also answers to rw, randword and random word.",
@@ -509,7 +509,7 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 			description:
 				"Play a text version of Getting Over It with Bennett Foddy on your own. Press the arrows to climb. Each move has a random outcome, and the last five things that happened show on the message. Only the member who started the game can press its buttons; the game names them. {Interpunct} needs Use External Emojis in the channel.",
 			extendedDescription:
-				'### Common problems\n- "I need permission to `use external emojis` here to play goi" → give {Interpunct} Use External Emojis in that channel.',
+				'### Common problems\n- "inter·punct needs the Use External Emojis permission in this channel to play goi" → give {Interpunct} Use External Emojis in that channel.',
 			examples: ["goi"],
 		},
 	},

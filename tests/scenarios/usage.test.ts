@@ -175,7 +175,7 @@ describe("usage counters", () => {
 		expect(await run(dm, s.member, "ping")).toMatch(/Pong|misses/);
 		expect(await run(dm, s.member, "ip!ping")).toMatch(/Pong|misses/);
 		expect(await run(dm, s.member, "notacommandatall")).toContain(
-			"I don't know the command",
+			"There's no command",
 		);
 
 		await expectGrowth(before, {
@@ -195,7 +195,7 @@ describe("usage counters", () => {
 			"You need the **Manage Server** permission",
 		);
 		expect(await run(s.general, s.member, "ip!notacommandatall")).toContain(
-			"I don't know the command",
+			"There's no command",
 		);
 
 		await expectGrowth(before, {

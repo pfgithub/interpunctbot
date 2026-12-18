@@ -57,7 +57,7 @@ Right-click (or tap and hold) a message, then Apps → interpunct:
 		// prettier-ignore
 		permReplacements: md`It was never finished.`,
 		/** `spyfall` */
-		useForGames: (play: Text) => md`Use ${play} for the games I have.`,
+		useForGames: (play: Text) => md`Use ${play} for inter·punct's games.`,
 		/** `settings lists` */
 		useForLists: (command: Text) =>
 			md`Use ${command}, then **Add a quote list**, to make a quote list.`,
@@ -79,13 +79,13 @@ Right-click (or tap and hold) a message, then Apps → interpunct:
 		description:
 			"Write a message and have inter·punct post it in this channel or several others.",
 		extendedDescription:
-			'The form has a menu of channels, with this one chosen, and the message: text, or a design code from the website. The message never pings anyone. You need Manage Messages, and in each channel Send Messages and Manage Messages.\n\nThe text form takes the channels as mentions anywhere in it, and posts the rest without mentions; without channels, it answers with a Write button that opens the form.\n\n### Common problems\n- "You need Manage Messages in #channel to have me post there" → Get Manage Messages in that channel, or choose another.\n- "I couldn\'t post in #channel" → Give {Interpunct} View Channel and Send Messages there.',
+			'The form has a menu of channels, with this one chosen, and the message: text, or a design code from the website. The message never pings anyone. You need Manage Messages, and in each channel Send Messages and Manage Messages.\n\nThe text form takes the channels as mentions anywhere in it, and posts the rest without mentions; without channels, it answers with a Write button that opens the form.\n\n### Common problems\n- "You need Manage Messages in #channel to have inter·punct post there" → Get Manage Messages in that channel, or choose another.\n- "Couldn\'t post in #channel" → Give {Interpunct} View Channel and Send Messages there.',
 		examples: [
 			"send {Mention|#rules} {Mention|#general} Welcome to the server!",
 		],
 		/** the text form's answer with no channel mentioned */
 		// prettier-ignore
-		pressWrite: md`Press **Write** to write the message and choose the channels; I'll post it there.`,
+		pressWrite: md`Press **Write** to write the message and choose the channels; inter·punct posts it there.`,
 		write: "Write",
 		/** `sendmsg`, `channels sendMany` */
 		moved: (send: Text) =>
@@ -133,7 +133,7 @@ Right-click (or tap and hold) a message, then Apps → interpunct:
 			text: "Text to post hidden with the file",
 			image: "The image or file to post as a spoiler",
 		},
-		tooLarge: "That file is too big for me to post again: 25 MB at most.",
+		tooLarge: "That file is too big to post again: 25 MB at most.",
 		attach: "Attach an image.",
 		attachOne: "Attach only one image.",
 		/** the text form's post; `hidden` is the text as a spoiler, or nothing */
@@ -147,7 +147,7 @@ Right-click (or tap and hold) a message, then Apps → interpunct:
 		description:
 			"Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.",
 		extendedDescription:
-			'In the text form, your command message is one of them. {Interpunct} asks first, since deleted messages can\'t come back: only you can answer, and **Don\'t ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. {Interpunct} needs Manage Messages in the channel.\n\nTo delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → interpunct → Delete from here down.\n\n### Common problems\n- "I need the Manage Messages permission in this channel to use purge." → Give {Interpunct} Manage Messages in the channel.\n- "That message is more than 100 messages up" → Delete from a message further down, then again.',
+			'In the text form, your command message is one of them. {Interpunct} asks first, since deleted messages can\'t come back: only you can answer, and **Don\'t ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. {Interpunct} needs Manage Messages in the channel.\n\nTo delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → interpunct → Delete from here down.\n\n### Common problems\n- "inter·punct needs the Manage Messages permission in this channel to use purge." → Give {Interpunct} Manage Messages in the channel.\n- "That message is more than 100 messages up" → Delete from a message further down, then again.',
 		examples: ["purge 4", "purge 101"],
 		/** the usage line's placeholder */
 		label: "message count",
@@ -186,7 +186,7 @@ Right-click (or tap and hold) a message, then Apps → interpunct:
 		does: "delete messages",
 		nothing: "nothing was deleted",
 		canceled: "Canceled. Nothing was deleted.",
-		tooFar: "That message is more than 100 messages up (or gone): I can delete at most the last 100 at once.",
+		tooFar: "That message is more than 100 messages up (or gone): at most the last 100 can be deleted at once.",
 		/** the result; `icon` is the success emoji */
 		deleted: (icon: Text, total: number, kept: number) =>
 			kept

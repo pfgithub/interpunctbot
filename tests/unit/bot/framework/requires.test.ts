@@ -80,7 +80,7 @@ describe("requires", () => {
 		);
 		// someone with it is told why it stopped working
 		expect(await check(req, { roles: ["16"], settings })).toBe(
-			"You need the **Manage Server** permission to do that. The @mentionable role doesn't count anymore, because I no longer have a bot manager role. A server admin can give Manage Server to a role in Server Settings → Roles.",
+			"You need the **Manage Server** permission to do that. The @mentionable role doesn't count anymore, because inter·punct no longer has a bot manager role. A server admin can give Manage Server to a role in Server Settings → Roles.",
 		);
 	});
 
@@ -130,7 +130,7 @@ describe("requires", () => {
 		expect(
 			await check({ bot: ["manage_messages"] }, { channelId: "22" }),
 		).toBe(
-			"I need the **Manage Messages** permission in this channel to do that. Give it to my role in the channel's permissions, then try again.",
+			"inter·punct needs the **Manage Messages** permission in this channel to do that. Give it to inter·punct's role in the channel's permissions, then try again.",
 		);
 		const inArg: Requires = {
 			bot: { in: "target", perms: ["manage_messages"] },
@@ -147,7 +147,7 @@ describe("requires", () => {
 				args: { target: { id: "22" } },
 			}),
 		).toBe(
-			"I need the **Manage Messages** permission in <#22> to do that. Give it to my role in the channel's permissions, then try again.",
+			"inter·punct needs the **Manage Messages** permission in <#22> to do that. Give it to inter·punct's role in the channel's permissions, then try again.",
 		);
 	});
 
@@ -180,7 +180,7 @@ describe("requires", () => {
 			}),
 		]);
 		expect(await check(req, { guilds: lacking, channelId: "20" })).toBe(
-			"I need the **Manage Messages** permission in this server to do that. Give it to my role in Server Settings → Roles, then try again.",
+			"inter·punct needs the **Manage Messages** permission in this server to do that. Give it to inter·punct's role in Server Settings → Roles, then try again.",
 		);
 	});
 

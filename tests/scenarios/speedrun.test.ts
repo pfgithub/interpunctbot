@@ -214,7 +214,7 @@ describe("speedrun", () => {
 			expect(last(s)).toMatchInlineSnapshot(`
 				"inter·punct (only owner, owner used a component):
 				  :warning: speedrun.com has no game called \`nothing\`. Check the address: the short name is the part after speedrun.com/.
-				  -# I kept what you typed: it's in the form when you open it again. Until then, the speedrun commands stay as they were."
+				  -# What you typed is kept: it's in the form when you open it again. Until then, the speedrun commands stay as they were."
 			`);
 			expect(panel(s)).toMatchInlineSnapshot(`
 				"inter·punct (only owner, edited, owner used /speedrun):
@@ -235,7 +235,7 @@ describe("speedrun", () => {
 			expect(last(s)).toMatchInlineSnapshot(`
 				"inter·punct (only owner, owner used a component):
 				  :warning: Give the game's speedrun.com page, like https://www.speedrun.com/celeste, or its short name, like celeste.
-				  -# I kept what you typed: it's in the form when you open it again. Until then, the speedrun commands stay as they were."
+				  -# What you typed is kept: it's in the form when you open it again. Until then, the speedrun commands stay as they were."
 			`);
 			await step(s, { click: "Choose a game" });
 			await step(s, { submit: { [page]: "celeste" } });
@@ -246,7 +246,7 @@ describe("speedrun", () => {
 			expect(last(s)).toMatchInlineSnapshot(`
 				"inter·punct (only owner, owner used a component):
 				  :warning: That game has no full-game categories, so there are no records to show. Choose another game.
-				  -# I kept what you typed: it's in the form when you open it again. Until then, the speedrun commands stay as they were."
+				  -# What you typed is kept: it's in the form when you open it again. Until then, the speedrun commands stay as they were."
 			`);
 			expect(panel(s)).toMatchInlineSnapshot(`
 				"inter·punct (only owner, edited, owner used /speedrun):

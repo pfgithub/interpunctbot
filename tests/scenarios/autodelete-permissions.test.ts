@@ -154,7 +154,7 @@ describe("autodelete without permission", () => {
 			  -# 1 rule · ⏸️ 1 paused
 			  #auto · after 1 second
 			  -# Every message
-			  ⏸️ Paused in #auto: I couldn't delete messages there, so I stopped trying. Give @inter·punct **Manage Messages** there, and the rule starts again with the next message
+			  ⏸️ Paused in #auto: messages there couldn't be deleted, so the rule stopped trying. Give @inter·punct **Manage Messages** there, and the rule starts again with the next message
 			  [‹ All settings]
 			  [Edit]
 			  [➕ Add a rule]"
@@ -170,7 +170,7 @@ describe("autodelete without permission", () => {
 			  -# 1 rule · ⏸️ 1 paused
 			  #auto · after 1 second
 			  -# Every message
-			  ⏸️ Paused in #auto, where I couldn't delete messages. I can now: the rule starts again with the next message there
+			  ⏸️ Paused in #auto, where messages couldn't be deleted. They can be now: the rule starts again with the next message there
 			  [‹ All settings]
 			  [Edit]
 			  [➕ Add a rule]"
@@ -186,7 +186,7 @@ describe("autodelete without permission", () => {
 		expect(del.status).toBe(204);
 		await sleep(100);
 		const resumed = await panel(s);
-		expect(resumed).not.toContain("I can't delete");
+		expect(resumed).not.toContain("Can't delete");
 		expect(resumed).not.toContain("Paused");
 	}, 30_000);
 
@@ -214,7 +214,7 @@ describe("autodelete without permission", () => {
 		);
 		s.restore();
 		await t.discord.eventsHandled();
-		expect(await panel(s)).not.toContain("I can't delete");
+		expect(await panel(s)).not.toContain("Can't delete");
 	}, 30_000);
 
 	it("pausing cancels the channel's pending deletes", async () => {

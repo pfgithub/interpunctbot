@@ -202,7 +202,7 @@ describe("panels on the wire", () => {
 				- "peer by admin: You have <@&<role:peer>> now. Press the button again to take it off."
 				- "admins by admin: <:error:0> This button can't give <@&<role:admins>> any more: the member who posted it can no longer give that role."
 				- "high by admin: <:error:0> This button can't give <@&<role:high>> any more: the member who posted it can no longer give that role."
-				- "high by owner: <:error:0> I can't give <@&<role:high>>: I need Manage Roles, and my highest role must be above it."
+				- "high by owner: <:error:0> inter·punct can't give <@&<role:high>>: inter·punct needs Manage Roles, and its highest role must be above that role."
 				- "mods by mod: <:error:0> This button can't give <@&<role:mods>> any more: the member who posted it can no longer give that role."
 				- "cool by alice: <:error:0> This button can't give <@&<role:cool>> any more: the member who posted it can no longer give that role."
 			`);
@@ -281,7 +281,7 @@ describe("panels on the wire", () => {
 				id,
 			);
 			expect(t.discord.redact(r.data.content)).toBe(
-				"<:error:0> This button can't give its role here: the role doesn't exist, or you or I can't give it.",
+				"<:error:0> This button can't give its role here: the role doesn't exist, or you or inter·punct can't give it.",
 			);
 		});
 

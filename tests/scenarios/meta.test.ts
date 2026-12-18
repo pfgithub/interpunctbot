@@ -135,7 +135,7 @@ describe("the old log commands", () => {
 			[s.guild.id],
 		);
 		const gone =
-			"isn't a command anymore. I stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.";
+			"isn't a command anymore. inter·punct stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.";
 		expect(await run(s.general, s.owner, "ip!downloadLog")).toEqual([
 			`<@<user:owner>>, \`ip!downloadlog\` ${gone}`,
 		]);
@@ -223,10 +223,10 @@ describe("what the bot lacks in the channel", () => {
 			t.discord.slashCommand(general, member, "test"),
 		);
 		expect(t.discord.redact(textOf(test.data))).toMatchInlineSnapshot(`
-			"<:warning:0> I'm online and can reply here.
-			In this channel I don't have:
+			"<:warning:0> inter·punct is online and can reply here.
+			In this channel inter·punct doesn't have:
 			- **Manage Messages**, for autodelete and purge
-			-# Give them to my role in Server Settings → Roles, or in this channel's permissions."
+			-# Give them to inter·punct's role in Server Settings → Roles, or in this channel's permissions."
 		`);
 		const diagnose = await t.discord.waitForInteractionResponse(
 			t.discord.slashCommand(general, member, "diagnose"),
@@ -236,9 +236,9 @@ describe("what the bot lacks in the channel", () => {
 			Server ID: \`<guild:test guild>\` (shard id 0)
 
 			### This channel
-			In this channel I don't have:
+			In this channel inter·punct doesn't have:
 			- **Manage Messages**, for autodelete and purge
-			-# Give them to my role in Server Settings → Roles, or in this channel's permissions.
+			-# Give them to inter·punct's role in Server Settings → Roles, or in this channel's permissions.
 
 			### Support server
 			If you need help with the bot, ask on [the support server](<https://interpunct.info/support>)."
@@ -275,13 +275,13 @@ describe("what the bot lacks in the channel", () => {
 			Server ID: \`<guild:test guild>\` (shard id 0)
 
 			### This channel
-			In this channel I don't have:
+			In this channel inter·punct doesn't have:
 			- **Send Messages**, to answer text commands
 			- **Embed Links**, for link previews and some replies
 			- **Add Reactions**, for games and tickets' reactions
 			- **Read Message History**, to reply to messages
 			- **Manage Messages**, for autodelete and purge
-			-# Give them to my role in Server Settings → Roles, or in this channel's permissions.
+			-# Give them to inter·punct's role in Server Settings → Roles, or in this channel's permissions.
 
 			### Support server
 			If you need help with the bot, ask on [the support server](<https://interpunct.info/support>)."

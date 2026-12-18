@@ -193,7 +193,7 @@ describe("quickrank: ranks from a ticket header", () => {
 		const r = await t.discord.waitForInteractionResponse(ix);
 		// the channel is told, and the giver gets what was given with Undo, privately
 		expect(t.discord.redact(layoutText(r.data))).toBe(
-			"Gave <@<user:member>> <@&<role:SUB-15>> and <@&<role:SUB-10>>.\n-# I posted it in the channel.\n[↩️ Undo]",
+			"Gave <@<user:member>> <@&<role:SUB-15>> and <@&<role:SUB-10>>.\n-# Posted it in the channel.\n[↩️ Undo]",
 		);
 		const announce = await t.discord.waitForBotMessage(channel, {
 			after: start,
@@ -281,7 +281,7 @@ describe("quickrank: ranks from a ticket header", () => {
 				  },
 				  "flags": 32832,
 				  "text": "Gave <@<user:member>> <@&<role:SUB-15>> and <@&<role:SUB-10>>.
-				-# I posted it in the channel.
+				-# Posted it in the channel.
 				[↩️ Undo]",
 				  "type": 4,
 				}

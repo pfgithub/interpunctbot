@@ -341,7 +341,7 @@ In the slash form, the options are suggested as you type them.
 			difficulties: readonly string[],
 			themes: readonly string[],
 		): Plain =>
-			plain`I don't know the option ${option}. Options: a difficulty (${difficulties.join(", ")}), a mine percentage like 20%, a size like 10x10, a theme (${themes.join(", ")}), flag, group.`,
+			plain`There's no option ${option}. Options: a difficulty (${difficulties.join(", ")}), a mine percentage like 20%, a size like 10x10, a theme (${themes.join(", ")}), flag, group.`,
 		/** the difficulties' names in the board's heading */
 		difficulties: {
 			easy: "easy",
@@ -388,13 +388,13 @@ The reminder is a DM with your message, when and where you set it, and a link ba
 		/** the usage line's placeholder for the time */
 		whenLabel: "time",
 		/** the confirmation: when the DM comes (in seconds) */
-		set: (s: number) => md`⏰ I'll DM you <t:${s}:R>, on <t:${s}:f>.`,
+		set: (s: number) => md`⏰ You'll get a DM <t:${s}:R>, on <t:${s}:f>.`,
 		cancel: "Cancel reminder",
 		cancelWhat: "cancel this reminder",
 		// prettier-ignore
 		sentAlready: md`-# This reminder was sent already.`,
 		// prettier-ignore
-		canceled: md`Reminder canceled. I won't send it. To remind yourself at another time, set a new one.`,
+		canceled: md`Reminder canceled: it won't be sent. To remind yourself at another time, set a new one.`,
 		/** the DM's note when it's sent late: when it was due (in seconds) */
 		late: (s: number) =>
 			md`\n-# Sent late: this reminder was due <t:${s}:R>, while the bot was offline.`,

@@ -97,7 +97,7 @@ describe("a press on an element that can't act", () => {
 		const nokind = add.replace("|FWCOUNT|", "|NOSUCHKIND|");
 		const old = t.discord.botMessageWith(s.general, [nokind]);
 		expect(shown(await click(old, s.alice, nokind))).toBe(
-			"4 <:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
+			"4 <:error:0> This message is out of date, and inter·punct couldn't update it. Use the command again to get a new one.",
 		);
 	});
 
@@ -111,7 +111,7 @@ describe("a press on an element that can't act", () => {
 			["null", rowOf(add)],
 		);
 		expect(shown(await click(msg, s.alice, add))).toBe(
-			"4 <:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
+			"4 <:error:0> This message is out of date, and inter·punct couldn't update it. Use the command again to get a new one.",
 		);
 		await t.bot.waitForEvent({
 			event: "errorReportSaved",
@@ -212,7 +212,7 @@ describe("a press on an element that can't act", () => {
 			);
 		// not opened from a message: nothing to update
 		expect(shown(await submit())).toBe(
-			"4 <:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
+			"4 <:error:0> This message is out of date, and inter·punct couldn't update it. Use the command again to get a new one.",
 		);
 		// the typed name is dropped: the message shows the stored state again
 		expect(shown(await submit(msg))).toBe("7 **Count**: 1");

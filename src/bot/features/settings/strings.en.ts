@@ -78,7 +78,7 @@ export const en = defineCatalog({
 		/** where the old settings are now */
 		general: (settings: Text) => md`Open ${settings}, then **General**.`,
 		// prettier-ignore
-		noBotManagerRole: md`There's no bot manager role: changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles.`,
+		noBotManagerRole: md`There's no bot manager role: changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles.`,
 	},
 	/** the Configuration help page (docs text) */
 	page: {

@@ -10,7 +10,7 @@ exports[`panels on the wire > role buttons > a preview's role buttons say why th
 - route="POST /interactions callback"
   body: type=4
     data:
-      content="<:error:0> I do not have permission to give people <@&<role:high>>. I must have permission to Manage Roles and my highest role must be higher than the role I am trying to give."
+      content="<:error:0> inter·punct doesn't have permission to give people <@&<role:high>>. It needs Manage Roles, and its highest role must be higher than the role it gives."
       allowed_mentions={"parse":[]}
       flags=64
 - route="POST /interactions callback"
@@ -25,7 +25,7 @@ exports[`panels on the wire > role buttons > a role button whose sender left, or
 - route="POST /interactions callback"
   body: type=4
     data:
-      content="<:error:0> I can't give <@&<role:cool>>: I need Manage Roles, and my highest role must be above it."
+      content="<:error:0> inter·punct can't give <@&<role:cool>>: inter·punct needs Manage Roles, and its highest role must be above that role."
       allowed_mentions={"parse":[]}
       flags=64
 - route="POST /interactions callback"

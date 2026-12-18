@@ -82,7 +82,7 @@ describe("panel buttons", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "<:error:0> I don't have this button anymore, so it does nothing. Use the command again to get new buttons.",
+				    "content": "<:error:0> This button doesn't exist anymore, so it does nothing. Use the command again to get new buttons.",
 				    "flags": 64,
 				  },
 				  "kind": "callback",
@@ -180,7 +180,7 @@ describe("panel buttons", () => {
 			);
 			const { r } = await click(s.msg, s.alice, s.id);
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
-				`"<:error:0> I can't give <@&<role:cool>>: I need Manage Roles, and my highest role must be above it."`,
+				`"<:error:0> inter·punct can't give <@&<role:cool>>: inter·punct needs Manage Roles, and its highest role must be above that role."`,
 			);
 		});
 	});

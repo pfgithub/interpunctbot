@@ -147,7 +147,7 @@ describe("message tools", () => {
 				});
 		});
 
-		it("a channel where the sender can't manage messages, or I can't post, is left out and said", async () => {
+		it("a channel where the sender can't manage messages, or inter·punct can't post, is left out and said", async () => {
 			const s = setup();
 			const mods = s.guild.addRole("mods", Perm.ManageMessages);
 			const mod = s.guild.addUser("mod", [mods]);
@@ -180,8 +180,8 @@ describe("message tools", () => {
 			);
 			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(`
 				"<:warning:0> Sent in <#<channel:general>>.
-				You need **Manage Messages** in <#<channel:announcements>> to have me post there.
-				I can't send messages in <#<channel:locked>>: give me **Send Messages** there, or choose another channel."
+				You need **Manage Messages** in <#<channel:announcements>> to have inter·punct post there.
+				inter·punct can't send messages in <#<channel:locked>>: give it **Send Messages** there, or choose another channel."
 			`);
 			expect(sent.map((c) => t.discord.redact(c.params.channel))).toEqual(
 				["<channel:general>"],
@@ -255,7 +255,7 @@ describe("message tools", () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
 			expect(await run(s.general, s.owner, "ip!send")).toEqual([
-				"<@<user:owner>>, Press **Write** to write the message and choose the channels; I'll post it there.",
+				"<@<user:owner>>, Press **Write** to write the message and choose the channels; inter·punct posts it there.",
 			]);
 			const msg = t.discord.botMessagesIn(s.general).at(-1)!;
 			const button = buttonsOf(msg)[0]!;
@@ -317,7 +317,7 @@ describe("message tools", () => {
 			);
 			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(`
 				"<:warning:0> Sent in <#<channel:general>>.
-				I couldn't post in <#<channel:other>>: check that I can View Channel and Send Messages there."
+				Couldn't post in <#<channel:other>>: check that inter·punct can View Channel and Send Messages there."
 			`);
 			expect(sent.map((c) => t.discord.redact(c.params.channel))).toEqual(
 				["<channel:general>", "<channel:other>"],
@@ -560,7 +560,7 @@ describe("message tools", () => {
 			expect(r.type).toBe(4);
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
 			expect(t.discord.redact(r.data.content)).toBe(
-				"<:error:0> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
+				"<:error:0> You need permission to Manage Messages in <#<channel:general>> in order to edit inter·punct's message.",
 			);
 			// a hand-made submit is refused too
 			const r2 = await submit(
@@ -571,7 +571,7 @@ describe("message tools", () => {
 				"hijacked",
 			);
 			expect(t.discord.redact(r2.data.content)).toBe(
-				"<:error:0> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
+				"<:error:0> You need permission to Manage Messages in <#<channel:general>> in order to edit inter·punct's message.",
 			);
 			expect(msg.content).toBe(original);
 		});
@@ -588,7 +588,7 @@ describe("message tools", () => {
 				"x".repeat(2001),
 			);
 			expect(t.discord.redact(r.data.content)).toBe(
-				"<:error:0> I can't edit in more than 2000 characters (that's 2001).",
+				"<:error:0> A message can be at most 2000 characters (that's 2001).",
 			);
 			expect(msg.content).toBe(original);
 		});
@@ -608,7 +608,7 @@ describe("message tools", () => {
 			);
 		});
 
-		it("Discord slow to give me the message: too late to open the editor, says so", async () => {
+		it("Discord slow to give the message: too late to open the editor, says so", async () => {
 			const s = setup();
 			const { prompt, button } = await editPrompt(s);
 			// past the auto-defer (2 s): a modal has to be the first response
@@ -656,7 +656,7 @@ describe("message tools", () => {
 			t.discord.userDeletes(msg);
 			const r = await pressEdit(prompt, s.owner, button.custom_id);
 			expect(t.discord.redact(r.data.content)).toBe(
-				"<:error:0> I can't find that message any more.",
+				"<:error:0> That message isn't there any more.",
 			);
 		});
 
@@ -715,7 +715,7 @@ describe("message tools", () => {
 			const r = await pressEdit(prompt, s.owner, button.custom_id);
 			expect(r.type).toBe(4);
 			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
-				`"<:error:0> I can't open that message as a design: Buttons in a design can only be links, or inter·punct's own blocks from the editor: the bot doesn't know what another button would do."`,
+				`"<:error:0> That message can't be opened as a design: Buttons in a design can only be links, or inter·punct's own blocks from the editor: the bot doesn't know what another button would do."`,
 			);
 		});
 
@@ -752,7 +752,7 @@ describe("message tools", () => {
 			);
 			const r = await submit(s, prompt, s.owner, button.custom_id, code);
 			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
-				`"<:error:0> That design and my buttons on the message are too many parts for one message. Make the design smaller."`,
+				`"<:error:0> That design and inter·punct's buttons on the message are too many parts for one message. Make the design smaller."`,
 			);
 			expect(panel.components).toEqual(before);
 		});
@@ -767,7 +767,7 @@ describe("message tools", () => {
 			const { prompt, button } = await editPrompt(s, theirs);
 			const r = await pressEdit(prompt, s.owner, button.custom_id);
 			expect(t.discord.redact(r.data.content)).toBe(
-				"<:error:0> That message was sent by <@<user:member>>, but I can only edit my own messages.",
+				"<:error:0> That message was sent by <@<user:member>>, but inter·punct can only edit its own messages.",
 			);
 		});
 	});
@@ -789,10 +789,10 @@ describe("message tools", () => {
 		expect(replies).toMatchInlineSnapshot(`
 			[
 			  "<@<user:owner>>, \`ip!sendmsg\` has a new home. Use </send:<id>>: it opens a form for the message and the channels.",
-			  "<@<user:owner>>, \`ip!editmsg\` has a new home. To edit a message I sent, right-click it (on a phone, hold it), then **Apps** → **interpunct** → **Edit**.",
-			  "<@<user:owner>>, \`ip!updatemsg\` has a new home. To edit a message I sent, right-click it (on a phone, hold it), then **Apps** → **interpunct** → **Edit**.",
+			  "<@<user:owner>>, \`ip!editmsg\` has a new home. To edit a message inter·punct sent, right-click it (on a phone, hold it), then **Apps** → **interpunct** → **Edit**.",
+			  "<@<user:owner>>, \`ip!updatemsg\` has a new home. To edit a message inter·punct sent, right-click it (on a phone, hold it), then **Apps** → **interpunct** → **Edit**.",
 			  "<@<user:owner>>, \`ip!viewmsgsource\` has a new home. To see a message's text with its formatting, right-click it (on a phone, hold it), then **Apps** → **interpunct** → **View source**.",
-			  "<@<user:owner>>, \`editmsg\` has a new home. To edit a message I sent, right-click it (on a phone, hold it), then **Apps** → **interpunct** → **Edit**.",
+			  "<@<user:owner>>, \`editmsg\` has a new home. To edit a message inter·punct sent, right-click it (on a phone, hold it), then **Apps** → **interpunct** → **Edit**.",
 			]
 		`);
 	});
@@ -1106,7 +1106,7 @@ describe("message tools", () => {
 				[
 				  4,
 				  64,
-				  "There's nothing I can do with this message.",
+				  "There's nothing to do with this message.",
 				  [],
 				]
 			`);
@@ -1121,12 +1121,12 @@ describe("message tools", () => {
 			const r = await t.discord.waitForInteractionResponse(ix);
 			expect([r.type, r.data.flags, t.discord.redact(r.data.content)])
 				.toMatchInlineSnapshot(`
-				[
-				  4,
-				  64,
-				  "<:error:0> I can't find that message.",
-				]
-			`);
+					[
+					  4,
+					  64,
+					  "<:error:0> Couldn't find that message.",
+					]
+				`);
 		});
 
 		it("buttons with an unknown action, or for a deleted message", async () => {
@@ -1149,7 +1149,7 @@ describe("message tools", () => {
 			expect(replies).toMatchInlineSnapshot(`
 				[
 				  "<:error:0> That action is no longer available.",
-				  "<:error:0> I can't find that message any more.",
+				  "<:error:0> That message isn't there any more.",
 				]
 			`);
 		});
@@ -1174,7 +1174,7 @@ describe("message tools", () => {
 			const r = await press(opened, mod, buttons[0]);
 			expect(r.type).toBe(4);
 			expect(t.discord.redact(r.data.content)).toBe(
-				"<:error:0> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
+				"<:error:0> You need permission to Manage Messages in <#<channel:general>> in order to edit inter·punct's message.",
 			);
 		});
 	});

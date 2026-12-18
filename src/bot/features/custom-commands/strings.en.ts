@@ -35,7 +35,7 @@ Saved replies are your own text commands, like \`rules\` or \`faq\`, that reply 
 {LinkSummary|/help/customcommands/quotes}
 
 ### Common problems
-- "… is one of my own commands" → Pick a name that isn't one of {Interpunct}'s commands.
+- "… is one of inter·punct's own commands" → Pick a name that isn't one of {Interpunct}'s commands.
 - "… takes nothing after its name" → Use the saved reply on its own. To answer someone, reply to their message with it.
 - Mentions in the text are shown but don't ping anyone.
 `,
@@ -107,9 +107,9 @@ To point a list at another paste, rename it or delete it, press **Edit** on it i
 		noPaste: (list: Text) =>
 			md`There's no list named ${list}.\n> More Info: <https://interpunct.info/lists>`,
 		pasteGone: (list: Text, pasteId: string) =>
-			md`I couldn't get the list ${list} from pastebin: <https://pastebin.com/${pasteId}> was deleted or isn't public.\n> More Info: <https://interpunct.info/lists>`,
+			md`Couldn't get the list ${list} from pastebin: <https://pastebin.com/${pasteId}> was deleted or isn't public.\n> More Info: <https://interpunct.info/lists>`,
 		pastebinDown: (list: Text) =>
-			md`I couldn't get the list ${list}: pastebin didn't answer. Try again in a bit.`,
+			md`Couldn't get the list ${list}: pastebin didn't answer. Try again in a bit.`,
 		/** shown as the quote when none has the words */
 		noResults: (search: string) => plain`No results for ${search}.`,
 	},
@@ -130,7 +130,7 @@ To point a list at another paste, rename it or delete it, press **Edit** on it i
 		reserved: (name: Text) =>
 			md`${name} can't be a command's name. Choose another.`,
 		builtIn: (name: Text) =>
-			md`${name} is one of my own commands. Choose another name.`,
+			md`${name} is one of inter·punct's own commands. Choose another name.`,
 		// prettier-ignore
 		noName: md`Give it a name: members type it after the prefix.`,
 		// prettier-ignore
@@ -206,7 +206,7 @@ To point a list at another paste, rename it or delete it, press **Edit** on it i
 		linkSample: "https://pastebin.com/NFuKYjUN",
 		/** how a paste becomes quotes, and how members use the list */
 		// prettier-ignore
-		howTo: md`-# Put a blank line between quotes; end one with " - " and a name to credit it. I download the paste each time, so edits to it show at once. Members add a number for that quote, words for a quote with them, \`single\` for one line, \`quickread\` for a reply that goes after a second.`,
+		howTo: md`-# Put a blank line between quotes; end one with " - " and a name to credit it. inter·punct downloads the paste each time, so edits to it show at once. Members add a number for that quote, words for a quote with them, \`single\` for one line, \`quickread\` for a reply that goes after a second.`,
 		/** the panel command form */
 		editPanel: "Edit the panel's command",
 		panelAbout: (panelName: Text | undefined) =>
@@ -276,7 +276,7 @@ To point a list at another paste, rename it or delete it, press **Edit** on it i
 		// prettier-ignore
 		needSend: md`You need **Send Messages** in that channel to answer there.`,
 		cantReply:
-			"I couldn't reply there: I can't send messages in that channel.",
+			"Couldn't reply there: inter·punct can't send messages in that channel.",
 		// prettier-ignore
 		answered: md`Answered.`,
 	},

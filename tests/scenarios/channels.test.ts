@@ -522,7 +522,7 @@ describe("channel management", () => {
 			).toMatchInlineSnapshot(`
 				[
 				  "<@<user:owner>>, <:warning:0> Sent in <#<channel:other>>.
-				I can't send messages in <#<channel:locked>>: give me **Send Messages** there, or choose another channel.",
+				inter·punct can't send messages in <#<channel:locked>>: give it **Send Messages** there, or choose another channel.",
 				]
 			`);
 		});
@@ -548,7 +548,7 @@ describe("channel management", () => {
 			expect(await run(general, mod, `ip!send <#${staff.id}> hi`))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:mod>>, <:error:0> You can't send messages in <#<channel:staff>>, so I won't post there for you: choose another channel.",
+					  "<@<user:mod>>, <:error:0> You can't send messages in <#<channel:staff>>, so inter·punct won't post there for you: choose another channel.",
 					]
 				`);
 			expect(
@@ -563,7 +563,7 @@ describe("channel management", () => {
 			expect(await run(s.general, s.owner, "ip!send hi"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, Press **Write** to write the message and choose the channels; I'll post it there.",
+					  "<@<user:owner>>, Press **Write** to write the message and choose the channels; inter·punct posts it there.",
 					]
 				`);
 		});
@@ -656,7 +656,7 @@ describe("channel management", () => {
 				expect(
 					t.discord.redact(reply.body.content),
 				).toMatchInlineSnapshot(
-					`"<@<user:member>>, <:error:0> That file is too big for me to post again: 25 MB at most."`,
+					`"<@<user:member>>, <:error:0> That file is too big to post again: 25 MB at most."`,
 				);
 				expect(cmd.deleted).toBe(false);
 			});
@@ -692,7 +692,7 @@ describe("channel management", () => {
 			expect(await run(general, member, "ip!spoiler secret"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> I need the **Manage Messages** permission in this channel to use \`ip!spoiler\`. Give it to my role in the channel's permissions, then try again.",
+					  "<@<user:member>>, <:error:0> inter·punct needs the **Manage Messages** permission in this channel to use \`ip!spoiler\`. Give it to inter·punct's role in the channel's permissions, then try again.",
 					]
 				`);
 		});
@@ -828,7 +828,7 @@ describe("channel management", () => {
 				match: /permissions/,
 			});
 			expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:0> I need the **Manage Messages** permission in this channel to use </purge:<id>>. Give it to my role in the channel's permissions, then try again."`,
+				`"<@<user:owner>>, <:error:0> inter·punct needs the **Manage Messages** permission in this channel to use </purge:<id>>. Give it to inter·punct's role in the channel's permissions, then try again."`,
 			);
 			expect(t.discord.botMessagesIn(general)).toHaveLength(1);
 			expect(
@@ -1033,7 +1033,7 @@ describe("channel management", () => {
 				t.discord.existingMessage(s.general, s.member, "after " + i);
 			const { r } = await fromHere(first, s.owner);
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
-				`"<:error:0> That message is more than 100 messages up (or gone): I can delete at most the last 100 at once."`,
+				`"<:error:0> That message is more than 100 messages up (or gone): at most the last 100 can be deleted at once."`,
 			);
 		});
 
@@ -1240,7 +1240,7 @@ describe("channel management", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "<:error:0> I need a length of time here, like 10s, 5m or 1h.
+				    "content": "<:error:0> This needs a length of time, like 10s, 5m or 1h.
 				Usage: \`/slowmode duration:<time> channel:[channel]\`
 				[Help: slowmode](<https://interpunct.info/help/channels/slowmode>)",
 				    "flags": 64,
@@ -1310,7 +1310,7 @@ describe("channel management", () => {
 			).toMatchInlineSnapshot(`
 				[
 				  "<@<user:owner>>, <:error:0> <#<channel:voice>> isn't a text channel: choose another channel.
-				I can't send messages in <#<channel:locked>>: give me **Send Messages** there, or choose another channel.",
+				inter·punct can't send messages in <#<channel:locked>>: give it **Send Messages** there, or choose another channel.",
 				]
 			`);
 		});
@@ -1357,7 +1357,7 @@ describe("channel management", () => {
 			expect(await run(s.general, s.owner, `ip!send <#${theirs.id}> hi`))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, Press **Write** to write the message and choose the channels; I'll post it there.",
+					  "<@<user:owner>>, Press **Write** to write the message and choose the channels; inter·punct posts it there.",
 					]
 				`);
 			expect(
@@ -1401,10 +1401,10 @@ describe("channel management", () => {
 			const s = setup();
 			expect(await run(s.general, s.member, "ip!settings logging"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, \`ip!settings logging\` isn't a command anymore. I stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.",
-				]
-			`);
+					[
+					  "<@<user:member>>, \`ip!settings logging\` isn't a command anymore. inter·punct stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.",
+					]
+				`);
 		});
 
 		it("help pages", async () => {
