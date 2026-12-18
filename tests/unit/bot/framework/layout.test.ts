@@ -11,6 +11,7 @@ import {
 	fitsLimits,
 	gallery,
 	layout,
+	prefixLayout,
 	row,
 	section,
 	separator,
@@ -24,7 +25,12 @@ import {
 	select,
 	type LegacyMessage,
 } from "../../../../src/bot/framework/message";
-import { markup, mention, raw } from "../../../../src/bot/framework/markup";
+import {
+	markdownOf,
+	markup,
+	mention,
+	raw,
+} from "../../../../src/bot/framework/markup";
 import { reply } from "../../../../src/bot/framework/response";
 import { wireView } from "../../../../src/bot/framework/view";
 import { fwHarness } from "../../helpers/framework-harness";
@@ -145,6 +151,25 @@ describe("layouts", () => {
 			users: ["1"],
 			roles: ["2"],
 		});
+	});
+
+	it("put a text command's mention before the first text, or above it when it starts a heading", () => {
+		const texts = (l: Layout) =>
+			l.layout.map((b) =>
+				b.type === "text" ? markdownOf(b.text) : b.type,
+			);
+		const prefix = raw("<@1>, ");
+		expect(
+			texts(prefixLayout(layout([textBlock("Saved.")]), prefix)),
+		).toEqual(["<@1>, Saved."]);
+		expect(
+			texts(
+				prefixLayout(
+					layout([textBlock(raw("## Settings\nx"))]),
+					prefix,
+				),
+			),
+		).toEqual(["<@1>, ", "## Settings\nx"]);
 	});
 
 	it("clear a legacy message's content and embeds when they upgrade it", () => {

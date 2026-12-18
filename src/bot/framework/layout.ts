@@ -18,7 +18,7 @@ import {
 	MAX_SECTION_TEXTS,
 } from "./limits";
 import * as d from "discord-api-types/v10";
-import { concatText, mergePings, Text } from "./markup";
+import { concatText, markdownOf, mergePings, Text } from "./markup";
 import { textOf, type PlainLike, type TextLike } from "./i18n";
 import { markdownField, plainField } from "./wire-text";
 import {
@@ -180,13 +180,18 @@ export function resolveLayoutActions<M>(
 	};
 }
 
+/** Markdown that is a heading, subtext, list, quote or code block where a line starts with it. */
+const BLOCK_START = /^(#{1,3} |-# |[-*] |\d+\. |>|```)/;
+
 /**
  * The layout with `prefix` before its first text: in the leading text block, or in a new
  * one when the layout doesn't start with text. Text command replies and reply tones use it.
  */
 export function prefixLayout(l: Layout, prefix: Text): Layout {
 	const [first, ...rest] = l.layout;
-	if (first?.type === "text")
+	// a heading, list or quote only shows as one at the start of a line: the prefix goes
+	// in a text of its own above it
+	if (first?.type === "text" && !BLOCK_START.test(markdownOf(first.text)))
 		return {
 			...l,
 			layout: [
