@@ -26,14 +26,12 @@ import {
 	type Catalog,
 	type Modal,
 	nameCommand,
-	docsUrl,
 } from "../../framework";
 import { TICKET_COMMAND } from "./name";
 import { scheduleAutoclose } from "./autoclose";
 import type { TicketCtx } from "./close";
 import { ticketRankMenu } from "../quickrank/ticket-menu";
 import { ticketName, ticketTopic } from "./channel";
-import { SETUP_PAGE } from "./docs";
 import { controlsRow } from "./controls";
 import { logNotice } from "./logs";
 import {
@@ -289,8 +287,7 @@ export const createTicketButton = route({
 		const answer = answered ? ctx.input?.text("answer").trim() : undefined;
 		const said = ctx.t.tickets.create;
 		const ticket = await nameCommand(ctx, TICKET_COMMAND);
-		if (!config.category)
-			return fail(said.notSetUp(ticket, docsUrl(SETUP_PAGE)));
+		if (!config.category) return fail(said.notSetUp(ticket));
 		return defer("private", async () => {
 			const opened = await createTicket(
 				ctx,
@@ -300,7 +297,7 @@ export const createTicketButton = route({
 			if ("problem" in opened)
 				return fail(
 					opened.problem === "full"
-						? said.full(CATEGORY_MAX, ticket)
+						? said.full
 						: said.missing(ticket),
 				);
 			return reply(

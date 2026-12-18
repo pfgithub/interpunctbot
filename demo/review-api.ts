@@ -23,6 +23,11 @@ export type ReviewString = {
 	status: "waiting" | "approved";
 	/** the code approved for it before it changed */
 	was?: string;
+	/**
+	 * with `--since <commit>`, where its code differs from that commit's: the code then, and
+	 * why it changed (plans/wording-review.md), if that says
+	 */
+	before?: { source: string; why?: string };
 	/** what the catalog's comments say about it */
 	note?: string;
 	/** its examples the owner flagged, with their notes on what to come back to them for */
@@ -59,6 +64,8 @@ export type ReviewState = {
 	contexts: Context[];
 	/** when the tests were recorded (ms), or undefined if they haven't been */
 	recordedAt?: number;
+	/** the commit `before` compares with (`--since`) */
+	since?: string;
 };
 
 /** The trees of some contexts, with the code now, and an entry's code as being written. */

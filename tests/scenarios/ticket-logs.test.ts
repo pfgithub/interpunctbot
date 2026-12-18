@@ -207,7 +207,7 @@ describe("tickets: servers with the old ticket logs", () => {
 		expect(panel.text).toContain(
 			"\n-# <#" +
 				logs.id +
-				"> gets a line when a ticket opens, closes or is reopened, as set up before the panel.",
+				"> gets a line when a ticket opens, closes or is reopened.",
 		);
 		await panel.press("Stop the logs");
 		expect(panel.text).toContain(

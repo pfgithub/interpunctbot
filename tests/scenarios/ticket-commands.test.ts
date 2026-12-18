@@ -230,7 +230,7 @@ describe("ticket commands", () => {
 			.toMatchInlineSnapshot(`
 				[
 				  "<:warning:0> inter·punct can't send messages in <#<channel:transcripts>>. Give inter·punct's role **View Channel** and **Send Messages** there, then post it again.
-				It isn't posted. The form keeps what you wrote for when you try again.",
+				Nothing was posted. The form still has what you wrote.",
 				]
 			`);
 		expect(
@@ -258,7 +258,7 @@ describe("ticket commands", () => {
 			"ip!ticket",
 		);
 		expect(again.text).toContain(
-			"⚠️ The message you wrote for the button isn't posted yet: send its form again.",
+			"⚠️ The button's message isn't posted yet. Send its form again.",
 		);
 	});
 
@@ -275,7 +275,7 @@ describe("ticket commands", () => {
 		const first = t.discord.botMessagesIn(s.requests).at(-1)!;
 		// the form starts with the default message and label, and they're posted as they are
 		expect(first.content).toBe(
-			"**Need help?** Press the button to open a ticket: a private channel where you can talk to the staff.",
+			"**Need help?** Press the button to open a private channel with the staff.",
 		);
 		expect(
 			(first.components as any[])[0].components.map(
@@ -288,7 +288,7 @@ describe("ticket commands", () => {
 				replies(await panel.submit({ Channel: [s.config.id] })),
 			),
 		).toEqual([
-			`Posted in <#<channel:config>>. The button in <#<channel:rank-requests>> still opens tickets too: delete [its message](https://discord.com/channels/<guild:test guild>/<channel:rank-requests>/<id>) if you don't want it there.`,
+			`Posted in <#<channel:config>>. [The button](https://discord.com/channels/<guild:test guild>/<channel:rank-requests>/<id>) in <#<channel:rank-requests>> still works too.`,
 		]);
 		expect(t.discord.messages.has(first.id)).toBe(true);
 		expect((await stored(s))?.button?.channel).toBe(s.config.id);
@@ -303,12 +303,12 @@ describe("ticket commands", () => {
 			"ip!ticket",
 		);
 		expect(t.discord.redact(panel.text)).toContain(
-			"-# Ready: members open tickets by reacting in <#<channel:rank-requests>>.\n-# Reacting to [a message](https://discord.com/channels/<guild:test guild>/<channel:rank-requests>/<id>) in <#<channel:rank-requests>> opens a ticket too, as set up before the button. To use only the button, stop it.",
+			"-# Ready: members open tickets by reacting in <#<channel:rank-requests>>.\n-# Reacting to [this message](https://discord.com/channels/<guild:test guild>/<channel:rank-requests>/<id>) in <#<channel:rank-requests>> also opens a ticket.",
 		);
 		await panel.press("Stop the reactions");
 		expect((await stored(s))?.invitationStopped).toBe(true);
 		expect(t.discord.redact(panel.text)).toContain(
-			"-# Almost ready: post the button where members ask for help.\n-# Reacting to [the old message](https://discord.com/channels/<guild:test guild>/<channel:rank-requests>/<id>) in <#<channel:rank-requests>> no longer opens a ticket.",
+			"-# Almost ready: post the button.\n-# Reacting to [the old message](https://discord.com/channels/<guild:test guild>/<channel:rank-requests>/<id>) in <#<channel:rank-requests>> no longer opens a ticket.",
 		);
 		const start = t.discord.mark();
 		t.discord.userReacts(s.invitation, s.member, "📬");
@@ -421,9 +421,7 @@ describe("ticket commands", () => {
 			expect(await stored(s))?.toBeTruthy();
 
 			await confirm.press("Turn tickets off");
-			expect(t.discord.redact(confirm.text)).toBe(
-				"Tickets are off. To set them up again, use </ticket:<id>>.",
-			);
+			expect(t.discord.redact(confirm.text)).toBe("Tickets are off.");
 		} finally {
 			t.discord.storeInteractionReplies = false;
 		}
@@ -436,9 +434,7 @@ describe("ticket commands", () => {
 		try {
 			const confirm = await turnOff(s);
 			await confirm.press("Don't ask again");
-			expect(t.discord.redact(confirm.text)).toBe(
-				"Tickets are off. To set them up again, use </ticket:<id>>.",
-			);
+			expect(t.discord.redact(confirm.text)).toBe("Tickets are off.");
 			expect(await stored(s))?.toBeUndefined();
 			expect(
 				await t.bot.query(
@@ -460,9 +456,7 @@ describe("ticket commands", () => {
 				t.discord.redact(
 					replies(await panel.press("Turn tickets off")).join("\n"),
 				),
-			).toBe(
-				"Tickets are off. To set them up again, use </ticket:<id>>.",
-			);
+			).toBe("Tickets are off.");
 		} finally {
 			t.discord.storeInteractionReplies = false;
 		}
@@ -664,7 +658,7 @@ describe("ticket commands", () => {
 		await waitForBot(t.discord);
 		expect((await press(s.member)).data).toMatchObject({
 			content:
-				"<:error:0> You cannot close your own ticket after sending messages in it.",
+				"<:error:0> You can't close your own ticket once you've written in it.",
 			flags: 64,
 		});
 		// staff
@@ -904,7 +898,7 @@ describe("ticket commands", () => {
 			after: start,
 		});
 		expect(t.discord.redact(said.body.content)).toBe(
-			"<:error:0> There was an error closing the ticket.",
+			"<:error:0> Couldn't close the ticket.",
 		);
 		expect(channel.name).toBe("ticket-" + s.member.id);
 		await t.bot.waitForEvent({
@@ -922,10 +916,10 @@ describe("ticket commands", () => {
 		t.discord.clickButton(header, s.owner, headerButton(channel, 0));
 		const said = await t.discord.waitForBotMessage(channel, {
 			after: start,
-			matchText: /error deleting/,
+			matchText: /Couldn't delete this channel/,
 		});
 		expect(t.discord.redact(said.body.content)).toBe(
-			"<:error:0> There was an error deleting this channel. Maybe inter·punct is missing permissions?",
+			"<:error:0> Couldn't delete this channel. Check that inter·punct has **Manage Channels** here.",
 		);
 		expect(channel.name).toBe("closing-ticket-" + s.member.id);
 	});
@@ -1007,7 +1001,7 @@ describe("ticket commands", () => {
 			  {
 			    "content": "-# 🎫 <@<user:member>>'s ticket · <@<user:bot>>
 			<@<user:member>>, Please describe your request.
-			-# A copy of each message here goes to the staff's transcripts.",
+			-# Messages here are copied to the staff's transcripts.",
 			  },
 			]
 		`);
@@ -1305,7 +1299,7 @@ describe("ticket commands", () => {
 		)!;
 		expect([first.data.content, second.data.content]).toEqual([
 			`Your ticket is open: <#${channel.id}>.`,
-			`You have a ticket open already: <#${channel.id}>.`,
+			`You already have a ticket open: <#${channel.id}>.`,
 		]);
 	});
 });

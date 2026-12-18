@@ -996,20 +996,18 @@ exports[`help as the website shows it > example ticket.json 1`] = `
   ## 🎫 Tickets
   -# Ready: members open tickets with [the button](https://discord.com/channels/<guild:Demo server>/<channel:help-desk>/<id>) in #help-desk.
   **Category**
-  -# Each ticket is a channel in it that only the member and your staff can see.
+  -# New tickets are channels in it.
   **Staff**
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
   -# A copy of every message sent in tickets.
-  -# No channel yet? inter·punct makes one for your staff: nobody else can see it.
+  -# Or make a new one that only your staff can see.
   **Close tickets nobody wrote in**
-  -# When the member never writes.
   **When a ticket closes**
-  -# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.
   **Welcome message**
-  -# None: tickets start with “Thanks for opening a ticket. Write what you need here, and the staff will answer.”
+  -# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”
   **Question before it opens**
-  -# None: the ticket opens at once.
+  -# None.
   [‹ All settings]
   ⟨select: Choose a category⟩
   ⟨select: Nobody is pinged⟩
@@ -1022,7 +1020,7 @@ exports[`help as the website shows it > example ticket.json 1`] = `
   [Edit]
   [📮 Change the button] [Open a test ticket] [Turn tickets off]
 inter·punct:
-  **Need help?** Press the button to open a ticket: a private channel where you can talk to the staff.
+  **Need help?** Press the button to open a private channel with the staff.
   [🎫 Open a ticket]"
 `;
 
@@ -1033,20 +1031,18 @@ inter·punct (edited):
   ## 🎫 Tickets
   -# Ready: members open tickets with [the button](https://discord.com/channels/<guild:Demo server>/<channel:help-desk>/<id>) in #help-desk.
   **Category**
-  -# Each ticket is a channel in it that only the member and your staff can see.
+  -# New tickets are channels in it.
   **Staff**
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
   -# A copy of every message sent in tickets.
-  -# No channel yet? inter·punct makes one for your staff: nobody else can see it.
+  -# Or make a new one that only your staff can see.
   **Close tickets nobody wrote in**
-  -# When the member never writes.
   **When a ticket closes**
-  -# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.
   **Welcome message**
-  -# None: tickets start with “Thanks for opening a ticket. Write what you need here, and the staff will answer.”
+  -# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”
   **Question before it opens**
-  -# None: the ticket opens at once.
+  -# None.
   [‹ All settings]
   ⟨select: Choose a category⟩
   ⟨select: Nobody is pinged⟩
@@ -1059,7 +1055,7 @@ inter·punct (edited):
   [Edit]
   [📮 Change the button] [Open a test ticket] [Turn tickets off]
 inter·punct:
-  **Need help?** Press the button to open a ticket: a private channel where you can talk to the staff.
+  **Need help?** Press the button to open a private channel with the staff.
   [🎫 Open a ticket]"
 `;
 

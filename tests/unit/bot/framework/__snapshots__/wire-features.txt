@@ -14,7 +14,7 @@
       contexts=[0]
     ticket:
       type=1
-      description="Set up tickets: a panel of every ticket setting, with a button to post where members open them."
+      description="Set up private channels where members talk to your staff."
       default_member_permissions="268435504"
       options=[]
       contexts=[0]
@@ -69,11 +69,11 @@
         Button style=Secondary custom_id="#0#E|TICKETS|zik0zm|0|a" label="‹ All settings"
       TextDisplay content="## 🎫 Tickets\n-# Not set up: choose a category."
       Container
-        TextDisplay content="**Category**\n-# Each ticket is a channel in it that only the member and your staff can see."
+        TextDisplay content="**Category**\n-# New tickets are channels in it."
         ActionRow
           ChannelSelect custom_id="#1#E|TICKETS|zik0zm|0|v,category" placeholder="Choose a category" default_values=[] channel_types=[4]
         Section
-          TextDisplay content="-# No category yet? inter·punct makes one for your staff: nobody else can see it."
+          TextDisplay content="-# Or make a new one that only your staff can see."
           accessory: Button style=Primary custom_id="#2#E|TICKETS|zik0zm|0|m,category" label="Make one" emoji={"name":"✨"}
         TextDisplay content="**Staff**\n-# Pinged when the member first writes in their ticket."
         ActionRow
@@ -81,7 +81,7 @@
         TextDisplay content="**Transcripts**\n-# A copy of every message sent in tickets."
         ActionRow
           ChannelSelect custom_id="#4#E|TICKETS|zik0zm|0|v,transcripts" placeholder="No transcripts" min_values=0 default_values=[] channel_types=[0]
-        TextDisplay content="**Close tickets nobody wrote in**\n-# When the member never writes."
+        TextDisplay content="**Close tickets nobody wrote in**"
         ActionRow
           SelectMenu custom_id="#5#E|TICKETS|zik0zm|0|v,autoclose" placeholder="Never"
             options:
@@ -91,7 +91,7 @@
               - label="After 1 day" value="86400000" default=false
               - label="After 3 days" value="259200000" default=false
               - label="After 1 week" value="604800000" default=false
-        TextDisplay content="**When a ticket closes**\n-# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts."
+        TextDisplay content="**When a ticket closes**"
         ActionRow
           SelectMenu custom_id="#6#E|TICKETS|zik0zm|0|v,deletetime" placeholder="Delete it after a minute"
             options:
@@ -103,12 +103,12 @@
           SelectMenu custom_id="#7#E|TICKETS|zik0zm|0|v,closing" placeholder="Only staff close tickets, nobody is told" min_values=0 max_values=2
             options:
               - label="Members can close their own ticket" value="creator" description="Even after writing in it" default=true
-              - label="Tell the member when it closes" value="dm" description="In a direct message, with who closed it" default=true
+              - label="Tell the member when it closes" value="dm" description="In a direct message" default=true
         Separator
         Section accessory={"type":2,"style":2,"custom_id":"#8#E|TICKETS|zik0zm|0|w","label":"Edit"}
-          TextDisplay content="**Welcome message**\n-# None: tickets start with “Thanks for opening a ticket. Write what you need here, and the staff will answer.”"
+          TextDisplay content="**Welcome message**\n-# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”"
         Section accessory={"type":2,"style":2,"custom_id":"#9#E|TICKETS|zik0zm|0|q","label":"Edit"}
-          TextDisplay content="**Question before it opens**\n-# None: the ticket opens at once."
+          TextDisplay content="**Question before it opens**\n-# None."
       ActionRow
         Button style=Primary custom_id="#a#E|TICKETS|zik0zm|0|p" label="Post the button" emoji={"name":"📮"} disabled=true
         Button style=Secondary custom_id="#b#E|TICKETS|zik0zm|0|t" label="Open a test ticket" disabled=true
@@ -447,11 +447,11 @@
       Button style=Secondary custom_id="#0#E|TICKETS|zik0zr|0|a" label="‹ All settings"
     TextDisplay content="## 🎫 Tickets\n-# Not set up: choose a category."
     Container
-      TextDisplay content="**Category**\n-# Each ticket is a channel in it that only the member and your staff can see."
+      TextDisplay content="**Category**\n-# New tickets are channels in it."
       ActionRow
         ChannelSelect custom_id="#1#E|TICKETS|zik0zr|0|v,category" placeholder="Choose a category" default_values=[] channel_types=[4]
       Section
-        TextDisplay content="-# No category yet? inter·punct makes one for your staff: nobody else can see it."
+        TextDisplay content="-# Or make a new one that only your staff can see."
         accessory: Button style=Primary custom_id="#2#E|TICKETS|zik0zr|0|m,category" label="Make one" emoji={"name":"✨"}
       TextDisplay content="**Staff**\n-# Pinged when the member first writes in their ticket."
       ActionRow
@@ -459,7 +459,7 @@
       TextDisplay content="**Transcripts**\n-# A copy of every message sent in tickets."
       ActionRow
         ChannelSelect custom_id="#4#E|TICKETS|zik0zr|0|v,transcripts" placeholder="No transcripts" min_values=0 default_values=[] channel_types=[0]
-      TextDisplay content="**Close tickets nobody wrote in**\n-# When the member never writes."
+      TextDisplay content="**Close tickets nobody wrote in**"
       ActionRow
         SelectMenu custom_id="#5#E|TICKETS|zik0zr|0|v,autoclose" placeholder="Never"
           options:
@@ -469,7 +469,7 @@
             - label="After 1 day" value="86400000" default=false
             - label="After 3 days" value="259200000" default=false
             - label="After 1 week" value="604800000" default=false
-      TextDisplay content="**When a ticket closes**\n-# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts."
+      TextDisplay content="**When a ticket closes**"
       ActionRow
         SelectMenu custom_id="#6#E|TICKETS|zik0zr|0|v,deletetime" placeholder="Delete it after a minute"
           options:
@@ -481,12 +481,12 @@
         SelectMenu custom_id="#7#E|TICKETS|zik0zr|0|v,closing" placeholder="Only staff close tickets, nobody is told" min_values=0 max_values=2
           options:
             - label="Members can close their own ticket" value="creator" description="Even after writing in it" default=true
-            - label="Tell the member when it closes" value="dm" description="In a direct message, with who closed it" default=true
+            - label="Tell the member when it closes" value="dm" description="In a direct message" default=true
       Separator
       Section accessory={"type":2,"style":2,"custom_id":"#8#E|TICKETS|zik0zr|0|w","label":"Edit"}
-        TextDisplay content="**Welcome message**\n-# None: tickets start with “Thanks for opening a ticket. Write what you need here, and the staff will answer.”"
+        TextDisplay content="**Welcome message**\n-# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”"
       Section accessory={"type":2,"style":2,"custom_id":"#9#E|TICKETS|zik0zr|0|q","label":"Edit"}
-        TextDisplay content="**Question before it opens**\n-# None: the ticket opens at once."
+        TextDisplay content="**Question before it opens**\n-# None."
     ActionRow
       Button style=Primary custom_id="#a#E|TICKETS|zik0zr|0|p" label="Post the button" emoji={"name":"📮"} disabled=true
       Button style=Secondary custom_id="#b#E|TICKETS|zik0zr|0|t" label="Open a test ticket" disabled=true
@@ -499,11 +499,11 @@
       Button style=Secondary custom_id="#0#E|TICKETS|zik0zs|0|a" label="‹ All settings"
     TextDisplay content="## 🎫 Tickets\n-# Not set up: choose a category."
     Container
-      TextDisplay content="**Category**\n-# Each ticket is a channel in it that only the member and your staff can see."
+      TextDisplay content="**Category**\n-# New tickets are channels in it."
       ActionRow
         ChannelSelect custom_id="#1#E|TICKETS|zik0zs|0|v,category" placeholder="Choose a category" default_values=[] channel_types=[4]
       Section
-        TextDisplay content="-# No category yet? inter·punct makes one for your staff: nobody else can see it."
+        TextDisplay content="-# Or make a new one that only your staff can see."
         accessory: Button style=Primary custom_id="#2#E|TICKETS|zik0zs|0|m,category" label="Make one" emoji={"name":"✨"}
       TextDisplay content="**Staff**\n-# Pinged when the member first writes in their ticket."
       ActionRow
@@ -511,7 +511,7 @@
       TextDisplay content="**Transcripts**\n-# A copy of every message sent in tickets."
       ActionRow
         ChannelSelect custom_id="#4#E|TICKETS|zik0zs|0|v,transcripts" placeholder="No transcripts" min_values=0 default_values=[] channel_types=[0]
-      TextDisplay content="**Close tickets nobody wrote in**\n-# When the member never writes."
+      TextDisplay content="**Close tickets nobody wrote in**"
       ActionRow
         SelectMenu custom_id="#5#E|TICKETS|zik0zs|0|v,autoclose" placeholder="Never"
           options:
@@ -521,7 +521,7 @@
             - label="After 1 day" value="86400000" default=false
             - label="After 3 days" value="259200000" default=false
             - label="After 1 week" value="604800000" default=false
-      TextDisplay content="**When a ticket closes**\n-# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts."
+      TextDisplay content="**When a ticket closes**"
       ActionRow
         SelectMenu custom_id="#6#E|TICKETS|zik0zs|0|v,deletetime" placeholder="Delete it after a minute"
           options:
@@ -533,12 +533,12 @@
         SelectMenu custom_id="#7#E|TICKETS|zik0zs|0|v,closing" placeholder="Only staff close tickets, nobody is told" min_values=0 max_values=2
           options:
             - label="Members can close their own ticket" value="creator" description="Even after writing in it" default=true
-            - label="Tell the member when it closes" value="dm" description="In a direct message, with who closed it" default=true
+            - label="Tell the member when it closes" value="dm" description="In a direct message" default=true
       Separator
       Section accessory={"type":2,"style":2,"custom_id":"#8#E|TICKETS|zik0zs|0|w","label":"Edit"}
-        TextDisplay content="**Welcome message**\n-# None: tickets start with “Thanks for opening a ticket. Write what you need here, and the staff will answer.”"
+        TextDisplay content="**Welcome message**\n-# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”"
       Section accessory={"type":2,"style":2,"custom_id":"#9#E|TICKETS|zik0zs|0|q","label":"Edit"}
-        TextDisplay content="**Question before it opens**\n-# None: the ticket opens at once."
+        TextDisplay content="**Question before it opens**\n-# None."
     ActionRow
       Button style=Primary custom_id="#a#E|TICKETS|zik0zs|0|p" label="Post the button" emoji={"name":"📮"} disabled=true
       Button style=Secondary custom_id="#b#E|TICKETS|zik0zs|0|t" label="Open a test ticket" disabled=true
@@ -786,26 +786,26 @@
 - "ip!ticket logs "
 - send="20"
   body:
-    content="<@30>, `ip!ticket logs` has a new home. Ticket logs are discontinued (Discord now expires attachment links). Choose a transcripts channel in `ip!ticket` instead: it copies every message and attachment sent in a ticket."
+    content="<@30>, `ip!ticket logs` has a new home. Ticket logs are replaced by transcripts, which copy every message and file sent in a ticket. Choose a transcripts channel in `ip!ticket`."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
 - "ip!ticket logs (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!ticket logs` has a new home. Ticket logs are discontinued (Discord now expires attachment links). Choose a transcripts channel in `ip!ticket` instead: it copies every message and attachment sent in a ticket."
+    content="<@30>, `ip!ticket logs` has a new home. Ticket logs are replaced by transcripts, which copy every message and file sent in a ticket. Choose a transcripts channel in `ip!ticket`."
     allowed_mentions={"parse":[],"users":["30"],"roles":[]}
     components=[]
 - "ip!ticket logs (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!ticket logs` has a new home. Ticket logs are discontinued (Discord now expires attachment links). Choose a transcripts channel in `ip!ticket` instead: it copies every message and attachment sent in a ticket."
+    content="<@31>, `ip!ticket logs` has a new home. Ticket logs are replaced by transcripts, which copy every message and file sent in a ticket. Choose a transcripts channel in `ip!ticket`."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
 - "create ticket (not set up)"
 -
   respond: type=4
     data:
-      content="<:error:0> Tickets are not set up on this server. An admin can set them up with `ip!ticket`; see <https://interpunct.info/help/ticket/setup>."
+      content="<:error:0> Tickets aren't set up on this server. Admins can set them up with `ip!ticket`."
       allowed_mentions={"parse":[],"users":[],"roles":[]}
       components=[]
       flags=64
@@ -820,7 +820,7 @@
 - send="998"
   body: allowed_mentions={"parse":[],"users":["31"],"roles":[]} flags=32768
     Container
-      TextDisplay content="<@31>, Thanks for opening a ticket. Write what you need here, and the staff will answer."
+      TextDisplay content="<@31>, Thanks for opening a ticket. Write what you need here and the staff will answer."
       ActionRow
         Button style=Danger custom_id="#0#TICKET_CLOSE" label="Close" emoji={"name":"🗑️"}
 -

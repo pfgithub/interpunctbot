@@ -148,7 +148,7 @@ describe("tickets", () => {
 			  "\`ip!ticket diagnose\` has a new home. Tickets are set up in one place now: </ticket:<id>> has every setting, posts the button members press, and opens a test ticket.",
 			  "\`ip!ticket disable\` has a new home. Tickets are set up in one place now: </ticket:<id>> has every setting, posts the button members press, and opens a test ticket.",
 			  "\`ip!createticketbtn\` has a new home. Tickets are set up in one place now: </ticket:<id>> has every setting, posts the button members press, and opens a test ticket.",
-			  "\`ip!ticket logs\` has a new home. Ticket logs are discontinued (Discord now expires attachment links). Choose a transcripts channel in </ticket:<id>> instead: it copies every message and attachment sent in a ticket.",
+			  "\`ip!ticket logs\` has a new home. Ticket logs are replaced by transcripts, which copy every message and file sent in a ticket. Choose a transcripts channel in </ticket:<id>>.",
 			]
 		`);
 		expect(await stored(s))?.toBeUndefined();
@@ -170,9 +170,7 @@ describe("tickets", () => {
 		expect(panel.button("Post the button")?.disabled).toBe(true);
 
 		await panel.choose("Choose a category", [s.category.id]);
-		expect(status()).toBe(
-			"-# Almost ready: post the button where members ask for help.",
-		);
+		expect(status()).toBe("-# Almost ready: post the button.");
 		expect(await stored(s))?.toEqual({
 			dmOnClose: true,
 			category: s.category.id,
@@ -308,9 +306,7 @@ describe("tickets", () => {
 		await pressQuestion();
 		await panel.submit({ Question: "" });
 		expect(await stored(s))?.not.toHaveProperty("question");
-		expect(panel.text).toContain(
-			"**Question before it opens**\n-# None: the ticket opens at once.",
-		);
+		expect(panel.text).toContain("**Question before it opens**\n-# None.");
 	});
 
 	it("Open a test ticket opens one for the presser, and says where", async () => {
@@ -334,9 +330,7 @@ describe("tickets", () => {
 		expect(made[0]!.body.parent_id).toBe(s.category.id);
 		const opened = s.guild.channels.filter((c) => !before.has(c.id));
 		expect(opened).toHaveLength(1);
-		expect(said).toEqual([
-			`Your test ticket: <#${opened[0]!.id}>. Close it with its Close button.`,
-		]);
+		expect(said).toEqual([`Test ticket opened: <#${opened[0]!.id}>.`]);
 	});
 
 	it("Open a test ticket with a ticket open already says so", async () => {
@@ -351,7 +345,7 @@ describe("tickets", () => {
 		await panel.press("Open a test ticket");
 		const said = warnings(await panel.press("Open a test ticket"));
 		expect(said).toEqual([
-			"You have a ticket open already: <#<channel:ticket-user:owner>>. Close it with its Close button to open a test one.",
+			"You already have a ticket open: <#<channel:ticket-user:owner>>. Close it to open a test one.",
 		]);
 	});
 
@@ -370,7 +364,7 @@ describe("tickets", () => {
 			.filter((r) => r.kind !== "callback" || r.type === 4)
 			.map((r) => textOf(r.data));
 		expect(said).toEqual([
-			"Couldn't open a ticket: the category is full (Discord allows 50 channels in a category). Delete old tickets, or choose another category above.",
+			"The ticket category is full: it has 50 channels, Discord's limit. Delete old tickets or choose another category above.",
 		]);
 	});
 
@@ -388,7 +382,7 @@ describe("tickets", () => {
 			.filter((r) => r.kind !== "callback" || r.type === 4)
 			.map((r) => textOf(r.data));
 		expect(said).toEqual([
-			"Couldn't open a ticket: the category is gone. Choose another one above.",
+			"The ticket category was deleted. Choose another one above.",
 		]);
 	});
 
@@ -463,13 +457,13 @@ describe("tickets", () => {
 			out.push(shown(await problem(await setup(opts))));
 		expect(out).toMatchInlineSnapshot(`
 			[
-			  "-# Members can't open tickets yet: fix the category.
+			  "-# Members can't open tickets until the category is fixed.
 			⚠️ Everyone can see <#<channel:TICKETS>>, so everyone would see every ticket. In the category's permissions, turn off **View Channel** for @everyone.",
-			  "-# Members can't open tickets yet: fix the category.
+			  "-# Members can't open tickets until the category is fixed.
 			⚠️ Everyone can see <#<channel:TICKETS>>, so everyone would see every ticket. In the category's permissions, turn off **View Channel** for @everyone.",
-			  "-# Members can't open tickets yet: fix the category.
+			  "-# Members can't open tickets until the category is fixed.
 			⚠️ inter·punct needs **View Channel** and **Manage Channels** in <#<channel:TICKETS>> to make tickets. Turn them on for inter·punct's role in the category's permissions.",
-			  "-# Members can't open tickets yet: fix the category.
+			  "-# Members can't open tickets until the category is fixed.
 			⚠️ inter·punct needs **View Channel** and **Manage Channels** in <#<channel:TICKETS>> to make tickets. Turn them on for inter·punct's role in the category's permissions.",
 			]
 		`);
@@ -479,7 +473,7 @@ describe("tickets", () => {
 		expect(panel.button("Open a test ticket")?.disabled).toBe(true);
 		await panel.press("Fix it");
 		expect(shown(panel)).toMatchInlineSnapshot(
-			`"-# Almost ready: post the button where members ask for help."`,
+			`"-# Almost ready: post the button."`,
 		);
 		expect(panel.button("Fix it")).toBeUndefined();
 		expect(
@@ -497,8 +491,8 @@ describe("tickets", () => {
 		);
 		expect(shown(again)).toMatchInlineSnapshot(
 			`
-			"-# Members can't open tickets yet: fix the category.
-			⚠️ The ticket category was deleted: choose another."
+			"-# Members can't open tickets until the category is fixed.
+			⚠️ The ticket category was deleted. Choose another."
 		`,
 		);
 		await again.press("Make one");
@@ -506,7 +500,7 @@ describe("tickets", () => {
 		expect(made.type).toBe(4);
 		expect((await stored(s))?.category).toBe(made.id);
 		expect(shown(again)).toMatchInlineSnapshot(
-			`"-# Almost ready: post the button where members ask for help."`,
+			`"-# Almost ready: post the button."`,
 		);
 	});
 
@@ -630,12 +624,12 @@ describe("tickets", () => {
 		).toMatchInlineSnapshot(`
 			[
 			  "<:warning:0> You can't send messages in <#<channel:staff-only>>, so inter·punct won't post there for you: choose another channel.
-			It isn't posted. The form keeps what you wrote for when you try again.",
+			Nothing was posted. The form still has what you wrote.",
 			]
 		`);
 		expect(t.discord.botMessagesIn(hidden)).toEqual([]);
 		expect(t.discord.redact(panel.text)).toContain(
-			"⚠️ The message you wrote for the button isn't posted. You can't send messages in <#<channel:staff-only>>, so inter·punct won't post there for you: choose another channel.",
+			"⚠️ The button's message isn't posted. You can't send messages in <#<channel:staff-only>>, so inter·punct won't post there for you: choose another channel.",
 		);
 		await panel.press("Post the button");
 		expect(
@@ -668,29 +662,27 @@ describe("tickets", () => {
 		).toMatchInlineSnapshot(`
 			[
 			  "<:warning:0> That design code is cut short or changed: copy it from the website again.
-			It isn't posted. The form keeps what you wrote for when you try again.",
+			Nothing was posted. The form still has what you wrote.",
 			]
 		`);
 		expect(t.discord.redact(panel.text)).toMatchInlineSnapshot(`
 			"## 🎫 Tickets
 			-# Ready: members open tickets by reacting in <#<channel:rank-requests>>.
-			-# Reacting to [a message](https://discord.com/channels/<guild:test guild>/<channel:rank-requests>/<id>) in <#<channel:rank-requests>> opens a ticket too, as set up before the button. To use only the button, stop it.
+			-# Reacting to [this message](https://discord.com/channels/<guild:test guild>/<channel:rank-requests>/<id>) in <#<channel:rank-requests>> also opens a ticket.
 			**Category**
-			-# Each ticket is a channel in it that only the member and your staff can see.
+			-# New tickets are channels in it.
 			**Staff**
 			-# Pinged when the member first writes in their ticket.
 			**Transcripts**
 			-# A copy of every message sent in tickets.
-			-# No channel yet? inter·punct makes one for your staff: nobody else can see it.
+			-# Or make a new one that only your staff can see.
 			**Close tickets nobody wrote in**
-			-# When the member never writes.
 			**When a ticket closes**
-			-# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.
 			**Welcome message**
 			> Please describe your request.
 			**Question before it opens**
-			-# None: the ticket opens at once.
-			⚠️ The message you wrote for the button isn't posted. That design code is cut short or changed: copy it from the website again."
+			-# None.
+			⚠️ The button's message isn't posted. That design code is cut short or changed: copy it from the website again."
 		`);
 		await panel.press("Post the button");
 		expect(formValue(panel.form, "text")).toBe("ipd1.cut-short");
@@ -769,20 +761,20 @@ describe("tickets", () => {
 		await panel.press("Edit");
 		expect(warnings(await panel.submit({ "Welcome message": typed })))
 			.toMatchInlineSnapshot(`
-			[
-			  "<:warning:0> That's too long: a message holds 2000 characters, and this one comes to 2631. Shorten it.
-			Saved as you wrote it, but tickets start with the default welcome until that's fixed.",
-			]
-		`);
+				[
+				  "<:warning:0> That's too long: a message holds 2000 characters, and this one comes to 2623. Shorten it.
+				Saved. Until that's fixed, tickets start with the default welcome.",
+				]
+			`);
 		expect((await stored(s))?.welcome).toBe(typed);
 		expect(t.discord.redact(panel.text)).toContain(
-			"⚠️ That's too long: a message holds 2000 characters, and this one comes to 2631. Shorten it. Until then, tickets start with the default welcome.",
+			"⚠️ That's too long: a message holds 2000 characters, and this one comes to 2623. Shorten it. Until then, tickets start with the default welcome.",
 		);
 		await panel.press("Edit");
 		expect(formValue(panel.form, "welcome")).toBe(typed);
 		const { header } = await openTicket(s);
 		expect(t.discord.redact(textOf(header))).toMatchInlineSnapshot(
-			`"<@<user:member>>, Thanks for opening a ticket. Write what you need here, and the staff will answer."`,
+			`"<@<user:member>>, Thanks for opening a ticket. Write what you need here and the staff will answer."`,
 		);
 	});
 
@@ -846,7 +838,7 @@ describe("tickets", () => {
 			expect(await stored(s))?.toBeDefined();
 			await confirm.press("Turn tickets off");
 			expect(t.discord.redact(confirm.text)).toMatchInlineSnapshot(
-				`"Tickets are off. To set them up again, use </ticket:<id>>."`,
+				`"Tickets are off."`,
 			);
 		} finally {
 			t.discord.storeInteractionReplies = false;
@@ -939,7 +931,7 @@ describe("tickets", () => {
 			after: start,
 		});
 		expect(t.discord.redact(again.body.content)).toBe(
-			"<@<user:member>>, Your ticket is here.",
+			"<@<user:member>>, your ticket is here.",
 		);
 		await waitForBot(t.discord);
 		expect(
@@ -1095,7 +1087,7 @@ describe("tickets", () => {
 			after: start,
 		});
 		expect(refusal.body.content).toBe(
-			"You cannot close your own ticket after sending messages in it.",
+			"You can't close your own ticket once you've written in it.",
 		);
 		// past the delete a close would have scheduled (1 s, 200 ms at SCALE)
 		await sleep(1000 / SCALE + 300);
@@ -1118,7 +1110,7 @@ describe("tickets", () => {
 		const opened = t.discord.mark();
 		const { channel, headerCall } = await openTicket(s);
 		expect(t.discord.redact(textOf(headerCall.body))).toBe(
-			"<@<user:member>>, Please describe your request.\n-# A copy of each message here goes to the staff's transcripts.",
+			"<@<user:member>>, Please describe your request.\n-# Messages here are copied to the staff's transcripts.",
 		);
 		// the header itself is copied first
 		await t.discord.waitForBotMessage(s.transcripts, { after: opened });
@@ -1381,7 +1373,7 @@ describe("tickets", () => {
 			nth: 1,
 		});
 		expect(again.data.content).toBe(
-			`You have a ticket open already: <#${channel.id}>.`,
+			`You already have a ticket open: <#${channel.id}>.`,
 		);
 		expect(
 			t.discord.callsSince(

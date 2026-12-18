@@ -125,6 +125,10 @@ entries under `<key>` they don't show, with where each is.
   goes to the next string.
 - **Save without approving** writes the code into its strings file only.
 - **Approve as it is** approves the code unchanged and goes to the next string.
+- **Changed** (with `npm run strings:review -- --since <commit>`) lists the strings whose
+  code differs from that commit's. Each shows the code then, with why it changed where
+  `plans/wording-review.md` says (a line ``- `key`: why``), and **Put back**, which puts
+  that code in the editor to save or approve.
 - **Next** (Alt+↓) goes to the next string in the list as it shows (`demo/ui/review/order.ts`):
   its filter, search and folded areas.
 - **⚑ Flag**, above each example, notes an issue with that example to come back to, such as

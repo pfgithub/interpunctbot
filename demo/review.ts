@@ -7,6 +7,7 @@
 // a note, to come back to, writes strings/flags.txt. Local only: it listens on
 // 127.0.0.1.
 
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -15,6 +16,7 @@ import { parseArgs } from "node:util";
 import {
 	type Entry,
 	readCatalog,
+	tokensOf,
 	wordsOf,
 } from "../scripts/strings/catalog.mts";
 import { Checker } from "../scripts/strings/check.mts";
@@ -106,6 +108,45 @@ function usersOf(catalog: readonly Entry[]): Map<string, string[]> {
 	return out;
 }
 
+/** plans/wording-review.md: lists why each string changed, a line per string or strings. */
+const REASONS = "plans/wording-review.md";
+
+/** Why each string changed, by key: each line "- `key`, `key`: why" of REASONS. */
+function reasonsOf(root: string): Map<string, string> {
+	const out = new Map<string, string>();
+	const file = path.join(root, REASONS);
+	if (!fs.existsSync(file)) return out;
+	for (const line of fs.readFileSync(file, "utf8").split("\n")) {
+		const m = /^- ((?:`[^`]+`(?:, )?)+): (.+)$/.exec(line);
+		if (!m) continue;
+		for (const k of m[1]!.matchAll(/`([^`]+)`/g)) out.set(k[1]!, m[2]!);
+	}
+	return out;
+}
+
+/** Each entry's code at `commit` (its lines after the first without its place's indentation), by key. */
+function codeAt(root: string, commit: string): Map<string, string> {
+	const files = new Map<string, string>();
+	const read = (file: string): string => {
+		let text = files.get(file);
+		if (text === undefined) {
+			text = execFileSync("git", ["show", `${commit}:${file}`], {
+				cwd: root,
+				encoding: "utf8",
+				maxBuffer: 64 * 1024 * 1024,
+			});
+			files.set(file, text);
+		}
+		return text;
+	};
+	return new Map(
+		readCatalog({ root, read }).map((e) => [
+			e.key,
+			dedent(read(e.location.file), e).code,
+		]),
+	);
+}
+
 export class Review {
 	private catalog: Entry[] = [];
 	/** the catalog with the entries that have no text (Entry.code) */
@@ -113,7 +154,13 @@ export class Review {
 	private recorded: Recorded | undefined;
 	private evaluator: Evaluator;
 	private checker: Checker | undefined;
-	constructor(private readonly root = REPO) {
+	/** with `since`: each entry's code at that commit */
+	private then: Map<string, string> | undefined;
+	constructor(
+		private readonly root = REPO,
+		private readonly since?: string,
+	) {
+		if (since) this.then = codeAt(root, since);
 		this.recorded = readRecorded(root);
 		this.evaluator = new Evaluator(root);
 		this.reload();
@@ -194,6 +241,7 @@ export class Review {
 		const waiting = new Map(pending.map((p) => [p.key, p]));
 		const users = usersOf(this.all);
 		const flags = readFlags(this.root);
+		const reasons = reasonsOf(this.root);
 		const contextsOf = (key: string): number[] => {
 			const byKey = this.recorded?.byKey;
 			if (!byKey) return [];
@@ -211,9 +259,23 @@ export class Review {
 					? undefined
 					: this.previewOf(e.key, contexts, catalogOf)) ??
 				wordsOf(e).replace(/\s+/g, " ");
+			const source = dedent(this.read(e.location.file), e).code;
+			const then = this.then?.get(e.key);
+			const changed =
+				this.then &&
+				(then === undefined || tokensOf(then) !== tokensOf(source));
+			const why = reasons.get(e.key);
 			return {
 				key: e.key,
-				source: dedent(this.read(e.location.file), e).code,
+				source,
+				...(changed
+					? {
+							before: {
+								source: then ?? "",
+								...(why ? { why } : {}),
+							},
+						}
+					: {}),
 				status: p ? "waiting" : "approved",
 				...(p?.was !== undefined ? { was: p.was } : {}),
 				...(e.note ? { note: e.note } : {}),
@@ -230,6 +292,7 @@ export class Review {
 			strings,
 			contexts: this.contexts,
 			...(this.recorded ? { recordedAt: this.recorded.at } : {}),
+			...(this.since ? { since: this.since } : {}),
 		};
 	}
 
@@ -422,18 +485,20 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 	const { values: args } = parseArgs({
 		options: {
 			port: { type: "string", default: "4323" },
+			since: { type: "string" },
 			help: { type: "boolean", short: "h" },
 		},
 	});
 	if (args.help) {
-		console.log(`npm run strings:review -- [--port <port>]
+		console.log(`npm run strings:review -- [--port <port>] [--since <commit>]
 
 Every user-facing string of the bot, each in what the tests made the bot send with it,
 to edit and approve. Run npm run strings:record first to record what the tests send.
-Default port 4323.`);
+Default port 4323. With --since, each string changed since that commit shows its code
+then, and why it changed (plans/wording-review.md), with Put back.`);
 		process.exit(0);
 	}
-	const review = new Review();
+	const review = new Review(REPO, args.since);
 	const port = Number(args.port);
 	serveReview(review, port);
 	const st = review.state();

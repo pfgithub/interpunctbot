@@ -182,22 +182,20 @@ exports[`demo flows > story-everywhere.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /ticket):
   ## 🎫 Tickets
-  -# Almost ready: post the button where members ask for help.
+  -# Almost ready: post the button.
   **Category**
-  -# Each ticket is a channel in it that only the member and your staff can see.
+  -# New tickets are channels in it.
   **Staff**
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
   -# A copy of every message sent in tickets.
-  -# No channel yet? inter·punct makes one for your staff: nobody else can see it.
+  -# Or make a new one that only your staff can see.
   **Close tickets nobody wrote in**
-  -# When the member never writes.
   **When a ticket closes**
-  -# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.
   **Welcome message**
-  -# None: tickets start with “Thanks for opening a ticket. Write what you need here, and the staff will answer.”
+  -# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”
   **Question before it opens**
-  -# None: the ticket opens at once.
+  -# None.
   [‹ All settings]
   ⟨select: Choose a category⟩
   ⟨select: Nobody is pinged⟩
@@ -232,22 +230,20 @@ inter·punct:
   @member, inter·punct's prefix for text commands here is \`ip!\`. To see what it can do, use /help or \`ip!help\`.
 inter·punct (only admin, admin used /ticket):
   ## 🎫 Tickets
-  -# Almost ready: post the button where members ask for help.
+  -# Almost ready: post the button.
   **Category**
-  -# Each ticket is a channel in it that only the member and your staff can see.
+  -# New tickets are channels in it.
   **Staff**
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
   -# A copy of every message sent in tickets.
-  -# No channel yet? inter·punct makes one for your staff: nobody else can see it.
+  -# Or make a new one that only your staff can see.
   **Close tickets nobody wrote in**
-  -# When the member never writes.
   **When a ticket closes**
-  -# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.
   **Welcome message**
-  -# None: tickets start with “Thanks for opening a ticket. Write what you need here, and the staff will answer.”
+  -# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”
   **Question before it opens**
-  -# None: the ticket opens at once.
+  -# None.
   [‹ All settings]
   ⟨select: Choose a category⟩
   ⟨select: Nobody is pinged⟩
@@ -260,7 +256,7 @@ inter·punct (only admin, admin used /ticket):
   [Edit]
   [📮 Post the button] [Open a test ticket] [Turn tickets off]
 inter·punct (only admin, edited, admin used a component):
-  Tickets are off. To set them up again, use /ticket.
+  Tickets are off.
 
 #memes
 admin:
@@ -289,16 +285,14 @@ inter·punct (only admin, edited, admin used /ticket):
   ## 🎫 Tickets
   -# Ready: members open tickets with [the button](https://discord.com/channels/<guild:Gaming>/<channel:help-desk>/<id>) in #help-desk.
   **Category**
-  -# Each ticket is a channel in it that only the member and your staff can see.
+  -# New tickets are channels in it.
   **Staff**
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
   -# A copy of every message sent in tickets.
-  -# No channel yet? inter·punct makes one for your staff: nobody else can see it.
+  -# Or make a new one that only your staff can see.
   **Close tickets nobody wrote in**
-  -# When the member never writes.
   **When a ticket closes**
-  -# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.
   **Welcome message** ✨
   > ## 🎫 Thanks for reaching out, {Name}!
   > Hi {Mention}, a staff member will be with you soon. While you wait:
@@ -306,7 +300,7 @@ inter·punct (only admin, edited, admin used /ticket):
   > - Add screenshots if they help
   > -# Staff: give them a rank once they're verified.
   **Question before it opens**
-  -# None: the ticket opens at once.
+  -# None.
   [‹ All settings]
   ⟨select: Choose a category⟩
   ⟨select: Nobody is pinged⟩
@@ -594,20 +588,18 @@ inter·punct (only owner, owner used a component):
   ## 🎫 Tickets
   -# Not set up: choose a category.
   **Category**
-  -# Each ticket is a channel in it that only the member and your staff can see.
-  -# No category yet? inter·punct makes one for your staff: nobody else can see it.
+  -# New tickets are channels in it.
+  -# Or make a new one that only your staff can see.
   **Staff**
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
   -# A copy of every message sent in tickets.
   **Close tickets nobody wrote in**
-  -# When the member never writes.
   **When a ticket closes**
-  -# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.
   **Welcome message**
-  -# None: tickets start with “Thanks for opening a ticket. Write what you need here, and the staff will answer.”
+  -# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”
   **Question before it opens**
-  -# None: the ticket opens at once.
+  -# None.
   [‹ All settings]
   ⟨select: Choose a category⟩
   [✨ Make one]
@@ -1183,15 +1175,13 @@ inter·punct (only admin, edited, admin used /ticket):
   ## 🎫 Tickets
   -# Ready: members open tickets with [the button](https://discord.com/channels/<guild:Demo server>/<channel:help-desk>/<id>) in #help-desk.
   **Category**
-  -# Each ticket is a channel in it that only the member and your staff can see.
+  -# New tickets are channels in it.
   **Staff**
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
   -# A copy of every message sent in tickets.
   **Close tickets nobody wrote in**
-  -# When the member never writes.
   **When a ticket closes**
-  -# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.
   **Welcome message**
   > Thanks for reaching out, {Name}! A staff member will be with you soon.
   **Question before it opens**
@@ -1209,7 +1199,7 @@ inter·punct (only admin, edited, admin used /ticket):
 
 #help-desk
 inter·punct:
-  **Need help?** Press the button to open a ticket: a private channel where you can talk to the staff.
+  **Need help?** Press the button to open a private channel with the staff.
   [🎫 Open a ticket]
 inter·punct (only member, edited, member used a component):
   Your ticket is open: #ticket-<user:member>.
@@ -1218,7 +1208,7 @@ inter·punct (only member, edited, member used a component):
 inter·punct:
   -# 🎫 @member's ticket · @inter·punct
   @member, Thanks for reaching out, member! A staff member will be with you soon.
-  -# A copy of each message here goes to the staff's transcripts.
+  -# Messages here are copied to the staff's transcripts.
 inter·punct:
   -# 🎫 @member's ticket · @inter·punct
   **What do you need help with?** · @member
@@ -1233,7 +1223,7 @@ inter·punct:
 #ticket-<user:member>
 inter·punct:
   @member, Thanks for reaching out, member! A staff member will be with you soon.
-  -# A copy of each message here goes to the staff's transcripts.
+  -# Messages here are copied to the staff's transcripts.
   [🗑️ Close]
   ⟨select: 🏅 Give the member a rank⟩
 inter·punct:
@@ -1255,19 +1245,17 @@ inter·punct (only admin, edited, admin used /ticket):
   ## 🎫 Tickets
   -# Ready: members open tickets with [the button](https://discord.com/channels/<guild:Shop>/<channel:help-desk>/<id>) in #help-desk.
   **Category**
-  -# Each ticket is a channel in it that only the member and your staff can see.
+  -# New tickets are channels in it.
   **Staff**
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
   -# A copy of every message sent in tickets.
   **Close tickets nobody wrote in**
-  -# When the member never writes.
   **When a ticket closes**
-  -# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.
   **Welcome message**
-  -# None: tickets start with “Thanks for opening a ticket. Write what you need here, and the staff will answer.”
+  -# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”
   **Question before it opens**
-  -# None: the ticket opens at once.
+  -# None.
   [‹ All settings]
   ⟨select: Choose a category⟩
   ⟨select: Nobody is pinged⟩
@@ -1282,19 +1270,17 @@ inter·punct (only admin, edited, admin used /ticket):
   ## 🎫 Tickets
   -# Ready: members open tickets with [the button](https://discord.com/channels/<guild:Shop>/<channel:help-desk>/<id>) in #help-desk.
   **Category**
-  -# Each ticket is a channel in it that only the member and your staff can see.
+  -# New tickets are channels in it.
   **Staff**
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
   -# A copy of every message sent in tickets.
   **Close tickets nobody wrote in**
-  -# When the member never writes.
   **When a ticket closes**
-  -# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.
   **Welcome message**
-  -# None: tickets start with “Thanks for opening a ticket. Write what you need here, and the staff will answer.”
+  -# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”
   **Question before it opens**
-  -# None: the ticket opens at once.
+  -# None.
   [‹ All settings]
   ⟨select: Choose a category⟩
   ⟨select: Nobody is pinged⟩
@@ -1316,8 +1302,8 @@ inter·punct (only member, edited, member used a component):
 #transcripts
 inter·punct:
   -# 🎫 @member's ticket · @inter·punct
-  @member, Thanks for opening a ticket. Write what you need here, and the staff will answer.
-  -# A copy of each message here goes to the staff's transcripts.
+  @member, Thanks for opening a ticket. Write what you need here and the staff will answer.
+  -# Messages here are copied to the staff's transcripts.
 inter·punct:
   -# 🎫 @member's ticket · @member
   My order never arrived. Here's the receipt.
@@ -1331,8 +1317,8 @@ inter·punct:
 
 #ticket-<user:member>
 inter·punct:
-  @member, Thanks for opening a ticket. Write what you need here, and the staff will answer.
-  -# A copy of each message here goes to the staff's transcripts.
+  @member, Thanks for opening a ticket. Write what you need here and the staff will answer.
+  -# Messages here are copied to the staff's transcripts.
   [🗑️ Close]
 member:
   My order never arrived. Here's the receipt.
@@ -1349,20 +1335,18 @@ inter·punct (only admin, edited, admin used /ticket):
   ## 🎫 Tickets
   -# Ready: members open tickets with [the button](https://discord.com/channels/<guild:Shop>/<channel:help-desk>/<id>) in #help-desk.
   **Category**
-  -# Each ticket is a channel in it that only the member and your staff can see.
+  -# New tickets are channels in it.
   **Staff**
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
   -# A copy of every message sent in tickets.
-  -# No channel yet? inter·punct makes one for your staff: nobody else can see it.
+  -# Or make a new one that only your staff can see.
   **Close tickets nobody wrote in**
-  -# When the member never writes.
   **When a ticket closes**
-  -# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.
   **Welcome message**
-  -# None: tickets start with “Thanks for opening a ticket. Write what you need here, and the staff will answer.”
+  -# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”
   **Question before it opens**
-  -# None: the ticket opens at once.
+  -# None.
   [‹ All settings]
   ⟨select: Choose a category⟩
   ⟨select: Nobody is pinged⟩
@@ -1377,14 +1361,14 @@ inter·punct (only admin, edited, admin used /ticket):
 
 #help-desk
 inter·punct:
-  **Need help?** Press the button to open a ticket: a private channel where you can talk to the staff.
+  **Need help?** Press the button to open a private channel with the staff.
   [🎫 Open a ticket]
 inter·punct (only member, edited, member used a component):
   Your ticket is open: #ticket-<user:member>.
 
 #ticket-<user:member>
 inter·punct:
-  @member, Thanks for opening a ticket. Write what you need here, and the staff will answer.
+  @member, Thanks for opening a ticket. Write what you need here and the staff will answer.
   [🗑️ Close]
 member:
   My order never arrived.

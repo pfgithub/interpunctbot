@@ -106,7 +106,7 @@ export const en = defineCatalog({
 		after: md` has every setting, posts the button members press, and opens a test ticket.`,
 		/** `ticket logs`; `call` is /ticket */
 		logs: (call: Text) =>
-			md`Ticket logs are discontinued (Discord now expires attachment links). Choose a transcripts channel in ${call} instead: it copies every message and attachment sent in a ticket.`,
+			md`Ticket logs are replaced by transcripts, which copy every message and file sent in a ticket. Choose a transcripts channel in ${call}.`,
 	},
 	/** a ticket channel's topic, after its mark; `creator` is their mention */
 	topic: (creator: string): Plain => plain`${creator}'s ticket`,
@@ -143,9 +143,8 @@ export const en = defineCatalog({
 	close: {
 		/** `icon` is the error emoji */
 		deleteFailed: (icon: Text) =>
-			md`${icon} There was an error deleting this channel. Maybe inter·punct is missing permissions?`,
-		closeFailed: (icon: Text) =>
-			md`${icon} There was an error closing the ticket.`,
+			md`${icon} Couldn't delete this channel. Check that inter·punct has **Manage Channels** here.`,
+		closeFailed: (icon: Text) => md`${icon} Couldn't close the ticket.`,
 		/** the notice in the ticket: why, then when the channel goes */
 		notice: (why: Text, when: Text) =>
 			md`🔒 ${why} This channel is deleted ${when}.`,
@@ -154,7 +153,7 @@ export const en = defineCatalog({
 			md`Closed because nothing was written in it for ${duration}.`,
 		reopen: "Reopen",
 		creatorCantClose:
-			"You cannot close your own ticket after sending messages in it.",
+			"You can't close your own ticket once you've written in it.",
 		/** the direct message to the member; `opener` is the channel of the button */
 		dmClosedBy: (server: Plain, closer: Text, opener: Text | undefined) =>
 			opener
@@ -187,16 +186,16 @@ export const en = defineCatalog({
 	/** the ticket's own messages (messages.ts) */
 	messages: {
 		/** the texts a server can change, when it hasn't ({Mention}, {Name}: the member) */
-		alreadyOpen: "{Mention}, Your ticket is here.",
+		alreadyOpen: "{Mention}, your ticket is here.",
 		claimed: "📝 {Mention} is taking care of this ticket.",
 		/** the first message when the server hasn't written a welcome message */
 		// prettier-ignore
-		defaultWelcome: md`Thanks for opening a ticket. Write what you need here, and the staff will answer.`,
+		defaultWelcome: md`Thanks for opening a ticket. Write what you need here and the staff will answer.`,
 		/** the first message: the member, then the welcome message */
 		welcome: (creator: Text, welcome: Text) => md`${creator}, ${welcome}`,
 		/** under the welcome message when transcripts are on */
 		// prettier-ignore
-		copied: md`-# A copy of each message here goes to the staff's transcripts.`,
+		copied: md`-# Messages here are copied to the staff's transcripts.`,
 		claimedBy: (claimer: Text) => md`-# 📝 Claimed by ${claimer}.`,
 		/** the staff ping: the staff roles, then the member */
 		waiting: (roles: Text, creator: Text) =>
@@ -223,16 +222,15 @@ export const en = defineCatalog({
 		theirAnswer: md`Their answer`,
 		/** the question's form */
 		formTitle: "Open a ticket",
-		/** `ticket` is /ticket, `guide` the setup guide's link */
-		/** `guide`: the setup guide's address */
-		notSetUp: (ticket: Text, guide: string) =>
-			md`Tickets are not set up on this server. An admin can set them up with ${ticket}; see ${new Text(`<${guide}>`)}.`,
-		full: (max: number, ticket: Text) =>
-			md`The ticket category is full: Discord allows ${max} channels in a category. Ask an admin to delete old tickets, or to choose another category in ${ticket}.`,
+		/** `ticket` is /ticket */
+		notSetUp: (ticket: Text) =>
+			md`Tickets aren't set up on this server. Admins can set them up with ${ticket}.`,
+		// prettier-ignore
+		full: md`The ticket category is full. Ask the staff to delete old tickets.`,
 		missing: (ticket: Text) =>
 			md`The ticket category is missing. Ask an admin to choose one in ${ticket}.`,
 		openAlready: (channel: Text) =>
-			md`You have a ticket open already: ${channel}.`,
+			md`You already have a ticket open: ${channel}.`,
 		open: (channel: Text) => md`Your ticket is open: ${channel}.`,
 	},
 	/** what a stored ticket text may ping, when it's set (stored-text.ts) */
@@ -250,7 +248,7 @@ export const en = defineCatalog({
 	/** the category's and the transcripts channel's problems, and making them (category.ts) */
 	category: {
 		// prettier-ignore
-		deleted: md`⚠️ The ticket category was deleted: choose another.`,
+		deleted: md`⚠️ The ticket category was deleted. Choose another.`,
 		everyoneSees: (category: Text) =>
 			md`⚠️ Everyone can see ${category}, so everyone would see every ticket. In the category's permissions, turn off **View Channel** for @everyone.`,
 		cantSend: (category: Text) =>
@@ -280,8 +278,6 @@ export const en = defineCatalog({
 		use: (ticket: Text) => md`use ${ticket}`,
 		does: "turn tickets off",
 		nothing: "tickets are still on",
-		offNow: (ticket: Text) =>
-			md`Tickets are off. To set them up again, use ${ticket}.`,
 	},
 	/** the panel's forms (forms.ts) */
 	forms: {
@@ -297,17 +293,17 @@ export const en = defineCatalog({
 			title: "Question before it opens",
 			label: "Question",
 			description:
-				"Members answer it in a form; the answer starts their ticket. Empty: no question.",
+				"Members answer it before their ticket opens. Leave it empty for no question.",
 			placeholder: "What do you need help with?",
 		},
 		post: {
 			/** the Open a ticket message's text when the server hasn't written one */
-			text: "**Need help?** Press the button to open a ticket: a private channel where you can talk to the staff.",
+			text: "**Need help?** Press the button to open a private channel with the staff.",
 			change: "Change the button",
 			post: "Post the button",
 			channel: "Channel",
 			channelMoves:
-				"Where members ask for help. In the channel it's in now, it changes in place.",
+				"Where members ask for help. In the channel it's in now, the message is updated.",
 			channelNew: "Where members ask for help.",
 			message: "Message",
 			messageDescription: "Text, or a design code from the website.",
@@ -326,42 +322,42 @@ export const en = defineCatalog({
 		summaryOn: (category: string): Plain => plain`On, in ${category}`,
 		summaryOff: "Off",
 		description:
-			"Set up tickets: a panel of every ticket setting, with a button to post where members open them.",
+			"Set up private channels where members talk to your staff.",
 		/** the status under the heading, then what's left from before the panel */
 		status: (lines: readonly Text[]) => joinWith(lines, "\n-# "),
 		// prettier-ignore
 		notSetUp: md`Not set up: choose a category.`,
 		// prettier-ignore
-		fixCategory: md`Members can't open tickets yet: fix the category.`,
+		fixCategory: md`Members can't open tickets until the category is fixed.`,
 		/** `link` is the button's message link */
 		readyButton: (link: string, channel: Text) =>
 			md`Ready: members open tickets with [the button](${new Text(link)}) in ${channel}.`,
 		readyReactions: (channel: Text) =>
 			md`Ready: members open tickets by reacting in ${channel}.`,
 		// prettier-ignore
-		almostReady: md`Almost ready: post the button where members ask for help.`,
+		almostReady: md`Almost ready: post the button.`,
 		// prettier-ignore
-		categoryHeading: md`**Category**\n-# Each ticket is a channel in it that only the member and your staff can see.`,
+		categoryHeading: md`**Category**\n-# New tickets are channels in it.`,
 		chooseCategory: "Choose a category",
 		/** under a deleted category's problem, or alone */
 		// prettier-ignore
 		makeCategory: (problem: Text | undefined) =>
 			problem
-				? md`${problem}\n-# No category yet? inter·punct makes one for your staff: nobody else can see it.`
-				: md`-# No category yet? inter·punct makes one for your staff: nobody else can see it.`,
+				? md`${problem}\n-# Or make a new one that only your staff can see.`
+				: md`-# Or make a new one that only your staff can see.`,
 		makeOne: "Make one",
 		fixIt: "Fix it",
 		// prettier-ignore
 		transcriptsHeading: md`**Transcripts**\n-# A copy of every message sent in tickets.`,
 		noTranscripts: "No transcripts",
 		// prettier-ignore
-		makeTranscripts: md`-# No channel yet? inter·punct makes one for your staff: nobody else can see it.`,
+		makeTranscripts: md`-# Or make a new one that only your staff can see.`,
 		// prettier-ignore
-		autocloseHeading: md`**Close tickets nobody wrote in**\n-# When the member never writes.`,
+		autocloseHeading: md`**Close tickets nobody wrote in**`,
 		never: "Never",
 		after: (duration: Plain | string): Plain => plain`After ${duration}`,
 		// prettier-ignore
-		closingHeading: md`**When a ticket closes**\n-# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.`,
+		closingHeading: md`**When a ticket closes**`,
 		deleteAfterMinute: "Delete it after a minute",
 		deleteAfter: (duration: Plain | string): Plain =>
 			plain`Delete it after ${duration}`,
@@ -369,7 +365,7 @@ export const en = defineCatalog({
 		creatorCloses: "Members can close their own ticket",
 		creatorClosesAbout: "Even after writing in it",
 		dmOnClose: "Tell the member when it closes",
-		dmOnCloseAbout: "In a direct message, with who closed it",
+		dmOnCloseAbout: "In a direct message",
 		/** the welcome message's section; `fancy`: it has a design */
 		welcome: (fancy: boolean, body: Text) =>
 			fancy
@@ -382,20 +378,20 @@ export const en = defineCatalog({
 			md`⚠️ ${problems} Until then, tickets start with the default welcome.`,
 		/** after saving a welcome message that can't be posted: why, in sentences */
 		welcomeKept: (problems: Text) =>
-			md`${problems}\nSaved as you wrote it, but tickets start with the default welcome until that's fixed.`,
+			md`${problems}\nSaved. Until that's fixed, tickets start with the default welcome.`,
 		question: (body: Text) => md`**Question before it opens**\n${body}`,
 		// prettier-ignore
-		noQuestion: md`-# None: the ticket opens at once.`,
+		noQuestion: md`-# None.`,
 		edit: "Edit",
 		/** `link` is the message's link */
 		invitationStopped: (link: string, channel: Text) =>
 			md`Reacting to [the old message](${new Text(link)}) in ${channel} no longer opens a ticket.`,
 		invitation: (link: string, channel: Text) =>
-			md`Reacting to [a message](${new Text(link)}) in ${channel} opens a ticket too, as set up before the button. To use only the button, stop it.`,
+			md`Reacting to [this message](${new Text(link)}) in ${channel} also opens a ticket.`,
 		logsStopped: (channel: Text) =>
 			md`${channel} no longer gets a line when a ticket opens or closes.`,
 		logs: (channel: Text) =>
-			md`${channel} gets a line when a ticket opens, closes or is reopened, as set up before the panel.`,
+			md`${channel} gets a line when a ticket opens, closes or is reopened.`,
 		reactionsOn: "Turn reactions back on",
 		reactionsOff: "Stop the reactions",
 		logsOn: "Turn logs back on",
@@ -411,26 +407,25 @@ export const en = defineCatalog({
 		unpinged: (warnings: Text) =>
 			md`${warnings} Turn on **Allow anyone to @mention this role** in the role's settings.`,
 		testFull: (max: number) =>
-			md`Couldn't open a ticket: the category is full (Discord allows ${max} channels in a category). Delete old tickets, or choose another category above.`,
+			md`The ticket category is full: it has ${max} channels, Discord's limit. Delete old tickets or choose another category above.`,
 		// prettier-ignore
-		testGone: md`Couldn't open a ticket: the category is gone. Choose another one above.`,
+		testGone: md`The ticket category was deleted. Choose another one above.`,
 		testOpenAlready: (channel: Text) =>
-			md`You have a ticket open already: ${channel}. Close it with its Close button to open a test one.`,
-		testOpen: (channel: Text) =>
-			md`Your test ticket: ${channel}. Close it with its Close button.`,
+			md`You already have a ticket open: ${channel}. Close it to open a test one.`,
+		testOpen: (channel: Text) => md`Test ticket opened: ${channel}.`,
 		cantSend: (channel: Text) =>
 			md`inter·punct can't send messages in ${channel}. Give inter·punct's role **View Channel** and **Send Messages** there, then post it again.`,
 		/** the Open a ticket form couldn't post its message: why, in sentences */
 		notPosted: (problems: Text) =>
-			md`${problems}\nIt isn't posted. The form keeps what you wrote for when you try again.`,
+			md`${problems}\nNothing was posted. The form still has what you wrote.`,
 		/** the panel's line about it, with why it can't be posted now (in sentences), if it can't */
 		unposted: (problems: Text | undefined) =>
 			problems
-				? md`⚠️ The message you wrote for the button isn't posted. ${problems}`
-				: md`⚠️ The message you wrote for the button isn't posted yet: send its form again.`,
+				? md`⚠️ The button's message isn't posted. ${problems}`
+				: md`⚠️ The button's message isn't posted yet. Send its form again.`,
 		/** `link` is the older message's link */
 		postedToo: (channel: Text, old: Text, link: string) =>
-			md`Posted in ${channel}. The button in ${old} still opens tickets too: delete [its message](${new Text(link)}) if you don't want it there.`,
+			md`Posted in ${channel}. [The button](${new Text(link)}) in ${old} still works too.`,
 	},
 });
 

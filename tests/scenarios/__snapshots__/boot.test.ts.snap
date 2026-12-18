@@ -75,7 +75,7 @@ exports[`boot > registers slash descriptions as plain text (no docs helper calls
   "/spoiler text: Text to post hidden with the file",
   "/spoiler: Post an image or file as a spoiler.",
   "/test: Check that inter·punct is online, and which permissions it lacks in this channel.",
-  "/ticket: Set up tickets: a panel of every ticket setting, with a button to post where members open them.",
+  "/ticket: Set up private channels where members talk to your staff.",
   "/userinfo user: Who to look up",
   "/userinfo: Show when someone joined Discord and when they joined this server.",
   "/wr category: A full-game category, like Any% (leave empty for the default category)",

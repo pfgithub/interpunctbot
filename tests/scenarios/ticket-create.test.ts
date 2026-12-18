@@ -318,7 +318,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 			...first.answer,
 			data: {
 				...first.answer.data,
-				content: `You have a ticket open already: <#${channel.id}>.`,
+				content: `You already have a ticket open: <#${channel.id}>.`,
 			},
 		});
 		expect(
@@ -400,7 +400,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		await t.discord.eventsHandled(); // CHANNEL_CREATE
 		const { answer } = await press(s);
 		expect(answer.data.content).toBe(
-			`You have a ticket open already: <#${elsewhere.id}>.`,
+			`You already have a ticket open: <#${elsewhere.id}>.`,
 		);
 
 		const other = t.discord.createUser("other");
@@ -451,7 +451,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 			type: 4,
 			data: {
 				content:
-					"<:error:0> Tickets are not set up on this server. An admin can set them up with </ticket:<id>>; see <https://interpunct.info/help/ticket/setup>.",
+					"<:error:0> Tickets aren't set up on this server. Admins can set them up with </ticket:<id>>.",
 				flags: 64,
 				allowed_mentions: { parse: [], users: [], roles: [] },
 				components: [],
@@ -532,7 +532,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 			kind: "edit_original",
 			data: {
 				content:
-					"<:error:0> The ticket category is full: Discord allows 50 channels in a category. Ask an admin to delete old tickets, or to choose another category in </ticket:<id>>.",
+					"<:error:0> The ticket category is full. Ask the staff to delete old tickets.",
 				allowed_mentions: { parse: [], users: [], roles: [] },
 				components: [],
 			},
@@ -578,7 +578,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 				c.params.channel === ticketOf(s).id,
 		)[0]!;
 		expect(t.discord.redact(textOf(header.body))).toBe(
-			"<@<user:member>>, Thanks for opening a ticket. Write what you need here, and the staff will answer.",
+			"<@<user:member>>, Thanks for opening a ticket. Write what you need here and the staff will answer.",
 		);
 	});
 
@@ -598,7 +598,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 				c.params.channel === ticketOf(s).id,
 		)[0]!;
 		expect(t.discord.redact(textOf(header.body))).toBe(
-			"<@<user:member>>, Hi.\n-# A copy of each message here goes to the staff's transcripts.",
+			"<@<user:member>>, Hi.\n-# Messages here are copied to the staff's transcripts.",
 		);
 	});
 

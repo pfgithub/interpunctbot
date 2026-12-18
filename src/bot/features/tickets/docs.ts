@@ -3,7 +3,7 @@
 import type { DocsPage } from "../../framework";
 
 /** The step-by-step setup page. */
-export const SETUP_PAGE = "/help/ticket/setup";
+const SETUP_PAGE = "/help/ticket/setup";
 
 export const docsPages: DocsPage[] = [
 	{

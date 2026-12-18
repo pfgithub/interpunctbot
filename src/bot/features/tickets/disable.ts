@@ -110,5 +110,5 @@ export const disableConfirmation = element<State, Msg, InServer>({
 /** Removes every ticket setting; what to say about it. */
 export async function turnTicketsOff(ctx: GuildCtx): Promise<Text> {
 	await saveTicketConfig(ctx.guild.id, undefined);
-	return ctx.t.tickets.disable.offNow(await nameCommand(ctx, TICKET_COMMAND));
+	return ctx.t.tickets.disable.off;
 }

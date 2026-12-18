@@ -105,7 +105,9 @@ function shown(): ReviewString[] {
 					? !recordedIn(s)
 					: f === "flagged"
 						? s.flags.length > 0
-						: true,
+						: f === "changed"
+							? s.before !== undefined
+							: true,
 		)
 		.filter(
 			(s) =>
@@ -518,6 +520,16 @@ function drawMeta(s: ReviewString): void {
 		lines.push(
 			`Replaces the approved code:<pre class="was">${escapeHtml(s.was)}</pre>`,
 		);
+	if (s.before) {
+		const why = s.before.why
+			? ` <span class="why">${escapeHtml(s.before.why)}</span>`
+			: "";
+		lines.push(
+			s.before.source
+				? `Changed since <code>${escapeHtml(state.since ?? "")}</code>:${why}<pre class="was">${escapeHtml(s.before.source)}</pre><button class="btn btn-plain" id="put-back" title="Put the code from then in the editor, to save or approve">Put back</button>`
+				: `New since <code>${escapeHtml(state.since ?? "")}</code>.${why}`,
+		);
+	}
 	meta.innerHTML = lines.map((l) => `<div>${l}</div>`).join("");
 }
 
@@ -658,6 +670,7 @@ function nextId(): string | undefined {
 
 async function load(): Promise<void> {
 	state = (await (await fetch("/api/state")).json()) as ReviewState;
+	$("show-changed").hidden = state.since === undefined;
 	drawProgress();
 }
 
@@ -796,6 +809,13 @@ textArea.addEventListener("keydown", (e) => {
 		textArea.selectionEnd,
 		"end",
 	);
+	textArea.dispatchEvent(new Event("input"));
+});
+// Put back: the code before the change, in the editor
+meta.addEventListener("click", (e) => {
+	if (!(e.target as HTMLElement).closest("#put-back") || !current?.before)
+		return;
+	textArea.value = current.before.source;
 	textArea.dispatchEvent(new Event("input"));
 });
 search.addEventListener("input", drawList);

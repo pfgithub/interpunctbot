@@ -589,3 +589,7 @@
 	text-transform: uppercase;
 	color: #57606a;
 }
+
+#meta .why {
+	color: var(--muted);
+}
