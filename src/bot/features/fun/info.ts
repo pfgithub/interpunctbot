@@ -154,6 +154,8 @@ export function statsCommand(
 			path: "/help/fun/stats",
 			description: (t) => t.fun.stats.description,
 			examples: (t) => t.fun.stats.examples,
+			noExamples:
+				"Its answer is the live numbers of the bot that answers (servers, users, uptime, timings): a recorded one would show the test bot's.",
 		},
 		args: {},
 		requires: funOn,

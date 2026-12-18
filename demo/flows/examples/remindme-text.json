@@ -1,0 +1,13 @@
+{
+	"name": "Example: remindme",
+	"command": "remindme",
+	"form": "text",
+	"world": "you",
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!remindme 1d stretch"
+		}
+	]
+}

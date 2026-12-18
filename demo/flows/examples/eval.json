@@ -1,0 +1,12 @@
+{
+	"name": "Example: eval",
+	"command": "eval",
+	"world": "you",
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!eval 1 + 1"
+		}
+	]
+}

@@ -1,5 +1,24 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`help as the website shows it > example about.json 1`] = `
+"you:
+  ip!about
+inter·punct:
+  @you,
+  ## About inter·punct
+  @inter·punct is a Discord bot that helps you run a server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. To see everything it can do, use \`ip!help\`.
+  ### Add it to your server
+  <https://interpunct.info/invite>
+  The invite asks only for the permissions most servers need. Some features need more: \`ip!help start\` lists them.
+  ### Get help
+  Ask on the support server: <https://interpunct.info/support>
+  ### Source code
+  <https://github.com/pfgithub/interpunctbot>
+  [On the website](<https://interpunct.info/about?syntax=text>)
+  ⟨select: Jump to a topic⟩
+  [‹ Back] [📣 Share]"
+`;
+
 exports[`help as the website shows it > example accept-all.json 1`] = `
 "you:
   ip!accept all
@@ -319,6 +338,13 @@ inter·punct (edited):
   [Let everyone use it] [Picture](<https://cdn.discordapp.com/emojis/<emoji:pog>.png>)"
 `;
 
+exports[`help as the website shows it > example eval.json 1`] = `
+"you:
+  ip!eval 1 + 1
+inter·punct:
+  @you, 2"
+`;
+
 exports[`help as the website shows it > example goi.json 1`] = `
 "you:
   ip!goi
@@ -423,12 +449,32 @@ inter·punct (only alice, alice used a component):
   Try to get three in a row. The place you go becomes the center for next turn."
 `;
 
+exports[`help as the website shows it > example inspirobot.json 1`] = `
+"you:
+  ip!inspirobot
+inter·punct:
+  @you, ​
+  [attachment inspiration.png]"
+`;
+
 exports[`help as the website shows it > example invite.json 1`] = `
 "you:
   ip!invite
 inter·punct:
   @you, Add inter·punct to a server where you have Manage Server. It posts where to start in the server's system channel.
   [Add inter·punct](<https://interpunct.info/invite>) [Support server](<https://interpunct.info/support>)"
+`;
+
+exports[`help as the website shows it > example leaderboard.json 1`] = `
+"you:
+  ip!leaderboard
+inter·punct:
+  @you,
+  ## 🏆 Any%
+  1. [26m:45.430s](https://www.speedrun.com/celeste/run/any1) [Lightning](https://www.speedrun.com/users/Lightning) 🇨🇦
+  2. [26m:52.900s](https://www.speedrun.com/celeste/run/any2) [Strawberry](https://www.speedrun.com/users/Strawberry) 🇸🇪
+  3. [27m:30.000s](https://www.speedrun.com/celeste/run/any3) [Madeline](https://www.speedrun.com/users/Madeline)
+  [All runs on speedrun.com](<https://www.speedrun.com/celeste#Any>)"
 `;
 
 exports[`help as the website shows it > example lists-list.json 1`] = `
@@ -450,6 +496,11 @@ inter·punct:
   - \`ip!maths\`: a random quote from <https://pastebin.com/AbCd1234>
   - \`ip!rules\`: Be nice. No spam.
   -# They're added and changed in /command."
+`;
+
+exports[`help as the website shows it > example load.json 1`] = `
+"inter·punct (edited):
+  @you, :success: done!"
 `;
 
 exports[`help as the website shows it > example members.json 1`] = `
@@ -615,6 +666,17 @@ inter·punct (edited):
   [:rules: Rules] [Rematch]"
 `;
 
+exports[`help as the website shows it > example pb.json 1`] = `
+"you:
+  ip!pb Strawberry
+inter·punct:
+  @you,
+  -# 2nd place · [Any%](https://www.speedrun.com/celeste#Any)
+  ## [26m:52.900s](https://www.speedrun.com/celeste/run/any2)
+  by [Strawberry](https://www.speedrun.com/users/Strawberry) 🇸🇪
+  [🏆 Leaderboard] [📜 Rules]"
+`;
+
 exports[`help as the website shows it > example pinbottom.json 1`] = `
 "inter·punct (only you, edited, you used /msgs):
   ## 📌 Kept at the bottom
@@ -653,6 +715,15 @@ inter·punct:
 exports[`help as the website shows it > example ping-slash.json 1`] = `
 "inter·punct (you used /ping):
   Pong!"
+`;
+
+exports[`help as the website shows it > example play.json 1`] = `
+"you:
+  ip!play never gonna give you up
+inter·punct:
+  Now playing: never gonna give you up
+  󠀀󠀀󠀀0:01━━━━━━●─────── 0:02
+  󠀀󠀀󠀀⇆ㅤㅤㅤ◁ㅤㅤ❚❚ㅤㅤ▷ㅤㅤㅤ↻"
 `;
 
 exports[`help as the website shows it > example play-game.json 1`] = `
@@ -766,6 +837,20 @@ inter·punct (only you, you used /rank):
   Gave @member @SUB-20, @SUB-15, and @SUB-10.
   -# I posted it in the channel.
   [↩️ Undo]"
+`;
+
+exports[`help as the website shows it > example remindme.json 1`] = `
+"inter·punct (only you, you used /remindme):
+  ⏰ I'll DM you <time>, on <time>.
+  [Cancel reminder]"
+`;
+
+exports[`help as the website shows it > example remindme-text.json 1`] = `
+"you:
+  ip!remindme 1d stretch
+inter·punct:
+  @you, ⏰ I'll DM you <time>, on <time>.
+  [Cancel reminder]"
 `;
 
 exports[`help as the website shows it > example rock-paper-scissors.json 1`] = `
@@ -1006,6 +1091,23 @@ inter·punct:
   @you, ᴴᵉˡˡᵒ ᵂᵒʳˡᵈ"
 `;
 
+exports[`help as the website shows it > example trivia.json 1`] = `
+"alice:
+  ip!trivia
+inter·punct (edited):
+  ### Trivia
+  -# Science & Nature · easy · from <https://opentdb.com/>
+  **What is the largest planet in the Solar System?**
+  ▫️ 🇦 Earth · 0
+  ✅ 🇧 Jupiter · 1
+  ▫️ 🇨 Neptune · 0
+  ▫️ 🇩 Saturn · 1
+  🏆 @bob got it right.
+  -# For another question, use /play.
+inter·punct (only bob, bob used a component):
+  You picked 🇧 Jupiter. You can change it until the time is up."
+`;
+
 exports[`help as the website shows it > example ultimatetictactoe.json 1`] = `
 "alice:
   ip!ultimatetictactoe
@@ -1066,6 +1168,23 @@ inter·punct (only alice, alice used a component):
   [More Help](<https://interpunct.info/help/fun/ultimatetictactoe>)"
 `;
 
+exports[`help as the website shows it > example userinfo.json 1`] = `
+"inter·punct (only alice, alice used /userinfo):
+  ## Info about @bob
+  Joined Discord <time> <time>
+  Joined this server <time> <time>"
+`;
+
+exports[`help as the website shows it > example userinfo-text.json 1`] = `
+"alice:
+  ip!userinfo @bob
+inter·punct:
+  @alice,
+  ## Info about @bob
+  Joined Discord <time> <time>
+  Joined this server <time> <time>"
+`;
+
 exports[`help as the website shows it > example vdb.json 1`] = `
 "you:
   ip!vdb apropos word
@@ -1091,4 +1210,25 @@ inter·punct:
   x -- Examine memory: x/FMT ADDRESS.
   (vdb) quit
   \`\`\`"
+`;
+
+exports[`help as the website shows it > example wr.json 1`] = `
+"inter·punct (edited, you used /wr):
+  -# 1st place · [Any%](https://www.speedrun.com/celeste#Any)
+  ## [26m:45.430s](https://www.speedrun.com/celeste/run/any1)
+  by [Lightning](https://www.speedrun.com/users/Lightning) 🇨🇦
+  > Finally sub 27!
+  [🏆 Leaderboard] [📜 Rules]"
+`;
+
+exports[`help as the website shows it > example wr-text.json 1`] = `
+"you:
+  ip!wr
+inter·punct:
+  @you,
+  -# 1st place · [Any%](https://www.speedrun.com/celeste#Any)
+  ## [26m:45.430s](https://www.speedrun.com/celeste/run/any1)
+  by [Lightning](https://www.speedrun.com/users/Lightning) 🇨🇦
+  > Finally sub 27!
+  [🏆 Leaderboard] [📜 Rules]"
 `;

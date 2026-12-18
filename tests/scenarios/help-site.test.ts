@@ -25,6 +25,8 @@ const OUT = process.env.HELP_SITE_OUT;
 /** Discord's component type of a container */
 const CONTAINER = 17;
 const DIR = path.join(__dirname, "../../demo/flows/examples");
+/** The bot's timers, and the examples' pauses that wait for them, run this much faster. */
+const TIMER_SCALE = 10;
 
 /** What sitegen reads (src/bot/site/pages.ts HelpSite). */
 type HelpSite = {
@@ -51,7 +53,10 @@ function draw(session: FlowSession, channel: string, user: string): string {
 
 describe("help as the website shows it", () => {
 	// seeded, so a random answer (pong, needle, bubblewrap) is the same on every run
-	const t = useBot({ env: { INTERPUNCT_TEST_RANDOM_SEED: "1" } });
+	const t = useBot({
+		env: { INTERPUNCT_TEST_RANDOM_SEED: "1" },
+		timerScale: TIMER_SCALE,
+	});
 
 	afterAll(() => {
 		if (!OUT) return;
@@ -119,6 +124,7 @@ describe("help as the website shows it", () => {
 			const session = new FlowSession(
 				t.discord,
 				flow.world ?? DEFAULT_WORLD,
+				{ timerScale: TIMER_SCALE },
 			);
 			if (flow.allowPings) t.discord.allowPings();
 			const results: StepResult[] = await session.start();
@@ -135,8 +141,14 @@ describe("help as the website shows it", () => {
 				"a step failed",
 			).toBeUndefined();
 			const { as, in: channel } = session.current!; // the world is built
+			// Discord's timestamps (<t:…>) show as the time they name: not the same twice
 			expect(
-				t.discord.redact(session.transcript(channel, as)),
+				t.discord
+					.redact(session.transcript(channel, as))
+					.replace(
+						/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z/g,
+						"<time>",
+					),
 			).toMatchSnapshot();
 			site.examples.push({
 				command: flow.command!,

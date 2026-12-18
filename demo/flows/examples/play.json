@@ -1,0 +1,12 @@
+{
+	"name": "Example: play",
+	"command": "play",
+	"world": "you",
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"send": "ip!play never gonna give you up"
+		}
+	]
+}

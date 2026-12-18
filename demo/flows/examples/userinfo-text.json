@@ -1,0 +1,13 @@
+{
+	"name": "Example: userinfo",
+	"command": "userinfo",
+	"form": "text",
+	"world": "alice and bob",
+	"steps": [
+		{
+			"as": "alice",
+			"in": "general",
+			"send": "ip!userinfo {bob}"
+		}
+	]
+}
