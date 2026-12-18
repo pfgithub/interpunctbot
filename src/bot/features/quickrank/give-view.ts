@@ -204,7 +204,6 @@ export function timeForm(t: Catalog) {
 	const form = t.quickrank.give.timeForm;
 	return modal<Msg>({
 		title: form.title,
-		keepDraft: false,
 		items: [
 			labelled({
 				label: form.label,

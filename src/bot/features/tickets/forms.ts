@@ -26,7 +26,6 @@ export function welcomeForm(t: Catalog, config: TicketConfig) {
 	const design = storedDesign(config.welcomeDesign);
 	return modal<Msg>({
 		title: form.title,
-		keepDraft: false,
 		items: [
 			labelled({
 				label: form.label,
@@ -59,7 +58,6 @@ export function questionForm(t: Catalog, config: TicketConfig) {
 	const form = t.tickets.forms.question;
 	return modal<Msg>({
 		title: form.title,
-		keepDraft: false,
 		items: [
 			labelled({
 				label: form.label,
@@ -89,7 +87,6 @@ export function postForm(
 	const text = posted?.text || form.text;
 	return modal<Msg>({
 		title: config.button ? form.change : form.post,
-		keepDraft: false,
 		items: [
 			labelled({
 				label: form.channel,

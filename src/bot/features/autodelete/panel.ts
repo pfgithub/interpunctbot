@@ -769,7 +769,6 @@ function prefixForm(t: Catalog, d: Draft) {
 	const words = t.autodelete.prefixForm;
 	return modal<Msg>({
 		title: words.title,
-		keepDraft: false,
 		items: [
 			labelled({
 				label: words.label,
@@ -793,7 +792,6 @@ function customForm(t: Catalog, d: Draft) {
 	const words = t.autodelete.customForm;
 	return modal<Msg>({
 		title: words.title,
-		keepDraft: false,
 		items: [
 			labelled({
 				label: words.label,

@@ -4,13 +4,13 @@
 import { asChannelId } from "../../helpers/ids";
 import { describe, expect, it } from "vitest";
 import type { Ctx } from "../../../../src/bot/framework/context";
-import { element, type Update } from "../../../../src/bot/framework/elements";
+import { element } from "../../../../src/bot/framework/elements";
 import { parseCustomId } from "../../../../src/bot/framework/elements/custom-id";
 import { pressElement } from "../../../../src/bot/framework/elements/press";
 import { Input } from "../../../../src/bot/framework/input";
 import { button, modal } from "../../../../src/bot/framework/message";
 import { labelled, textInput } from "../../../../src/bot/framework/modal";
-import { reply, type Response } from "../../../../src/bot/framework/response";
+import { type Response } from "../../../../src/bot/framework/response";
 import { testCtx } from "../../helpers/test-ctx";
 import { memoryDb, memoryElements } from "../../helpers/memory-db";
 import { markdownOf } from "../../../../src/bot/framework";
@@ -463,7 +463,7 @@ describe("an element changed from elsewhere", () => {
 	});
 });
 
-describe("an unfinished form", () => {
+describe("a form", () => {
 	type FormMsg = { t: "open" } | { t: "save" };
 	const named = element<{ name: string }, FormMsg>({
 		kind: "TESTFORM",
@@ -493,10 +493,7 @@ describe("an unfinished form", () => {
 						on: { t: "save" },
 					}),
 				};
-			const name = ctx.input!.text("name");
-			return name.length > 3
-				? { response: reply("Too long", { tone: "warning" }) }
-				: { state: { name } };
+			return { state: { name: ctx.input!.text("name") } };
 		},
 	});
 	const submitted = (ctx: Ctx, name: string): Ctx => ({
@@ -506,7 +503,7 @@ describe("an unfinished form", () => {
 		}),
 	});
 
-	it("a refused submit keeps what was typed, and Keep editing opens it again", async () => {
+	it("an older version's form saves as one opened now; its Keep editing is out of date", async () => {
 		const elements = await memoryElements();
 		const ctx = testCtx({ elements, now: 1000 });
 		const created = await named.create(ctx, { name: "ab" });
@@ -519,92 +516,17 @@ describe("an unfinished form", () => {
 			).responses[0]!;
 		const opened = await press(customIdOf(created));
 		if (opened.kind !== "modal") throw new Error(opened.kind);
-		// the form's custom_id carries the message that opened it
-		expect(opened.modal.customId).toMatch(/\|save,~~o,open$/);
-		const refused = await press(
-			opened.modal.customId,
+		expect(opened.modal.customId).toMatch(/\|save$/);
+		// older versions put the message that opened the form after ~~o
+		const saved = await press(
+			opened.modal.customId + ",~~o,open",
 			submitted(ctx, "abcdef"),
 		);
-		expect(refused).toMatchObject({ kind: "reply", tone: "warning" });
-		const keep = customIdOf(refused);
-		expect(keep).toMatch(/\|~~d,\w+$/);
-		const again = await press(keep);
-		if (again.kind !== "modal") throw new Error(again.kind);
-		expect(again.modal.items[0]).toMatchObject({
-			input: { value: "abcdef" },
-		});
-		// only who typed it can open it
-		const other = await press(keep, testCtx({ elements, userId: "other" }));
-		expect(other.kind).toBe("error");
-		// a submit that is saved gets no button
-		const saved = await press(again.modal.customId, submitted(ctx, "abc"));
 		expect(saved.kind).toBe("update");
-	});
-
-	it("a stored draft that doesn't fit is an old form", async () => {
-		const { knex, elements } = await memoryDb();
-		const ctx = testCtx({ elements, now: 1000 });
-		const created = await named.create(ctx, { name: "ab" });
-		const press = async (id: string, c: Ctx = ctx) =>
-			(
-				await pressElement(named, parseCustomId(id)!, [], c, {
-					ownerIds: [],
-					message: { layout: false },
-				})
-			).responses[0]!;
-		const opened = await press(customIdOf(created));
-		if (opened.kind !== "modal") throw new Error(opened.kind);
-		const refused = await press(
-			opened.modal.customId,
-			submitted(ctx, "abcdef"),
-		);
-		const keep = customIdOf(refused);
-		// the right element and user, but its values aren't a list of fields
-		const row = await knex("elements").where({ kind: "DRAFT" }).first();
-		const stored = JSON.parse(row.state) as object;
-		await knex("elements")
-			.where({ kind: "DRAFT" })
-			.update({ state: JSON.stringify({ ...stored, values: 5 }) });
-		const again = await press(keep);
-		expect(again.kind).toBe("error");
-	});
-
-	it("keepDraft: false opts out", async () => {
-		const elements = await memoryElements();
-		const ctx = testCtx({ elements, now: 1000 });
-		const plain = element<{ name: string }, FormMsg>({
-			...named,
-			kind: "TESTFORM2",
-			update(s, m, c) {
-				const r = named.update(s, m, c) as Update<
-					{ name: string },
-					FormMsg
-				>;
-				return "modal" in r
-					? { modal: { ...r.modal, keepDraft: false } }
-					: r;
-			},
-		});
-		const created = await plain.create(ctx, { name: "ab" });
-		const press = async (id: string, c: Ctx = ctx) =>
-			(
-				await pressElement(plain, parseCustomId(id)!, [], c, {
-					ownerIds: [],
-					message: { layout: false },
-				})
-			).responses[0]!;
-		const opened = await press(customIdOf(created));
-		if (opened.kind !== "modal") throw new Error(opened.kind);
-		expect(opened.modal.customId).not.toMatch(/~~o/);
-		const refused = await press(
-			opened.modal.customId,
-			submitted(ctx, "abcdef"),
-		);
-		expect(refused).toMatchObject({ kind: "reply", tone: "warning" });
-		expect(
-			refused.kind === "reply" && "rows" in refused.message
-				? refused.message.rows
-				: undefined,
-		).toBeUndefined();
+		await expect(
+			elements.load(parseCustomId(customIdOf(created))!.id),
+		).resolves.toMatchObject({ state: { name: "abcdef" } });
+		const keep = customIdOf(created).replace(/\|[^|]*$/, "|~~d,1");
+		expect(await press(keep)).toMatchObject({ kind: "error" });
 	});
 });

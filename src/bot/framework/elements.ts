@@ -12,16 +12,12 @@
 // loser of two presses at once) redraws the element's current state into the pressed
 // message and does nothing else, so its buttons work again after any update or deploy.
 //
-// Unfinished forms: a modal's custom_id also carries the message of the press that
-// opened it (`…|<message>,~~o,<opener>`). When its submit is answered with an error or a
-// warning and changes nothing, what was typed is stored as a draft (an `elements` row of
-// kind DRAFT, purged as any other) and the answer gets a "Keep editing" button
-// (`…|~~d,<draft id>`): it runs the opener again and fills the form it opens with the
-// draft, so a refused submit doesn't lose what the user typed. `keepDraft: false` on the
-// modal turns this off.
+// Forms: nothing keeps what a form's submit was given but the submit itself, so a form
+// saves what was typed, as it is, and warns about what is wrong with it (the panel then
+// shows what to fix); it isn't refused, which would lose it.
 //
 // elements/ has the parts: custom-id.ts (the custom_id codec and rendering), store.ts (the
-// table), press.ts (a press) and form-drafts.ts (unfinished forms).
+// table) and press.ts (a press).
 
 import type { ChannelId, MessageId } from "../../lib/snowflake";
 import type { Ctx, CtxFor } from "./context";

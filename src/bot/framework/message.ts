@@ -207,13 +207,6 @@ export function channelSelect<M = never>(
  */
 export type Modal<M = never> = {
 	title: PlainLike;
-	/**
-	 * default true: when the submit is answered with an error or a warning and changes
-	 * nothing, what was typed is kept and the answer gets a "Keep editing" button that
-	 * opens the form again with it (elements/form-drafts.ts). False for a form that keeps its own
-	 * unfinished work, or has nothing worth keeping.
-	 */
-	keepDraft?: boolean;
 	items: ModalItem[];
 } & Action<M>;
 

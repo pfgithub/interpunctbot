@@ -1,27 +1,15 @@
-// A press on an element (elements.ts): it acts on the stored row, or redraws the message,
-// or reopens a refused form from its draft.
+// A press on an element (elements.ts): it acts on the stored row, or redraws the message.
 
 import type { Ctx } from "../context";
 import { checkRequires } from "../requires";
-import type { Field } from "../input";
 import type { Catalog } from "../i18n";
 import { nameCommand } from "../naming";
 import { isLayout, wireView, type View } from "../view";
 import { fail, type Response } from "../response";
 import { logger } from "../../../observability/log";
 import type { AnyElement, ElementDef, Update } from "../elements";
-import { elementCustomId, renderAt } from "./custom-id";
-import {
-	DRAFT,
-	DRAFT_KIND,
-	DRAFT_STATE,
-	fillModal,
-	OPENER,
-	openModal,
-	refusal,
-	withKeepEditing,
-	type Draft,
-} from "./form-drafts";
+import { customId, renderAt } from "./custom-id";
+import { resolveModalAction } from "../message";
 import type { Row } from "./store";
 
 const log = logger("elements");
@@ -47,7 +35,7 @@ async function goneText(el: AnyElement, ctx: Ctx): Promise<Response> {
 			: stale.buttonsGone,
 	);
 }
-/** A form whose draft is gone or someone else's: opening it again starts a new one. */
+/** An older version's "Keep editing": opening the form again starts a new one. */
 const oldForm = (t: Catalog) => fail(t.framework.stale.oldForm);
 
 /** A press that can't act and can't redraw the message either. */
@@ -163,66 +151,6 @@ async function redraw(p: Press, row: Row): Promise<PressResult> {
 	};
 }
 
-/** A refused form's "Keep editing": its form opened again with what was typed (`draftId`). */
-async function reopenDraft(p: Press, draftId: number): Promise<PressResult> {
-	const { el, press, ctx } = p;
-	const row = await ctx.elements.load(press.id);
-	if (!row) return answers(await goneText(el, ctx));
-	if (row.kind !== el.kind) return refused(ctx.t);
-	const draft = Number.isSafeInteger(draftId)
-		? await ctx.elements.load(draftId)
-		: undefined;
-	// a row that doesn't fit is an old form like any other
-	const d =
-		draft?.kind === DRAFT_KIND
-			? DRAFT_STATE(draft.state, DRAFT_KIND, [])
-			: undefined;
-	if (d === undefined || d.element !== press.id || d.user !== ctx.user.id)
-		return answers(oldForm(ctx.t));
-	const openMsg: unknown = el.decode(d.opener);
-	if (openMsg === undefined) return refused(ctx.t);
-	const denied = await deniedPress(p);
-	if (denied) return denied;
-	const result = await el.update(storedState(el, row.state), openMsg, ctx);
-	if (!("modal" in result)) return refused(ctx.t);
-	return answers({
-		kind: "modal",
-		modal: openModal(
-			el,
-			{ id: press.id, stage: row.stage },
-			fillModal(result.modal, d.values),
-			d.opener,
-		),
-	});
-}
-
-/** A refused form's answer, with "Keep editing" that opens it again with what was typed. */
-async function keepDraft(
-	{ el, press, ctx }: Press,
-	row: Row,
-	opener: string[],
-	answer: Response,
-	fields: ReadonlyMap<string, Field>,
-): Promise<PressResult> {
-	const draft: Draft = {
-		element: press.id,
-		user: ctx.user.id,
-		opener,
-		values: [...fields],
-	};
-	const id = await ctx.elements.insert(DRAFT_KIND, draft, ctx.now());
-	return answers(
-		withKeepEditing(
-			ctx.t,
-			answer,
-			elementCustomId(el.kind, { id: press.id, stage: row.stage }, [
-				DRAFT,
-				id.toString(36),
-			]),
-		),
-	);
-}
-
 /**
  * The press acting on the element's row: `update` with the decoded message, then the new
  * state stored and drawn (or a modal, or an answer alone). A press from an older render, a
@@ -232,7 +160,6 @@ async function act(
 	p: Press,
 	msg: unknown,
 	parts: string[],
-	opener: string[] | undefined,
 ): Promise<PressResult> {
 	const { el, press, ctx } = p;
 	const row = await ctx.elements.load(press.id);
@@ -261,16 +188,14 @@ async function act(
 		await ctx.elements.touch(press.id, ctx.now());
 		return answers({
 			kind: "modal",
-			modal: openModal(el, press, result.modal, parts),
+			modal: resolveModalAction(result.modal, (on) =>
+				customId(el, press, on),
+			),
 		});
 	}
 	if (result.state === undefined) {
 		await ctx.elements.touch(press.id, ctx.now());
-		const r = result.response ?? { kind: "none" };
-		// a refused form: keep what was typed
-		if (opener && ctx.input?.fields.size && refusal(r))
-			return await keepDraft(p, row, opener, r, ctx.input.fields);
-		return answers(r);
+		return answers(result.response ?? { kind: "none" });
 	}
 	// rendered and checked before the write: a render that fails after it would leave
 	// the row a stage ahead of the buttons on screen
@@ -321,22 +246,12 @@ export async function pressElement(
 	opts: { ownerIds: readonly string[]; message?: { layout: boolean } },
 ): Promise<PressResult> {
 	const p: Press = { el, press, ctx, opts };
-	// the framework's parts: a form's opener, or a draft to open again
+	// forms opened by older versions carry their opener after "~~o", which is dropped; their
+	// "Keep editing" buttons ("~~d") name a draft that isn't kept: the form is out of date
 	let parts = press.parts;
-	let opener: string[] | undefined;
-	const o = parts.indexOf(OPENER);
-	if (o >= 0) {
-		opener = parts.slice(o + 1);
-		parts = parts.slice(0, o);
-	}
-	if (parts[0] === DRAFT) {
-		const draftId = parseInt(parts[1] ?? "", 36);
-		return await p.ctx.elements.withLock(press.id, () =>
-			reopenDraft(p, draftId),
-		);
-	}
+	const o = parts.indexOf("~~o");
+	if (o >= 0) parts = parts.slice(0, o);
+	if (parts[0] === "~~d") return answers(oldForm(ctx.t));
 	const msg: unknown = el.decode([...parts, ...inputs]);
-	return await p.ctx.elements.withLock(press.id, () =>
-		act(p, msg, parts, opener),
-	);
+	return await p.ctx.elements.withLock(press.id, () => act(p, msg, parts));
 }

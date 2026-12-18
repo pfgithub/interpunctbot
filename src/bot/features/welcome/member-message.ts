@@ -77,8 +77,6 @@ export function form(
 	const code = s.design ? designCode(s.design) : undefined;
 	return modal<WelcomeMsg>({
 		title: words.formTitle,
-		// whatever is submitted is saved: nothing to keep editing
-		keepDraft: false,
 		items: [
 			labelled({
 				label: t.welcome.form.channel,

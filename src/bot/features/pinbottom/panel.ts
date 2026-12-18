@@ -154,7 +154,6 @@ function form(t: Catalog, msg: Msg, pin?: Pin) {
 	const value = pin ? boxValue(pin.message, pin.design) : "";
 	return modal<Msg>({
 		title: pin ? t.pinbottom.form.editTitle : t.pinbottom.form.addTitle,
-		keepDraft: false,
 		items: [
 			labelled({
 				label: t.pinbottom.form.channel,

@@ -192,8 +192,6 @@ export const en = defineCatalog({
 		/** a press that can't act and can't redraw the message */
 		inactive:
 			"This message is out of date, and I couldn't update it. Use the command again to get a new one.",
-		/** under a refused form's answer: opens the form again with what was typed */
-		keepEditing: "Keep editing",
 		/** a retired element's press, then where it went */
 		newHome: (now: Text) => md`These buttons have a new home. ${now}`,
 		/** a button the bot no longer has */

@@ -630,7 +630,7 @@
 - "press #2#E|FWCOUNT|zik0zv|1|r"
 -
   respond: type=9
-    data: custom_id="E|FWCOUNT|zik0zv|1|m,~~o,r" title="Rename"
+    data: custom_id="E|FWCOUNT|zik0zv|1|m" title="Rename"
       Label label="Name" component={"type":4,"custom_id":"name","style":1,"value":"Count"}
 - "press #3#E|FWCOUNT|zik0zv|1|s,1"
 -
@@ -665,7 +665,7 @@
 - "rename"
 -
   respond: type=9
-    data: custom_id="E|FWCOUNT|zik0zv|3|m,~~o,r" title="Rename"
+    data: custom_id="E|FWCOUNT|zik0zv|3|m" title="Rename"
       Label label="Name" component={"type":4,"custom_id":"name","style":1,"value":"Count"}
 - "submit rename"
 -

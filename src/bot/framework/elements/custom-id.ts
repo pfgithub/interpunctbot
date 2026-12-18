@@ -11,14 +11,13 @@ export const ELEMENT_PREFIX = "E";
 export type At = { id: number; stage: number };
 
 /**
- * The custom_id of `msg` on the element's row `at`: the element's own parts, then the
- * framework's (`framework`: an opener or a draft, which start with ~~).
+ * The custom_id of `msg` on the element's row `at`: `E|<kind>|<row id>|<stage>|<parts>`.
+ * Parts can't start with ~~, which older versions used for the framework's own (press.ts).
  */
 export function customId<M>(
 	el: ElementDef<unknown, M>,
 	at: At,
 	msg: M,
-	framework: readonly string[] = [],
 ): string {
 	const parts = el.encode(msg);
 	for (const p of parts)
@@ -26,18 +25,9 @@ export function customId<M>(
 			throw new Error(
 				`element ${el.kind}: "${p}" can't be in a custom_id`,
 			);
-	return elementCustomId(el.kind, at, [...parts, ...framework]);
-}
-
-/** `el|<kind>|<row id>|<stage>|<parts>`: how every element custom_id is written. */
-export function elementCustomId(
-	kind: string,
-	at: At,
-	parts: readonly string[],
-) {
 	return [
 		ELEMENT_PREFIX,
-		kind,
+		el.kind,
 		at.id.toString(36),
 		at.stage,
 		parts.join(","),

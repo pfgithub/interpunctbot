@@ -168,7 +168,6 @@ function render(state: State, ctx: GuildCtx) {
 const form = (t: Catalog) =>
 	modal<Msg>({
 		title: t.autoban.form.title,
-		keepDraft: false,
 		items: [
 			labelled({
 				label: t.autoban.form.label,

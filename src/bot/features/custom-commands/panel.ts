@@ -203,7 +203,6 @@ function form(t: Catalog, msg: Msg, editing?: Reply) {
 	const value = editing ? boxValue(editing.text, editing.design) : "";
 	return modal<Msg>({
 		title: editing ? p.editReply : p.addReply,
-		keepDraft: false,
 		items: [
 			nameInput(t, editing?.name),
 			labelled({
@@ -248,7 +247,6 @@ function listForm(
 	const p = t.customCommands.panel;
 	return modal<Msg>({
 		title: editing ? p.editList : p.addList,
-		keepDraft: false,
 		items: [
 			nameInput(t, editing?.name),
 			labelled({
@@ -280,7 +278,6 @@ function panelCommandForm(
 	const p = t.customCommands.panel;
 	return modal<Msg>({
 		title: p.editPanel,
-		keepDraft: false,
 		items: [
 			nameInput(t, name, false),
 			modalText(p.panelAbout(panelName ? code(panelName) : undefined)),

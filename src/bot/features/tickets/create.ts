@@ -265,7 +265,6 @@ const ANSWERED = "q";
 function questionForm(t: Catalog, question: string): Modal {
 	return modal({
 		title: t.tickets.create.formTitle,
-		keepDraft: false,
 		customId: createTicketButton.id(ANSWERED),
 		items: [
 			labelled({

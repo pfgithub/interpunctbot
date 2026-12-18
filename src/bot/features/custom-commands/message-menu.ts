@@ -99,7 +99,6 @@ export const saveAction = messageAction({
 		if (!kept) return fail(menu.noText);
 		const modal: Modal = {
 			title: menu.save,
-			keepDraft: false,
 			customId: saveRoute.id(),
 			items: [
 				labelled({
@@ -207,7 +206,6 @@ export const answerAction = messageAction({
 		const quoted = firstLine(m.content);
 		const modal: Modal = {
 			title: menu.answer,
-			keepDraft: false,
 			customId: answerRoute.id(m.channelId, m.id),
 			items: [
 				modalText(

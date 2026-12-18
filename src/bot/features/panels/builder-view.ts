@@ -311,7 +311,6 @@ export function textForm(t: Catalog, s: State) {
 	const value = boxValue(s.text, s.design);
 	return modal<BuilderMsg>({
 		title: v.textTitle,
-		keepDraft: false,
 		items: [
 			labelled({
 				label: v.text,
@@ -340,7 +339,6 @@ export function linkForm(t: Catalog, b?: PanelButton) {
 	const url = b?.action.kind === "link" ? b.action.url : undefined;
 	return modal<BuilderMsg>({
 		title: b ? v.linkTitle : v.newLinkTitle,
-		keepDraft: false,
 		items: [
 			...(b
 				? []
@@ -373,7 +371,6 @@ export function labelForm(t: Catalog, b: PanelButton) {
 	const v = t.panels.view;
 	return modal<BuilderMsg>({
 		title: v.labelTitle,
-		keepDraft: false,
 		items: [
 			labelled({
 				label: v.text,

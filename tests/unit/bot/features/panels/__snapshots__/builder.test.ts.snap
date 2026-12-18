@@ -644,7 +644,6 @@ exports[`panel builder: changing the picked button > label: the form 1`] = `
         "type": "label",
       },
     ],
-    "keepDraft": false,
     "on": {
       "t": "label",
     },
@@ -953,7 +952,6 @@ exports[`panel builder: changing the picked button > url: the form 1`] = `
         "type": "label",
       },
     ],
-    "keepDraft": false,
     "on": {
       "t": "url",
     },

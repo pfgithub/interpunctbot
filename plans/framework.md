@@ -52,7 +52,7 @@ errors.ts        UserError, the two interaction error styles, internal-error tex
 context.ts       Ctx (what handlers get) and Runtime (what the framework needs)
 discord-facade.ts the Discord calls handlers make (ctx.discord), over the bot's REST client
 elements.ts      persistent elements: element(), their types
-elements/        store.ts (ElementStore: rows, lock, stage compare-and-set), custom-id.ts (the codec), press.ts (a press), form-drafts.ts (unfinished forms)
+elements/        store.ts (ElementStore: rows, lock, stage compare-and-set), custom-id.ts (the codec), press.ts (a press)
 routes.ts        stateless component routes (prefix → handler)
 timers.ts        timed event kinds, ctx.schedule
 feature.ts       Feature and the FeatureRegistry (duplicates refused at startup)
@@ -269,7 +269,7 @@ route({ prefix: "GRANTROLE", parse: (parts) => ({ role: parts[0], sender: parts[
 
 Existing prefixes stay byte-for-byte (`GRANTROLE`, `CREATETICKET`, `EDITMSG`, `SENDMSG`, `MSGACT`, `NONE`, `CONFIRM`). Prefix lookup through a `Map` (`safekeys` rule). Parts that don't parse answer the "out of date" text (`inactive`).
 
-**Modals:** `{ modal }` from an element's `update` (its custom_id is the element's, so the submit goes to `update(state, decode([...parts, ...values]))`), or a `Response` `modal` from a command or route, whose submit goes to the route by prefix. Route modals keep their prefixes (`SENDMSG`, `EDITMSG`).
+**Modals:** `{ modal }` from an element's `update` (its custom_id is the element's, so the submit goes to `update(state, decode([...parts, ...values]))`), or a `Response` `modal` from a command or route, whose submit goes to the route by prefix. Route modals keep their prefixes (`SENDMSG`, `EDITMSG`). A form's submit is the only copy of what was typed, so a form that stores something saves it as typed, problems and all, answers with a warning naming them, and shows them where the stored value is shown (its panel); what uses the value (a post, a reply) skips one with a problem. A form isn't refused for what was typed in it.
 
 **Selects** (B4): `select()` and the user, role, channel and mentionable menus go alone in a row and carry a custom_id or an element message like buttons; the chosen values are appended to the message parts like a modal's, and `ctx.input` has them typed with what Discord resolved (2.16).
 

@@ -148,7 +148,6 @@ function render(state: State, ctx: Ctx) {
 const form = (t: Catalog) =>
 	modal<Msg>({
 		title: t.speedrun.panel.formTitle,
-		keepDraft: false,
 		items: [
 			labelled({
 				label: t.speedrun.panel.formLabel,

@@ -428,7 +428,6 @@ function namesForm(t: Catalog, d: Draft) {
 	const form = t.quickrank.panel.namesForm;
 	return modal<Msg>({
 		title: form.title,
-		keepDraft: false,
 		items: [
 			labelled({
 				label: form.label,
@@ -451,7 +450,6 @@ function customForm(t: Catalog, d: Draft) {
 	const form = t.quickrank.panel.timeForm;
 	return modal<Msg>({
 		title: form.title,
-		keepDraft: false,
 		items: [
 			labelled({
 				label: form.label,
