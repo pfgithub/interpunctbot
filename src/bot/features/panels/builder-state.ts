@@ -4,7 +4,9 @@ import {
 	MAX_CONTENT,
 	MAX_ROW_BUTTONS,
 	raw,
+	readBox,
 	treeText,
+	type Catalog,
 	type Design,
 	type Text,
 	type TextNode,
@@ -20,7 +22,11 @@ export const MAX_TEXT = MAX_CONTENT;
 export type Emoji = { id: string; name: string };
 
 export type State = {
-	/** the text above the buttons; with a design, its texts (one per line) */
+	/**
+	 * the text above the buttons; with a design, its texts (one per line); without one, what
+	 * was typed, which may be a design code that can't be read or a text too long to post
+	 * (textProblem)
+	 */
 	text: string;
 	/** a fancy message from the website, above the buttons (no link rows of its own: they're buttons) */
 	design?: Design;
@@ -93,6 +99,16 @@ export const COLORS: readonly ButtonColor[] = [
 	"accept",
 	"deny",
 ];
+
+/** What's wrong with the builder's text (kept as it was typed), so it can't be posted. */
+export function textProblem(t: Catalog, s: State): Text | undefined {
+	if (s.design) return undefined;
+	const box = readBox(t, s.text, (text) => text, ["buttons"]);
+	if ("problem" in box) return box.problem;
+	if (!box.design && box.text.length > MAX_TEXT)
+		return t.panels.builder.textTooLong(MAX_TEXT);
+	return undefined;
+}
 
 /** Markdown the builder keeps or adds (no words): shown as it is. */
 export function storedMarkdown(markdown: string): Text {

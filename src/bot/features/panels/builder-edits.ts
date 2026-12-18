@@ -61,14 +61,22 @@ function editLabel({ ctx, b, at }: Picked): Update<State, BuilderMsg> {
 	return at({ label });
 }
 
-/** A link button's URL: the form first, then the URL from its answer. */
+/**
+ * A link button's URL: the form first, then the URL from its answer, kept as typed (with a
+ * warning when it can't be opened).
+ */
 function editUrl({ ctx, b, at }: Picked): Update<State, BuilderMsg> {
 	if (b?.action.kind !== "link") return {};
 	if (!ctx.input?.fields?.has("url")) return { modal: linkForm(ctx.t, b) };
 	const url = ctx.input.text("url").trim();
 	const bad = urlProblem(ctx.t, url);
-	if (bad) return { response: warning(bad) };
-	return at({ action: { kind: "link", url } });
+	const changed = at({ action: { kind: "link", url } });
+	return bad && "state" in changed && changed.state
+		? {
+				state: changed.state,
+				response: warning(ctx.t.panels.builder.linkProblem(bad)),
+			}
+		: changed;
 }
 
 /** Its emoji, or none (when it has text). */

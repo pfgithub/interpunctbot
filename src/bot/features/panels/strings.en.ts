@@ -145,6 +145,12 @@ A role button keeps checking the member who posted it: it works only while they 
 				: md`${andList(roles)} have buttons already.`,
 		textTooLong: (max: number) =>
 			md`The text can have at most ${max} characters. For more, make it a design on the website.`,
+		/** the text as typed is kept; Post and Save wait until it's fixed */
+		textProblem: (problem: Text) =>
+			md`${problem}\n-# The text stays as you typed it, and can't be posted until that's fixed.`,
+		/** a link button's URL as typed is kept; the posted button opens a page saying what's wrong */
+		linkProblem: (problem: Text) =>
+			md`${problem}\n-# The button keeps the link as you typed it. Until it's fixed, the posted button opens a page that says what's wrong.`,
 		onlyFit: (max: number) =>
 			md`Only ${max} buttons fit: the design's last links were left out.`,
 		// prettier-ignore

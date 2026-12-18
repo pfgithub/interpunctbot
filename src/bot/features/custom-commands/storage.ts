@@ -28,11 +28,51 @@ const COMMANDS = recordOf(
 		object({ type: literal("quotes"), pasteId: string }),
 		// posts a panel the panel editor saved, by its name
 		object({ type: literal("panel"), panelName: string }),
+		// a form's answer that can't be a command (save-reply.ts), kept as it was typed until
+		// it's fixed: `of` the kind of command, `name` as typed, `value` the reply's text or
+		// the quote list's link as typed, or the panel's name; `was` the command it changes.
+		// It never runs, and its key isn't a name (draftKey).
+		object(
+			{
+				type: literal("draft"),
+				of: oneOf(
+					literal("reply"),
+					literal("quotes"),
+					literal("panel"),
+				),
+				name: string,
+				value: string,
+			},
+			{ was: string },
+		),
 	),
 );
-/** by lowercase name; null-prototype (names are user-chosen and looked up by user text) */
+/**
+ * by lowercase name, and drafts by their keys; null-prototype (names are user-chosen and
+ * looked up by user text)
+ */
 export type CustomCommands = Infer<typeof COMMANDS>;
-export type CustomCommand = CustomCommands[string];
+type Stored = CustomCommands[string];
+export type Draft = Extract<Stored, { type: "draft" }>;
+/** A command that runs: a saved reply, a quote list or a panel's command. */
+export type CustomCommand = Exclude<Stored, Draft>;
+
+/**
+ * A new draft's key: a space and a number. A command's name has no space at its ends, so
+ * it's never a name.
+ */
+export function draftKey(all: CustomCommands): string {
+	let n = 1;
+	while (Object.hasOwn(all, ` ${n}`)) n++;
+	return ` ${n}`;
+}
+
+/** The commands that run, by name: the stored ones without the drafts. */
+export function commandsOf(all: CustomCommands): [string, CustomCommand][] {
+	return Object.entries(all).flatMap(([name, c]) =>
+		c.type === "draft" ? [] : [[name, c] as [string, CustomCommand]],
+	);
+}
 
 const setting = jsonSetting("custom_commands", COMMANDS, () =>
 	nullProto<CustomCommands>({}),
@@ -55,7 +95,7 @@ export const customCommandsSetup: SetupCount = {
 	column: "custom_commands",
 	features: ["custom_commands"],
 	count: (stored, guildId) => ({
-		features: Object.keys(setting.read(stored, guildId)).length
+		features: commandsOf(setting.read(stored, guildId)).length
 			? ["custom_commands"]
 			: [],
 	}),

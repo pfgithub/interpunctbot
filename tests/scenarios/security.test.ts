@@ -371,20 +371,24 @@ describe("security audit", () => {
 			{
 			  "__proto__": {
 			    "command": "(no reply)",
-			    "customCommand": "<:warning:0> \`__proto__\` can't be a command's name. Choose another.",
+			    "customCommand": "<:warning:0> \`__proto__\` can't be a command's name. Choose another.
+			-# Kept as you typed it in </command:<id>>: it doesn't run until that's fixed with its **Edit**.",
 			    "duration": "<:error:0> I don't know that unit. Use s, m, h, d, w, mo or y, like 10m.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
-			    "list": "<:warning:0> \`__proto__\` can't be a command's name. Choose another.",
+			    "list": "<:warning:0> \`__proto__\` can't be a command's name. Choose another.
+			-# Kept as you typed it in </command:<id>>: it doesn't run until that's fixed with its **Edit**.",
 			    "quickrankName": "<:warning:0> \`__proto__\` can't be a name. Choose another.",
 			    "rankName": "<:error:0> I don't know that rank. See the rank names in \`ip!quickrank\`.",
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			  },
 			  "constructor": {
 			    "command": "<:error:0> I don't know the command \`ip!constructor\`. To see the commands, use </help:<id>>.",
-			    "customCommand": "<:warning:0> \`constructor\` can't be a command's name. Choose another.",
+			    "customCommand": "<:warning:0> \`constructor\` can't be a command's name. Choose another.
+			-# Kept as you typed it in </command:<id>>: it doesn't run until that's fixed with its **Edit**.",
 			    "duration": "<:error:0> I don't know that unit. Use s, m, h, d, w, mo or y, like 10m.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
-			    "list": "<:warning:0> \`constructor\` can't be a command's name. Choose another.",
+			    "list": "<:warning:0> \`constructor\` can't be a command's name. Choose another.
+			-# Kept as you typed it in </command:<id>>: it doesn't run until that's fixed with its **Edit**.",
 			    "quickrankName": "<:warning:0> \`constructor\` can't be a name. Choose another.",
 			    "rankName": "<:error:0> I don't know that rank. See the rank names in \`ip!quickrank\`.",
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
@@ -394,17 +398,20 @@ describe("security audit", () => {
 			    "customCommand": "(saved)",
 			    "duration": "<:error:0> I don't know that unit. Use s, m, h, d, w, mo or y, like 10m.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
-			    "list": "<:warning:0> There's already a command named \`hasownproperty\`: choose another name, or edit that one with </command:<id>>.",
+			    "list": "<:warning:0> There's already a command named \`hasownproperty\`: choose another name, or edit that one with </command:<id>>.
+			-# Kept as you typed it in </command:<id>>: it doesn't run until that's fixed with its **Edit**.",
 			    "quickrankName": "(saved)",
 			    "rankName": "<@<user:member>> got <@&<role:gold hasOwnProperty>>, from <@<user:owner>>.",
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			  },
 			  "prototype": {
 			    "command": "<:error:0> I don't know the command \`ip!prototype\`. To see the commands, use </help:<id>>.",
-			    "customCommand": "<:warning:0> \`prototype\` can't be a command's name. Choose another.",
+			    "customCommand": "<:warning:0> \`prototype\` can't be a command's name. Choose another.
+			-# Kept as you typed it in </command:<id>>: it doesn't run until that's fixed with its **Edit**.",
 			    "duration": "<:error:0> I don't know that unit. Use s, m, h, d, w, mo or y, like 10m.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
-			    "list": "<:warning:0> \`prototype\` can't be a command's name. Choose another.",
+			    "list": "<:warning:0> \`prototype\` can't be a command's name. Choose another.
+			-# Kept as you typed it in </command:<id>>: it doesn't run until that's fixed with its **Edit**.",
 			    "quickrankName": "<:warning:0> \`prototype\` can't be a name. Choose another.",
 			    "rankName": "<:error:0> I don't know that rank. See the rank names in \`ip!quickrank\`.",
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
@@ -414,7 +421,8 @@ describe("security audit", () => {
 			    "customCommand": "(saved)",
 			    "duration": "<:error:0> I don't know that unit. Use s, m, h, d, w, mo or y, like 10m.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
-			    "list": "<:warning:0> There's already a command named \`tostring\`: choose another name, or edit that one with </command:<id>>.",
+			    "list": "<:warning:0> There's already a command named \`tostring\`: choose another name, or edit that one with </command:<id>>.
+			-# Kept as you typed it in </command:<id>>: it doesn't run until that's fixed with its **Edit**.",
 			    "quickrankName": "(saved)",
 			    "rankName": "<@<user:member>> got <@&<role:gold toString>>, from <@<user:owner>>.",
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
@@ -428,16 +436,27 @@ describe("security audit", () => {
 				[s.guild.id],
 			),
 		).toEqual([]);
-		// names are lowercased, so only "tostring"/"hasownproperty" (not prototype keys) were stored
+		// names are lowercased, so only "tostring"/"hasownproperty" (not prototype keys) were
+		// stored as names; the others are kept as typed under keys that aren't names
 		expect(await say("ip!tostring")).toBe("hi");
 		const [row] = await t.bot.query<any>(
 			"select custom_commands, quickrank from guilds where id = ?",
 			[s.guild.id],
 		);
-		expect(Object.keys(dbJson(row.custom_commands)).sort()).toEqual([
-			"hasownproperty",
-			"tostring",
-		]);
+		const commands = Object.entries<{ type: string }>(
+			dbJson(row.custom_commands),
+		);
+		expect(
+			commands
+				.filter(([, c]) => c.type !== "draft")
+				.map(([k]) => k)
+				.sort(),
+		).toEqual(["hasownproperty", "tostring"]);
+		expect(
+			commands.every(
+				([k, c]) => (c.type === "draft") === /^ \d+$/.test(k),
+			),
+		).toBe(true);
 		expect(Object.keys(dbJson(row.quickrank).byName).sort()).toEqual([
 			"hasownproperty",
 			"tostring",

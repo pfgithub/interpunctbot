@@ -20,7 +20,7 @@ import {
 import { answerView } from "./message-menu";
 import { sendPanel } from "../panels/send";
 import { runQuoteList } from "./quote-lists";
-import { loadCustomCommands, type CustomCommand } from "./storage";
+import { commandsOf, loadCustomCommands, type CustomCommand } from "./storage";
 
 /**
  * The usage key of each type. The stored usage keys are the types' earlier names, so the
@@ -38,7 +38,7 @@ export const runCustomCommand: TextFallback = {
 		if (!ctx.guild) return undefined;
 		const all = await loadCustomCommands(ctx.guild.id);
 		// "hello world" before "hello", as text commands are matched
-		const byLength = Object.entries(all).sort(
+		const byLength = commandsOf(all).sort(
 			([a], [b]) => b.length - a.length,
 		);
 		for (const [name, c] of byLength) {

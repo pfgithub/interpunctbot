@@ -12,6 +12,8 @@ import {
 	play as playOn,
 } from "../harness/features/panels";
 import { idOf, textOf } from "../harness/layout";
+import { messageTranscript } from "../../sim/flow/view";
+import type { FlowSession } from "../../sim/flow/runner";
 import { Perm, type FakeMessage, type FakeUser } from "../../sim/fake-discord";
 
 const world = {
@@ -80,24 +82,118 @@ describe("saved replies: /command and the message menu", () => {
 		expect(await stored(s.guild.id)).toEqual({});
 	}, 60_000);
 
-	it("the panel refuses a built-in name or one that's taken, and keeps the reply", async () => {
+	/** The newest /command panel `user` sees in #help. */
+	function panelOf(s: FlowSession, user = "mod") {
+		const shown = s
+			.messagesFor(s.channel("help"), s.user(user))
+			.map((m) =>
+				t.discord.redact(messageTranscript(s.view(m), s.names())),
+			)
+			.filter((m) => m.includes("## 💬 Saved replies"));
+		return shown.at(-1)!;
+	}
+
+	/** The values the form `user` has open is filled with, by its fields' keys. */
+	function formValues(s: FlowSession, user = "mod") {
+		const values: Record<string, unknown> = {};
+		JSON.stringify(s.modals.get(user)!.data, (_key, v: unknown) => {
+			const input = v as { custom_id?: unknown; value?: unknown } | null;
+			if (
+				input &&
+				typeof input === "object" &&
+				typeof input.custom_id === "string" &&
+				"value" in input
+			)
+				values[input.custom_id] = input.value;
+			return v;
+		});
+		return values;
+	}
+
+	it("a built-in name or one that's taken: the reply is kept as typed, doesn't run, and runs once fixed", async () => {
 		const s = await play([
 			{ as: "mod", in: "help", slash: "command" },
 			{ click: "Add a reply" },
 			{ submit: { Name: "rules", Reply: "Be nice" } },
 			{ click: "Add a reply" },
 			{ submit: { Name: "RULES", Reply: "Other" } },
-			{
-				expect: {
-					last: { contains: "already a command named `rules`" },
-				},
-			},
-			{ click: "Add a reply" },
-			{ submit: { Name: "help", Reply: "x" } },
-			{ expect: { last: { contains: "one of my own commands" } } },
 		]);
+		expect(lastMessage(s, "help", "mod")).toMatchInlineSnapshot(`
+			"inter·punct (only mod, mod used a component):
+			  :warning: There's already a command named \`rules\`: choose another name, or edit that one with /command.
+			  -# Kept as you typed it in /command: it doesn't run until that's fixed with its **Edit**."
+		`);
+		await s.run({ click: "Add a reply" });
+		await s.run({ submit: { Name: "help", Reply: "x" } });
+		expect(lastMessage(s, "help", "mod")).toContain(
+			"`help` is one of my own commands.",
+		);
 		expect(await stored(s.guild.id)).toEqual({
 			rules: { type: "reply", text: "Be nice" },
+			" 1": { type: "draft", of: "reply", name: "RULES", value: "Other" },
+			" 2": { type: "draft", of: "reply", name: "help", value: "x" },
+		});
+		expect(panelOf(s)).toMatchInlineSnapshot(`
+			"inter·punct (only mod, edited, mod used /command):
+			  ## 💬 Saved replies
+			  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
+			  **\`ip!help\`** doesn't run yet
+			  -# ⚠️ \`help\` is one of my own commands. Choose another name.
+			  > x
+			  **\`ip!rules\`**
+			  > Be nice
+			  **\`ip!rules\`** doesn't run yet
+			  -# ⚠️ There's already a command named \`rules\`: choose another name, or edit that one with /command.
+			  > Other
+			  [‹ All settings]
+			  [Edit]
+			  [Edit]
+			  [Edit]
+			  [➕ Add a reply] [📜 Add a quote list]"
+		`);
+		// the kept ones don't run: ip!rules is still the first, ip!help the help
+		await s.run({ as: "member", in: "help", send: "ip!rules" });
+		expect(lastMessage(s, "help", "member")).toContain("Be nice");
+		await s.run({ as: "member", in: "help", send: "ip!lists list" });
+		expect(lastMessage(s, "help", "member")).not.toContain("Other");
+		// its Edit opens the form as it was typed; another name makes it a reply
+		await s.run({ as: "mod", in: "help", slash: "command" });
+		await s.run({ click: 4 });
+		expect(formValues(s)).toEqual({ name: "RULES", text: "Other" });
+		await s.run({ submit: { Name: "others" } });
+		expect(await stored(s.guild.id)).toEqual({
+			rules: { type: "reply", text: "Be nice" },
+			others: { type: "reply", text: "Other" },
+			" 2": { type: "draft", of: "reply", name: "help", value: "x" },
+		});
+	}, 60_000);
+
+	it("a kept reply whose name is free again: its card says so, and submitting its form saves it", async () => {
+		const s = await seeded({
+			rules: { type: "reply", text: "Be nice" },
+			" 1": { type: "draft", of: "reply", name: "Rules", value: "Other" },
+		});
+		const session = panelSession(t.discord, s.guild);
+		// rules is deleted: nothing is wrong with the kept one any more
+		await playOn(session, [
+			{ as: "owner", in: "help", slash: "command" },
+			{ click: 2 },
+			{ submit: { Reply: "" } },
+		]);
+		expect(panelOf(session, "owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, edited, owner used /command):
+			  ## 💬 Saved replies
+			  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
+			  **\`ip!rules\`** doesn't run yet
+			  -# Nothing is wrong with it any more: submit its **Edit** form to use it.
+			  > Other
+			  [‹ All settings]
+			  [Edit]
+			  [➕ Add a reply] [📜 Add a quote list]"
+		`);
+		await playOn(session, [{ click: 2 }, { submit: {} }]);
+		expect(await stored(s.guild.id)).toEqual({
+			rules: { type: "reply", text: "Other" },
 		});
 	}, 60_000);
 
@@ -211,7 +307,7 @@ describe("saved replies: /command and the message menu", () => {
 		expect(await stored(s.guild.id)).toEqual({});
 	}, 60_000);
 
-	it("a quote list's link: a pastebin.com link or a bare id; anything else is refused", async () => {
+	it("a quote list's link: a pastebin.com link or a bare id; anything else is kept as typed", async () => {
 		const s = await play([{ as: "mod", in: "help", slash: "command" }]);
 		for (const [name, link] of [
 			["a", "https://pastebin.com/"],
@@ -228,10 +324,27 @@ describe("saved replies: /command and the message menu", () => {
 					"Give the paste's link on pastebin.com",
 				);
 		}
+		const kept = (name: string, value: string) => ({
+			type: "draft",
+			of: "quotes",
+			name,
+			value,
+		});
 		expect(await stored(s.guild.id)).toEqual({
+			" 1": kept("a", "https://pastebin.com/"),
+			" 2": kept("b", "https://pastebin.com/AbCd12345"),
+			" 3": kept("c", "https://example.com/AbCd1234"),
 			d: { type: "quotes", pasteId: "AbCd1234" },
 			e: { type: "quotes", pasteId: "EfGh5678" },
 			f: { type: "quotes", pasteId: "IjKl9012" },
+		});
+		expect(panelOf(s)).toContain(
+			"**`ip!c`** doesn't run yet\n  -# ⚠️ Give the paste's link on pastebin.com",
+		);
+		await s.run({ click: 4 });
+		expect(formValues(s)).toEqual({
+			name: "c",
+			link: "https://example.com/AbCd1234",
 		});
 	}, 60_000);
 
@@ -248,6 +361,36 @@ describe("saved replies: /command and the message menu", () => {
 		});
 		await playOn(session, [{ click: "Edit" }, { submit: { Name: "" } }]);
 		expect(await stored(s.guild.id)).toEqual({});
+	}, 60_000);
+
+	it("a panel's command renamed to a taken name: kept as typed, and the command keeps working", async () => {
+		const s = await seeded({
+			roles: { type: "panel", panelName: "rp" },
+			rules: { type: "reply", text: "Be nice" },
+		});
+		const session = panelSession(t.discord, s.guild);
+		await playOn(session, [
+			{ as: "owner", in: "help", slash: "command" },
+			{ click: 2 },
+			{ submit: { Name: "Rules" } },
+		]);
+		expect(await stored(s.guild.id)).toEqual({
+			roles: { type: "panel", panelName: "rp" },
+			rules: { type: "reply", text: "Be nice" },
+			" 1": {
+				type: "draft",
+				of: "panel",
+				name: "Rules",
+				value: "rp",
+				was: "roles",
+			},
+		});
+		// fixed: the command is renamed, and the kept one goes
+		await playOn(session, [{ click: 4 }, { submit: { Name: "getroles" } }]);
+		expect(await stored(s.guild.id)).toEqual({
+			getroles: { type: "panel", panelName: "rp" },
+			rules: { type: "reply", text: "Be nice" },
+		});
 	}, 60_000);
 
 	it("/command needs Manage Server", async () => {
@@ -273,6 +416,24 @@ describe("saved replies: /command and the message menu", () => {
 		]);
 		expect(await stored(s.guild.id)).toEqual({
 			lines: { type: "reply", text: "Line one\nLine two" },
+		});
+		// a name that's taken: kept as typed, for /command
+		await s.run({ menu: "interpunct", on: { contains: "Line one" } });
+		await s.run({ click: "Save as a saved reply" });
+		await s.run({ submit: { Name: "Lines" } });
+		expect(lastMessage(s, "help", "mod")).toMatchInlineSnapshot(`
+			"inter·punct (only mod, mod used a component):
+			  :warning: There's already a command named \`lines\`: choose another name, or edit that one with /command.
+			  -# Kept as you typed it in /command: it doesn't run until that's fixed with its **Edit**."
+		`);
+		expect(await stored(s.guild.id)).toEqual({
+			lines: { type: "reply", text: "Line one\nLine two" },
+			" 1": {
+				type: "draft",
+				of: "reply",
+				name: "Lines",
+				value: "Line one\nLine two",
+			},
 		});
 	}, 60_000);
 
@@ -475,19 +636,32 @@ describe("saved replies: /command and the message menu", () => {
 		);
 	});
 
-	it("the panel refuses a name of only spaces, a reply longer than a message, and an edit of a reply removed meanwhile", async () => {
-		await play([
+	it("a name of only spaces and a reply longer than a message are kept as typed; an edit of a reply removed meanwhile saves it again", async () => {
+		const long = "y".repeat(2001);
+		const s = await play([
 			{ as: "mod", in: "help", slash: "command" },
 			{ click: "Add a reply" },
 			{ submit: { Name: "   ", Reply: "Be nice" } },
 			{ expect: { last: { contains: "Give it a name" } } },
 			{ click: "Add a reply" },
-			{ submit: { Name: "long", Reply: "y".repeat(2001) } },
+			{ submit: { Name: "long", Reply: long } },
 			{
 				expect: {
 					last: { contains: "can have at most 2000 characters" },
 				},
 			},
+		]);
+		expect(await stored(s.guild.id)).toEqual({
+			" 1": { type: "draft", of: "reply", name: "   ", value: "Be nice" },
+			" 2": { type: "draft", of: "reply", name: "long", value: long },
+		});
+		await s.run({ click: 3 });
+		expect(formValues(s)).toEqual({ name: "long", text: long });
+		// nothing runs
+		await s.run({ as: "member", in: "help", send: "ip!long" });
+		expect(lastMessage(s, "help", "member")).not.toContain("yyyy");
+		await play([
+			{ as: "mod", in: "help", slash: "command" },
 			{ click: "Add a reply" },
 			{ submit: { Name: "apply", Reply: "Fill in the form" } },
 			// the mod opens its form; the owner deletes the reply meanwhile
@@ -496,6 +670,22 @@ describe("saved replies: /command and the message menu", () => {
 			{ click: "Edit" },
 			{ submit: { Reply: "" } },
 			{ as: "mod", submit: { Reply: "New text" } },
+			{
+				expect: {
+					last: { contains: ["**`ip!apply`**", "> New text"] },
+				},
+			},
+		]);
+		// deleting one removed meanwhile
+		await play([
+			{ as: "mod", in: "help", slash: "command" },
+			{ click: "Add a reply" },
+			{ submit: { Name: "apply", Reply: "Fill in the form" } },
+			{ click: "Edit" },
+			{ as: "owner", in: "help", slash: "command" },
+			{ click: "Edit" },
+			{ submit: { Reply: "" } },
+			{ as: "mod", submit: { Reply: "" } },
 			{
 				expect: {
 					last: { contains: "That one was removed meanwhile." },
