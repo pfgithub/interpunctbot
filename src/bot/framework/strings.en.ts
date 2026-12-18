@@ -186,9 +186,10 @@ export const en = defineCatalog({
 			"These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
 		buttonsGoneUse: (command: Text) =>
 			md`These buttons stopped working because nobody used them for 90 days. To get new ones, use ${command}.`,
-		/** a form whose draft is gone or someone else's */
-		oldForm:
-			"This form is out of date. Press the button on the message again to open a new one.",
+		/** Keep editing on a form that is gone (90 days unused) or was opened for someone else */
+		oldForm: "This form is out of date. Open it again to start a new one.",
+		/** under a refused form's answer: opens the form again with what was typed */
+		keepEditing: "Keep editing",
 		/** a press that can't act and can't redraw the message */
 		inactive:
 			"This message is out of date, and I couldn't update it. Use the command again to get a new one.",

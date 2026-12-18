@@ -69,7 +69,12 @@ export async function run(
 		);
 		return "ok";
 	}
-	if (i.type !== d.InteractionType.ApplicationCommand) return "ok";
+	// "Keep editing" is answered before a handler runs (interactions.ts)
+	if (
+		target.kind === "form" ||
+		i.type !== d.InteractionType.ApplicationCommand
+	)
+		return "ok";
 	if (await cantSeeChannel(r)) return "ok"; // answered: not a failure of the command
 	if (target.kind === "unknown") {
 		// a command that was removed: Discord can show it for a while after

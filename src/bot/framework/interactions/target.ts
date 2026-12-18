@@ -3,6 +3,7 @@
 
 import type { MessageId } from "../../../lib/snowflake";
 import * as d from "discord-api-types/v10";
+import { FORM_PREFIX, splitForm } from "../elements/forms";
 import type { Command } from "../command";
 import type { AnyElement } from "../elements";
 import { parseCustomId } from "../elements/custom-id";
@@ -41,6 +42,8 @@ export type Target =
 	| { kind: "stale"; usage?: string }
 	/** an element custom_id of a kind a redesign replaced (Feature.retiredElements) */
 	| { kind: "retired"; elementKind: string; now: MovedTo }
+	/** "Keep editing" under a refused form's answer (elements/forms.ts) */
+	| { kind: "form"; customId: string }
 	/**
 	 * nothing the bot has: a button, form or command that's gone (or never was);
 	 * `prefix`: a component's custom_id prefix, for the log
@@ -103,7 +106,13 @@ export function findTarget(
 		i.type !== d.InteractionType.ModalSubmit
 	)
 		return { kind: "unknown" };
-	const customId = stripPosition(i.data.custom_id);
+	// a kept form's submit: its row is the framework's, the rest is its handler's
+	const customId =
+		i.type === d.InteractionType.ModalSubmit
+			? splitForm(stripPosition(i.data.custom_id)).customId
+			: stripPosition(i.data.custom_id);
+	if (customId.startsWith(FORM_PREFIX + "|"))
+		return { kind: "form", customId };
 	const press = parseCustomId(customId);
 	if (press) {
 		const element = registry.elements.get(press.kind);

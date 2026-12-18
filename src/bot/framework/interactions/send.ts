@@ -123,6 +123,11 @@ export async function sendResponse(
 	r: Response,
 	surface: Surface,
 	i: d.APIInteraction,
+	/** a form, as it is sent: kept, so a refused submit can open it again (elements/forms.ts) */
+	keep: (
+		modal: d.APIModalInteractionResponseCallbackData,
+	) => Promise<d.APIModalInteractionResponseCallbackData> = (m) =>
+		Promise.resolve(m),
 ): Promise<void> {
 	const T = d.InteractionResponseType;
 	const flags = (visibility: "public" | "private") =>
@@ -151,7 +156,7 @@ export async function sendResponse(
 				throw new Error("a modal can't open a modal");
 			return await responder.sendRaw({
 				type: T.Modal,
-				data: wireModal(r.modal),
+				data: await keep(wireModal(r.modal)),
 			});
 		case "defer":
 			await responder.sendRaw({
@@ -163,6 +168,7 @@ export async function sendResponse(
 				await handlerResponse(r.later),
 				surface,
 				i,
+				keep,
 			);
 		case "warned":
 			for (const w of r.warnings)
@@ -171,13 +177,14 @@ export async function sendResponse(
 					reply(message(w), { tone: "warning" }),
 					surface,
 					i,
+					keep,
 				);
-			return await sendResponse(responder, r.response, surface, i);
+			return await sendResponse(responder, r.response, surface, i, keep);
 		case "none":
 			if (!onMessage) throw new Error("none: only for buttons");
 			return await responder.sendRaw({ type: T.DeferredMessageUpdate });
 		case "answerFirst":
-			await sendResponse(responder, r.answer, surface, i);
+			await sendResponse(responder, r.answer, surface, i, keep);
 			return await r.rest();
 		case "progress": {
 			// the first answer: the pressed message, or a new one; after it, each update
@@ -189,6 +196,7 @@ export async function sendResponse(
 					: reply(r.first, { visibility: r.visibility }),
 				surface,
 				i,
+				keep,
 			);
 			const edit = (v: View) =>
 				responder.sendRaw(

@@ -1,6 +1,7 @@
 // What a handled interaction is called in the usage counters and in error reports.
 
 import * as d from "discord-api-types/v10";
+import { FORM_PREFIX } from "../elements/forms";
 import type { Surface } from "../context";
 import { MESSAGE_ACTION_PREFIX, MESSAGE_MENU_NAME } from "../menu";
 import { usageName } from "../usage";
@@ -46,6 +47,8 @@ export function namesOf(
 							: ["context_menu", "unknown"],
 				source: "unknown",
 			};
+		case "form":
+			return { usage: component(FORM_PREFIX), source: "form" };
 		case "action":
 			return {
 				usage: component(MESSAGE_ACTION_PREFIX),

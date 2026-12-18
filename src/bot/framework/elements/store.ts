@@ -58,6 +58,17 @@ export class ElementStore {
 		return { kind: row.kind, stage: Number(row.stage), state };
 	}
 
+	/** Replaces the row's state (and touches it), whatever its stage. */
+	async replace(id: number, state: unknown, now: number): Promise<void> {
+		await this.knex()("elements")
+			.where({ id })
+			.update({ state: JSON.stringify(state), last_used: now });
+	}
+
+	async delete(id: number): Promise<void> {
+		await this.knex()("elements").where({ id }).delete();
+	}
+
 	/** Keeps the row from expiring for another 90 days (src/jobs/retention.ts). */
 	async touch(id: number, now: number): Promise<void> {
 		await this.knex()("elements").where({ id }).update({ last_used: now });

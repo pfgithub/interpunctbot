@@ -18,10 +18,10 @@ import {
 	textInput,
 	wireModal,
 } from "../../../../src/bot/framework/modal";
-import { openModal, reply } from "../../../../src/bot/framework/response";
+import { fail, openModal, reply } from "../../../../src/bot/framework/response";
 import { route } from "../../../../src/bot/framework/routes";
 import { fwHarness } from "../../helpers/framework-harness";
-import { base, slash } from "../../helpers/interactions";
+import { base, press, slash, submit } from "../../helpers/interactions";
 
 const options = [
 	{ label: "Red", value: "r", description: "warm" },
@@ -234,7 +234,11 @@ describe("a submit", () => {
 			{
 				respond: {
 					type: d.InteractionResponseType.Modal,
-					data: wireModal(form),
+					// kept, for Keep editing: its custom_id names the kept row
+					data: {
+						...wireModal(form),
+						custom_id: expect.stringMatching(/^FORM\|7\|~~f\w+$/),
+					},
 				},
 			},
 		]);
@@ -338,6 +342,81 @@ describe("a submit", () => {
 		);
 		expect(() => input!.text("nope")).toThrow(
 			"modal field nope: missing, not text",
+		);
+	});
+});
+
+describe("a kept form", () => {
+	// a form that does something once: it refuses what's too long
+	const sendRoute = route({
+		prefix: "SEND",
+		parse: () => ({}),
+		handle: (ctx) =>
+			ctx.input!.text("f0").length > 3
+				? fail(ctx.t.framework.tooLong(3, ctx.input!.text("f0").length))
+				: reply("sent", { visibility: "private" }),
+	});
+	const sendForm = modal({
+		title: "Send",
+		customId: "SEND",
+		items: [labelled({ label: "Text", key: "f0", input: textInput({}) })],
+	});
+	const sending = {
+		name: "s",
+		commands: [
+			command({
+				name: "send",
+				docs: { description: "S", examples: [] },
+				args: {},
+				run: () => openModal(sendForm),
+			}),
+		],
+		routes: [sendRoute],
+	};
+	const last = (sent: unknown[]) =>
+		(sent.at(-1) as { respond: d.APIInteractionResponse }).respond;
+	const opened = async (h: Awaited<ReturnType<typeof fwHarness>>) => {
+		await h.handle(slash("send"));
+		const r = last(h.sent);
+		if (r.type !== d.InteractionResponseType.Modal)
+			throw new Error("no form");
+		return r.data.custom_id;
+	};
+	const keepEditing = (r: d.APIInteractionResponse) => {
+		const data = (r as d.APIInteractionResponseChannelMessageWithSource)
+			.data;
+		const row = data.components!.at(
+			-1,
+		) as d.APIActionRowComponent<d.APIButtonComponentWithCustomId>;
+		return row.components[0]!;
+	};
+
+	it("a refused submit gets Keep editing, which opens the form with what was typed", async () => {
+		const h = await fwHarness([sending]);
+		const id = await opened(h);
+		expect(id).toMatch(/^SEND\|~~f\w+$/);
+		await h.handle(submit(id, ["too long"]));
+		const button = keepEditing(last(h.sent));
+		expect(button.label).toBe("Keep editing");
+		await h.handle(press(button.custom_id));
+		const again = last(h.sent);
+		if (again.type !== d.InteractionResponseType.Modal)
+			throw new Error("no form");
+		expect(again.data.custom_id).toBe(id);
+		expect(again.data.components[0]).toMatchObject({
+			component: { custom_id: "f0", value: "too long" },
+		});
+		// someone else's press of it: the form isn't theirs
+		await h.handle(press(button.custom_id, { from: { user: "31" } }));
+		expect(JSON.stringify(last(h.sent))).toContain(
+			"This form is out of date",
+		);
+		// the submit that goes through is the form done with
+		await h.handle(submit(id, ["ok"]));
+		expect(JSON.stringify(last(h.sent))).toContain("sent");
+		await h.handle(press(button.custom_id));
+		expect(JSON.stringify(last(h.sent))).toContain(
+			"This form is out of date",
 		);
 	});
 });

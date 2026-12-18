@@ -80,7 +80,8 @@ describe("message tools", () => {
 			t.discord.deliverGuild(s.guild);
 			const modal = await slashSend(s, s.owner);
 			expect(modal.type).toBe(9);
-			expect(modal.data.custom_id).toBe("SENDMSG");
+			// the route's id, then the kept form's row (Keep editing)
+			expect(modal.data.custom_id).toMatch(/^SENDMSG\|~~f\w+$/);
 			expect(
 				inputsOf(modal).map((input) => [
 					input.custom_id,
@@ -203,6 +204,35 @@ describe("message tools", () => {
 			}
 		});
 
+		it("a refused Send keeps what was typed: Keep editing opens the form with it", async () => {
+			const s = setup();
+			t.discord.deliverGuild(s.guild);
+			const modal = await slashSend(s, s.owner);
+			const typed = "y".repeat(2001);
+			const ix = t.discord.submitLabelledModal(
+				s.general,
+				s.owner,
+				modal.data.custom_id,
+				{
+					channels: { type: 8, values: [s.general.id] },
+					value: { type: 4, value: typed },
+				},
+			);
+			await t.discord.waitForInteractionResponse(ix);
+			const refused = t.discord.replyMessage(ix);
+			const keep = buttonsOf(refused).find(
+				(b) => b.label === "Keep editing",
+			)!;
+			const again = await t.discord.waitForInteractionResponse(
+				t.discord.clickButton(refused, s.owner, keep.custom_id!),
+			);
+			expect(again.type).toBe(9);
+			expect(again.data.custom_id).toBe(modal.data.custom_id);
+			expect(
+				inputsOf(again).map((i) => i.value ?? i.default_values),
+			).toEqual([[{ id: s.general.id, type: "channel" }], typed]);
+		});
+
 		it("ip!send without channels answers with Write, which opens the form; each checks Manage Messages", async () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
@@ -215,7 +245,10 @@ describe("message tools", () => {
 			const modal = await t.discord.waitForInteractionResponse(
 				t.discord.clickButton(msg, s.owner, button.custom_id!),
 			);
-			expect([modal.type, modal.data.custom_id]).toEqual([9, "SENDMSG"]);
+			expect([modal.type, modal.data.custom_id]).toEqual([
+				9,
+				expect.stringMatching(/^SENDMSG\|~~f\w+$/),
+			]);
 			// a member without Manage Messages: the command, the button and the submit
 			expect(await run(s.general, s.member, "ip!send"))
 				.toMatchInlineSnapshot(`
@@ -455,8 +488,8 @@ describe("message tools", () => {
 			const { msg, prompt, button } = await editPrompt(s);
 			const modal = await pressEdit(prompt, s.owner, button.custom_id);
 			expect(modal.type).toBe(9);
-			expect(modal.data.custom_id).toBe(
-				`EDITMSG|${s.general.id}|${msg.id}`,
+			expect(modal.data.custom_id).toMatch(
+				new RegExp(`^EDITMSG\\|${s.general.id}\\|${msg.id}\\|~~f\\w+$`),
 			);
 			expect(modal.data.title).toBe("Edit message");
 			const input = inputsOf(modal)[0];
@@ -963,8 +996,8 @@ describe("message tools", () => {
 				buttons.find((b) => b.label === "Edit"),
 			);
 			expect(modal.type).toBe(9);
-			expect(modal.data.custom_id).toBe(
-				`EDITMSG|${s.general.id}|${msg.id}`,
+			expect(modal.data.custom_id).toMatch(
+				new RegExp(`^EDITMSG\\|${s.general.id}\\|${msg.id}\\|~~f\\w+$`),
 			);
 			expect(inputsOf(modal)[0]!.value).toBe(msg.content);
 			const ix = t.discord.submitModal(
@@ -1171,7 +1204,7 @@ describe("message tools", () => {
 			r = await t.discord.waitForInteractionResponse(
 				t.discord.clickButton(old, s.owner, edit),
 			);
-			answers.push([r.type, r.data.custom_id === edit]);
+			answers.push([r.type, r.data.custom_id.startsWith(edit + "|~~f")]);
 			start = t.discord.mark();
 			r = await t.discord.waitForInteractionResponse(
 				t.discord.submitModal(s.general, s.owner, edit, "edited", msg),
@@ -1191,7 +1224,7 @@ describe("message tools", () => {
 					`MSGACT|edit|${s.general.id}|${msg.id}`,
 				),
 			);
-			answers.push([r.type, r.data.custom_id === edit]);
+			answers.push([r.type, r.data.custom_id.startsWith(edit + "|~~f")]);
 			r = await t.discord.waitForInteractionResponse(
 				t.discord.clickButton(
 					old,
@@ -1205,7 +1238,7 @@ describe("message tools", () => {
 				t.discord.redact(r.data.content),
 			]);
 			expect(answers).toEqual([
-				[9, "SENDMSG"],
+				[9, expect.stringMatching(/^SENDMSG\|~~f\w+$/)],
 				[4, "<:success:0> Sent in <#<channel:general>>."],
 				["hi"],
 				[9, true],

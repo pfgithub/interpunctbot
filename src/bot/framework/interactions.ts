@@ -14,6 +14,8 @@ import {
 	thrownErrorText,
 } from "./errors";
 import { readInput } from "./input";
+import { answerKept, keepForm, reopenForm, splitForm } from "./elements/forms";
+import { stripPosition } from "./message";
 import type { Response } from "./response";
 import type { UsageResult } from "../../observability/command-usage";
 import { logger } from "../../observability/log";
@@ -59,11 +61,35 @@ export async function handleInteraction(
 	runtime.usage.invocation(kind, name, guildId);
 	logInteraction(i, target, who);
 	responder.startAutoDefer();
-	const send = (r: Response) => sendResponse(responder, r, surface, i);
 	// the presser's locale, as the ctx's (context.ts createCtx)
 	const t = runtime.catalog(
 		("locale" in i ? i.locale : undefined) ?? i.guild_locale,
 	);
+	const now = Date.now();
+	// a form, as it's opened: kept, for "Keep editing" (elements/forms.ts)
+	const keep = (modal: d.APIModalInteractionResponseCallbackData) =>
+		keepForm(runtime.elements, userId, now, modal);
+	// a kept form's submit: its first answer keeps what was typed when it's a refusal
+	let form =
+		i.type === d.InteractionType.ModalSubmit
+			? splitForm(stripPosition(i.data.custom_id)).form
+			: undefined;
+	const send = async (r: Response) => {
+		if (form !== undefined) {
+			const kept = form;
+			form = undefined;
+			r = await answerKept(
+				runtime.elements,
+				t,
+				kept,
+				userId,
+				readInput(i)?.input.fields,
+				r,
+				now,
+			);
+		}
+		await sendResponse(responder, r, surface, i, keep);
+	};
 	let result: UsageResult;
 	try {
 		if (
@@ -74,6 +100,22 @@ export async function handleInteraction(
 			await responder.sendRaw(
 				ephemeral(textOf(t.framework.stale.serverOnly)),
 			);
+			result = "ok";
+		} else if (target.kind === "form") {
+			const reopened = await reopenForm(
+				runtime.elements,
+				target.customId,
+				userId,
+			);
+			if (reopened)
+				await responder.sendRaw({
+					type: d.InteractionResponseType.Modal,
+					data: reopened,
+				});
+			else
+				await responder.sendRaw(
+					ephemeral(textOf(t.framework.stale.oldForm)),
+				);
 			result = "ok";
 		} else {
 			const read = readInput(i);

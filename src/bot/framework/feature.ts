@@ -6,6 +6,7 @@
 import type { Command, SlashGroup } from "./command";
 import type { AnyElement } from "./elements";
 import { ELEMENT_PREFIX } from "./elements/custom-id";
+import { FORM_PREFIX } from "./elements/forms";
 import type { FeatureEvents } from "./events";
 import { MESSAGE_ACTION_PREFIX, type MessageAction } from "./menu";
 import type { MovedTo } from "./notices";
@@ -197,7 +198,8 @@ export class FeatureRegistry {
 			for (const r of f.routes ?? []) {
 				if (
 					r.prefix === ELEMENT_PREFIX ||
-					r.prefix === MESSAGE_ACTION_PREFIX
+					r.prefix === MESSAGE_ACTION_PREFIX ||
+					r.prefix === FORM_PREFIX
 				)
 					throw new Error(`the route prefix ${r.prefix} is taken`);
 				add(this.routes, r.prefix, r, "routes");

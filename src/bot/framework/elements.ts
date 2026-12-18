@@ -12,12 +12,12 @@
 // loser of two presses at once) redraws the element's current state into the pressed
 // message and does nothing else, so its buttons work again after any update or deploy.
 //
-// Forms: nothing keeps what a form's submit was given but the submit itself, so a form
-// saves what was typed, as it is, and warns about what is wrong with it (the panel then
-// shows what to fix); it isn't refused, which would lose it.
+// Forms: a form that stores something saves what was typed, as it is, and warns about what
+// is wrong with it (the panel then shows what to fix). A form that does something once is
+// refused when it can't, and its answer gets "Keep editing" (elements/forms.ts).
 //
 // elements/ has the parts: custom-id.ts (the custom_id codec and rendering), store.ts (the
-// table) and press.ts (a press).
+// table), press.ts (a press) and forms.ts (kept forms).
 
 import type { ChannelId, MessageId } from "../../lib/snowflake";
 import type { Ctx, CtxFor } from "./context";
