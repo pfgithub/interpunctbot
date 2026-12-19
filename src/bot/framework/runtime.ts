@@ -158,6 +158,14 @@ export function createFramework({
 				opts.in,
 			),
 		isScheduled: (key) => timedEvents.isScheduled(key),
+		async findScheduled(guildId, keyPrefix) {
+			const found = await timedEvents.pendingWithKey(guildId, keyPrefix);
+			return found.flatMap(({ key, due, content }) =>
+				content.kind === "feature"
+					? [{ key, due, kind: content.event, data: content.data }]
+					: [],
+			);
+		},
 		cancelScheduled: (key) => timedEvents.cancelByKey(key),
 		now: () => Date.now(),
 		features,

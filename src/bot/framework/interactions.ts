@@ -25,7 +25,7 @@ import { answerAutocomplete } from "./interactions/autocomplete";
 import { namesOf } from "./interactions/names";
 import {
 	handlerGuildId,
-	offeredOutsideBotGuilds,
+	runsOutsideServers,
 	presserOf,
 	type Presser,
 } from "./interactions/presser";
@@ -94,7 +94,7 @@ export async function handleInteraction(
 	try {
 		if (
 			channelId === undefined ||
-			(guildId === undefined && !offeredOutsideBotGuilds(target))
+			(guildId === undefined && !runsOutsideServers(target))
 		) {
 			// a command that opts into DMs (or user installs) runs there
 			await responder.sendRaw(

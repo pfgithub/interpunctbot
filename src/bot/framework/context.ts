@@ -34,7 +34,12 @@ import type { Feature } from "./feature";
 import { settingsAreasOf, type SettingsArea } from "./settings-area";
 import type { View } from "./view";
 import type { IfMarked } from "./sensitive";
-import { ctxWithoutGuild, type ScheduleOpts, type TimedEvent } from "./timers";
+import {
+	ctxWithoutGuild,
+	type ScheduleOpts,
+	type Scheduled,
+	type TimedEvent,
+} from "./timers";
 import type { UsageCounter } from "./usage";
 import { guardChannel, guardCollect } from "./channel-access";
 
@@ -426,6 +431,15 @@ export interface Ctx {
 	isScheduled(key: string): Promise<boolean>;
 	/** Cancels every event with this `key` that is waiting to run (timers.ts). */
 	cancelScheduled(key: string): Promise<void>;
+	/**
+	 * The events of `event`'s kind waiting to run whose key starts with `keyPrefix`, soonest
+	 * first (timers.ts); in the ctx's guild, or `opts.guildId`'s.
+	 */
+	findScheduled<P>(
+		event: TimedEvent<P>,
+		keyPrefix: string,
+		opts?: { guildId?: GuildId },
+	): Promise<Scheduled<P>[]>;
 	/** The docs pages, for help and for answers that quote one (docsError) */
 	readonly docs: DocsLookup;
 	/** What the features offer each other through their hooks (feature.ts Feature). */
@@ -549,6 +563,14 @@ export interface Runtime {
 	isScheduled(key: string): Promise<boolean>;
 	/** Cancels the stored events and this process's timers with this key. */
 	cancelScheduled(key: string): Promise<void>;
+	/**
+	 * The feature events of a guild waiting to run whose key starts with `keyPrefix`,
+	 * soonest first: rows, and this process's timers (other processes' aren't seen).
+	 */
+	findScheduled(
+		guildId: string,
+		keyPrefix: string,
+	): Promise<{ key: string; due: number; kind: string; data: unknown }[]>;
 	now(): number;
 	/** ctx.random's source, for the server it's in (undefined: a DM); Math.random when not given */
 	random?(guildId: string | undefined): number;

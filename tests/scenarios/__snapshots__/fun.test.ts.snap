@@ -370,6 +370,7 @@ Fun commands and games are on by default. To turn them off for the whole server:
 
 ### Useful
 - \`ip!remindme <time> [message]\` — Get a DM from inter·punct with your message after the time you choose.
+- \`ip!reminders\` — See your reminders in this server, and cancel them.
 - \`ip!members [role]\` — Count the members of this server, or the members who have a role.
 - \`ip!userinfo <user>\` — Show when someone joined Discord and when they joined this server.
 - \`ip!time\` — Show the current date and time, in each reader's own time zone.
@@ -445,11 +446,11 @@ Usage: \`ip!remindme <time> [message]\`
 
 Get a DM from inter·punct with your message after the time you choose.
 
-It works only in a server. Press Cancel reminder on the confirmation to cancel it. The slash form works even when fun is turned off; the text form doesn't.
+It works only in a server. Press Cancel reminder on the confirmation to cancel it, or see and cancel your reminders with \`ip!reminders\`. The slash form works even when fun is turned off; the text form doesn't.
 - Slash form: the confirmation is shown only to you.
 - Text form: the reminder links back to your message, and the message is optional.
 
-The reminder is a DM with your message, when and where you set it, and a link back. Reminders a minute or more ahead survive restarts. A reminder that comes due while <@<user:bot>> is offline is sent late, with a note saying so.
+The reminder is a DM with your message, when and where you set it, and a link back. For a day after it comes, its buttons snooze it for 10 minutes, an hour or a day. Reminders a minute or more ahead survive restarts. A reminder that comes due while <@<user:bot>> is offline is sent late, with a note saying so.
 
 ### Common problems
 - "Usage: …remindme <time> [message]" (text form) or "error in argument [missing number]" (slash) → Give the time as a number and a unit, like 1h 10m.

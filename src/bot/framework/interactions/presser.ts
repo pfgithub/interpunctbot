@@ -46,6 +46,17 @@ export function offeredOutsideBotGuilds(target: Target): boolean {
 }
 
 /**
+ * Whether the target runs outside the bot's servers (in a DM): a command offered there, or
+ * a route that doesn't require a server (a button on a DM the bot sent, like a reminder's).
+ */
+export function runsOutsideServers(target: Target): boolean {
+	return (
+		offeredOutsideBotGuilds(target) ||
+		(target.kind === "route" && !target.route.requires?.guild)
+	);
+}
+
+/**
  * The guild the handler runs in: the interaction's, unless a user-installed command runs
  * in a server the bot isn't installed in (Discord leaves the guild install out of
  * authorizing_integration_owners there). The framework has no state or settings for such

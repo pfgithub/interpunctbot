@@ -23,7 +23,15 @@ import { evalCommand } from "./eval";
 import { members, statsCommand, userinfo } from "./info";
 import { minesweeper } from "./minesweeper";
 import { docsPages } from "./docs";
-import { cancelReminder, reminder, remindme } from "./remindme";
+import {
+	cancelReminder,
+	dropReminder,
+	reminder,
+	reminders,
+	remindme,
+	snoozable,
+	snoozeReminder,
+} from "./remindme";
 
 /**
  * `readyTime`: when the bot became ready, for the uptime `ip!stats` shows; `processStats`:
@@ -58,14 +66,15 @@ export function fun({
 			cube,
 			snek,
 			remindme,
+			reminders,
 			members,
 			userinfo,
 			statsCommand(readyTime, processStats),
 			minesweeper,
 			evalCommand,
 		],
-		timedEvents: [reminder],
-		routes: [cancelReminder],
+		timedEvents: [reminder, snoozable],
+		routes: [cancelReminder, dropReminder, snoozeReminder],
 		docsPages,
 	};
 }

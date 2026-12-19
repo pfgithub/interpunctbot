@@ -91,7 +91,7 @@ export class TimedEvents {
 	/** Pending in-memory timers by key; an entry is removed when it fires or is canceled. */
 	private readonly memoryEvents = new Map<
 		string,
-		Map<NodeJS.Timeout, QueuedEvent>
+		Map<NodeJS.Timeout, QueuedEvent & { at: number }>
 	>();
 	private schedulerEnabled = false;
 	private stopping = false;
@@ -125,9 +125,12 @@ export class TimedEvents {
 		if (!timers)
 			this.memoryEvents.set(
 				event.key,
-				(timers = new Map<NodeJS.Timeout, QueuedEvent>()),
+				(timers = new Map<
+					NodeJS.Timeout,
+					QueuedEvent & { at: number }
+				>()),
 			);
-		timers.set(timer, event);
+		timers.set(timer, { ...event, at });
 	}
 
 	private forgetMemoryEvent(key: string, timer: NodeJS.Timeout): void {
@@ -158,6 +161,36 @@ export class TimedEvents {
 		if (this.memoryEvents.has(key)) return true;
 		const row = await pendingEvents().where({ key }).first("id");
 		return row !== undefined;
+	}
+
+	/**
+	 * The events of `guildId` waiting to run whose key starts with `keyPrefix`, soonest
+	 * first: its rows, and this process's timers (other processes' timers aren't seen).
+	 */
+	async pendingWithKey(
+		guildId: string,
+		keyPrefix: string,
+	): Promise<{ key: string; due: number; content: EventContent }[]> {
+		const found: { key: string; due: number; content: EventContent }[] = [];
+		for (const [key, timers] of this.memoryEvents)
+			if (key.startsWith(keyPrefix))
+				for (const ev of timers.values())
+					if (ev.guildId === guildId)
+						found.push({ key, due: ev.at, content: ev.content });
+		// LIKE's wildcards in the prefix are escaped; the prefix check below is the exact one
+		const like = keyPrefix.replace(/[\\%_]/g, (c) => "\\" + c) + "%";
+		const rows = await pendingEvents()
+			.where({ guild_id: guildId })
+			.andWhereRaw("key like ? escape '\\'", [like])
+			.select("key", "due_at", "event");
+		for (const r of rows)
+			if (r.key?.startsWith(keyPrefix))
+				found.push({
+					key: r.key,
+					due: Number(r.due_at),
+					content: readEventContent(r.event, guildId),
+				});
+		return found.sort((a, b) => a.due - b.due);
 	}
 
 	/**

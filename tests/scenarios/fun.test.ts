@@ -531,6 +531,128 @@ describe("fun commands", () => {
 		});
 	});
 
+	describe("reminders", () => {
+		const pendingKeys = async (prefix: string) =>
+			(
+				(await t.bot.query(
+					"select key from timed_events where key like ? and completed = 0 order by due_at",
+					[prefix + "%"],
+				)) as { key: string }[]
+			).map((r) => r.key);
+
+		it("/reminders lists the member's waiting reminders here, soonest first; Cancel takes one off", async () => {
+			const s = await setup();
+			const empty = await t.discord.waitForInteractionResponse(
+				t.discord.slashCommand(s.general, s.member, "reminders"),
+			);
+			expect(t.discord.redact(textOf(empty.data))).toBe(
+				"You have no reminders waiting in this server. To set one, use </remindme:<id>>.",
+			);
+			for (const [when, what] of [
+				["2h", "stretch"],
+				["1h", "drink water\nand more"],
+			] as const)
+				await t.discord.waitForInteractionResponse(
+					t.discord.slashCommand(s.general, s.member, "remindme", [
+						stringOption("when", when),
+						stringOption("message", what),
+					]),
+				);
+			// someone else's isn't listed
+			await t.discord.waitForInteractionResponse(
+				t.discord.slashCommand(s.general, s.owner, "remindme", [
+					stringOption("when", "1h"),
+					stringOption("message", "owner's"),
+				]),
+			);
+			const listIx = t.discord.slashCommand(
+				s.general,
+				s.member,
+				"reminders",
+			);
+			const list = await t.discord.waitForInteractionResponse(listIx);
+			expect(list.data.flags).toBe(EPHEMERAL | COMPONENTS_V2);
+			expect(stableTimes(textOf(t.discord.redact(list.data))))
+				.toMatchInlineSnapshot(`
+					"## ⏰ Your reminders here
+					<t:TIME:R>, on <t:TIME:f>
+					> drink water…
+					<t:TIME:R>, on <t:TIME:f>
+					> stretch"
+				`);
+			const listed = t.discord.replyMessage(listIx);
+			const ix = t.discord.clickButton(
+				listed,
+				s.member,
+				idByLabelOrName(listed, "Cancel"),
+			);
+			const after = await t.discord.waitForInteractionResponse(ix);
+			expect(stableTimes(textOf(t.discord.redact(after.data))))
+				.toMatchInlineSnapshot(`
+					"## ⏰ Your reminders here
+					<t:TIME:R>, on <t:TIME:f>
+					> stretch"
+				`);
+			expect(await pendingKeys(`REMINDME:${s.member.id}:`)).toHaveLength(
+				1,
+			);
+		});
+
+		it("the DM's snooze buttons send it again later, once", async () => {
+			const s = await setup();
+			const start = t.discord.mark();
+			t.discord.userSends(s.general, s.member, "ip!remindme 1s stretch");
+			const dm = t.discord.dmChannelFor(s.member);
+			const sent = await t.discord.waitForBotMessage(dm, {
+				after: start,
+				timeout: 5000,
+			});
+			expect(
+				JSON.stringify(sent.body.components).match(/"label":"[^"]+"/g),
+			).toEqual([
+				'"label":"Go to the message"',
+				'"label":"Snooze 10 min"',
+				'"label":"Snooze 1 hour"',
+				'"label":"Snooze 1 day"',
+			]);
+			// the copy for its buttons waits a day
+			await vi.waitFor(async () =>
+				expect(
+					await pendingKeys(`REMINDSNOOZE:${s.member.id}:`),
+				).toHaveLength(1),
+			);
+			const msg = t.discord.botMessagesIn(dm).at(-1)!;
+			// as a second client still shows it, with its buttons
+			const older = t.discord.olderRender(msg);
+			const press = (label: string, shown = msg) =>
+				t.discord.waitForInteractionResponse(
+					t.discord.clickButton(
+						shown,
+						s.member,
+						idByLabelOrName(shown, label),
+					),
+				);
+			const snoozed = await press("Snooze 1 hour");
+			expect(stableTimes(textOf(t.discord.redact(snoozed.data))))
+				.toMatchInlineSnapshot(`
+					"## ⏰ Reminder
+					> stretch
+					-# You set it <t:TIME:R> in <#<channel:general>>.
+					-# Snoozed: it comes again <t:TIME:R>, on <t:TIME:f>."
+				`);
+			expect(await pendingKeys(`REMINDSNOOZE:${s.member.id}:`)).toEqual(
+				[],
+			);
+			expect(await pendingKeys(`REMINDME:${s.member.id}:`)).toHaveLength(
+				1,
+			);
+			const again = await press("Snooze 10 min", older);
+			expect(textOf(again.data)).toMatchInlineSnapshot(
+				`"<:error:0> This reminder can't be snoozed anymore: its buttons work once, for a day after it comes. To be reminded again, set a new one."`,
+			);
+		});
+	});
+
 	it("color refuses what isn't a hex color; play points games to /play", async () => {
 		const s = await setup();
 		expect(await run(s.general, s.member, "ip!color orange"))

@@ -52,6 +52,7 @@ export const COMMAND_EXAMPLES: ReadonlyMap<string, readonly string[]> = new Map(
 		["randomword", ["randomword"]],
 		["rank", ["rank-slash", "rank"]],
 		["remindme", ["remindme", "remindme-text"]],
+		["reminders", ["reminders", "reminders-text"]],
 		["rock_paper_scissors", ["rock-paper-scissors"]],
 		["send", ["send", "send-text"]],
 		["settings", ["settings", "settings-text"]],

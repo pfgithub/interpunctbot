@@ -76,6 +76,7 @@ export function fakeRuntime(
 		collectors: new Collectors(),
 		schedule: opts.schedule ?? (async () => {}),
 		isScheduled: async () => false,
+		findScheduled: async () => [],
 		cancelScheduled: async () => {},
 		now: () => 0,
 		features: opts.features ?? [],

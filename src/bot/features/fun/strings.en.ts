@@ -373,18 +373,18 @@ In the slash form, the options are suggested as you type them.
 	remindme: {
 		description:
 			"Get a DM from inter·punct with your message after the time you choose.",
-		extendedDescription: `It works only in a server. Press Cancel reminder on the confirmation to cancel it. The slash form works even when fun is turned off; the text form doesn't.
+		extendedDescription: `It works only in a server. Press Cancel reminder on the confirmation to cancel it, or see and cancel your reminders with {Command|reminders}. The slash form works even when fun is turned off; the text form doesn't.
 - Slash form: the confirmation is shown only to you.
 - Text form: the reminder links back to your message, and the message is optional.
 
-The reminder is a DM with your message, when and where you set it, and a link back. Reminders a minute or more ahead survive restarts. A reminder that comes due while {Interpunct} is offline is sent late, with a note saying so.
+The reminder is a DM with your message, when and where you set it, and a link back. For a day after it comes, its buttons snooze it for 10 minutes, an hour or a day. Reminders a minute or more ahead survive restarts. A reminder that comes due while {Interpunct} is offline is sent late, with a note saying so.
 
 ### Common problems
 - "Usage: …remindme <time> [message]" (text form) or "error in argument [missing number]" (slash) → Give the time as a number and a unit, like 1h 10m.
 - No DM arrived → Allow DMs from server members in a server you share with {Interpunct}.`,
 		examples: ["remindme 1d stretch"],
 		when: "How long from now, like 10m, 2h or 1d 12h",
-		message: "What to remind you about (required in the slash form)",
+		message: "What to remind you about",
 		/** the usage line's placeholder for the time */
 		whenLabel: "time",
 		/** the confirmation: when the DM comes (in seconds) */
@@ -411,6 +411,36 @@ The reminder is a DM with your message, when and where you set it, and a link ba
 			md`\n-# You set it${s === undefined ? "" : md` <t:${s}:R>`}${channel ? md` in ${channel}` : ""}.${late}`,
 		goToMessage: "Go to the message",
 		goToChannel: "Go to the channel",
+		snoozeWhat: "snooze this reminder",
+		/** the DM's snooze buttons */
+		snooze10m: "Snooze 10 min",
+		snooze1h: "Snooze 1 hour",
+		snooze1d: "Snooze 1 day",
+		/** under a snoozed reminder's card: when it comes again (in seconds) */
+		snoozed: (s: number) =>
+			md`-# Snoozed: it comes again <t:${s}:R>, on <t:${s}:f>.`,
+		/** a snooze pressed after a day, or a second time */
+		// prettier-ignore
+		cantSnooze: md`This reminder can't be snoozed anymore: its buttons work once, for a day after it comes. To be reminded again, set a new one.`,
+	},
+	reminders: {
+		description: "See your reminders in this server, and cancel them.",
+		extendedDescription:
+			"It lists the reminders you set with {Command|remindme} in this server that haven't come yet, soonest first, each with a Cancel button. The slash form is shown only to you.",
+		examples: ["reminders"],
+		/** the list's heading */
+		// prettier-ignore
+		heading: md`## ⏰ Your reminders here`,
+		none: (remindme: Text) =>
+			md`You have no reminders waiting in this server. To set one, use ${remindme}.`,
+		/** one reminder: when it comes (in seconds), then what it says */
+		entry: (s: number, body: Text) =>
+			md`<t:${s}:R>, on <t:${s}:f>\n${body}`,
+		/** after the ones shown */
+		more: (n: number) =>
+			md`-# And ${n} more, later. Cancel some of these to see them.`,
+		cancel: "Cancel",
+		cancelWhat: "cancel these reminders",
 	},
 	/** the Fun and tutorial pages (docs text) */
 	pages: {
@@ -429,6 +459,7 @@ Fun commands and games are on by default. To turn them off for the whole server:
 
 ### Useful
 {CmdSummary|remindme}
+{CmdSummary|reminders}
 {CmdSummary|members}
 {CmdSummary|userinfo}
 {CmdSummary|time}
