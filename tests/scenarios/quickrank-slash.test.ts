@@ -172,7 +172,7 @@ describe("/quickrank and /rank", () => {
 			  @SUB-10 · :sub10: · \`sub-10\` · \`Gold Pot\` · under 10 minutes
 			  -# Also gives @SUB-15 and @SUB-20
 			  **Who can give ranks**
-			  -# Members with Manage Roles, the ranks below their highest role. Members with this role, every rank:
+			  -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
 			  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.
 			  **Add many ranks at once**
 			  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
@@ -183,7 +183,7 @@ describe("/quickrank and /rank", () => {
 			  ⟨select: Choose roles⟩"
 		`);
 		expect(await stored()).toMatchInlineSnapshot(
-			`"{"byName":{"sub-10":{"name":"sub-10","role":"<role:SUB-10>"},"gold pot":{"name":"Gold Pot","role":"<role:SUB-10>"}},"byTime":[{"ms":600000,"when":"under","role":"<role:SUB-10>"}],"byEmoji":{"<emoji:sub10>":"<role:SUB-10>"},"alsoGives":{"<role:SUB-10>":["<role:SUB-15>","<role:SUB-20>"]}}"`,
+			`"{"byName":{"sub-10":{"name":"sub-10","role":"<role:SUB-10>"},"gold pot":{"name":"Gold Pot","role":"<role:SUB-10>"}},"byTime":[{"ms":600000,"when":"under","role":"<role:SUB-10>"}],"byEmoji":{"<emoji:sub10>":"<role:SUB-10>"},"alsoGives":{"<role:SUB-10>":["<role:SUB-15>","<role:SUB-20>"]},"managerRoles":[]}"`,
 		);
 	}, 60_000);
 
@@ -238,7 +238,7 @@ describe("/quickrank and /rank", () => {
 		expect(page("owner")).not.toContain("⚠️");
 		await step("owner", { click: "Add the rank" });
 		expect(await stored()).toMatchInlineSnapshot(
-			`"{"byName":{},"byTime":[{"ms":450000,"when":"under","role":"<role:SUB-10>"}],"byEmoji":{},"alsoGives":{}}"`,
+			`"{"byName":{},"byTime":[{"ms":450000,"when":"under","role":"<role:SUB-10>"}],"byEmoji":{},"alsoGives":{},"managerRoles":[]}"`,
 		);
 	}, 60_000);
 
@@ -254,13 +254,13 @@ describe("/quickrank and /rank", () => {
 		});
 		await step("owner", { click: "Save changes" });
 		expect(await stored()).toMatchInlineSnapshot(
-			`"{"byName":{"sub-10":{"name":"sub-10","role":"<role:SUB-10>"}},"byTime":[{"ms":600000,"when":"under","role":"<role:SUB-10>"}],"byEmoji":{"<emoji:sub10>":"<role:SUB-10>"},"alsoGives":{}}"`,
+			`"{"byName":{"sub-10":{"name":"sub-10","role":"<role:SUB-10>"}},"byTime":[{"ms":600000,"when":"under","role":"<role:SUB-10>"}],"byEmoji":{"<emoji:sub10>":"<role:SUB-10>"},"alsoGives":{},"managerRoles":[]}"`,
 		);
 		await step("owner", { click: "Edit" });
 		await step("owner", { click: "Delete this rank" });
 		expect(text("owner")).toContain("No ranks yet");
 		expect(await stored()).toMatchInlineSnapshot(
-			`"{"byName":{},"byTime":[],"byEmoji":{},"alsoGives":{}}"`,
+			`"{"byName":{},"byTime":[],"byEmoji":{},"alsoGives":{},"managerRoles":[]}"`,
 		);
 	}, 60_000);
 
@@ -292,7 +292,7 @@ describe("/quickrank and /rank", () => {
 		await step("owner", { click: "Add the rank" });
 		expect(text("owner")).toContain("1 rank");
 		expect(await stored()).toMatchInlineSnapshot(
-			`"{"byName":{},"byTime":[],"byEmoji":{},"alsoGives":{"<role:SUB-10>":[]}}"`,
+			`"{"byName":{},"byTime":[],"byEmoji":{},"alsoGives":{"<role:SUB-10>":[]},"managerRoles":[]}"`,
 		);
 	}, 60_000);
 
@@ -393,7 +393,7 @@ describe("/quickrank and /rank", () => {
 		await step("owner", { submit: { Names: "sub-10\nab" } });
 		await step("owner", { click: "Add the rank" });
 		expect(await stored()).toMatchInlineSnapshot(
-			`"{"byName":{"sub-10":{"name":"sub-10","role":"<role:SUB-10>"},"ab":{"name":"ab","role":"<role:SUB-10>"}},"byTime":[],"byEmoji":{},"alsoGives":{}}"`,
+			`"{"byName":{"sub-10":{"name":"sub-10","role":"<role:SUB-10>"},"ab":{"name":"ab","role":"<role:SUB-10>"}},"byTime":[],"byEmoji":{},"alsoGives":{},"managerRoles":[]}"`,
 		);
 	}, 60_000);
 
@@ -466,7 +466,7 @@ describe("/quickrank and /rank", () => {
 			  @SUB-10 · \`sub-10\`
 			  ⚠️ inter·punct can't give @SUB-10: it isn't below inter·punct's highest role. Drag inter·punct's role above it in Server Settings → Roles.
 			  **Who can give ranks**
-			  -# Members with Manage Roles, the ranks below their highest role. Members with this role, every rank:
+			  -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
 			  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.
 			  **Add many ranks at once**
 			  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
@@ -478,15 +478,22 @@ describe("/quickrank and /rank", () => {
 		`);
 	}, 60_000);
 
-	it("Who can give ranks: the quickrank role is set and cleared on the panel", async () => {
+	it("Who can give ranks: the quickrank roles are set and cleared on the panel", async () => {
 		const { step, text, stored } = await open();
 		await step("owner", { slash: "quickrank" });
 		await addRank(step, "SUB-10", "sub-10");
 		await step("owner", {
+			select: ["Verifiers", "Booster"],
+			placeholder: "Only members with Manage Roles",
+		});
+		expect(await stored()).toContain(
+			'"managerRoles":["<role:Verifiers>","<role:Booster>"]',
+		);
+		await step("owner", {
 			select: ["Verifiers"],
 			placeholder: "Only members with Manage Roles",
 		});
-		expect(await stored()).toContain('"managerRole":"<role:Verifiers>"');
+		expect(await stored()).toContain('"managerRoles":["<role:Verifiers>"]');
 		// whoever sets it must be able to give every rank: mod's highest role is below SUB-10
 		await step("mod", { slash: "quickrank" });
 		await step("mod", {
@@ -497,13 +504,13 @@ describe("/quickrank and /rank", () => {
 			"inter·punct (only mod, mod used a component):
 			  :warning: You can't give @SUB-10: it isn't below your highest role."
 		`);
-		expect(await stored()).toContain('"managerRole":"<role:Verifiers>"');
+		expect(await stored()).toContain('"managerRoles":["<role:Verifiers>"]');
 		await step("owner", { slash: "quickrank" });
 		await step("owner", {
 			select: [],
 			placeholder: "Only members with Manage Roles",
 		});
-		expect(await stored()).not.toContain("managerRole");
+		expect(await stored()).toContain('"managerRoles":[]');
 	}, 60_000);
 
 	it("Who can give ranks checks the stored ranks, not the panel's last render", async () => {
@@ -520,7 +527,7 @@ describe("/quickrank and /rank", () => {
 			"inter·punct (only mod, mod used a component):
 			  :warning: You can't give @SUB-10: it isn't below your highest role."
 		`);
-		expect(await stored()).not.toContain("managerRole");
+		expect(await stored()).not.toContain("<role:Mod>");
 	}, 60_000);
 
 	it("Add many ranks at once: each role named after itself, with the emoji of its name", async () => {
@@ -536,8 +543,143 @@ describe("/quickrank and /rank", () => {
 			  @SUB-20 is a rank already."
 		`);
 		expect(await stored()).toMatchInlineSnapshot(
-			`"{"byName":{"sub-20":{"name":"sub-20","role":"<role:SUB-20>"},"sub-10":{"name":"SUB-10","role":"<role:SUB-10>"},"sub-15":{"name":"SUB-15","role":"<role:SUB-15>"}},"byTime":[],"byEmoji":{"<emoji:sub10>":"<role:SUB-10>","<emoji:sub15>":"<role:SUB-15>"},"alsoGives":{}}"`,
+			`"{"byName":{"sub-20":{"name":"sub-20","role":"<role:SUB-20>"},"sub-10":{"name":"SUB-10","role":"<role:SUB-10>"},"sub-15":{"name":"SUB-15","role":"<role:SUB-15>"}},"byTime":[],"byEmoji":{"<emoji:sub10>":"<role:SUB-10>","<emoji:sub15>":"<role:SUB-15>"},"alsoGives":{},"managerRoles":[]}"`,
 		);
+	}, 60_000);
+
+	it("Type an emoji…: a unicode emoji, or a server emoji the menu has no room for", async () => {
+		const many = Array.from(
+			{ length: 30 },
+			(_, i) => `e${String(i + 1).padStart(2, "0")}`,
+		);
+		const { step, text, stored, page, session } = await open({
+			...WORLD,
+			emojis: many,
+		});
+		await step("owner", { slash: "quickrank" });
+		await step("owner", { click: "Add a rank" });
+		await step("owner", {
+			select: ["SUB-10"],
+			placeholder: "Choose a role",
+		});
+		const menu = (as: string) =>
+			session
+				.view(
+					session
+						.messagesFor(
+							session.channel("general"),
+							session.user(as),
+						)
+						.filter((m) => m.interaction_metadata)
+						.at(-1)!,
+				)
+				.components.flatMap(function all(c: any): any[] {
+					return [c, ...(c.components ?? []).flatMap(all)];
+				})
+				.find((c: any) => c.placeholder === "No emoji");
+		const options = menu("owner").options as {
+			label: string;
+			description?: string;
+		}[];
+		// No emoji, the first 23 of the server's 30, and the option to type one
+		expect(options.length).toBe(25);
+		expect(options.at(-1)).toMatchObject({
+			label: "Type an emoji…",
+			description: "7 more of this server's aren't listed: type one",
+		});
+		await step("owner", {
+			select: ["Type an emoji…"],
+			placeholder: "No emoji",
+		});
+		await step("owner", { submit: { Emoji: ":e30:" } });
+		expect(text("owner")).toContain("by reacting with :e30:.");
+		// the emoji the menu didn't list is shown as chosen in it
+		expect(menu("owner").options.find((o: any) => o.default)).toMatchObject(
+			{ label: ":e30:" },
+		);
+		await step("owner", {
+			select: ["Type an emoji…"],
+			placeholder: "No emoji",
+		});
+		await step("owner", { submit: { Emoji: "✅" } });
+		expect(text("owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  :warning: ✅ can't be a rank's emoji: it's the one you click to confirm a ranking.
+			  [Keep editing]"
+		`);
+		await step("owner", {
+			select: ["Type an emoji…"],
+			placeholder: "No emoji",
+		});
+		await step("owner", { submit: { Emoji: "nope" } });
+		expect(text("owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  :warning: \`nope\` isn't an emoji or the name of one of this server's emojis.
+			  [Keep editing]"
+		`);
+		await step("owner", {
+			select: ["Type an emoji…"],
+			placeholder: "No emoji",
+		});
+		await step("owner", { submit: { Emoji: "<:other:123456789>" } });
+		expect(text("owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  :warning: \`:other:\` isn't one of this server's emojis: inter·punct can only use this server's own, or emojis like 🏆.
+			  [Keep editing]"
+		`);
+		await step("owner", {
+			select: ["Type an emoji…"],
+			placeholder: "No emoji",
+		});
+		await step("owner", { submit: { Emoji: "🏆" } });
+		await step("owner", { click: "Add the rank" });
+		expect(page("owner")).toContain("@SUB-10 · 🏆");
+		expect(await stored()).toContain('"byEmoji":{"🏆":"<role:SUB-10>"}');
+	}, 60_000);
+
+	it("Delete this rank: deleted at once, and Undo puts it back as it was", async () => {
+		const { step, text, stored } = await open();
+		await step("owner", { slash: "quickrank" });
+		await addRank(step, "SUB-10", "sub-10");
+		await step("owner", { click: "Edit" });
+		await step("owner", { select: [":sub10:"], placeholder: "No emoji" });
+		await step("owner", { click: "Save changes" });
+		const before = await stored();
+		await step("owner", { click: "Edit" });
+		await step("owner", { click: "Delete this rank" });
+		expect(text("owner")).toContain("No ranks yet");
+		expect(text("owner")).toContain("Deleted the rank for @SUB-10.");
+		expect(text("owner")).toContain("[↩️ Undo]");
+		expect(await stored()).toContain('"byName":{}');
+		await step("owner", { click: "Undo" });
+		expect(text("owner")).toContain("@SUB-10 · :sub10: · `sub-10`");
+		expect(text("owner")).not.toContain("Undo");
+		expect(await stored()).toBe(before);
+	}, 60_000);
+
+	it("Delete this rank, then Undo after another rank took its name: says so, and nothing is put back", async () => {
+		const { step, text, stored, session } = await open();
+		await step("owner", { slash: "quickrank" });
+		await addRank(step, "SUB-10", "sub-10");
+		await step("owner", { click: "Edit" });
+		await step("owner", { click: "Delete this rank" });
+		// another panel adds a rank named sub-10 meanwhile
+		const sub20 = session.roles.get("SUB-20")!.id;
+		await t.bot.query("update guilds set quickrank = ? where id = ?", [
+			JSON.stringify({
+				byName: { "sub-10": { name: "sub-10", role: sub20 } },
+				byTime: [],
+				byEmoji: {},
+				alsoGives: {},
+			}),
+			session.guild.id,
+		]);
+		await step("owner", { click: "Undo" });
+		expect(text("owner")).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  :warning: \`sub-10\` is another rank's name already: choose another."
+		`);
+		expect(await stored()).not.toContain("<role:SUB-10>");
 	}, 60_000);
 
 	it("/quickrank needs Manage Server", async () => {
@@ -637,7 +779,7 @@ describe("/quickrank and /rank", () => {
 			];
 			expect(replies).toMatchInlineSnapshot(`
 				[
-				  "[4 flags 64] <:error:0> You need the **Manage Roles** permission or the quickrank role to give ranks. | pings {"parse":[],"users":[],"roles":[]}",
+				  "[4 flags 64] <:error:0> You need the **Manage Roles** permission or a quickrank role to give ranks. | pings {"parse":[],"users":[],"roles":[]}",
 				  "[4 flags 64] <:error:0> There's no rank by that name. See the rank names in \`/quickrank\`.
 				More info:
 				- Quickrank: \`/help command:quickrank\` — Let moderators give ranks from a member's message, by name or by a reaction.

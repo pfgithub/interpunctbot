@@ -268,6 +268,28 @@ export const en = defineCatalog({
 		customTimeHint: (example: Plain | string): Plain =>
 			plain`Type a time, like ${example}`,
 	},
+	/** an emoji menu's last option and the form it opens (emoji-menu.ts) */
+	emojiMenu: {
+		type: "Type an emoji…",
+		typeHint: "Any emoji, or one of this server's by name",
+		/** the server has more emojis than the menu lists */
+		unlisted: (n: number): Plain =>
+			plural(n, {
+				one: plain`${n} more of this server's isn't listed: type it`,
+				other: plain`${n} more of this server's aren't listed: type one`,
+			}),
+		form: {
+			title: "Emoji",
+			label: "Emoji",
+			description:
+				"An emoji like 🏆, or one of this server's: :name: or the emoji itself.",
+			placeholder: "🏆",
+		},
+		notAnEmoji: (typed: Text) =>
+			md`${typed} isn't an emoji or the name of one of this server's emojis.`,
+		notThisServer: (typed: Text) =>
+			md`${typed} isn't one of this server's emojis: inter·punct can only use this server's own, or emojis like 🏆.`,
+	},
 	/** a message too long to post with {Mention} and {Name} filled in (fill-member.ts) */
 	tooLong: (max: number, length: number) =>
 		md`That's too long: a message holds ${max} characters, and this one comes to ${length}. Shorten it.`,

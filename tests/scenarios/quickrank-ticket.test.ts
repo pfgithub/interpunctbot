@@ -223,7 +223,7 @@ describe("quickrank: ranks from a ticket header", () => {
 		]);
 		const r = await t.discord.waitForInteractionResponse(ix);
 		expect(t.discord.redact(r.data?.content)).toBe(
-			"<:error:0> You need the Manage Roles permission or the quickrank role to give ranks.",
+			"<:error:0> You need the Manage Roles permission or a quickrank role to give ranks.",
 		);
 		expect(rolesOf(s, s.member)).toEqual([]);
 	});
@@ -359,7 +359,7 @@ describe("quickrank: ranks from a ticket header", () => {
 			      "users": [],
 			    },
 			    "components": [],
-			    "content": "<:error:0> You need the Manage Roles permission or the quickrank role to give ranks.",
+			    "content": "<:error:0> You need the Manage Roles permission or a quickrank role to give ranks.",
 			    "flags": 64,
 			  },
 			  "kind": "callback",

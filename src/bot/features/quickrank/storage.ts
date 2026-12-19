@@ -23,7 +23,7 @@ import { nullProto } from "../../../lib/safekeys";
 const map = <T>(entry: Check<T>) =>
 	orElse(recordOf(entry), () => nullProto<Record<string, T>>());
 
-const CONFIG = object(
+const STORED = object(
 	{
 		/** by the name typed, lower case (`rank` looks it up): the name as set, and the role */
 		byName: map(object({ name: string, role: snowflake.role })),
@@ -38,16 +38,32 @@ const CONFIG = object(
 			),
 			() => [],
 		),
-		/** by a custom emoji's id: the role */
+		/** by its emoji (a custom emoji's id, or a unicode emoji): the role */
 		byEmoji: map(snowflake.role),
 		/** by role id: the roles giving it also gives (none: a rank with no other way to give it) */
 		alsoGives: map(arrayOf(snowflake.role)),
+		/** who may give every rank without Manage Roles */
+		managerRoles: orElse(arrayOf(snowflake.role), () => []),
 	},
 	{
-		/** who may give ranks without Manage Roles */
+		/** the one role settings stored before managerRoles had: read into managerRoles */
 		managerRole: snowflake.role,
 	},
 );
+
+/** The settings as stored, with an older single `managerRole` moved into `managerRoles`. */
+const CONFIG: Check<Omit<Infer<typeof STORED>, "managerRole">> = (
+	v,
+	path,
+	problems,
+) => {
+	const stored = STORED(v, path, problems);
+	if (!stored) return undefined;
+	const { managerRole, ...config } = stored;
+	if (managerRole && !config.managerRoles.includes(managerRole))
+		config.managerRoles = [...config.managerRoles, managerRole];
+	return config;
+};
 export type QuickrankConfig = Infer<typeof CONFIG>;
 
 // a server that hasn't set any: what the check fills in for older settings

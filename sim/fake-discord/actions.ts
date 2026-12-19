@@ -189,6 +189,39 @@ export class Actions {
 		});
 	}
 
+	/**
+	 * A user takes their reaction off: taken off the message, then MESSAGE_REACTION_REMOVE
+	 * (which, as Discord's, has no member).
+	 */
+	userUnreacts(
+		msg: FakeMessage,
+		user: FakeUser,
+		emoji: string | { id: string; name: string; animated?: boolean },
+	): void {
+		const key =
+			typeof emoji === "string" ? emoji : `${emoji.name}:${emoji.id}`;
+		const r = msg.reactions.find((x) => x.emoji === key);
+		if (r) r.user_ids = r.user_ids.filter((id) => id !== user.id);
+		if (r && !r.user_ids.length)
+			msg.reactions.splice(msg.reactions.indexOf(r), 1);
+		this.fake.dispatch("MESSAGE_REACTION_REMOVE", {
+			user_id: user.id,
+			channel_id: msg.channel_id,
+			message_id: msg.id,
+			...(msg.guild_id ? { guild_id: msg.guild_id } : {}),
+			emoji:
+				typeof emoji === "string"
+					? { id: null, name: emoji }
+					: {
+							id: emoji.id,
+							name: emoji.name,
+							animated: emoji.animated ?? false,
+						},
+			burst: false,
+			type: ReactionType.Normal,
+		});
+	}
+
 	/** Someone (not the bot) deletes a channel. */
 	userDeletesChannel(channel: FakeChannel): void {
 		this.fake.channels.delete(channel.id);

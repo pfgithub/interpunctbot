@@ -20,16 +20,16 @@ import { roleList, withAlsoGiven } from "./ranks";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 import type { GuildId, RoleId, UserId } from "../../../lib/snowflake";
 
-/** Whether the member has the quickrank role (`managerRole`). */
+/** Whether the member has one of the quickrank roles (`managerRoles`). */
 function hasQuickrankRole(
 	config: QuickrankConfig,
 	roles: readonly RoleId[],
 ): boolean {
-	return !!config.managerRole && roles.includes(config.managerRole);
+	return config.managerRoles.some((r) => roles.includes(r));
 }
 
 /**
- * Whether `user` may give ranks: with the quickrank role (`isManager`), every rank; with
+ * Whether `user` may give ranks: with a quickrank role (`isManager`), every rank; with
  * Manage Roles, the ranks below their highest role. undefined if neither.
  */
 export function rankerRights(
@@ -61,13 +61,13 @@ export async function loadRanker(
 	return rights && { guildId, config, isManager: rights.isManager };
 }
 
-/** Whether the ranker may give `roleId`: every rank with the quickrank role, else the ones they can manage. */
+/** Whether the ranker may give `roleId`: every rank with a quickrank role, else the ones they can manage. */
 export const mayGive = (ctx: Ctx, r: Ranker, roleId: RoleId): boolean =>
 	r.isManager || canManageRole(ctx, roleId, "runner") === true;
 
 /**
  * Why the ctx's user can't give `roleId`, or undefined: the bot must be able to, and so
- * must they unless they have the quickrank role.
+ * must they unless they have a quickrank role.
  */
 export const cantGive = (
 	ctx: Ctx,
@@ -112,7 +112,7 @@ export function splitByHas(roles: readonly RankedRole[]): {
 }
 
 /** Who gives (or takes back) a rank, as the audit log names them: the ctx's user. */
-export function giverOf(ctx: Pick<Ctx, "user">): { id: string; name: string } {
+export function giverOf(ctx: Pick<Ctx, "user">): { id: UserId; name: string } {
 	return {
 		id: ctx.user.id,
 		name: ctx.user.displayName ?? ctx.user.name ?? "",

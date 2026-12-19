@@ -27,13 +27,13 @@ A rank can also give other roles with it, so ranking someone SUB-10 can give SUB
 ### What it looks like
 Apps → interpunct on a member's message has a button for each rank you may give: one tap gives it. When there are more ranks than fit, or timed ranks, **Give a rank** there opens every rank and a box for the member's time.
 
-Every way of giving a rank says the same in the channel: "@member got @SUB-10 for this, from @verifier." It's a reply to the member's message when the rank is for one (the menu and reactions), so the channel sees which message got which rank. It pings the member only. From the menu, {Command|rank} and a ticket's rank menu you also get a private Undo, which takes the roles back and says so on the announcement.
+Every way of giving a rank says the same in the channel: "@member got @SUB-10 for this, from @verifier." It's a reply to the member's message when the rank is for one (the menu and reactions), so the channel sees which message got which rank. It pings the member only. From the menu, {Command|rank} and a ticket's rank menu you also get a private Undo, which takes the roles back and says so on the announcement. After a reaction, take your ✅ off within 15 minutes to do the same.
 
 In a ticket, the first message has a rank menu: the ranks you pick go to the member who opened the ticket.
 
 ### Who can rank
 - Members with Manage Roles: the roles below their highest role.
-- Members with the role chosen under "Who can give ranks" in {Command|quickrank}: every rank.
+- Members with one of the roles chosen under "Who can give ranks" in {Command|quickrank}: every rank.
 
 {Interpunct} needs Manage Roles, and its highest role must be above the roles it gives.
 
@@ -45,7 +45,7 @@ In a ticket, the first message has a rank menu: the ranks you pick go to the mem
 {CmdSummary|rank}
 
 ### Common problems
-- Reacting does nothing: rank emojis must be custom emojis from this server, and you need Manage Roles or a role that may give ranks.
+- Reacting does nothing: rank emojis must be this server's own custom emojis or emojis like 🏆, and you need Manage Roles or a role that may give ranks.
 - "inter·punct can't give that role: the role must be below inter·punct's highest role." → Move {Interpunct}'s role above the rank roles in Server Settings → Roles.
 - "@role is above inter·punct's highest role" (after a reaction) → Move {Interpunct}'s role above that role in Server Settings → Roles.
 - "@role is above your highest role" or "You need the Manage Roles permission" (after a reaction) → You need Manage Roles with your highest role above that role, or a role that may give ranks.
@@ -60,13 +60,13 @@ This example sets up three speedrun ranks, {Mention|@SUB-10}, {Mention|@SUB-15} 
 In Server Settings → Roles, give {Interpunct} Manage Roles and drag its role above the rank roles.
 
 ### 2. Add the ranks
-Open {Command|quickrank} and press **Add a rank** for each one: pick the role, give it names (like sub-10), and, if you like, a custom emoji from this server and a time (under 10 minutes for SUB-10). Under "Also gives", pick the ranks that come with it: SUB-15 and SUB-20 for SUB-10. The page reads the rank back as a sentence before you save it.
+Open {Command|quickrank} and press **Add a rank** for each one: pick the role, give it names (like sub-10), and, if you like, an emoji (one of this server's, or one like 🏆: **Type an emoji…** takes any) and a time (under 10 minutes for SUB-10). Under "Also gives", pick the ranks that come with it: SUB-15 and SUB-20 for SUB-10. The page reads the rank back as a sentence before you save it.
 
-### 3. Let a role rank without Manage Roles (optional)
-Under "Who can give ranks" on the panel, pick a role like {Mention|@Verifiers}. Members with it can give every rank, so don't make admin roles ranks.
+### 3. Let roles rank without Manage Roles (optional)
+Under "Who can give ranks" on the panel, pick roles like {Mention|@Verifiers}. Members with one of them can give every rank, so don't make admin roles ranks.
 
 ### 4. Try it
-React to a member's message with a rank's emoji, then ✅. Or right-click it, then Apps → interpunct, then the rank. To change or delete a rank, press **Edit** on it in {Command|quickrank}.`;
+React to a member's message with a rank's emoji, then ✅. Or right-click it, then Apps → interpunct, then the rank. To change or delete a rank, press **Edit** on it in {Command|quickrank}; after **Delete this rank**, **Undo** puts it back.`;
 
 export const en = defineCatalog({
 	/** the guide and error pages (docs text) */
@@ -123,7 +123,7 @@ export const en = defineCatalog({
 	rank: {
 		description: "Give a member one or more quickrank roles by name.",
 		extendedDescription:
-			"Each name gives its role plus every role it provides. sub-N (or subN) gives every time rank of N minutes or more. Roles the member already has are skipped. The channel is told who got what, as with the other ways of giving a rank, and you get a private Undo (not on the text form). You need Manage Roles with your highest role above each role given, or the quickrank role. {Interpunct} needs Manage Roles and a role above them.\n\n### Common problems\n- A usage error after sub-N → no time rank matches N. The times are in {Command|quickrank}.",
+			"Each name gives its role plus every role it provides. sub-N (or subN) gives every time rank of N minutes or more. Roles the member already has are skipped. The channel is told who got what, as with the other ways of giving a rank, and you get a private Undo (not on the text form). You need Manage Roles with your highest role above each role given, or a quickrank role. {Interpunct} needs Manage Roles and a role above them.\n\n### Common problems\n- A usage error after sub-N → no time rank matches N. The times are in {Command|quickrank}.",
 		examples: [
 			"rank {Mention|@member} gold pot",
 			"rank {Mention|@member} sub-10",
@@ -165,8 +165,8 @@ export const en = defineCatalog({
 		action: "Give a rank",
 		/** a rank's own button in the menu */
 		giveRank: (rank: string): Plain => plain`Give ${rank}`,
-		cantRank: md`You need the **Manage Roles** permission or the quickrank role to give ranks.`,
-		cantTakeBack: md`You need the **Manage Roles** permission or the quickrank role to take ranks back.`,
+		cantRank: md`You need the **Manage Roles** permission or a quickrank role to give ranks.`,
+		cantTakeBack: md`You need the **Manage Roles** permission or a quickrank role to take ranks back.`,
 		/** `call` is /quickrank */
 		noRanks: (call: Text) =>
 			md`There are no ranks you can give. To set them up, use ${call}.`,
@@ -237,6 +237,9 @@ export const en = defineCatalog({
 			md`${icon} inter·punct needs the **Manage Roles** permission to give ${role}.`,
 		aboveMine: (icon: Text, role: Text) =>
 			md`${icon} ${role} is above inter·punct's highest role: move inter·punct's role above it so it can give the role.`,
+		/** the ranker took their ✅ off but may no longer give ranks */
+		cantTakeBack: (icon: Text) =>
+			md`${icon} You need the **Manage Roles** permission or a quickrank role to take ranks back.`,
 	},
 	/** a ticket's rank menu and the Rank button of older tickets (ticket-menu.ts, ticket-ranking.ts) */
 	ticket: {
@@ -246,7 +249,7 @@ export const en = defineCatalog({
 			plain`Also gives ${names.join(", ")}`,
 		notATicket: "This isn't a ticket any more.",
 		cantRank:
-			"You need the Manage Roles permission or the quickrank role to give ranks.",
+			"You need the Manage Roles permission or a quickrank role to give ranks.",
 		noRanks: "There are no ranks you can give.",
 		which: (member: Text) => md`Which ranks should ${member} get?`,
 		ranks: "Ranks",
@@ -290,7 +293,7 @@ export const en = defineCatalog({
 		// prettier-ignore
 		empty: md`A rank is a role your moderators give in two clicks, like a speedrun time or a verified tag. It can give other roles with it.`,
 		// prettier-ignore
-		whoCanRank: md`**Who can give ranks**\n-# Members with Manage Roles, the ranks below their highest role. Members with this role, every rank:`,
+		whoCanRank: md`**Who can give ranks**\n-# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:`,
 		onlyManageRoles: "Only members with Manage Roles",
 		// prettier-ignore
 		howToGive: md`-# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.`,
@@ -370,6 +373,12 @@ export const en = defineCatalog({
 			}),
 		rankAlready: (role: Text) =>
 			md`${role} is a rank already: Cancel, then Edit it.`,
+		/** ✅ confirms a reaction ranking */
+		confirmEmoji: (emoji: string) =>
+			md`${emoji} can't be a rank's emoji: it's the one you click to confirm a ranking.`,
+		/** under the list after Delete this rank */
+		deleted: (role: Text) => md`Deleted the rank for ${role}.`,
+		undo: "Undo",
 		emojiTaken: (emoji: Text, role: Text) =>
 			md`${emoji} gives ${role} already: choose another emoji.`,
 		/** what was typed on the rank page that keeps it from being saved: one under its part */

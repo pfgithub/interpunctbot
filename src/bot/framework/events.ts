@@ -1,6 +1,6 @@
 // Gateway events for features: per-message hooks, reaction hooks, member hooks and
 // transient collectors. src/bot/dispatcher.ts feeds them from @discordjs/core's MESSAGE_CREATE
-// and MESSAGE_REACTION_ADD, src/bot/app.ts from GUILD_MEMBER_ADD and GUILD_MEMBER_REMOVE, with
+// MESSAGE_REACTION_ADD and MESSAGE_REACTION_REMOVE, src/bot/app.ts from GUILD_MEMBER_ADD and GUILD_MEMBER_REMOVE, with
 // the raw payloads.
 //
 // - Message hooks run for every message, before it is read as a command, one after another
@@ -11,7 +11,8 @@
 // - Member hooks run when someone joins or leaves a guild (or is kicked or banned), every
 //   one in feature-list order, with a BackgroundCtx for the guild.
 // - Reaction hooks run for reactions people add in guilds, in feature-list order, until
-//   one returns true (handled).
+//   one returns true (handled). Reaction-remove hooks run for reactions people take off
+//   in guilds, every one in feature-list order.
 // - Collectors watch one message's reactions or one channel's messages for a while (trivia,
 //   randomword, quickrank's confirmation). They live in memory in the process that
 //   started them and end after at most 15 minutes, or, with `idle`, once nothing has
@@ -26,6 +27,7 @@ import {
 	type MemberRemovePayload,
 	type MessagePayload,
 	type ReactionPayload,
+	type ReactionRemovePayload,
 } from "./payloads";
 import type { Ctx, DiscordFacade } from "./context";
 import type { Feature } from "./feature";
@@ -59,6 +61,12 @@ type ReactionHook = (
 	ctx: ReactionCtx,
 ) => Promise<boolean>;
 
+/** A reaction taken off, in a guild; the ctx is a reaction hook's. */
+type ReactionRemoveHook = (
+	reaction: ReactionRemovePayload,
+	ctx: ReactionCtx,
+) => Promise<void>;
+
 type MemberAddHook = (
 	member: MemberAddPayload,
 	ctx: BackgroundCtx,
@@ -83,6 +91,7 @@ type ReadyCtx = { discord: DiscordFacade; now(): number; t: Catalog };
 export type FeatureEvents = {
 	message?: MessageHook;
 	reactionAdd?: ReactionHook;
+	reactionRemove?: ReactionRemoveHook;
 	memberAdd?: MemberAddHook;
 	memberRemove?: MemberRemoveHook;
 	ready?: ReadyHook;
@@ -202,6 +211,15 @@ export async function runReactionHooks(
 		if (hook && (await hook(reaction, ctx))) return true;
 	}
 	return false;
+}
+
+/** Runs every feature's reaction-remove hook, in order. An error stops the rest. */
+export async function runReactionRemoveHooks(
+	features: readonly Feature[],
+	reaction: ReactionRemovePayload,
+	ctx: ReactionCtx,
+): Promise<void> {
+	for (const f of features) await f.events?.reactionRemove?.(reaction, ctx);
 }
 
 export const MAX_COLLECTOR_MS = 15 * MINUTE;

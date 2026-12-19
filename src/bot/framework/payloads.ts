@@ -49,6 +49,17 @@ export type ReactionPayload = Omit<
 	member?: Member<d.APIGuildMember>;
 };
 
+/** MESSAGE_REACTION_REMOVE: no member (Discord sends none) */
+export type ReactionRemovePayload = Omit<
+	d.GatewayMessageReactionRemoveDispatchData,
+	"user_id" | "channel_id" | "message_id" | "guild_id"
+> & {
+	user_id: UserId;
+	channel_id: ChannelId;
+	message_id: MessageId;
+	guild_id?: GuildId;
+};
+
 /** GUILD_MEMBER_ADD */
 export type MemberAddPayload = Member<
 	Omit<d.GatewayGuildMemberAddDispatchData, "guild_id">
@@ -66,6 +77,8 @@ export const branded = {
 		m as unknown as MessagePayload,
 	reaction: (r: d.GatewayMessageReactionAddDispatchData) =>
 		r as unknown as ReactionPayload,
+	reactionRemove: (r: d.GatewayMessageReactionRemoveDispatchData) =>
+		r as unknown as ReactionRemovePayload,
 	memberAdd: (m: d.GatewayGuildMemberAddDispatchData) =>
 		m as unknown as MemberAddPayload,
 	memberRemove: (m: d.GatewayGuildMemberRemoveDispatchData) =>

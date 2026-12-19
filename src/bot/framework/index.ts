@@ -18,9 +18,16 @@ export {
 export { elementPageButtons, pageButtons, pageOf } from "./paging";
 export {
 	bareName,
+	EMOJI_FIELD,
+	emojiForm,
 	MAX_MENU_EMOJIS,
 	NONE,
 	serverEmojis,
+	storedEmojiMarkup,
+	TYPE_EMOJI,
+	typedEmoji,
+	typeEmojiOption,
+	unlistedEmojis,
 	type MenuEmoji,
 } from "./emoji-menu";
 export type { Ask } from "./skipped-asks";
@@ -281,6 +288,7 @@ export type {
 	MemberRemovePayload,
 	MessagePayload,
 	ReactionPayload,
+	ReactionRemovePayload,
 } from "./payloads";
 export { timedEvent, type BackgroundCtx } from "./timers";
 export { durationFromText, typedTime } from "./duration";
