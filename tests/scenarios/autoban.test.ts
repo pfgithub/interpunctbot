@@ -125,12 +125,26 @@ describe("autoban", () => {
 						"  twitch.tv \n\n  *bold*  \ntwitch.tv",
 				},
 			},
-			{ expect: { last: { contains: "**2 words:**" } } },
+			{
+				expect: {
+					last: {
+						contains: "Added `twitch.tv` and `*bold*`.",
+						ephemeral: true,
+					},
+				},
+			},
 		]);
 		expect(await words(s.guild.id)).toEqual(["twitch.tv", "*bold*"]);
 		await s.session.run({ click: "Add words" });
 		await s.session.run({
 			submit: { "Words, one per line": "free nitro\n*bold*" },
+		});
+		await s.session.run({
+			expect: {
+				last: {
+					contains: "Added `free nitro`.\nAlready listed: `*bold*`.",
+				},
+			},
 		});
 		expect(await words(s.guild.id)).toEqual([
 			"twitch.tv",
@@ -241,6 +255,8 @@ describe("autoban", () => {
 				{ as: "owner", in: "general", slash: "autoban" },
 				{ click: "Add words" },
 				{ submit: { "Words, one per line": "spam" } },
+				// the panel again: under it is only the note of what Add words added
+				{ slash: "autoban" },
 				{
 					expect: {
 						last: {
@@ -307,6 +323,10 @@ describe("autoban", () => {
 			[],
 		);
 	});
+	/** The notice's text, its account age line with the time written as <time>. */
+	const noticeText = (notice: Panel) =>
+		t.discord.redact(notice.text).replace(/<t:\d+:R>/, "<time>");
+
 	describe("the channel where it says who it banned", () => {
 		/** A server with "twitch.tv" listed and #mods chosen on the panel. */
 		async function withChannel() {
@@ -348,8 +368,8 @@ describe("autoban", () => {
 				t.discord.botMessagesIn(s.mods).at(-1)!,
 				s.owner,
 			);
-			expect(t.discord.redact(notice.text)).toBe(
-				"🚫 Banned **twitch.tv/spam** (<@<user:twitch.tv/spam>>) when they joined: their name has “twitch.tv”.",
+			expect(noticeText(notice)).toBe(
+				"🚫 Banned **twitch.tv/spam** (<@<user:twitch.tv/spam>>) when they joined: their name has “twitch.tv”.\n-# Account created <time>",
 			);
 			await notice.press("Unban", s.owner);
 			expect(s.guild.bans.has(spammer.id)).toBe(false);
@@ -426,8 +446,8 @@ describe("autoban", () => {
 				t.discord.botMessagesIn(s.mods).at(-1)!,
 				s.owner,
 			);
-			expect(t.discord.redact(notice.text)).toBe(
-				"⚠️ **twitch.tv mod** (<@<user:twitch.tv mod>>) joined with “twitch.tv” in their name, but inter·punct couldn't ban them: inter·punct's highest role isn't above theirs. A moderator can ban them from their profile.",
+			expect(noticeText(notice)).toBe(
+				"⚠️ **twitch.tv mod** (<@<user:twitch.tv mod>>) joined with “twitch.tv” in their name, but inter·punct couldn't ban them: inter·punct's highest role isn't above theirs. A moderator can ban them from their profile.\n-# Account created <time>",
 			);
 			expect(
 				t.discord.callsSince(start, (c) => c.route.startsWith("PUT")),
@@ -463,8 +483,8 @@ describe("autoban", () => {
 				ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.BanMembers,
 			);
 			const { notice, start } = await joinAndNotice(s, "twitch.tv/spam");
-			expect(t.discord.redact(notice.text)).toBe(
-				"⚠️ **twitch.tv/spam** (<@<user:twitch.tv/spam>>) joined with “twitch.tv” in their name, but inter·punct couldn't ban them: inter·punct doesn't have **Ban Members**. A moderator can ban them from their profile.",
+			expect(noticeText(notice)).toBe(
+				"⚠️ **twitch.tv/spam** (<@<user:twitch.tv/spam>>) joined with “twitch.tv” in their name, but inter·punct couldn't ban them: inter·punct doesn't have **Ban Members**. A moderator can ban them from their profile.\n-# Account created <time>",
 			);
 			expect(
 				t.discord.callsSince(start, (c) => c.route.startsWith("PUT")),
@@ -476,8 +496,8 @@ describe("autoban", () => {
 			// Ban Members taken away without the bot being told: it tries, and Discord refuses
 			s.guild.botRole.permissions &= ~Perm.BanMembers;
 			const { user, notice } = await joinAndNotice(s, "twitch.tv/spam");
-			expect(t.discord.redact(notice.text)).toBe(
-				"⚠️ **twitch.tv/spam** (<@<user:twitch.tv/spam>>) joined with “twitch.tv” in their name, but inter·punct couldn't ban them: Discord refused. A moderator can ban them from their profile.",
+			expect(noticeText(notice)).toBe(
+				"⚠️ **twitch.tv/spam** (<@<user:twitch.tv/spam>>) joined with “twitch.tv” in their name, but inter·punct couldn't ban them: Discord refused. A moderator can ban them from their profile.\n-# Account created <time>",
 			);
 			expect(s.guild.bans.has(user.id)).toBe(false);
 		});

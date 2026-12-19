@@ -22,6 +22,7 @@ import {
 	labelled,
 	layout,
 	modal,
+	reply,
 	row,
 	select,
 	textBlock,
@@ -32,6 +33,7 @@ import {
 	type InServer,
 	type Plain,
 	type Response,
+	type Text,
 	userPlain,
 	warning,
 	MAX_SELECT_OPTIONS,
@@ -165,6 +167,24 @@ function render(state: State, ctx: GuildCtx) {
 	]);
 }
 
+/** What Add words did: the words added, and those listed already (undefined: none typed). */
+function addedText(
+	t: Catalog,
+	added: string[],
+	already: string[],
+): Text | undefined {
+	const list = (ws: string[]) =>
+		t.framework.format.listText(
+			ws.map((w) => code(truncate(w, SHOWN_MAX))),
+			"and",
+		);
+	const a = added.length ? t.autoban.added.added(list(added)) : undefined;
+	const b = already.length
+		? t.autoban.added.already(list(already))
+		: undefined;
+	return a && b ? t.autoban.added.both(a, b) : (a ?? b);
+}
+
 const form = (t: Catalog) =>
 	modal<Msg>({
 		title: t.autoban.form.title,
@@ -245,12 +265,16 @@ export const autobanPanel = element<State, Msg, InServer>({
 					.split("\n")
 					.map((w) => w.trim())
 					.filter((w) => w);
+				const { words, added, already } = await addAutobanWords(
+					guildId,
+					typed,
+				);
+				const said = addedText(ctx.t, added, already);
 				return {
-					state: {
-						...state,
-						words: await addAutobanWords(guildId, typed),
-						page: 0,
-					},
+					state: { ...state, words, page: 0 },
+					...(said && {
+						response: reply(said, { visibility: "private" }),
+					}),
 				};
 			}
 		}
