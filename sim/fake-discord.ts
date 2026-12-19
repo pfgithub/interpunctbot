@@ -111,6 +111,11 @@ export class FakeDiscord extends EventEmitter {
 	/** Set by allowPings(); useBot() resets it after each test. */
 	pingsAllowed = false;
 	/**
+	 * redact() also writes Discord's timestamps (`<t:1797654836:R>`) as `<t:…:R>`: for tests
+	 * of messages that show the time something happened. useBot() resets it after each test.
+	 */
+	redactTimes = false;
+	/**
 	 * Interaction responses Discord would reject: a second initial response (40060), a
 	 * response after the 3 s limit (10062), a followup/@original before any response.
 	 * useBot() fails the test if any are left at the end.
@@ -310,6 +315,7 @@ export class FakeDiscord extends EventEmitter {
 		this.slowResponses.clear();
 		this.heldResponses.clear();
 		this.pingsAllowed = false;
+		this.redactTimes = false;
 		this.storeInteractionReplies = false;
 		this.interactionDeadlineMs = 3000;
 		this.latency.set({ restMs: 0, gatewayMs: 0, routes: {} });
@@ -388,6 +394,11 @@ export class FakeDiscord extends EventEmitter {
 				.replace(
 					/(cdn\.discordapp\.com\/embed\/avatars\/)\d+\.png/g,
 					"$1<n>.png",
+				)
+				.replace(
+					/<t:\d+(:\w)?>/g,
+					(stamp, style: string | undefined) =>
+						this.redactTimes ? `<t:…${style ?? ""}>` : stamp,
 				);
 		return JSON.parse(JSON.stringify(value), (_k, v) =>
 			typeof v === "string" ? fix(v) : v,

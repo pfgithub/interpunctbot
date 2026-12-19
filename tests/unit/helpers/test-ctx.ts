@@ -176,6 +176,7 @@ export function testCtx(
 		async editText(channelId, messageId, msg) {
 			edited.push({ channelId, messageId, msg });
 		},
+		editInteractionReply: notFaked("editInteractionReply"),
 		async fetchGuildName(id) {
 			return `server ${id}`;
 		},

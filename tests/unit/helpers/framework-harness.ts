@@ -133,6 +133,7 @@ export async function fwHarness(
 	const responder = () => ({
 		sendRaw: async (v: d.APIInteractionResponse, files?: WireFile[]) => {
 			sent.push(files ? { respond: v, files } : { respond: v });
+			return undefined;
 		},
 		startAutoDefer: () => {},
 		finish: async () => {},

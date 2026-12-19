@@ -148,6 +148,7 @@ async function setup() {
 	const responder = () => ({
 		sendRaw: async (v: d.APIInteractionResponse) => {
 			sent.push(v);
+			return undefined;
 		},
 		startAutoDefer: () => {},
 		finish: async () => {},

@@ -235,6 +235,15 @@ export interface DiscordFacade {
 		messageId: MessageId,
 		emoji: string,
 	): Promise<void>;
+	/**
+	 * Edits an interaction's message through its token (`@original`: its reply, or the
+	 * message its component was on once the answer updated it), ephemeral ones included.
+	 * Discord takes the token for 15 minutes after the interaction (INTERACTION_TOKEN_MS).
+	 */
+	editInteractionReply(
+		interaction: { app: string; token: string },
+		view: View,
+	): Promise<void>;
 	/** "inter·punct is typing…" in the channel, for about ten seconds */
 	typing(channelId: ChannelId): Promise<void>;
 	emoji(guildId: GuildId, emojiId: string): Promise<GuildEmoji>;
@@ -375,6 +384,9 @@ export type TextCommandMessage = {
 	readonly replyingTo?: MessageId;
 };
 
+/** How long Discord takes an interaction's token: its message can be edited until then. */
+export const INTERACTION_TOKEN_MS = 15 * 60 * 1000;
+
 export interface Ctx {
 	readonly surface: Surface;
 	/**
@@ -413,6 +425,11 @@ export interface Ctx {
 	readonly input?: Input;
 	/** the message whose button or select was pressed (or whose modal was submitted) */
 	readonly message?: { readonly id: MessageId };
+	/**
+	 * On an interaction: edits its message later (DiscordFacade.editInteractionReply), for
+	 * up to INTERACTION_TOKEN_MS after it, e.g. a board only its player sees
+	 */
+	readonly editLater?: (view: View) => Promise<void>;
 	/** the stored element whose button was pressed: its row and the stage it was at */
 	readonly element?: { readonly id: number; readonly stage: number };
 	/** Runs `event` later with `payload` (timers.ts); only in a guild. */
@@ -567,6 +584,8 @@ export function createCtx(
 		locale?: string;
 		/** the server's Discord locale */
 		guildLocale?: string;
+		/** the interaction's app and token, to edit its message later (ctx.editLater) */
+		interaction?: { app: string; token: string };
 	},
 ): Ctx {
 	// the ids come from Discord's payloads here: where they enter, they're branded
@@ -593,6 +612,10 @@ export function createCtx(
 		...(at.input && { input: at.input }),
 		...(at.messageId !== undefined && {
 			message: { id: at.messageId as MessageId },
+		}),
+		...(at.interaction && {
+			editLater: (view: View) =>
+				runtime.discord.editInteractionReply(at.interaction!, view),
 		}),
 		docs: runtime.docs,
 		collect: collectFor(

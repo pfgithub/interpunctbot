@@ -26,7 +26,7 @@ import type { Modal } from "./message";
 import { joinText, mention, type Text } from "./markup";
 import type { Catalog, PlainLike } from "./i18n";
 import { resolveViewActions, type View } from "./view";
-import type { Response, Visibility } from "./response";
+import type { Response, Sent, Visibility } from "./response";
 import type { Check } from "../../db/stored-json";
 import { customId, renderAt } from "./elements/custom-id";
 
@@ -104,13 +104,22 @@ export type Element<S, M, R extends Requires = Requires> = ElementDef<
 	create(
 		ctx: Ctx,
 		state: S,
-		opts?: { visibility?: Visibility; first?: (state: S) => View<M> },
+		opts?: {
+			visibility?: Visibility;
+			first?: (state: S) => View<M>;
+			/** where the answer went, with the element's row: as the reply's onSent (response.ts) */
+			onSent?: (sent: Sent, row: number) => Promise<void>;
+		},
 	): Promise<Response>;
 	/**
 	 * Stores a new element and posts its first render in a channel (default: the ctx's) as
-	 * a plain message, not as an answer; returns the message's id.
+	 * a plain message, not as an answer; returns the message's id and the element's row.
 	 */
-	post(ctx: Ctx, state: S, channelId?: ChannelId): Promise<{ id: MessageId }>;
+	post(
+		ctx: Ctx,
+		state: S,
+		channelId?: ChannelId,
+	): Promise<{ id: MessageId; row: number }>;
 	/**
 	 * A new element in place of the pressed message (a settings page opened from another
 	 * page): the answer to a press that edits that message.
@@ -146,6 +155,9 @@ export function element<S, M, const R extends Requires = Requires>(
 						)
 					: renderAt(el, { ...at, state }, ctx),
 				visibility: opts.visibility ?? "public",
+				...(opts.onSent && {
+					onSent: (sent: Sent) => opts.onSent!(sent, id),
+				}),
 			};
 		},
 		viewAt: (ctx, row) => renderAt(el, row, ctx),
@@ -158,10 +170,11 @@ export function element<S, M, const R extends Requires = Requires>(
 		},
 		async post(ctx, state, channelId = ctx.channelId) {
 			const id = await ctx.elements.insert(def.kind, state, ctx.now());
-			return await ctx.discord.send(
+			const sent = await ctx.discord.send(
 				channelId,
 				renderAt(el, { id, stage: 0, state }, ctx),
 			);
+			return { id: sent.id, row: id };
 		},
 	};
 	return el;
