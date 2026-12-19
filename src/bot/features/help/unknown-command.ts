@@ -73,11 +73,17 @@ const unknownCommand: TextFallback = {
 			text: "help",
 			prefix,
 		});
+		const name = cmd.split(/\s/)[0]!;
+		const typed = code(typedCommand(prefix, name));
+		const meant = ctx.docs.closestCommand(name);
 		return reply(
-			ctx.t.help.unknown.command(
-				code(typedCommand(prefix, cmd.split(/\s/)[0]!)),
-				help,
-			),
+			meant === undefined
+				? ctx.t.help.unknown.command(typed, help)
+				: ctx.t.help.unknown.commandDidYouMean(
+						typed,
+						code(typedCommand(prefix, meant)),
+						help,
+					),
 			{ tone: "error" },
 		);
 	},

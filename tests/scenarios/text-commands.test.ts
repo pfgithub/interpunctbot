@@ -94,6 +94,18 @@ describe("text commands", () => {
 		);
 	});
 
+	it("an unknown command close to one suggests it", async () => {
+		const { channel, member } = setup();
+		const start = t.discord.mark();
+		t.discord.userSends(channel, member, "ip!purg 5");
+		const reply = await t.discord.waitForBotMessage(channel, {
+			after: start,
+		});
+		expect(t.discord.redact(reply.body.content)).toBe(
+			"<@<user:member>>, <:error:0> There's no command `ip!purg`. Did you mean `ip!purge`? To see the commands, use </help:<id>>.",
+		);
+	});
+
 	it("ignores ordinary messages and other bots", async () => {
 		const { guild, channel, member } = setup();
 		const otherBot = t.discord.createUser("otherbot", { bot: true });

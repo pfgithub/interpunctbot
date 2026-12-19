@@ -485,6 +485,11 @@ export interface DocsLookup {
 	}[];
 	/** the help page of a command by its name or any of its text names */
 	commandPath(name: string): string | undefined;
+	/**
+	 * the text name (an alias too) of a command on a help page that isn't hidden closest to
+	 * `typed`, if one is close enough to be what was meant (src/lib/closest.ts)
+	 */
+	closestCommand(typed: string): string | undefined;
 	/** what a notice (command.ts notice()) answers, by its name: help on it answers the same */
 	notice(
 		name: string,

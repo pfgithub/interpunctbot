@@ -116,6 +116,9 @@ export const en = defineCatalog({
 			md`${body}\n\n**Full Help**: <${url}?syntax=text>`,
 		command: (typed: Text, help: Text) =>
 			md`There's no command ${typed}. To see the commands, use ${help}.`,
+		/** with the command closest to what was typed */
+		commandDidYouMean: (typed: Text, meant: Text, help: Text) =>
+			md`There's no command ${typed}. Did you mean ${meant}? To see the commands, use ${help}.`,
 		/** what the bot's mention alone answers */
 		mention: (prefix: Text, help: Text, typedHelp: Text) =>
 			md`inter·punct's prefix for text commands here is ${prefix}. To see what it can do, use ${help} or ${typedHelp}.`,

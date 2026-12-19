@@ -37,6 +37,7 @@ export function fakeDocs(overrides: Partial<DocsLookup> = {}): DocsLookup {
 		page: () => undefined,
 		body: () => undefined,
 		commandPath: () => undefined,
+		closestCommand: () => undefined,
 		search: () => [],
 		toPlain: (text) => render(text),
 		notice: () => undefined,
