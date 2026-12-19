@@ -24,7 +24,7 @@ exports[`channel management > purge: more > the count must be a whole number > i
 
 exports[`channel management > purge: more > the count must be a whole number > ip!purge 3 4 1`] = `
 [
-  "<@<user:owner>>, <:error:0> Expected contains, got 4.
+  "<@<user:owner>>, <:error:0> "4" isn't understood here. If it's meant for contains, write contains before it.
 Usage: \`ip!purge <message count> [member] [bots] [contains text]\`
 For example: \`ip!purge 4\`
 [Help: purge](<https://interpunct.info/help/channels/purge>)",

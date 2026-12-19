@@ -203,6 +203,14 @@ export const en = defineCatalog({
 			plain`The ${label} is missing.`,
 		/** "no attachment given": a kind with no docs page */
 		noneGiven: (kind: string): Plain => plain`no ${kind} given`,
+		/**
+		 * a word where an argument written after its keyword was expected (`purge 3 4`): the
+		 * word, and the keyword
+		 */
+		notUnderstood: (got: string, keyword: string): Plain =>
+			got
+				? plain`"${got}" isn't understood here. If it's meant for ${keyword}, write ${keyword} before it`
+				: plain`Write ${keyword} before it`,
 		/** one of a few words: what was typed */
 		expectedOneOfGot: (values: string, got: string): Plain =>
 			plain`Expected ${values}, got ${got}`,
