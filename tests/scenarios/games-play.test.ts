@@ -58,7 +58,14 @@ describe("/play and the games' lobby", () => {
 					messageTranscript(posts().at(-1 - back)!, session.names()),
 				),
 			);
-		return { step, text, posts, post };
+		return {
+			step,
+			text,
+			posts,
+			post,
+			user: (name: string) => session.user(name),
+			channel: () => session.channel("games"),
+		};
 	}
 
 	it("/play alone is a picker: a game, who to play against, Start", async () => {
@@ -103,6 +110,44 @@ describe("/play and the games' lobby", () => {
 			"inter·punct (edited, alice used /play):\n  ### Connect 4\n  Canceled by @bob.",
 		);
 		expect(posts()).toHaveLength(count);
+	});
+
+	it("Apps → Challenge to a game on a member: the picker with them as the opponent, two-player games only", async () => {
+		const { step, text, post, user, channel } = await open();
+		const apps = async (target: string) =>
+			await t.discord.waitForInteractionResponse(
+				t.discord.userCommand(
+					channel(),
+					user(target),
+					user("alice"),
+					"Challenge to a game",
+				),
+			);
+		await apps("bob");
+		expect(text("alice")).toContain("Challenge @bob");
+		expect(text("alice")).not.toContain("Calculator");
+		await step("alice", {
+			select: ["Connect 4"],
+			placeholder: "Pick a game",
+		});
+		await step("alice", { click: "Start" });
+		expect(post()).toContain("@bob");
+		await step("cara", { click: "Join" });
+		expect(text("cara")).toContain("so only they can join");
+		// a bot can't play; yourself: the picker as /play opens it
+		const bot = await t.discord.waitForInteractionResponse(
+			t.discord.userCommand(
+				channel(),
+				t.discord.botUser,
+				user("alice"),
+				"Challenge to a game",
+			),
+		);
+		expect(t.discord.redact(bot.data.content)).toBe(
+			"<:error:0> Bots can't play games: challenge a member.",
+		);
+		await apps("alice");
+		expect(text("alice")).toContain("### Play a game");
 	});
 
 	it("naming yourself starts the game at once; rock paper scissors needs someone else", async () => {

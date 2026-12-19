@@ -166,6 +166,9 @@ Type \`/\` in a channel and pick a command from the list, for example {Command|h
 
 Many commands also work as text commands: type \`ip!\` and the command, like \`ip!help\`. Some commands only exist as text commands; their help pages say so. To change the \`ip!\` prefix, open {Command|settings}, then General. If you forget your prefix, mention {Interpunct} instead of typing it: \`@inter·punct settings\`
 
+### On a message or a member
+Right-click a message or a member's name (on a phone, hold it), then **Apps**, for {Interpunct}'s commands on it: **Edit message**, **View source**, **Remind me about this**, **Give rank**, **Challenge to a game** and more. Discord shows each only to members whose permissions let them use it.
+
 ### Who can change settings
 Commands that change {Interpunct}'s settings need Manage Server. Each command's help page says what it needs.
 

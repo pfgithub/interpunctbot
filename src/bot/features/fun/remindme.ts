@@ -1,7 +1,8 @@
 // Reminders: a DM with your message after the time you choose.
 //
 // remindme and /remindme: the text form links to the command's message, needs fun on and
-// allows an empty message; the slash form answers only you and ignores fun.
+// allows an empty message; the slash form answers only you and ignores fun. Apps → Remind
+// me about this on a message asks when (and a note) in a form, and the DM links to it.
 //
 // The confirmation has Cancel reminder, the undo (plans/ux-style.md rule 10); reminders and
 // /reminders list the member's waiting reminders in the server, each with Cancel. The DM is
@@ -24,7 +25,13 @@ import {
 	string,
 	type Infer,
 } from "../../../db/stored-json";
-import type { GuildId, UserId } from "../../../lib/snowflake";
+import type {
+	ChannelId,
+	GuildId,
+	MessageId,
+	UserId,
+} from "../../../lib/snowflake";
+import { firstLine } from "../../../lib/text";
 import {
 	arg,
 	button,
@@ -51,7 +58,14 @@ import {
 	type GuildCtx,
 	type Response,
 	funOn,
+	code,
+	labelled,
+	messageCommand,
+	textInput,
+	warning,
+	type Modal,
 } from "../../framework";
+import { durationFromSlash } from "../../framework/duration";
 import { DAY, HOUR, MINUTE } from "../../../lib/time-units";
 import { markdownOf } from "../../framework";
 
@@ -342,6 +356,75 @@ export const remindme = command({
 			when,
 			{ text: message, link },
 			ctx.surface === "text" ? "public" : "private",
+		);
+	},
+});
+
+/** Characters of the note on Remind me about this; the message's first line if it has none. */
+const NOTE_LENGTH = 1000;
+
+/** Apps → Remind me about this: a form asking when, and a note. */
+export const remindAbout = messageCommand({
+	name: "Remind me about this",
+	// timed events belong to a server, as /remindme's do
+	requires: { guild: true },
+	run(ctx, m) {
+		const tr = ctx.t.fun.remindme;
+		const modal: Modal = {
+			title: tr.formTitle,
+			customId: remindAboutRoute.id(m.channelId, m.id),
+			items: [
+				labelled({
+					label: tr.whenLabelForm,
+					description: tr.when,
+					key: "when",
+					input: textInput({
+						maxLength: 100,
+						placeholder: tr.whenPlaceholder,
+					}),
+				}),
+				labelled({
+					label: tr.noteLabel,
+					description: tr.noteAbout,
+					key: "note",
+					input: textInput({
+						style: "paragraph",
+						required: false,
+						maxLength: NOTE_LENGTH,
+					}),
+				}),
+			],
+		};
+		return { kind: "modal", modal };
+	},
+});
+
+/** The form's submit: `<channel>|<message>`, then what was typed. */
+export const remindAboutRoute = route({
+	prefix: "REMINDMSG",
+	requires: { guild: true },
+	// the ids the bot put in its own custom_id
+	parse: ([channel, message]) =>
+		channel && message
+			? { channel: channel as ChannelId, message: message as MessageId }
+			: undefined,
+	async handle(ctx, { channel, message }): Promise<Response> {
+		const tr = ctx.t.fun.remindme;
+		const typed = ctx.input?.text("when") ?? "";
+		const when = durationFromSlash(typed);
+		if (!("ms" in when)) return warning(tr.cantReadWhen(code(typed)));
+		const note = (ctx.input?.text("note") ?? "").trim();
+		const m = note
+			? undefined
+			: await ctx.discord.fetchMessage(channel, message);
+		return await setReminder(
+			ctx,
+			when.ms,
+			{
+				text: note || firstLine(m?.content ?? ""),
+				link: `https://discord.com/channels/${ctx.guild.id}/${channel}/${message}`,
+			},
+			"private",
 		);
 	},
 });

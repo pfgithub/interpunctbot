@@ -379,7 +379,7 @@ Fun commands and games are on by default. To turn them off for the whole server:
 
 ### Messages
 - \`ip!send [channels] [message]\` — Write a message and have inter·punct post it in this channel or several others.
-Right-click (or tap and hold) a message, then Apps → interpunct, to edit one of <@<user:bot>>'s messages, view a message's source, or delete it and every message after it.
+Right-click (or tap and hold) a message, then Apps: **Edit message** edits one of <@<user:bot>>'s messages, **View source** shows a message's source, **Delete from here down** deletes it and every message after it, and **Remind me about this** sets a reminder that links to it.
 
 ### Just for fun
 - \`ip!ping\` — Check that inter·punct is answering; it replies with Pong.
@@ -449,6 +449,7 @@ Get a DM from inter·punct with your message after the time you choose.
 It works only in a server. Press Cancel reminder on the confirmation to cancel it, or see and cancel your reminders with \`ip!reminders\`. The slash form works even when fun is turned off; the text form doesn't.
 - Slash form: the confirmation is shown only to you.
 - Text form: the reminder links back to your message, and the message is optional.
+- On any message: right-click it (on a phone, hold it), then Apps → **Remind me about this**. A form asks when, and a note; the reminder links to that message.
 
 The reminder is a DM with your message, when and where you set it, and a link back. For a day after it comes, its buttons snooze it for 10 minutes, an hour or a day. Reminders a minute or more ahead survive restarts. A reminder that comes due while <@<user:bot>> is offline is sent late, with a note saying so.
 

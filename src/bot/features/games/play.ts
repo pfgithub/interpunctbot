@@ -4,6 +4,8 @@
 // game, a lobby anyone can join, or one challenging the member named (naming yourself
 // starts a game against yourself). `/play` alone opens a picker only you see: a menu of
 // the games, who to play against, and Start, which posts the game in the channel.
+// Apps → Challenge to a game on a member opens the picker with them as the opponent, and
+// only the two-player games.
 //
 // The games' own text commands (`ip!tictactoe`, commands.ts) start them the same way.
 
@@ -30,6 +32,9 @@ import {
 	type Localized,
 	type Plain,
 	type Response,
+	type UserCommand,
+	mention,
+	userCommand,
 } from "../../framework";
 import { battleship, battleshipLobby } from "./battleship/game";
 import { checkers, checkersLobby } from "./checkers/game";
@@ -277,6 +282,8 @@ async function launchChecked(
 type State = {
 	game?: string;
 	opponent?: string;
+	/** opened by Challenge to a game: only the two-player games */
+	challenge?: true;
 	/** the game it started */
 	started?: string;
 };
@@ -303,16 +310,24 @@ function renderPicker(s: State, ctx: Ctx) {
 	const entry = s.game === undefined ? undefined : entryOf(s.game);
 	return layout<Msg>([
 		container({}, [
-			textBlock(t.games.play.picker),
+			textBlock(
+				s.challenge && s.opponent !== undefined
+					? t.games.play.challenge(
+							mention({ user: s.opponent, ping: false }),
+						)
+					: t.games.play.picker,
+			),
 			row<Msg>(
 				select<Msg>({
 					placeholder: t.games.play.pickGame,
-					options: Object.entries(GAMES).map(([id, g]) => ({
-						label: g.name(t),
-						value: id,
-						description: g.about(t),
-						default: id === s.game,
-					})),
+					options: Object.entries(GAMES)
+						.filter(([, g]) => !s.challenge || g.players === "two")
+						.map(([id, g]) => ({
+							label: g.name(t),
+							value: id,
+							description: g.about(t),
+							default: id === s.game,
+						})),
 					on: { t: "game", values: [] },
 				}),
 			),
@@ -352,18 +367,36 @@ function gameNames(): { [id in GameId]: Localized<Plain> } {
 }
 
 /**
- * /play, its picker and the way the games' text commands start a game, around the games'
- * state (`games`), which the games feature creates once per bot process.
+ * /play, its picker, Challenge to a game and the way the games' text commands start a
+ * game, around the games' state (`games`), which the games feature creates once per bot
+ * process.
  */
 export function createPlay(games: GameState): {
 	play: Command;
 	gamePicker: Element<State, Msg>;
+	challenge: UserCommand;
 	startGame: (ctx: Ctx, id: GameId) => Promise<Response>;
 } {
 	const gamePicker = createGamePicker(games);
 	return {
 		play: createPlayCommand(games, gamePicker),
 		gamePicker,
+		challenge: userCommand({
+			name: "Challenge to a game",
+			// the opponent is a member of the server, as on /play
+			requires: { guild: true },
+			run: async (ctx, user) =>
+				user.bot
+					? fail(ctx.t.games.play.notBots)
+					: await gamePicker.create(
+							ctx,
+							// yourself: the picker as /play opens it
+							user.id === ctx.user.id
+								? {}
+								: { opponent: user.id, challenge: true },
+							{ visibility: "private" },
+						),
+		}),
 		startGame: (ctx, id) => startGame(ctx, id, {}, games),
 	};
 }

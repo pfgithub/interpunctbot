@@ -376,6 +376,7 @@ In the slash form, the options are suggested as you type them.
 		extendedDescription: `It works only in a server. Press Cancel reminder on the confirmation to cancel it, or see and cancel your reminders with {Command|reminders}. The slash form works even when fun is turned off; the text form doesn't.
 - Slash form: the confirmation is shown only to you.
 - Text form: the reminder links back to your message, and the message is optional.
+- On any message: right-click it (on a phone, hold it), then Apps → **Remind me about this**. A form asks when, and a note; the reminder links to that message.
 
 The reminder is a DM with your message, when and where you set it, and a link back. For a day after it comes, its buttons snooze it for 10 minutes, an hour or a day. Reminders a minute or more ahead survive restarts. A reminder that comes due while {Interpunct} is offline is sent late, with a note saying so.
 
@@ -409,6 +410,14 @@ The reminder is a DM with your message, when and where you set it, and a link ba
 			late: Text | string,
 		) =>
 			md`\n-# You set it${s === undefined ? "" : md` <t:${s}:R>`}${channel ? md` in ${channel}` : ""}.${late}`,
+		/** Remind me about this (right-click a message, Apps): its form */
+		formTitle: "Remind me about this",
+		whenLabelForm: "When",
+		whenPlaceholder: "1h 30m",
+		noteLabel: "Note",
+		noteAbout: "What to remind you about. Empty: the message's first line.",
+		cantReadWhen: (typed: Text) =>
+			md`${typed} isn't a time from now: give a number and a unit, like \`10m\`, \`2h\` or \`1d 12h\`.`,
 		goToMessage: "Go to the message",
 		goToChannel: "Go to the channel",
 		snoozeWhat: "snooze this reminder",
@@ -468,7 +477,7 @@ Fun commands and games are on by default. To turn them off for the whole server:
 
 ### Messages
 {CmdSummary|send}
-Right-click (or tap and hold) a message, then Apps → interpunct, to edit one of {Interpunct}'s messages, view a message's source, or delete it and every message after it.
+Right-click (or tap and hold) a message, then Apps: **Edit message** edits one of {Interpunct}'s messages, **View source** shows a message's source, **Delete from here down** deletes it and every message after it, and **Remind me about this** sets a reminder that links to it.
 
 ### Just for fun
 {CmdSummary|ping}
