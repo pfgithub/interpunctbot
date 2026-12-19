@@ -573,6 +573,12 @@ describe("/autodelete", () => {
 				(r) => r.id,
 			),
 		).toEqual([2, 3, 4, 5]);
+		// the list says so, with Undo, which puts it back in its place
+		expect(shows(session)).toContain("🗑️ Rule deleted.");
+		expect(shows(session)).toContain("[↩️ Undo]");
+		await play(session, [{ click: "↩️ Undo" }]);
+		expect(await storedRules(s.guild.id)).toEqual(rules);
+		expect(shows(session)).not.toContain("Rule deleted");
 	});
 
 	it("rules the panel can't change show as cards that can only be deleted", async () => {

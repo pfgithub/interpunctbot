@@ -254,9 +254,11 @@ describe("autodelete", () => {
 				"inter·punct (only owner, edited, owner used /autodelete):
 				  ## 🗑️ Autodelete
 				  -# 1 rule
+				  🗑️ Rule deleted.
 				  Every channel · after 5 minutes
 				  -# Messages starting with \`!!\`
 				  [‹ All settings]
+				  [↩️ Undo]
 				  [Edit]
 				  [➕ Add a rule]"
 			`);

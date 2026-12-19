@@ -137,15 +137,34 @@ export async function addRule(
 	});
 }
 
-/** false if there was no such rule */
+/** The rule removed; undefined if there was no such rule. */
 export async function removeRule(
 	guildId: string,
 	id: number,
-): Promise<boolean> {
+): Promise<AutodeleteRule | undefined> {
 	return await setting.update(guildId, (stored) => {
-		const had = stored.rules.some((rule) => rule.id === id);
+		const had = stored.rules.find((rule) => rule.id === id);
 		stored.rules = stored.rules.filter((rule) => rule.id !== id);
 		return had;
+	});
+}
+
+/**
+ * Puts a removed rule back with its id, in its place among the others (Undo); the guild's
+ * limit if it has that many rules again, false if a rule has that id (it's back already).
+ */
+export async function restoreRule(
+	guildId: string,
+	rule: AutodeleteRule,
+): Promise<true | false | { limit: number }> {
+	const limit = await loadRuleLimit(guildId);
+	return await setting.update(guildId, (stored) => {
+		if (stored.rules.some((r) => r.id === rule.id)) return false;
+		if (stored.rules.length >= limit) return { limit };
+		const at = stored.rules.findIndex((r) => r.id > rule.id);
+		if (at < 0) stored.rules.push(rule);
+		else stored.rules.splice(at, 0, rule);
+		return true;
 	});
 }
 

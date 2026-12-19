@@ -189,6 +189,10 @@ Their messages disappear after the time, with no notice. Members with Manage Mes
 		/** the rules' summary (as the area's summary) under the heading */
 		summaryText: (summary: Plain | string) => md`${summary}`,
 		filterPlaceholder: "Show the rules for one channel",
+		/** at the top of the list after Delete this rule, with Undo */
+		// prettier-ignore
+		deletedRule: md`🗑️ Rule deleted.`,
+		undo: "Undo",
 		add: "Add a rule",
 		publish: "Publish announcements",
 	},

@@ -159,6 +159,8 @@ Right-click (or tap and hold) a message, then Apps → interpunct:
 		labels: {
 			count: "message count",
 			user: "member",
+			/** the keyword itself: the text form takes it as written */
+			bots: "bots",
 			contains: "contains text",
 		},
 		args: {

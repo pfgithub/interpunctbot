@@ -29,6 +29,7 @@ import {
 	loadRules,
 	removeRule,
 	replaceRule,
+	restoreRule,
 	saveRuleDisabled,
 } from "./storage";
 import { botCanDeleteIn, publishProblem } from "./apply-rules";
@@ -143,6 +144,8 @@ const LIST = object(PANEL, {
 	draft: absent,
 	other: absent,
 	publish: absent,
+	/** the rule deleted last, for Undo, until the next press */
+	deleted: RULE,
 });
 /** As stored (the elements table): the framework reads every stored state through it. */
 const STATE: Check<State> = oneOf(DRAFT_PAGE, OTHER_PAGE, PUBLISH_PAGE, LIST);
@@ -178,6 +181,8 @@ type Msg =
 	| { t: "cancel" }
 	| { t: "save" }
 	| { t: "delete"; id: number }
+	/** puts back the rule deleted last */
+	| { t: "undo" }
 	/** turns the rule being changed off or on again, saved at once */
 	| { t: "toggle"; id: number }
 	/** a part's menu; `values`: what was chosen */
@@ -421,6 +426,18 @@ function renderList(state: State, ctx: GuildCtx) {
 								ChannelType.GuildAnnouncement,
 							],
 							on: { t: "filter" },
+						}),
+					),
+				]
+			: []),
+		...(state.deleted
+			? [
+					section<Msg>(
+						words.deletedRule,
+						button({
+							label: words.undo,
+							emoji: "↩️",
+							on: { t: "undo" },
 						}),
 					),
 				]
@@ -884,6 +901,7 @@ const TAG = {
 	custom: "t",
 	publish: "u",
 	publishIn: "i",
+	undo: "z",
 } as const;
 const PARTS: Part[] = ["where", "from", "which", "after", "keep"];
 const PLAIN = [
@@ -895,6 +913,7 @@ const PLAIN = [
 	"custom",
 	"publish",
 	"publishIn",
+	"undo",
 ] as const;
 /** the presses on one rule: a rule's id after the tag */
 const WITH_ID = ["edit", "delete", "toggle"] as const;
@@ -911,7 +930,9 @@ async function reloaded(
 	state: State,
 	more: Partial<State> = {},
 ): Promise<State> {
-	return { ...state, rules: await loadRules(guildId), ...more };
+	// Undo is for the press right after the delete
+	const { deleted: _, ...rest } = state;
+	return { ...rest, rules: await loadRules(guildId), ...more };
 }
 
 /** The list again (the rule page closed), with the rules read again. */
@@ -1115,6 +1136,22 @@ async function saveDraft(
 	return { state: next };
 }
 
+/** Undo: the rule deleted last is back, in its place in the list. */
+async function undoDelete(
+	ctx: GuildCtx,
+	state: State,
+	rule: AutodeleteRule,
+): Promise<Update<State, Msg>> {
+	const restored = await restoreRule(ctx.guild.id, rule);
+	const next = await backToList(ctx.guild.id, state);
+	if (typeof restored === "object")
+		return {
+			state: { ...next, deleted: rule },
+			response: warning(ctx.t.autodelete.ruleLimit(restored.limit)),
+		};
+	return { state: next };
+}
+
 export const autodeletePanel = element<State, Msg, InServer>({
 	kind: "AUTODELETE",
 	home: async (ctx) => ({ rules: await loadRules(ctx.guild.id), page: 0 }),
@@ -1189,9 +1226,20 @@ export const autodeletePanel = element<State, Msg, InServer>({
 				return { state: await backToList(guildId, state) };
 			case "edit":
 				return await editRule(ctx, state, msg.id);
-			case "delete":
-				await removeRule(guildId, msg.id);
-				return { state: await backToList(guildId, state) };
+			case "delete": {
+				const removed = await removeRule(guildId, msg.id);
+				return {
+					state: await backToList(
+						guildId,
+						state,
+						removed ? { deleted: removed } : {},
+					),
+				};
+			}
+			case "undo":
+				return state.deleted
+					? await undoDelete(ctx, state, state.deleted)
+					: {};
 			case "toggle":
 				return d?.id === msg.id
 					? await toggleRule(ctx, state, d, msg.id)

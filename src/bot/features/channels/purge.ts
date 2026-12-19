@@ -28,7 +28,6 @@ import {
 	container,
 	fail,
 	finished,
-	fixedText,
 	joinText,
 	layout,
 	mention,
@@ -425,7 +424,7 @@ export const purge: Command = command({
 		args: {
 			count: (t) => t.channels.purge.labels.count,
 			user: (t) => t.channels.purge.labels.user,
-			bots: () => fixedText("bots"),
+			bots: (t) => t.channels.purge.labels.bots,
 			contains: (t) => t.channels.purge.labels.contains,
 		},
 		path: "/help/channels/purge",
