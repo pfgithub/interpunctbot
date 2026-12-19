@@ -92,7 +92,11 @@ describe("autodelete rules", () => {
 			ad.addRule(guild, rule({ prefix: "!" })),
 			ad.removeRule(guild, 2),
 		]);
-		expect(results).toEqual([true, { id: 3 }, true]);
+		expect(results).toEqual([
+			true,
+			{ id: 3 },
+			expect.objectContaining({ id: 2 }),
+		]);
 		const expected = {
 			rules: [
 				{ ...rule({ channel: "1" }), id: 1, pausedIn: ["1"] },

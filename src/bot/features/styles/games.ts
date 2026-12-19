@@ -1,7 +1,8 @@
 // Style samples of game boards: the games as they post themselves (their own elements and
-// renders, so every button plays).
+// renders, so every button plays). A board has no room for a label: the command says
+// which it is.
 
-import { noAnswer } from "../../framework";
+import { noAnswer, type GuildCtx, type Plain } from "../../framework";
 import { calculator, createCalculator } from "../games/calculator/game";
 import { connectFourLobby, connectFour } from "../games/connect-four/game";
 import {
@@ -9,41 +10,36 @@ import {
 	rockPaperScissorsLobby,
 } from "../games/rock-paper-scissors/game";
 import { ticTacToe, ticTacToeLobby } from "../games/tic-tac-toe/game";
-import { sampleLabel, postSample, type Topic } from "./topic";
+import type { Sample, Topic } from "./topic";
+
+const game = (
+	what: Plain | string,
+	post: (ctx: GuildCtx) => Promise<unknown>,
+): Sample => ({
+	what,
+	async post(ctx) {
+		await post(ctx);
+		return noAnswer;
+	},
+});
 
 export const gamesTopic: Topic = {
 	summary: (t) => t.styles.games.summary,
-	async post(ctx) {
-		const me = ctx.user.id;
-		const t = ctx.guildT;
-		const games = [
-			[
-				t.styles.games.ticTacToe,
-				() => ticTacToe.post(ctx, ticTacToeLobby.open({ host: me })),
-			],
-			[
-				t.styles.games.rockPaperScissors,
-				() =>
-					rockPaperScissors.post(
-						ctx,
-						rockPaperScissorsLobby.open({ host: me }),
-					),
-			],
-			[
-				t.styles.games.connectFour,
-				() =>
-					connectFour.post(ctx, connectFourLobby.open({ host: me })),
-			],
-			[
-				t.styles.games.calculator,
-				() => calculator.post(ctx, createCalculator(me)),
-			],
-		] as const;
-		let n = 0;
-		for (const [what, post] of games) {
-			await postSample(ctx, { text: sampleLabel(t, "games", ++n, what) });
-			await post();
-		}
-		return noAnswer;
-	},
+	samples: (t) => [
+		game(t.styles.games.ticTacToe, (ctx) =>
+			ticTacToe.post(ctx, ticTacToeLobby.open({ host: ctx.user.id })),
+		),
+		game(t.styles.games.rockPaperScissors, (ctx) =>
+			rockPaperScissors.post(
+				ctx,
+				rockPaperScissorsLobby.open({ host: ctx.user.id }),
+			),
+		),
+		game(t.styles.games.connectFour, (ctx) =>
+			connectFour.post(ctx, connectFourLobby.open({ host: ctx.user.id })),
+		),
+		game(t.styles.games.calculator, (ctx) =>
+			calculator.post(ctx, createCalculator(ctx.user.id)),
+		),
+	],
 };

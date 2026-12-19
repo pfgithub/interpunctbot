@@ -33,11 +33,17 @@ export const en = defineCatalog({
 		description:
 			"Post one sample of each kind of message, button and layout, to compare how Discord shows them.",
 		extendedDescription:
-			"Without a topic, {Interpunct} lists the topics. With one, it posts that topic's samples in the channel, each labelled with what it shows. The buttons on the samples work. With the errors topic, an error kind shows that error as the reply to the command.",
-		examples: ["styles"],
+			"Without a topic, {Interpunct} lists the topics. With one, it lists that topic's samples, and with a sample's number it posts that sample in the channel, labelled with what it shows: one message for each command. The buttons on the samples work. With the errors topic, an error kind shows that error as the reply to the command.",
+		examples: ["styles", "styles embeds", "styles embeds 2"],
 		onlyErrorsTakesKind: "Only the errors topic takes an error kind.",
 		/** the first line of the list of topics */
-		listHeading: md`**Message styles**: one sample of every kind of message inter·punct sends, to compare with the demo. Send one of these to post its samples here:`,
+		listHeading: md`**Message styles**: one sample of every kind of message inter·punct sends, to compare with the demo. Send one of these to see its samples:`,
+		/** the first line of a topic's list of samples */
+		samplesHeading: (topic: string) =>
+			md`**Message styles: ${topic}**. Send one of these to post that sample here:`,
+		/** a sample number the topic doesn't have */
+		noSuchSample: (topic: string, count: number) =>
+			plain`The ${topic} topic has samples 1 to ${count}.`,
 		/** a topic in the list: the command that posts it, and what it has */
 		listLine: (call: Text, summary: Plain | string) =>
 			md`- ${call}: ${summary}`,
@@ -239,7 +245,11 @@ In a sentence: ${e.success} The prefix is now \`!\`.`,
 		unicode: (label: Text) => md`${label}
 Games: 🪨 📄 ✂️ 🎲 · Tickets: 🗑️ 📝 · Fallback markers: ✅ ⚠ ❌
 Skin tone 👋🏽 · flag 🇳🇿 · joined 👩‍💻 · keycap 1️⃣`,
-		emojiOnlyLabel: "emoji-only messages: Discord shows the next two large",
+		/** emoji-only messages, which have no label: the list says what they are */
+		unicodeOnlyLabel:
+			"a message of unicode emoji alone: Discord shows them large",
+		customOnlyLabel:
+			"a message of custom emoji alone: Discord shows them large",
 	},
 	/** the embeds topic (embeds.ts) */
 	embeds: {
@@ -295,8 +305,9 @@ A second paragraph after an empty line.`,
 		pollMarkdown: "Markdown",
 		pollEmbeds: "Embeds",
 		pollLayouts: "Components v2 layouts",
-		markersLabel:
-			"the next two messages: a text command's answers with the warning and success markers, as commands send them",
+		/** the command's own answers, which are the samples */
+		warningLabel: "a text command's answer with the warning marker",
+		successLabel: "a text command's answer with the success marker",
 		warning: md`Saved the welcome message, but inter·punct can't send messages in #welcome. Give inter·punct's role Send Messages there.`,
 		success: md`The prefix is now \`!\`. Try it: \`!help\``,
 	},

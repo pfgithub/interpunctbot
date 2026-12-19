@@ -8,17 +8,17 @@ import {
 	channelSelect,
 	fixedText,
 	mentionableSelect,
-	noAnswer,
 	roleSelect,
 	select,
 	userSelect,
 	type Button,
 	type Catalog,
 	type GuildCtx,
+	type Text,
 	type View,
 } from "../../framework";
 import { rulesEmoji } from "../games/shared/buttons";
-import { sampleLabel, postSample, someRole, type Topic } from "./topic";
+import { messageSample, someRole, type Topic } from "./topic";
 import { choice, press } from "./route";
 
 const styles = (b: Catalog["styles"]["buttons"]): Button<never>[] => [
@@ -46,11 +46,11 @@ const shapes = (b: Catalog["styles"]["buttons"]): Button<never>[] => [
 	}),
 ];
 
-function buttonsSample(ctx: GuildCtx): View {
+function buttonsSample(ctx: GuildCtx, label: Text): View {
 	const t = ctx.guildT;
 	const b = t.styles.buttons;
 	return {
-		text: sampleLabel(t, "buttons", 1, b.buttonsLabel),
+		text: label,
 		rows: [
 			styles(b),
 			shapes(b),
@@ -87,11 +87,11 @@ const fruitSelect = (b: Catalog["styles"]["buttons"]) =>
 		],
 	});
 
-function selectsSample(ctx: GuildCtx): View {
+function selectsSample(ctx: GuildCtx, label: Text): View {
 	const t = ctx.guildT;
 	const b = t.styles.buttons;
 	return {
-		text: sampleLabel(t, "buttons", 2, b.selectsLabel),
+		text: label,
 		rows: [
 			[fruitSelect(b)],
 			[
@@ -133,11 +133,11 @@ function selectsSample(ctx: GuildCtx): View {
 /** The colors of the select with no placeholder, by their values. */
 const COLORS = ["red", "green", "blue", "yellow"] as const;
 
-function limitsAndDisabledSample(ctx: GuildCtx): View {
+function limitsAndDisabledSample(ctx: GuildCtx, label: Text): View {
 	const t = ctx.guildT;
 	const b = t.styles.buttons;
 	return {
-		text: sampleLabel(t, "buttons", 3, b.limitsLabel),
+		text: label,
 		rows: [
 			[
 				select({
@@ -169,17 +169,14 @@ function limitsAndDisabledSample(ctx: GuildCtx): View {
 	};
 }
 
-/** The samples, in the order they are posted. */
-const SAMPLES: ((ctx: GuildCtx) => View)[] = [
-	buttonsSample,
-	selectsSample,
-	limitsAndDisabledSample,
-];
-
 export const buttonsTopic: Topic = {
 	summary: (t) => t.styles.buttons.summary,
-	async post(ctx) {
-		for (const sample of SAMPLES) await postSample(ctx, sample(ctx));
-		return noAnswer;
+	samples: (t) => {
+		const b = t.styles.buttons;
+		return [
+			messageSample(b.buttonsLabel, buttonsSample),
+			messageSample(b.selectsLabel, selectsSample),
+			messageSample(b.limitsLabel, limitsAndDisabledSample),
+		];
 	},
 };

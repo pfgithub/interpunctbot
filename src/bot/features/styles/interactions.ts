@@ -369,12 +369,18 @@ export const interactionsPanel = element<State, Msg, InServer>({
 
 export const interactionsTopic: Topic = {
 	summary: (t) => t.styles.interactions.summary,
-	async post(ctx) {
-		await interactionsPanel.post(ctx, {
-			updates: 0,
-			followUps: 0,
-			forms: 0,
-		});
-		return noAnswer;
-	},
+	// the panel has its own label
+	samples: (t) => [
+		{
+			what: t.styles.interactions.label,
+			async post(ctx) {
+				await interactionsPanel.post(ctx, {
+					updates: 0,
+					followUps: 0,
+					forms: 0,
+				});
+				return noAnswer;
+			},
+		},
+	],
 };

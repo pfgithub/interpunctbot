@@ -26,7 +26,7 @@ import type { Feature } from "../../../src/bot/framework/feature";
 import type { Text } from "../../../src/bot/framework/markup";
 import type { View } from "../../../src/bot/framework/view";
 import { asChannelId, asMessageId, asRoleId } from "./ids";
-import type { MessageId, UserId } from "../../../src/lib/snowflake";
+import type { UserId } from "../../../src/lib/snowflake";
 import type { ListedMessage } from "../../../src/bot/framework/context";
 import { catalogFor } from "../../../src/bot/catalogs";
 import { plainOf } from "../../../src/bot/framework";

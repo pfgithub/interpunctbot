@@ -67,9 +67,15 @@ export const errorsPanel = element<State, never, InServer>({
 
 export const errorsTopic: Topic = {
 	summary: (t) => t.styles.errorsPanel.summary,
-	async post(ctx: GuildCtx) {
-		const prefix = await ctx.guild.settings.loadPrefix(); // the command requires a server
-		await errorsPanel.post(ctx, { prefix });
-		return noAnswer;
-	},
+	// the panel has its own label
+	samples: (t) => [
+		{
+			what: t.styles.errorsPanel.label,
+			async post(ctx: GuildCtx) {
+				const prefix = await ctx.guild.settings.loadPrefix(); // the command requires a server
+				await errorsPanel.post(ctx, { prefix });
+				return noAnswer;
+			},
+		},
+	],
 };

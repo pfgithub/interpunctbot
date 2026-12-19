@@ -1,62 +1,71 @@
 // Style samples of replies and message flags: Discord replies to a message (with and
-// without a ping), an edited message, a silent one, links with and without previews, and
-// the reply markers as text commands send them.
+// without a ping), an edited message, a silent one, links with and without previews, a
+// poll, and the reply markers as text commands send them.
 
-import { reply, withWarnings } from "../../framework";
-import { sampleLabel, postSample, type Topic } from "./topic";
+import { noAnswer, reply } from "../../framework";
+import { messageSample, postSample, type Topic } from "./topic";
 
 export const repliesTopic: Topic = {
 	summary: (t) => t.styles.replies.summary,
-	async post(ctx) {
-		const t = ctx.guildT;
+	samples: (t) => {
 		const r = t.styles.replies;
-		const command = ctx.textMessage!.id; // a text command
-		await postSample(ctx, {
-			text: sampleLabel(t, "replies", 1, r.noPingLabel),
-			replyTo: command,
-		});
-		await postSample(ctx, {
-			text: sampleLabel(t, "replies", 2, r.pingLabel),
-			replyTo: command,
-			replyPing: true,
-		});
-		const head = sampleLabel(t, "replies", 3, r.editedLabel);
-		const sent = await postSample(ctx, { text: r.firstVersion(head) });
-		await ctx.discord.edit(ctx.channelId, sent.id, {
-			text: r.secondVersion(head),
-		});
-		await postSample(ctx, {
-			text: r.silent(sampleLabel(t, "replies", 4, r.silentLabel)),
-			silent: true,
-		});
-		await postSample(ctx, {
-			text: r.links(sampleLabel(t, "replies", 5, r.previewsLabel)),
-		});
-		await postSample(ctx, {
-			text: r.links(sampleLabel(t, "replies", 6, r.noPreviewsLabel)),
-			suppressEmbeds: true,
-		});
-		await postSample(ctx, {
-			text: sampleLabel(t, "replies", 7, r.pollLabel),
-			poll: {
-				question: r.pollQuestion,
-				answers: [
-					{ text: r.pollMarkdown, emoji: "📝" },
-					{ text: r.pollEmbeds },
-					{ text: r.pollLayouts, emoji: "🧩" },
-				],
-				hours: 1,
-				multiselect: true,
+		return [
+			messageSample(r.noPingLabel, (ctx, label) => ({
+				text: label,
+				replyTo: ctx.textMessage!.id, // a text command
+			})),
+			messageSample(r.pingLabel, (ctx, label) => ({
+				text: label,
+				replyTo: ctx.textMessage!.id,
+				replyPing: true,
+			})),
+			{
+				what: r.editedLabel,
+				async post(ctx, label) {
+					const sent = await postSample(ctx, {
+						text: r.firstVersion(label),
+					});
+					await ctx.discord.edit(ctx.channelId, sent.id, {
+						text: r.secondVersion(label),
+					});
+					return noAnswer;
+				},
 			},
-		});
-		await postSample(ctx, {
-			text: sampleLabel(t, "replies", 8, r.markersLabel),
-		});
-		// the command's own answer, to whoever sent it
-		const answer = ctx.t.styles.replies;
-		return withWarnings(
-			[answer.warning],
-			reply(answer.success, { tone: "success" }),
-		);
+			messageSample(r.silentLabel, (_ctx, label) => ({
+				text: r.silent(label),
+				silent: true,
+			})),
+			messageSample(r.previewsLabel, (_ctx, label) => ({
+				text: r.links(label),
+			})),
+			messageSample(r.noPreviewsLabel, (_ctx, label) => ({
+				text: r.links(label),
+				suppressEmbeds: true,
+			})),
+			messageSample(r.pollLabel, (_ctx, label) => ({
+				text: label,
+				poll: {
+					question: r.pollQuestion,
+					answers: [
+						{ text: r.pollMarkdown, emoji: "📝" },
+						{ text: r.pollEmbeds },
+						{ text: r.pollLayouts, emoji: "🧩" },
+					],
+					hours: 1,
+					multiselect: true,
+				},
+			})),
+			// the command's own answer, to whoever sent it, is the sample
+			{
+				what: r.warningLabel,
+				post: async (ctx) =>
+					reply(ctx.t.styles.replies.warning, { tone: "warning" }),
+			},
+			{
+				what: r.successLabel,
+				post: async (ctx) =>
+					reply(ctx.t.styles.replies.success, { tone: "success" }),
+			},
+		];
 	},
 };

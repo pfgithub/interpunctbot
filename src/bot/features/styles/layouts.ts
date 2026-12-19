@@ -9,7 +9,6 @@ import {
 	gallery,
 	layout,
 	mention,
-	noAnswer,
 	row,
 	section,
 	select,
@@ -18,13 +17,14 @@ import {
 	thumbnail,
 	type Catalog,
 	type GuildCtx,
+	type Text,
 	type InnerBlock,
 	type Layout,
 	type Media,
 	type Upload,
 } from "../../framework";
 import { discordCdn, loadingEmoji, markers } from "./images";
-import { sampleLabel, postSample, type Topic } from "./topic";
+import { messageSample, type Topic } from "./topic";
 import { choice, press } from "./route";
 
 type Words = Catalog["styles"]["layouts"];
@@ -110,11 +110,11 @@ function sections(l: Words): InnerBlock<never>[] {
 	];
 }
 
-function accentContainerSample(ctx: GuildCtx): Layout {
+function accentContainerSample(ctx: GuildCtx, label: Text): Layout {
 	const t = ctx.guildT;
 	const l = t.styles.layouts;
 	return layout([
-		textBlock(sampleLabel(t, "layouts", 1, l.accentLabel)),
+		textBlock(label),
 		container({ accent: BLURPLE }, [
 			...textAndSeparators(l, ctx.user.id),
 			...sections(l),
@@ -144,11 +144,11 @@ function accentContainerSample(ctx: GuildCtx): Layout {
 	]);
 }
 
-function gallerySample(ctx: GuildCtx): Layout {
+function gallerySample(ctx: GuildCtx, label: Text): Layout {
 	const t = ctx.guildT;
 	const l = t.styles.layouts;
 	return layout([
-		textBlock(sampleLabel(t, "layouts", 2, l.galleryLabel)),
+		textBlock(label),
 		container(
 			{},
 			[1, 2, 3, 4, 5].flatMap((n) => [
@@ -161,12 +161,12 @@ function gallerySample(ctx: GuildCtx): Layout {
 	]);
 }
 
-function fileAndSpoilerSample(ctx: GuildCtx): Layout {
+function fileAndSpoilerSample(ctx: GuildCtx, label: Text): Layout {
 	const t = ctx.guildT;
 	const l = t.styles.layouts;
 	return layout(
 		[
-			textBlock(sampleLabel(t, "layouts", 3, l.fileLabel)),
+			textBlock(label),
 			container({}, [
 				textBlock(l.fileComponent),
 				file(FILE_NAMES[0]),
@@ -199,22 +199,22 @@ function fileAndSpoilerSample(ctx: GuildCtx): Layout {
 	);
 }
 
-function noContainerSample(ctx: GuildCtx): Layout {
+function noContainerSample(ctx: GuildCtx, label: Text): Layout {
 	const t = ctx.guildT;
 	const l = t.styles.layouts;
 	return layout([
-		textBlock(sampleLabel(t, "layouts", 4, l.noContainerLabel)),
+		textBlock(label),
 		textBlock(l.noContainer),
 		textBlock(l.topLevel),
 		row(button({ label: l.next, customId: press("Next") })),
 	]);
 }
 
-function confirmationSample(ctx: GuildCtx): Layout {
+function confirmationSample(ctx: GuildCtx, label: Text): Layout {
 	const t = ctx.guildT;
 	const l = t.styles.layouts;
 	return layout([
-		textBlock(sampleLabel(t, "layouts", 5, l.confirmationLabel)),
+		textBlock(label),
 		container({ accent: RED }, [
 			textBlock(l.deleteQuestion),
 			textBlock(l.noUndo),
@@ -230,19 +230,16 @@ function confirmationSample(ctx: GuildCtx): Layout {
 	]);
 }
 
-/** The samples, in the order they are posted. */
-const SAMPLES: ((ctx: GuildCtx) => Layout)[] = [
-	accentContainerSample,
-	gallerySample,
-	fileAndSpoilerSample,
-	noContainerSample,
-	confirmationSample,
-];
-
 export const layoutsTopic: Topic = {
 	summary: (t) => t.styles.layouts.summary,
-	async post(ctx) {
-		for (const sample of SAMPLES) await postSample(ctx, sample(ctx));
-		return noAnswer;
+	samples: (t) => {
+		const l = t.styles.layouts;
+		return [
+			messageSample(l.accentLabel, accentContainerSample),
+			messageSample(l.galleryLabel, gallerySample),
+			messageSample(l.fileLabel, fileAndSpoilerSample),
+			messageSample(l.noContainerLabel, noContainerSample),
+			messageSample(l.confirmationLabel, confirmationSample),
+		];
 	},
 };

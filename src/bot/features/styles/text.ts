@@ -7,14 +7,13 @@ import {
 	joinText,
 	MAX_CONTENT,
 	mention,
-	noAnswer,
 	raw,
 	slashMention,
 	type Text,
 } from "../../framework";
 import { rulesEmoji } from "../games/shared/buttons";
 import { loadingEmoji, markers } from "./images";
-import { sampleLabel, postSample, someRole, type Topic } from "./topic";
+import { messageSample, someRole, type Topic } from "./topic";
 import { markdownOf } from "../../framework";
 
 /** A message of the label and then the sample. */
@@ -29,32 +28,22 @@ function emojiText(markdown: string): Text {
 
 export const markdownTopic: Topic = {
 	summary: (t) => t.styles.markdown.summary,
-	async post(ctx) {
-		const t = ctx.guildT;
-		let n = 0;
-		for (const { what, body } of t.styles.markdown.samples)
-			await postSample(
-				ctx,
-				sample(sampleLabel(t, "markdown", ++n, what), body),
-			);
-		const head = sampleLabel(
-			t,
-			"markdown",
-			n + 1,
+	samples: (t) => [
+		...t.styles.markdown.samples.map(({ what, body }) =>
+			messageSample(what, (_ctx, label) => sample(label, body)),
+		),
+		messageSample(
 			t.styles.markdown.longMessage(MAX_CONTENT),
-		);
-		await postSample(
-			ctx,
-			// the label, a newline and the filler
-			sample(
-				head,
-				t.styles.markdown.longText(
-					MAX_CONTENT - markdownOf(head).length - 1,
+			(_ctx, label) =>
+				// the label, a newline and the filler
+				sample(
+					label,
+					t.styles.markdown.longText(
+						MAX_CONTENT - markdownOf(label).length - 1,
+					),
 				),
-			),
-		);
-		return noAnswer;
-	},
+		),
+	],
 };
 
 /** The timestamp formats, in the order the sample shows them. */
@@ -62,74 +51,80 @@ const FORMATS = ["t", "T", "d", "D", "f", "F", "R"] as const;
 
 export const mentionsTopic: Topic = {
 	summary: (t) => t.styles.mentions.summary,
-	async post(ctx) {
-		const t = ctx.guildT;
+	samples: (t) => {
 		const m = t.styles.mentions;
-		const me = mention({ user: ctx.user.id, ping: false });
-		const botId = ctx.guilds.botUserId;
-		// the bot's own mention, once it knows its id
-		const bot =
-			botId === undefined
-				? undefined
-				: mention({ user: botId, ping: false });
-		const role = someRole(ctx);
-		await postSample(ctx, {
-			text: m.mentions(sampleLabel(t, "mentions", 1, m.mentionsLabel), {
-				me,
-				bot,
-				role: role ? mention({ role, ping: false }) : m.noRole,
-				channel: channelMention(ctx.channelId),
+		return [
+			messageSample(m.mentionsLabel, (ctx, label) => {
+				const me = mention({ user: ctx.user.id, ping: false });
+				const botId = ctx.guilds.botUserId;
+				// the bot's own mention, once it knows its id
+				const bot =
+					botId === undefined
+						? undefined
+						: mention({ user: botId, ping: false });
+				const role = someRole(ctx);
+				return {
+					text: m.mentions(label, {
+						me,
+						bot,
+						role: role ? mention({ role, ping: false }) : m.noRole,
+						channel: channelMention(ctx.channelId),
+					}),
+				};
 			}),
-		});
-		await postSample(ctx, {
-			text: m.slash(sampleLabel(t, "mentions", 2, m.slashLabel), {
-				help: slashMention("help"),
-				autodelete: slashMention("autodelete"),
-				play: slashMention("play"),
-				styles: slashMention("styles"),
+			messageSample(m.slashLabel, (_ctx, label) => ({
+				text: m.slash(label, {
+					help: slashMention("help"),
+					autodelete: slashMention("autodelete"),
+					play: slashMention("play"),
+					styles: slashMention("styles"),
+				}),
+			})),
+			messageSample(m.timestampsLabel, (ctx, label) => {
+				const now = Math.floor(ctx.now() / 1000);
+				return {
+					text: joinText(
+						[
+							label,
+							...FORMATS.map((f) =>
+								m.timestamp(f, m.formats[f], timestamp(now, f)),
+							),
+							m.noFormat(timestamp(now)),
+							m.relative(
+								timestamp(now - 3600, "R"),
+								timestamp(now + 3 * 86400, "R"),
+							),
+						],
+						"\n",
+					),
+				};
 			}),
-		});
-		const now = Math.floor(ctx.now() / 1000);
-		await postSample(ctx, {
-			text: joinText(
-				[
-					sampleLabel(t, "mentions", 3, m.timestampsLabel),
-					...FORMATS.map((f) =>
-						m.timestamp(f, m.formats[f], timestamp(now, f)),
+			messageSample(m.customLabel, (_ctx, label) => ({
+				text: m.custom(label, {
+					success: emojiText(markers.success),
+					warning: emojiText(markers.warning),
+					error: emojiText(markers.error),
+					loading: emojiText(loadingEmoji()),
+					rules: emojiText(rulesEmoji()),
+					paperSoccer: emojiText(
+						["ps_00000001", "ps_01111114", "ps_00111110"]
+							.map(emoji)
+							.join(" "),
 					),
-					m.noFormat(timestamp(now)),
-					m.relative(
-						timestamp(now - 3600, "R"),
-						timestamp(now + 3 * 86400, "R"),
-					),
-				],
-				"\n",
-			),
-		});
-		await postSample(ctx, {
-			text: m.custom(sampleLabel(t, "mentions", 4, m.customLabel), {
-				success: emojiText(markers.success),
-				warning: emojiText(markers.warning),
-				error: emojiText(markers.error),
-				loading: emojiText(loadingEmoji()),
-				rules: emojiText(rulesEmoji()),
-				paperSoccer: emojiText(
-					["ps_00000001", "ps_01111114", "ps_00111110"]
-						.map(emoji)
-						.join(" "),
+				}),
+			})),
+			messageSample(m.unicodeLabel, (_ctx, label) => ({
+				text: m.unicode(label),
+			})),
+			// emoji alone, which Discord shows large: no label, the command says which
+			messageSample(m.unicodeOnlyLabel, () => ({
+				text: emojiText("🎉🪨📄✂️"),
+			})),
+			messageSample(m.customOnlyLabel, () => ({
+				text: emojiText(
+					markers.success + markers.warning + markers.error,
 				),
-			}),
-		});
-		await postSample(ctx, {
-			text: m.unicode(sampleLabel(t, "mentions", 5, m.unicodeLabel)),
-		});
-		await postSample(ctx, {
-			text: sampleLabel(t, "mentions", 6, m.emojiOnlyLabel),
-		});
-		await postSample(ctx, { text: emojiText("🎉🪨📄✂️") });
-		await postSample(ctx, {
-			text: emojiText(markers.success + markers.warning + markers.error),
-		});
-		return noAnswer;
+			})),
+		];
 	},
 };

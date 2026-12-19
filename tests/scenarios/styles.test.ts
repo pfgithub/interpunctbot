@@ -87,6 +87,17 @@ describe("styles: samples of every message feature", () => {
 		return { msgs, calls: posted(), user };
 	}
 
+	/** Posts each of the topic's `count` samples, one command each: their messages in order. */
+	async function postAll(s: Setup, topic: string, count: number) {
+		const posted = { msgs: [] as FakeMessage[], calls: [] as any[] };
+		for (let n = 1; n <= count; n++) {
+			const one = await post(s, `ip!styles ${topic} ${n}`, 1);
+			posted.msgs.push(...one.msgs);
+			posted.calls.push(...one.calls);
+		}
+		return posted;
+	}
+
 	async function press(
 		s: Setup,
 		m: FakeMessage,
@@ -129,6 +140,18 @@ describe("styles: samples of every message feature", () => {
 			"Only the errors topic takes an error kind.",
 		);
 
+		// a topic lists its samples' commands; a number it doesn't have says how many it has
+		const listed = await post(s, "ip!styles embeds", 1);
+		for (const n of [1, 2, 3, 4])
+			expect(listed.msgs[0]!.content).toContain(
+				"`ip!styles embeds " + n + "`",
+			);
+		expect(listed.msgs[0]!.content).not.toContain("`ip!styles embeds 5`");
+		const none = await post(s, "ip!styles embeds 5", 1);
+		expect(none.msgs[0]!.content).toContain(
+			"The embeds topic has samples 1 to 4.",
+		);
+
 		const funOff = await setup({ fun: false });
 		const off = await post(funOff, "ip!styles markdown", 1);
 		expect(off.msgs[0]!.content).toContain(
@@ -136,9 +159,9 @@ describe("styles: samples of every message feature", () => {
 		);
 	});
 
-	it("markdown: six messages, the last near 2000 characters", async () => {
+	it("markdown: six samples, the last near 2000 characters", async () => {
 		const s = await setup();
-		const { msgs } = await post(s, "ip!styles markdown", 6);
+		const { msgs } = await postAll(s, "markdown", 6);
 		expect(msgs.map((m) => m.content.split("\n")[0])).toEqual([
 			"-# styles markdown · 1. headings and subtext",
 			"-# styles markdown · 2. bold, italic, underline, strikethrough, inline code, spoilers and links",
@@ -156,7 +179,7 @@ describe("styles: samples of every message feature", () => {
 
 	it("mentions: nobody is pinged, every timestamp format, emoji-only messages", async () => {
 		const s = await setup();
-		const { msgs, calls } = await post(s, "ip!styles mentions", 8);
+		const { msgs, calls } = await postAll(s, "mentions", 7);
 		for (const c of calls)
 			expect(c.body.allowed_mentions).toEqual({
 				parse: [],
@@ -172,8 +195,8 @@ describe("styles: samples of every message feature", () => {
 		// the bot's application emojis, by name (id 0: the tests don't load them)
 		expect(msgs[3]!.content).toContain("<a:loading:0>");
 		expect(msgs[3]!.content).toContain("<:ps_00000001:0>"); // paper soccer
-		expect(msgs[6]!.content).toBe("🎉🪨📄✂️");
-		expect(msgs[7]!.content).toMatch(/^(<:\w+:\d+>){3}$/);
+		expect(msgs[5]!.content).toBe("🎉🪨📄✂️");
+		expect(msgs[6]!.content).toMatch(/^(<:\w+:\d+>){3}$/);
 	});
 
 	it("mentions: a server with no role to mention says so", async () => {
@@ -182,7 +205,7 @@ describe("styles: samples of every message feature", () => {
 		const general = guild.addChannel("general");
 		t.discord.deliverGuild(guild);
 		const s = { guild, general, owner: guild.owner } as Setup;
-		const { msgs } = await post(s, "ip!styles mentions", 8);
+		const { msgs } = await post(s, "ip!styles mentions 1", 1);
 		expect(t.discord.redact(msgs[0]!.content).split("\n"))
 			.toMatchInlineSnapshot(`
 			[
@@ -198,10 +221,20 @@ describe("styles: samples of every message feature", () => {
 
 	it("replies: replies to the command with and without a ping, an edit, flags, a poll, the markers", async () => {
 		const s = await setup();
-		const { msgs, calls, user } = await post(s, "ip!styles replies", 10);
-		expect(calls[0]!.body.message_reference.message_id).toBe(user.id);
+		const { msgs, calls } = await postAll(s, "replies", 9);
+		// each reply is to its own command
+		const commands = [...t.discord.messages.values()].filter(
+			(m) =>
+				m.channel_id === s.general.id &&
+				m.content.startsWith("ip!styles replies"),
+		);
+		expect(calls[0]!.body.message_reference.message_id).toBe(
+			commands[0]!.id,
+		);
 		expect(calls[0]!.body.allowed_mentions.replied_user).toBe(undefined);
-		expect(calls[1]!.body.message_reference.message_id).toBe(user.id);
+		expect(calls[1]!.body.message_reference.message_id).toBe(
+			commands[1]!.id,
+		);
 		expect(calls[1]!.body.allowed_mentions.replied_user).toBe(true);
 		expect(msgs[2]!.edited_timestamp).not.toBe(null);
 		expect(msgs[2]!.content).toContain("the second version");
@@ -209,17 +242,17 @@ describe("styles: samples of every message feature", () => {
 		expect(msgs[4]!.flags & (1 << 2)).toBe(0);
 		expect(msgs[5]!.flags & (1 << 2)).toBe(1 << 2); // no previews
 		expect(calls[6]!.body.poll.answers).toHaveLength(3);
-		expect(msgs[8]!.content).toMatch(
+		expect(msgs[7]!.content).toMatch(
 			new RegExp(`^<@${s.owner.id}>, <:warning:\\d+> Saved`),
 		);
-		expect(msgs[9]!.content).toMatch(
+		expect(msgs[8]!.content).toMatch(
 			new RegExp(`^<@${s.owner.id}>, <:success:\\d+> The prefix is now`),
 		);
 	});
 
 	it("embeds: every field, and smaller ones", async () => {
 		const s = await setup();
-		const { msgs } = await post(s, "ip!styles embeds", 4);
+		const { msgs } = await postAll(s, "embeds", 4);
 		const full = msgs[0]!.embeds[0] as Record<string, any>;
 		expect(Object.keys(full).sort()).toEqual(
 			[
@@ -256,7 +289,7 @@ describe("styles: samples of every message feature", () => {
 
 	it("buttons: every style and select; presses and choices answer privately", async () => {
 		const s = await setup();
-		const { msgs } = await post(s, "ip!styles buttons", 3);
+		const { msgs } = await postAll(s, "buttons", 3);
 		const buttons = components(msgs[0]!).filter((c) => c.type === 2);
 		expect(buttons.map((c) => c.style)).toEqual([
 			1, 2, 3, 4, 5, 2, 2, 2, 1, 5, 2, 2, 2, 2, 2, 2,
@@ -293,7 +326,7 @@ describe("styles: samples of every message feature", () => {
 
 	it("buttons: each kind of select says what was chosen, nothing included", async () => {
 		const s = await setup();
-		const { msgs } = await post(s, "ip!styles buttons", 3);
+		const { msgs } = await postAll(s, "buttons", 3);
 		/** Chooses `values` in the `nth` select of `type` on `m`: the private answer. */
 		async function choose(
 			m: FakeMessage,
@@ -334,7 +367,7 @@ describe("styles: samples of every message feature", () => {
 
 	it("layouts: components v2 messages that Discord accepts, with working buttons", async () => {
 		const s = await setup();
-		const { msgs, calls } = await post(s, "ip!styles layouts", 5);
+		const { msgs, calls } = await postAll(s, "layouts", 5);
 		for (const m of msgs) {
 			expect(m.flags & V2).toBe(V2);
 			expect(m.content).toBe("");
@@ -524,8 +557,7 @@ describe("styles: samples of every message feature", () => {
 
 	it("games: every game's board is a layout, each playable", async () => {
 		const s = await setup();
-		const { msgs } = await post(s, "ip!styles games", 8);
-		const boards = msgs.filter((_, i) => i % 2 === 1);
+		const { msgs: boards } = await postAll(s, "games", 4);
 		for (const b of boards) expect(b.flags & V2).toBe(V2);
 
 		// tic tac toe: the member joins and the game starts
