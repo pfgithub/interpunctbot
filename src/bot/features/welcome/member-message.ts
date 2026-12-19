@@ -44,10 +44,16 @@ export type Side = {
 	missed?: { count: number; since: number; refused?: true };
 	/** whoever saved it last can't send messages in its channel (storage.ts) */
 	setterCantPost?: true;
+	/** turned off on the panel, its channel and text kept (storage.ts) */
+	paused?: true;
 };
 
-/** A message is on when it has a channel and a message. */
-export const isOn = (s: Side): boolean => !!(s.channel && s.message);
+/** A message is on when it has a channel and a message, and isn't turned off. */
+export const isOn = (s: Side): boolean =>
+	!!(s.channel && s.message) && !s.paused;
+
+/** Whether it has what it needs to be on, so the panel can turn it off or on. */
+export const canSwitch = (s: Side): boolean => !!(s.channel && s.message);
 
 export const WHICH: Which[] = ["welcome", "goodbye"];
 
@@ -88,7 +94,10 @@ export function form(
 				key: "channel",
 				input: selectInput({
 					type: "channelSelect",
-					channelTypes: [ChannelType.GuildText],
+					channelTypes: [
+						ChannelType.GuildText,
+						ChannelType.GuildAnnouncement,
+					],
 					defaults: s.channel ? [s.channel] : [],
 					required: false,
 				}),
@@ -183,5 +192,6 @@ export async function loadSide(
 		...(design ? { design } : {}),
 		...(m.missed ? { missed: m.missed } : {}),
 		...(m.setterCantPost ? { setterCantPost: true } : {}),
+		...(m.paused ? { paused: true } : {}),
 	};
 }

@@ -653,6 +653,58 @@ describe("welcome / goodbye messages", () => {
 		);
 	});
 
+	it("welcome: Turn off keeps its channel and text, posts nothing, and Turn on posts it again", async () => {
+		const s = setup();
+		await save(s, "welcome", s.welcome, "Welcome {Mention}");
+		const panel = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!messages",
+		);
+		await panel.press("Turn off");
+		expect(t.discord.redact(textOf(panel.message))).toMatchInlineSnapshot(`
+			"👋 Welcome · Turned off
+			-# Welcome <@<user:bot>>
+			🚪 Goodbye · Off
+			-# Nothing is posted when someone leaves."
+		`);
+		expect(panel.button("Turn on")).toBeDefined();
+		await nothingSent(() =>
+			s.guild.addMember(t.discord.createUser("newbie")),
+		);
+		// saving the form keeps it off
+		const saved = await save(s, "welcome", s.welcome, "Hi {Mention}");
+		expect(saved.panel).toContain("👋 Welcome · Turned off");
+		await nothingSent(() =>
+			s.guild.addMember(t.discord.createUser("other")),
+		);
+		const again = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!messages",
+		);
+		await again.press("Turn on");
+		expect(t.discord.redact(textOf(again.message))).toContain(
+			"👋 Welcome · <#<channel:welcome>>",
+		);
+		const { greet } = await join(s, s.welcome, "third");
+		expect(t.discord.redact(greet.body.content)).toBe("Hi <@<user:third>>");
+	});
+
+	it("welcome: an announcement channel works", async () => {
+		const s = setup();
+		const news = s.guild.addChannel("news", { type: 5 });
+		const saved = await save(s, "welcome", news, "Welcome {Mention}");
+		expect(saved.panel).toContain("👋 Welcome · <#<channel:news>>");
+		expect(saved.panel).not.toContain("⚠️");
+		const { greet } = await join(s, news);
+		expect(t.discord.redact(greet.body.content)).toBe(
+			"Welcome <@<user:newbie>>",
+		);
+	});
+
 	it("welcome: no channel chosen turns it off", async () => {
 		const s = setup();
 		await save(s, "welcome", s.welcome, "Welcome {Mention}");

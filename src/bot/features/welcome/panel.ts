@@ -6,7 +6,8 @@
 // prefilled with the current text, {Mention} and {Name} explained beside it). A message is
 // on when it has both; without a channel or text it is off. Whatever the form has is
 // saved, even unfinished or in a channel inter·punct can't post in yet: the panel shows
-// what's missing under the message, and opens with it again later. A text that can't be
+// what's missing under the message, and opens with it again later. Turn off keeps the
+// channel and text, and Turn on posts it again. A text that can't be
 // posted (a design code that doesn't read, or too long) is saved as it was typed too, with a
 // warning, and the panel says what's wrong with it until it's fixed. Preview sends the
 // message exactly as it is posted, only to the person pressing it, as the member.
@@ -46,12 +47,13 @@ import {
 	userMarkdown,
 	warning,
 } from "../../framework";
-import { type Which } from "./storage";
+import { setMemberMessagePaused, type Which } from "./storage";
 import { pingUsers } from "../../../lib/allowed-mentions";
 
 import {
 	ICON,
 	WHICH,
+	canSwitch,
 	form,
 	isOn,
 	loadSide,
@@ -64,9 +66,15 @@ import {
 type State = { welcome: Side; goodbye: Side };
 
 export type WelcomeMsg =
-	{ t: "edit" | "save" | "preview"; w: Which } | { t: "settings" };
+	{ t: "edit" | "save" | "preview" | "switch"; w: Which } | { t: "settings" };
 
-const TAG = { edit: "e", save: "s", preview: "p", settings: "a" } as const;
+const TAG = {
+	edit: "e",
+	save: "s",
+	preview: "p",
+	switch: "o",
+	settings: "a",
+} as const;
 
 /** The message as it would be posted, with the presser as the member. */
 function filled(ctx: GuildCtx, message: string): string {
@@ -129,7 +137,9 @@ function card(ctx: GuildCtx, w: Which, s: Side) {
 	const status =
 		isOn(s) && s.channel
 			? channelMention(s.channel)
-			: ctx.t.welcome.panel.off;
+			: s.paused && canSwitch(s)
+				? ctx.t.welcome.panel.turnedOff
+				: ctx.t.welcome.panel.off;
 	const problem = notPosted(ctx, w, s);
 	const broken = textProblem(ctx.t, s);
 	const accent =
@@ -152,6 +162,20 @@ function card(ctx: GuildCtx, w: Which, s: Side) {
 		),
 		...(broken ? [textBlock(ctx.t.welcome.panel.textProblem(broken))] : []),
 		...(problem ? [textBlock(ctx.t.welcome.panel.problem(problem))] : []),
+		// a message with a channel and text turns off and on here, keeping both
+		...(canSwitch(s)
+			? [
+					row<WelcomeMsg>(
+						button<WelcomeMsg>({
+							label: s.paused
+								? ctx.t.welcome.panel.turnOn
+								: ctx.t.welcome.panel.turnOff,
+							style: s.paused ? "success" : "secondary",
+							on: { t: "switch", w },
+						}),
+					),
+				]
+			: []),
 	]);
 }
 
@@ -202,7 +226,7 @@ export const messagesPanel = element<State, WelcomeMsg, InServer>({
 	decode([tag, w]) {
 		if (tag === TAG.settings) return { t: "settings" };
 		const which = WHICH.find((x) => x === w);
-		const t = (["edit", "save", "preview"] as const).find(
+		const t = (["edit", "save", "preview", "switch"] as const).find(
 			(k) => TAG[k] === tag,
 		);
 		return which && t ? { t, w: which } : undefined;
@@ -233,10 +257,19 @@ export const messagesPanel = element<State, WelcomeMsg, InServer>({
 						on: { t: "save", w: msg.w },
 					}),
 				};
+			case "switch": {
+				await setMemberMessagePaused(guildId, msg.w, !s.paused);
+				return { state: await sides(ctx) };
+			}
 			case "save": {
 				const read = readForm(ctx);
 				await save(guildId, msg.w, read.side);
-				const next = { ...state, [msg.w]: read.side };
+				// the form doesn't turn it off or on
+				const side: Side = {
+					...read.side,
+					...(s.paused ? { paused: true } : {}),
+				};
+				const next = { ...state, [msg.w]: side };
 				return read.notes.length
 					? { state: next, ...warn(joinText(read.notes, "\n")) }
 					: { state: next };

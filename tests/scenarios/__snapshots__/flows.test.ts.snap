@@ -13,7 +13,9 @@ inter·punct (only admin, edited, admin used /autoban):
   [‹ All settings]
   ⟨select: Remove words⟩
   [➕ Add words]
-  ⟨select: Channel where bans are announced⟩"
+  ⟨select: Channel where bans are announced⟩
+inter·punct (only admin, admin used a component):
+  Added \`discord.gg\`, \`free nitro\`, and \`nitro\`."
 `;
 
 exports[`demo flows > story-autoban-join.json (after) 1`] = `
@@ -30,6 +32,8 @@ inter·punct (only admin, edited, admin used /autoban):
   ⟨select: Remove words⟩
   [➕ Add words]
   ⟨select: Channel where bans are announced⟩
+inter·punct (only admin, admin used a component):
+  Added \`nitro\`.
 inter·punct (only admin, edited, admin used /autoban):
   ## 🚫 Autoban
   -# inter·punct bans anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. inter·punct's role must be above theirs.
@@ -41,6 +45,7 @@ inter·punct (only admin, edited, admin used /autoban):
   ⟨select: Channel where bans are announced⟩
 inter·punct:
   🚫 Banned **free nitro giveaway** (@free nitro giveaway) when they joined: their name has “nitro”.
+  -# Account created <time>
   [Unban]
 inter·punct (edited):
   @admin unbanned @Nitro Sam. They can join again with an invite."
@@ -398,6 +403,7 @@ inter·punct (only admin, edited, admin used /msgs):
   -# Nothing is posted when someone leaves.
   [‹ All settings]
   [Edit]
+  [Turn off]
   [Edit]
   [Preview welcome] [Preview goodbye](off)
 
@@ -683,7 +689,9 @@ inter·punct (only admin, edited, admin used /msgs):
   -# Goodbye inter·punct, thanks for stopping by.
   [‹ All settings]
   [Edit]
+  [Turn off]
   [Edit]
+  [Turn off]
   [Preview welcome] [Preview goodbye]
 inter·punct (only admin, admin used a component):
   Welcome @admin! 👋
@@ -698,7 +706,9 @@ inter·punct (only admin, admin used /msgs):
   -# Goodbye inter·punct, thanks for stopping by.
   [‹ All settings]
   [Edit]
+  [Turn off]
   [Edit]
+  [Turn off]
   [Preview welcome] [Preview goodbye]
 
 #welcome
@@ -802,6 +812,7 @@ inter·punct (only admin, edited, admin used /msgs):
   -# Nothing is posted when someone leaves.
   [‹ All settings]
   [Edit]
+  [Turn off]
   [Edit]
   [Preview welcome] [Preview goodbye](off)
 
@@ -1385,6 +1396,7 @@ inter·punct (only admin, edited, admin used /msgs):
   -# Nothing is posted when someone leaves.
   [‹ All settings]
   [Edit]
+  [Turn off]
   [Edit]
   [Preview welcome] [Preview goodbye](off)
 inter·punct (only admin, edited, admin used /settings):
@@ -1395,6 +1407,7 @@ inter·punct (only admin, edited, admin used /settings):
   -# Nothing is posted when someone leaves.
   [‹ All settings]
   [Edit]
+  [Turn off]
   [Edit]
   [Preview welcome] [Preview goodbye](off)
 inter·punct (only admin, admin used /msgs):
@@ -1404,6 +1417,7 @@ inter·punct (only admin, admin used /msgs):
   -# Nothing is posted when someone leaves.
   [‹ All settings]
   [Edit]
+  [Turn off]
   [Edit]
   [Preview welcome] [Preview goodbye](off)
 

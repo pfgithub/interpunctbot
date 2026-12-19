@@ -1,6 +1,8 @@
 // Posting the welcome message when someone joins and the goodbye message when someone
 // leaves (or is kicked or banned). The message is the server's own: nothing is added to it.
 //
+// A message turned off on the panel isn't posted, and nothing is counted for it.
+//
 // A message that can't be posted (its channel is gone or isn't a text channel, I can't see
 // it or send messages there, or Discord refuses) isn't tried again: the member is counted
 // as missed, and the panel's card and /settings say so, with what to fix, until a message
@@ -63,7 +65,7 @@ async function post(
 ): Promise<void> {
 	const saved = await loadMemberMessage(ctx.guild.id, which);
 	const channelId = saved && channelOf(saved, ctx.guilds, ctx.guild.id);
-	if (!saved?.message || !channelId) return;
+	if (!saved?.message || !channelId || saved.paused) return;
 	const missed = async (outcome: "missed" | "refused") => {
 		await noteMissed(ctx.guild.id, which, ctx.now(), outcome);
 		ctx.count("member_message", `${which}_missed`);

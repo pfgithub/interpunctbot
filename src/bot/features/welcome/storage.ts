@@ -16,8 +16,8 @@ import {
 import type { SetupCount } from "../../../observability/db-stats";
 
 /**
- * A message is posted when it has a text and a channel; without either it's off, and the
- * panel keeps what it has to show and edit again. A text that can't be posted (a design code
+ * A message is posted when it has a text and a channel and isn't turned off; without either
+ * it's off, and the panel keeps what it has to show and edit again. A text that can't be posted (a design code
  * that doesn't read, or too long: member-message.ts textProblem) is kept as it was typed.
  */
 const MESSAGE = object(
@@ -47,6 +47,8 @@ const MESSAGE = object(
 		 * posted there for them until someone who can saves it
 		 */
 		setterCantPost: literal(true),
+		/** turned off on the panel: its channel and text are kept for turning it on again */
+		paused: literal(true),
 	},
 );
 export type MemberMessage = Infer<typeof MESSAGE>;
@@ -66,15 +68,33 @@ export async function loadMemberMessage(
 	return (await setting.load(guildId))[which];
 }
 
-/** Sets one of the two, in one locked change; undefined unsets it. */
+/**
+ * Sets one of the two, in one locked change, keeping whether it's turned off (the form
+ * doesn't change that); undefined unsets it.
+ */
 export function saveMemberMessage(
 	guildId: string,
 	which: Which,
 	message: MemberMessage | undefined,
 ): Promise<void> {
 	return setting.update(guildId, (all) => {
-		if (message) all[which] = message;
+		const paused = all[which]?.paused;
+		if (message) all[which] = { ...message, ...(paused ? { paused } : {}) };
 		else delete all[which];
+	});
+}
+
+/** Turns one of the two off or on again, keeping its channel and text. */
+export function setMemberMessagePaused(
+	guildId: string,
+	which: Which,
+	paused: boolean,
+): Promise<void> {
+	return setting.update(guildId, (all) => {
+		const m = all[which];
+		if (!m) return;
+		if (paused) m.paused = true;
+		else delete m.paused;
 	});
 }
 
@@ -102,7 +122,10 @@ export function noteMissed(
 	});
 }
 
-/** For the product stats: each message that is on (it has a text and a place to go). */
+/**
+ * For the product stats: each message that is on (it has a text and a place to go, and
+ * isn't turned off).
+ */
 export const memberMessagesSetup: SetupCount = {
 	column: "member_messages",
 	features: ["welcome", "goodbye"],
@@ -111,7 +134,11 @@ export const memberMessagesSetup: SetupCount = {
 		return {
 			features: (["welcome", "goodbye"] as const).filter((which) => {
 				const m = messages[which];
-				return !!m?.message && (!!m.channel || !!m.inSystemChannel);
+				return (
+					!!m?.message &&
+					!m.paused &&
+					(!!m.channel || !!m.inSystemChannel)
+				);
 			}),
 		};
 	},

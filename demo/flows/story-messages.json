@@ -144,7 +144,7 @@
 			},
 			"after": [
 				{
-					"click": 3,
+					"click": 4,
 					"on": {
 						"contains": "All settings"
 					},

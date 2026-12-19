@@ -24,16 +24,18 @@ import {
 	designTexts,
 	fillMember,
 	joinText,
+	slashMention,
 	Plain,
 } from "../../framework";
 import { globalConfig } from "../../../config";
-import { type Which } from "./storage";
+import { loadMemberMessage, type Which } from "./storage";
 import type { ChannelId, GuildId, MessageId } from "../../../lib/snowflake";
 import { pingUsers } from "../../../lib/allowed-mentions";
 
 import {
 	WHICH,
 	form,
+	canSwitch,
 	isOn,
 	loadSide,
 	readForm,
@@ -166,7 +168,9 @@ export const memberMessageEditRoute = route({
 		// matched against the setting before this change
 		const posted = m && (await postedMemberMessage(ctx, guildId, m));
 		await save(guildId, w, read.side);
-		const s = read.side;
+		// the form doesn't turn it off or on: as the panel left it
+		const paused = (await loadMemberMessage(guildId, w))?.paused;
+		const s: Side = { ...read.side, ...(paused ? { paused } : {}) };
 		const words = ctx.t.welcome.which[w];
 		// what can't be posted isn't put in the posted message either: it stays as it was,
 		// and the reply says why
@@ -209,7 +213,9 @@ export const memberMessageEditRoute = route({
 								channelMention(s.channel),
 								redone ? "changed" : posted ? "kept" : "none",
 							)
-						: words.savedOff(!!s.channel),
+						: paused && canSwitch(s)
+							? words.savedTurnedOff(slashMention("msgs setup"))
+							: words.savedOff(!!s.channel),
 				];
 		return reply(joinText([...said, ...read.notes], "\n"), {
 			visibility: "private",
