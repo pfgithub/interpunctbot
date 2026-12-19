@@ -32,9 +32,9 @@ Tools for keeping channels tidy: delete a batch of messages, set a slowmode Disc
 {CmdSummary|spoiler}
 
 ### On a message
-Right-click (or tap and hold) a message, then Apps → interpunct:
+Right-click (or tap and hold) a message, then Apps:
 - **Delete from here down** deletes it and every message after it, up to 100, so you don't have to count them.
-- **Edit** changes a message {Interpunct} sent: its text, or its design.
+- **Edit message** changes a message {Interpunct} sent: its text, or its design.
 - **View source** shows a message's text with its formatting, to copy.
 
 ### Related
@@ -148,7 +148,7 @@ Right-click (or tap and hold) a message, then Apps → interpunct:
 		description:
 			"Delete the last messages in this channel, skipping pinned ones; filter by member, bots or text.",
 		extendedDescription:
-			'In the text form, your command message is one of them. {Interpunct} asks first, since deleted messages can\'t come back: only you can answer, and **Don\'t ask again** deletes them and stops the question for you in this server. Pinned messages count toward the number but are kept.\n\nTo delete only some of the last messages, add filters: a member, **bots** (messages from bots and webhooks), or **contains** and a text (in any case, at most 25 characters). Only messages that match every filter go; the question lists them. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. {Interpunct} needs Manage Messages in the channel.\n\nTo delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → interpunct → Delete from here down.\n\n### Common problems\n- "inter·punct needs the Manage Messages permission in this channel to use purge." → Give {Interpunct} Manage Messages in the channel.\n- "That message is more than 100 messages up" → Delete from a message further down, then again.',
+			'In the text form, your command message is one of them. {Interpunct} asks first, since deleted messages can\'t come back: only you can answer, and **Don\'t ask again** deletes them and stops the question for you in this server. Pinned messages count toward the number but are kept.\n\nTo delete only some of the last messages, add filters: a member, **bots** (messages from bots and webhooks), or **contains** and a text (in any case, at most 25 characters). Only messages that match every filter go; the question lists them. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. {Interpunct} needs Manage Messages in the channel.\n\nTo delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → Delete from here down.\n\n### Common problems\n- "inter·punct needs the Manage Messages permission in this channel to use purge." → Give {Interpunct} Manage Messages in the channel.\n- "That message is more than 100 messages up" → Delete from a message further down, then again.',
 		examples: [
 			"purge 4",
 			"purge 101",
@@ -226,8 +226,6 @@ Right-click (or tap and hold) a message, then Apps → interpunct:
 			kept
 				? md`${icon} Deleted ${messages(total)} in this channel. Kept ${kept} ${plural(kept, { one: "pinned message", other: "pinned messages" })}.`
 				: md`${icon} Deleted ${messages(total)} in this channel.`,
-		/** the message action */
-		fromHere: "Delete from here down",
 		needPermission: (channel: Text) =>
 			md`You need permission to Manage Messages in ${channel} to delete messages there.`,
 	},

@@ -23,6 +23,8 @@ inter·punct (only owner, owner used a component):
   ### Run a command
   Type \`/\` in a channel and pick a command from the list, for example \`/help\`.
   Many commands also work as text commands: type \`ip!\` and the command, like \`ip!help\`. Some commands only exist as text commands; their help pages say so. To change the \`ip!\` prefix, open \`/settings\`, then General. If you forget your prefix, mention @inter·punct instead of typing it: \`@inter·punct settings\`
+  ### On a message or a member
+  Right-click a message or a member's name (on a phone, hold it), then **Apps**, for @inter·punct's commands on it: **Edit message**, **View source**, **Remind me about this**, **Give rank**, **Challenge to a game** and more. Discord shows each only to members whose permissions let them use it.
   ### Who can change settings
   Commands that change @inter·punct's settings need Manage Server. Each command's help page says what it needs.
   ### Get help
@@ -52,7 +54,7 @@ inter·punct (only owner, owner used a component):
   💬 **Saved replies**
   -# None yet.
   🔘 **Role buttons**
-  -# Post a message with buttons members press to get roles. To change one: Apps → interpunct → Edit buttons on it.
+  -# Post a message with buttons members press to get roles. To change one: Apps → Edit role buttons on it.
   🏁 **Speedrun**
   -# Off
   ⚙️ **General**

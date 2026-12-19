@@ -30,7 +30,7 @@ export const en = defineCatalog({
 5. In **Options**, choose whether members pick only one of the roles, and whether the message has a **Choose roles** button.
 6. Choose the channel in **Post in**, then press **Post**. **Go to the message** then jumps to it.
 
-To change it later, right-click the message (or long-press it), then Apps → interpunct → **Edit buttons**, and press **Save**. **Post a copy** posts it in another channel too.
+To change it later, right-click the message (or long-press it), then Apps → **Edit role buttons**, and press **Save**. **Post a copy** posts it in another channel too.
 
 {CmdSummary|rolebuttons}
 
@@ -55,10 +55,10 @@ A role button keeps checking the member who posted it: it works only while they 
 		// prettier-ignore
 		what: md`Messages with buttons are made`,
 		// prettier-ignore
-		after: md`, then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **interpunct** → **Edit buttons**.`,
+		after: md`, then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **Edit role buttons**.`,
 		/** the old editor's buttons; `panel` is /rolebuttons */
 		editor: (panel: Text) =>
-			md`The panel editor is ${panel} now. Its menu opens the panels you saved, and **Post** posts one. To change a message you posted, right-click it → **Apps** → **interpunct** → **Edit buttons**.`,
+			md`The panel editor is ${panel} now. Its menu opens the panels you saved, and **Post** posts one. To change a message you posted, right-click it → **Apps** → **Edit role buttons**.`,
 		/** `ip!panel` and /panel; `now` is /rolebuttons */
 		renamed: (now: Text) =>
 			md`Messages with role buttons are made in ${now}.`,
@@ -128,11 +128,8 @@ A role button keeps checking the member who posted it: it works only while they 
 		// prettier-ignore
 		notHttp: md`URL must start with \`http://\` or \`https://\``,
 	},
-	/** Apps → interpunct → Edit buttons */
+	/** Apps → Edit role buttons */
 	posted: {
-		action: "Edit buttons",
-		/** what Manage Server is needed to do */
-		change: "change this message",
 		// prettier-ignore
 		notMine: md`That message isn't one of mine with buttons.`,
 	},
@@ -190,7 +187,7 @@ A role button keeps checking the member who posted it: it works only while they 
 		/** /settings */
 		areaName: "Role buttons",
 		areaAbout:
-			"Post a message with buttons members press to get roles. To change one: Apps → interpunct → Edit buttons on it.",
+			"Post a message with buttons members press to get roles. To change one: Apps → Edit role buttons on it.",
 	},
 	/** what the builder shows (builder-view.ts) */
 	view: {

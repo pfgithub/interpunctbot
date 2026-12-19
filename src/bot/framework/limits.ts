@@ -23,8 +23,12 @@ export const MAX_SELECT_OPTIONS = 25;
 export const MAX_SELECT_PLACEHOLDER = 150;
 /** characters in a select option's label, value or description */
 export const MAX_SELECT_OPTION_TEXT = 100;
-/** slash commands an application registers */
+/** slash (chat input) commands an application registers */
 export const MAX_SLASH_COMMANDS = 100;
+/** message commands (Apps on a message) an application registers */
+export const MAX_MESSAGE_COMMANDS = 15;
+/** user commands (Apps on a member) an application registers */
+export const MAX_USER_COMMANDS = 15;
 /** suggestions an autocomplete answer holds */
 export const MAX_AUTOCOMPLETE_CHOICES = 25;
 /** characters in an autocomplete suggestion's name or string value */

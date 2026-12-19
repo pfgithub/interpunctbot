@@ -3,7 +3,7 @@
 
 import * as d from "discord-api-types/v10";
 import type { Command } from "./command";
-import { permissionBit } from "./requires";
+import { permissionBit, type Requires } from "./requires";
 import type { FeatureRegistry } from "./feature";
 import { MAX_SLASH_DESCRIPTION } from "./limits";
 import { fixedText, localize, type Catalog, type PlainLike } from "./i18n";
@@ -44,12 +44,11 @@ function installFields(cmd: Command) {
 }
 
 /**
- * The permissions the slash command's `requires.runner` asks for, so members who
- * can't use it don't see it; null for everyone.
+ * The permissions `requires.runner` asks for, so members who can't use the command don't
+ * see it (default_member_permissions); null for everyone.
  * The owner-only commands stay null too (owners aren't a permission).
  */
-function seenBy(cmd: Command): string | null {
-	const runner = cmd.requires.runner ?? [];
+export function seenBy({ runner = [] }: Requires): string | null {
 	if (!runner.length) return null;
 	let bits = 0n;
 	for (const perm of runner) {
@@ -227,7 +226,7 @@ function subcommandsIn(
  * permissions, or everyone when they differ; servers only when every one needs a server.
  */
 function showTo(payload: SlashPayload, cmds: Command[]): void {
-	const seen = new Set(cmds.map(seenBy));
+	const seen = new Set(cmds.map((c) => seenBy(c.requires)));
 	const [only] = seen;
 	payload.default_member_permissions =
 		seen.size === 1 && only !== undefined ? only : null;

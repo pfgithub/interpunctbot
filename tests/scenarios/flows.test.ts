@@ -67,7 +67,7 @@ describe("demo flows", () => {
 				name: "ephemeral",
 				steps: [
 					{ as: "owner", in: "general", send: "ip!cube" },
-					{ menu: "interpunct", on: { from: "bot" } },
+					{ menu: "View source", on: { from: "bot" } },
 					{ expect: { last: { ephemeral: true } } },
 					{ react: "👍" },
 					{ react: "👍", on: { last: 1 } },
@@ -123,14 +123,13 @@ describe("demo flows", () => {
 				{ as: "owner", in: "general", send: "hello", draft: true },
 				{ enter: true },
 				{ expect: { last: { contains: "hello" } } },
-				{ menu: "interpunct", on: { contains: "hello" } },
-				{ click: "Save as a saved reply" },
+				{ menu: "Save as reply", on: { contains: "hello" } },
 				{ submit: { Name: "greet" }, draft: true },
 				{ submit: {} },
 				{ send: "ip!greet" },
 				{ expect: { last: { from: "bot", contains: "hello" } } },
 			]),
-		).toEqual(Array(9).fill("ok"));
+		).toEqual(Array(8).fill("ok"));
 		// typed, not sent
 		expect(
 			await run([

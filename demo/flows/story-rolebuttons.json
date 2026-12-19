@@ -124,14 +124,11 @@
 				{
 					"as": "admin",
 					"in": "roles",
-					"menu": "interpunct",
+					"menu": "Edit message",
 					"on": {
 						"contains": "Minecraft"
 					},
-					"note": "The buttons' messages have no text: right-click the first → Apps → interpunct."
-				},
-				{
-					"click": "Edit"
+					"note": "The buttons' messages have no text: right-click the first → Apps → Edit message."
 				}
 			],
 			"after": {
@@ -192,15 +189,11 @@
 				{
 					"as": "admin",
 					"in": "roles",
-					"menu": "interpunct",
+					"menu": "Edit role buttons",
 					"on": {
 						"contains": "Pick the games you play to see their channels."
 					},
-					"note": "Right-click the message → Apps → interpunct."
-				},
-				{
-					"click": "Edit buttons",
-					"note": "The same builder, with the message's text and buttons."
+					"note": "Right-click the message → Apps → Edit role buttons: the same builder, with the message's text and buttons."
 				}
 			]
 		},

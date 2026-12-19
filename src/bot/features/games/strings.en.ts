@@ -38,6 +38,8 @@ export const en = defineCatalog({
 3. Take turns pressing the buttons on the board. The game says whose turn it is, and in small print what a press does. Only the player whose turn it is can move, but either player can give up at any time.
 4. When the game is over, it says who won and why. Either player can press Rematch to challenge the other again.
 
+To challenge someone straight from the member list or a message of theirs, right-click their name (on a phone, hold it), then Apps → **Challenge to a game**: the same picker, with them as the opponent.
+
 Before anyone joins, the member who started the game (or the member they picked) can press Cancel. To try a game alone, pick yourself as the opponent.
 
 A game keeps working for 90 days after its last button press. After that, its buttons say they stopped working.
@@ -101,6 +103,11 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		/** the picker once its game is posted */
 		started: (game: Plain | string) =>
 			md`### Play a game\nStarted ${game} in this channel.`,
+		/** the picker opened by Challenge to a game (right-click a member, Apps) */
+		challenge: (opponent: Text) =>
+			md`### Challenge ${opponent}\nPick a game, then Start to post it in this channel.`,
+		// prettier-ignore
+		notBots: md`Bots can't play games: challenge a member.`,
 		pickGame: "Pick a game",
 		anyoneCanJoin: "Anyone can join",
 		start: "Start",

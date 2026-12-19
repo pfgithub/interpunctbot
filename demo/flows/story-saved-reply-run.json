@@ -52,7 +52,7 @@
 				"in": "help",
 				"send": "ip!rules",
 				"replyTo": { "contains": "what are the rules" },
-				"note": "Typed as a reply to the question (hold it, Reply): the answer is a reply to the question, so the newcomer is notified, as Apps → interpunct → Answer with a saved reply does."
+				"note": "Typed as a reply to the question (hold it, Reply): the answer is a reply to the question, so the newcomer is notified, as Apps → Answer with saved reply does."
 			}
 		},
 		{

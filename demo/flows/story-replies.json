@@ -67,14 +67,11 @@
 				{
 					"as": "mod",
 					"in": "help",
-					"menu": "interpunct",
+					"menu": "Save as reply",
 					"on": {
 						"contains": "To get the Builder role"
 					},
-					"note": "The menu on the mod's own answer."
-				},
-				{
-					"click": "Save as a saved reply"
+					"note": "Right-click the mod's own answer → Apps → Save as reply."
 				},
 				{
 					"submit": {
@@ -112,14 +109,11 @@
 				{
 					"as": "mod",
 					"in": "help",
-					"menu": "interpunct",
+					"menu": "Answer with saved reply",
 					"on": {
 						"contains": "how do I get the builder role"
 					},
-					"note": "The menu on the question."
-				},
-				{
-					"click": "Answer with a saved reply"
+					"note": "Right-click the question → Apps → Answer with saved reply."
 				},
 				{
 					"submit": {

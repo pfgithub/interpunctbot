@@ -358,40 +358,31 @@ describe("quickrank / rank", () => {
 		expect(rolesOf(s.guild, s.member)).toEqual([]);
 	});
 
-	/** `by` (the owner) opens Apps → interpunct on the member's message (`content`): the menu. */
-	async function messageMenu(
+	/**
+	 * `by` (the owner) picks Apps → Give rank on the member's message (`content`): the
+	 * answer, and the panel it opened (when it opened one).
+	 */
+	async function giveRank(
 		s: S,
-		opts: { content?: string; by?: FakeUser } = {},
+		opts: {
+			content?: string;
+			by?: FakeUser;
+			before?: () => Promise<void>;
+		} = {},
 	) {
 		const target = t.discord.userSends(
 			s.channel,
 			s.member,
 			opts.content ?? "run 9:41",
 		);
-		const ix = t.discord.messageCommand(
-			target,
-			opts.by ?? s.owner,
-			"interpunct",
-		);
-		const menu = await t.discord.waitForInteractionResponse(ix);
-		return { ix, menu };
-	}
-
-	/**
-	 * Presses Give a rank in the menu the interaction `ix` answered with: the answer, and
-	 * the panel it opened (when it opened one).
-	 */
-	async function pressGiveARank(ix: { id: string }, by: FakeUser) {
-		const menu = new Panel(t.discord, t.discord.replyMessage(ix), by);
-		const press = t.discord.clickButton(
-			menu.message,
-			by,
-			menu.button("Give a rank")!.custom_id!,
-		);
-		const answer = await t.discord.waitForInteractionResponse(press);
+		await opts.before?.();
+		const by = opts.by ?? s.owner;
+		const ix = t.discord.messageCommand(target, by, "Give rank");
+		const r = await t.discord.waitForInteractionResponse(ix);
 		return {
-			answer: t.discord.redact(textOf(answer.data)),
-			give: () => new Panel(t.discord, t.discord.replyMessage(press), by),
+			r,
+			answer: t.discord.redact(textOf(r.data)),
+			give: () => new Panel(t.discord, t.discord.replyMessage(ix), by),
 		};
 	}
 
@@ -403,27 +394,27 @@ describe("quickrank / rank", () => {
 		});
 		s.guild.roles.splice(s.guild.roles.indexOf(role), 1);
 	}
-	/** The menu's buttons: label and emoji name. */
-	const menuButtons = (menu: any) =>
-		buttonsOf(menu.data).map((b) => [b.label, b.emoji?.name]);
+	/** The panel's buttons: label and emoji name. */
+	const panelButtons = (r: any) =>
+		buttonsOf(r.data).map((b) => [b.label, b.emoji?.name]);
 
-	it("Apps → interpunct shows a rank's emoji from guild state, without asking Discord", async () => {
+	it("Apps → Give rank shows a rank's emoji from guild state, without asking Discord", async () => {
 		const s = setup();
 		const emoji = t.discord.addEmoji(s.guild, "sub10");
 		await deliver(s, { emojis: [[emoji, s.sub10]] });
 		t.discord.refuseRoutes.set(ROUTES.getEmoji, 1);
-		const { menu } = await messageMenu(s);
-		expect(menuButtons(menu)).toContainEqual(["Give SUB-10", "sub10"]);
+		const { r } = await giveRank(s);
+		expect(panelButtons(r)).toContainEqual(["SUB-10", "sub10"]);
 	});
 
-	it("an animated rank emoji stays animated (Apps → interpunct, the panel)", async () => {
+	it("an animated rank emoji stays animated (Apps → Give rank, the /quickrank panel)", async () => {
 		const s = setup();
 		const emoji = t.discord.addEmoji(s.guild, "dance", { animated: true });
 		await deliver(s, { emojis: [[emoji, s.sub10]] });
-		const { menu } = await messageMenu(s);
-		const button = (menu.data.components as any[])
-			.flatMap((r) => r.components)
-			.find((b) => b.label === "Give SUB-10");
+		const { r } = await giveRank(s);
+		const button = buttonsOf(r.data).find(
+			(b) => b.label === "SUB-10",
+		) as any;
 		expect(button.emoji).toMatchObject({ id: emoji.id, name: "dance" });
 		expect(button.emoji.animated).toBe(true);
 		const panel = await Panel.open(
@@ -457,15 +448,15 @@ describe("quickrank / rank", () => {
 		).toEqual({});
 	});
 
-	it("Apps → interpunct, a rank whose emoji was deleted since: its button without it", async () => {
+	it("Apps → Give rank, a rank whose emoji was deleted since: its button without it", async () => {
 		const s = setup();
 		const emoji = t.discord.addEmoji(s.guild, "sub10");
 		await deliver(s, { emojis: [[emoji, s.sub10]] });
 		s.guild.emojis = [];
 		t.discord.sendEmojis(s.guild);
 		await t.discord.eventsHandled();
-		const { menu } = await messageMenu(s);
-		expect(menuButtons(menu)).toContainEqual(["Give SUB-10", undefined]);
+		const { r } = await giveRank(s);
+		expect(panelButtons(r)).toContainEqual(["SUB-10", undefined]);
 	});
 
 	it("the /quickrank panel shows the emojis from guild state, without asking Discord", async () => {
@@ -486,19 +477,8 @@ describe("quickrank / rank", () => {
 		t.bot.allowErrorLogs(); // the failure is reported
 		const s = setup();
 		await deliver(s, { bare: [s.sub10] });
-		const { ix } = await messageMenu(s);
-		const menu = new Panel(t.discord, t.discord.replyMessage(ix), s.owner);
-		const press = t.discord.clickButton(
-			menu.message,
-			s.owner,
-			menu.button("Give SUB-10")!.custom_id!,
-		);
-		await t.discord.waitForInteractionResponse(press);
-		const given = new Panel(
-			t.discord,
-			t.discord.replyMessage(press),
-			s.owner,
-		);
+		const given = (await giveRank(s)).give();
+		await given.press("SUB-10");
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
 		t.discord.refuseRoutes.set(ROUTES.editMessage, 1);
 		const start = t.discord.mark();
@@ -523,19 +503,8 @@ describe("quickrank / rank", () => {
 	it("Undo, after the announcement was deleted: the roles are taken back", async () => {
 		const s = setup();
 		await deliver(s, { bare: [s.sub10] });
-		const { ix } = await messageMenu(s);
-		const menu = new Panel(t.discord, t.discord.replyMessage(ix), s.owner);
-		const press = t.discord.clickButton(
-			menu.message,
-			s.owner,
-			menu.button("Give SUB-10")!.custom_id!,
-		);
-		await t.discord.waitForInteractionResponse(press);
-		const given = new Panel(
-			t.discord,
-			t.discord.replyMessage(press),
-			s.owner,
-		);
+		const given = (await giveRank(s)).give();
+		await given.press("SUB-10");
 		const announcement = t.discord
 			.botMessagesIn(s.channel)
 			.find((m) => m.content.includes("for this"))!;
@@ -562,24 +531,7 @@ describe("quickrank / rank", () => {
 				[20, s.sub20],
 			],
 		});
-		const { ix, menu } = await messageMenu(s);
-		expect(menuButtons(menu)).toContainEqual(["Give a rank", undefined]);
-		const menuPanel = new Panel(
-			t.discord,
-			t.discord.replyMessage(ix),
-			s.owner,
-		);
-		const press = t.discord.clickButton(
-			menuPanel.message,
-			s.owner,
-			menuPanel.button("Give a rank")!.custom_id!,
-		);
-		await t.discord.waitForInteractionResponse(press);
-		const give = new Panel(
-			t.discord,
-			t.discord.replyMessage(press),
-			s.owner,
-		);
+		const give = (await giveRank(s)).give();
 		const typed = async (time: string) => {
 			await give.press("Type their time");
 			return (await give.submit({ Time: time })).map((r) =>
@@ -602,23 +554,7 @@ describe("quickrank / rank", () => {
 	it("Give a rank where inter·punct can't post: the role is given, the panel says so and Undo works", async () => {
 		const s = setup();
 		await deliver(s, { times: [[15, s.sub15]] });
-		const { ix } = await messageMenu(s);
-		const menuPanel = new Panel(
-			t.discord,
-			t.discord.replyMessage(ix),
-			s.owner,
-		);
-		const press = t.discord.clickButton(
-			menuPanel.message,
-			s.owner,
-			menuPanel.button("Give a rank")!.custom_id!,
-		);
-		await t.discord.waitForInteractionResponse(press);
-		const give = new Panel(
-			t.discord,
-			t.discord.replyMessage(press),
-			s.owner,
-		);
+		const give = (await giveRank(s)).give();
 		// Discord refuses the bot's messages in the channel before the bot hears of the
 		// change (no CHANNEL_UPDATE yet)
 		s.channel.permission_overwrites = [
@@ -648,28 +584,13 @@ describe("quickrank / rank", () => {
 			s.guild.addRole(`R${i + 1}`),
 		);
 		await deliver(s, { bare: many });
-		const { ix } = await messageMenu(s);
-		const menuPanel = new Panel(
-			t.discord,
-			t.discord.replyMessage(ix),
-			s.owner,
-		);
-		const press = t.discord.clickButton(
-			menuPanel.message,
-			s.owner,
-			menuPanel.button("Give a rank")!.custom_id!,
-		);
-		const panel = await t.discord.waitForInteractionResponse(press);
+		const { r: panel, give: opened } = await giveRank(s);
 		const selects = buttonsOf(panel.data).filter((c) => c.options);
 		expect(selects.map((c) => [c.placeholder, c.options!.length])).toEqual([
 			["Choose a rank (1 to 25)", 25],
 			["Choose a rank (26 to 30)", 5],
 		]);
-		const give = new Panel(
-			t.discord,
-			t.discord.replyMessage(press),
-			s.owner,
-		);
+		const give = opened();
 		const last = selects[1]!.options![4]!.label;
 		await give.choose("Choose a rank (26 to 30)", [last]);
 		expect(rolesOf(s.guild, s.member)).toEqual([last]);
@@ -678,19 +599,8 @@ describe("quickrank / rank", () => {
 	it("Undo crosses out the announcement and says who took the roles back", async () => {
 		const s = setup();
 		await deliver(s, { bare: [s.sub10] });
-		const { ix } = await messageMenu(s);
-		const menu = new Panel(t.discord, t.discord.replyMessage(ix), s.owner);
-		const press = t.discord.clickButton(
-			menu.message,
-			s.owner,
-			menu.button("Give SUB-10")!.custom_id!,
-		);
-		await t.discord.waitForInteractionResponse(press);
-		const given = new Panel(
-			t.discord,
-			t.discord.replyMessage(press),
-			s.owner,
-		);
+		const given = (await giveRank(s)).give();
+		await given.press("SUB-10");
 		const announcement = t.discord
 			.botMessagesIn(s.channel)
 			.find((m) => m.content.includes("for this"))!;
@@ -717,15 +627,8 @@ describe("quickrank / rank", () => {
 		const mod = t.discord.createUser("mod");
 		s.guild.addMember(mod, [modRole]);
 		await deliver(s, { bare: [s.sub10] });
-		const { ix } = await messageMenu(s, { by: mod });
-		const menu = new Panel(t.discord, t.discord.replyMessage(ix), mod);
-		const press = t.discord.clickButton(
-			menu.message,
-			mod,
-			menu.button("Give SUB-10")!.custom_id!,
-		);
-		await t.discord.waitForInteractionResponse(press);
-		const given = new Panel(t.discord, t.discord.replyMessage(press), mod);
+		const given = (await giveRank(s, { by: mod })).give();
+		await given.press("SUB-10");
 		s.guild.setRolePermissions(modRole, 0n);
 		await t.discord.eventsHandled();
 		const undone = await given.press("Undo");
@@ -752,8 +655,7 @@ describe("quickrank / rank", () => {
 		});
 		deleteRole(s, gone);
 		// a message with no text (a picture alone)
-		const { ix } = await messageMenu(s, { content: "" });
-		const { give } = await pressGiveARank(ix, s.owner);
+		const { give } = await giveRank(s, { content: "" });
 		const panel = give();
 		expect(t.discord.redact(panel.text)).toBe(
 			"Give <@<user:member>> a rank for their message:\n" +
@@ -774,8 +676,7 @@ describe("quickrank / rank", () => {
 			s.guild.addRole(`R${i + 1}`),
 		);
 		await deliver(s, { bare: many });
-		const { ix } = await messageMenu(s);
-		const { give } = await pressGiveARank(ix, s.owner);
+		const { give } = await giveRank(s);
 		const panel = give();
 		expect(
 			buttonsOf(panel.message)
@@ -790,10 +691,13 @@ describe("quickrank / rank", () => {
 	it("Give a rank after the member left the server: says so", async () => {
 		const s = setup();
 		await deliver(s, { times: [[15, s.sub15]] });
-		const { ix } = await messageMenu(s);
-		t.discord.memberLeaves(s.guild, s.member);
-		await t.discord.eventsHandled();
-		expect((await pressGiveARank(ix, s.owner)).answer).toBe(
+		const { answer } = await giveRank(s, {
+			before: async () => {
+				t.discord.memberLeaves(s.guild, s.member);
+				await t.discord.eventsHandled();
+			},
+		});
+		expect(answer).toBe(
 			"<:error:0> The member who sent that message left the server.",
 		);
 	});
@@ -801,9 +705,8 @@ describe("quickrank / rank", () => {
 	it("Give a rank after its only rank's role was deleted: no ranks to give, and where to set them up", async () => {
 		const s = setup();
 		await deliver(s, { times: [[15, s.sub15]] });
-		const { ix } = await messageMenu(s);
 		deleteRole(s, s.sub15);
-		expect((await pressGiveARank(ix, s.owner)).answer).toBe(
+		expect((await giveRank(s)).answer).toBe(
 			"<:error:0> There are no ranks you can give. To set them up, use </quickrank:<id>>.",
 		);
 	});
@@ -811,8 +714,7 @@ describe("quickrank / rank", () => {
 	it("Give a rank, a rank deleted in /quickrank meanwhile: it can't be given any more", async () => {
 		const s = setup();
 		await deliver(s, { times: [[15, s.sub15]] });
-		const { ix } = await messageMenu(s);
-		const { give } = await pressGiveARank(ix, s.owner);
+		const { give } = await giveRank(s);
 		const panel = give();
 		const settings = await Panel.open(
 			t.discord,
@@ -827,6 +729,83 @@ describe("quickrank / rank", () => {
 			"<:error:0> That rank can't be given any more.",
 		]);
 		expect(rolesOf(s.guild, s.member)).toEqual([]);
+	});
+
+	it("Apps → Give rank on a member: the same panel for them, with no message; the channel is told on its own", async () => {
+		const s = setup();
+		await deliver(s, { bare: [s.sub10] });
+		const ix = t.discord.userCommand(
+			s.channel,
+			s.member,
+			s.owner,
+			"Give rank",
+		);
+		await t.discord.waitForInteractionResponse(ix);
+		const panel = new Panel(t.discord, t.discord.replyMessage(ix), s.owner);
+		expect(t.discord.redact(panel.text)).toBe(
+			"Give <@<user:member>> a rank:",
+		);
+		const answer = await panel.press("SUB-10");
+		expect(answer.map((r) => t.discord.redact(textOf(r.data)))).toEqual([
+			"Gave <@<user:member>> <@&<role:SUB-10>>.\n-# Posted it in the channel.",
+		]);
+		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
+		const announcement = t.discord.botMessagesIn(s.channel).at(-1)!;
+		expect(announcement.message_reference).toBeUndefined();
+		await panel.press("Undo");
+		expect(rolesOf(s.guild, s.member)).toEqual([]);
+	});
+
+	it("Apps → Give rank says why when it can't: a bot, inter·punct's own message, no quickrank role", async () => {
+		const s = setup();
+		const helper = t.discord.createUser("helper");
+		s.guild.addMember(helper);
+		await deliver(s, { bare: [s.sub10] });
+		const answers: string[] = [];
+		const answer = async (ix: { id: string }) =>
+			answers.push(
+				t.discord.redact(
+					textOf(
+						(await t.discord.waitForInteractionResponse(ix)).data,
+					),
+				),
+			);
+		await answer(
+			t.discord.userCommand(
+				s.channel,
+				t.discord.botUser,
+				s.owner,
+				"Give rank",
+			),
+		);
+		await cmd(s, s.owner, "ip!cube");
+		const mine = t.discord.botMessagesIn(s.channel).at(-1)!;
+		await answer(t.discord.messageCommand(mine, s.owner, "Give rank"));
+		await answer(
+			t.discord.userCommand(s.channel, s.member, helper, "Give rank"),
+		);
+		expect(answers).toMatchInlineSnapshot(`
+			[
+			  "<:error:0> Bots can't be given ranks.",
+			  "<:error:0> That's inter·punct's own message: give a rank on the member's message.",
+			  "<:error:0> You need the **Manage Roles** permission or a quickrank role to give ranks.",
+			]
+		`);
+	});
+
+	it("an old menu's rank button still gives that rank", async () => {
+		const s = setup();
+		await deliver(s, { bare: [s.sub10] });
+		const target = t.discord.userSends(s.channel, s.member, "run 9:41");
+		const id = `MSGACT|rank|${s.channel.id}|${target.id}|${s.sub10.id}`;
+		const old = t.discord.botMessageWith(s.channel, [id]);
+		const r = await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(old, s.owner, id),
+		);
+		expect(t.discord.redact(textOf(r.data))).toBe(
+			"Gave <@<user:member>> <@&<role:SUB-10>>.\n-# Posted it under their message.",
+		);
+		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
 	});
 
 	it("the /quickrank panel: a rank whose role was deleted, and a bot without Manage Roles, say what to fix", async () => {

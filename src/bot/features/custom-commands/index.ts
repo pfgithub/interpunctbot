@@ -30,7 +30,7 @@ export const customCommands: Feature = {
 	movedSlash: movedSlashCommands,
 	routes: [saveRoute, answerRoute],
 	elements: [repliesPanel],
-	messageActions: [saveAction, answerAction],
+	messageCommands: [saveAction, answerAction],
 	textFallback: runCustomCommand,
 	docsPages,
 	setupCounts: [customCommandsSetup],

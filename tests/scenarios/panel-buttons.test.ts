@@ -212,7 +212,7 @@ describe("panel buttons", () => {
 		const start = t.discord.mark();
 		const { r } = await click(msg, s.alice, id);
 		expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
-			`"These buttons have a new home. The panel editor is </rolebuttons:<id>> now. Its menu opens the panels you saved, and **Post** posts one. To change a message you posted, right-click it → **Apps** → **interpunct** → **Edit buttons**."`,
+			`"These buttons have a new home. The panel editor is </rolebuttons:<id>> now. Its menu opens the panels you saved, and **Post** posts one. To change a message you posted, right-click it → **Apps** → **Edit role buttons**."`,
 		);
 		expect(r.data.flags).toBe(64);
 		// the message stays as it was

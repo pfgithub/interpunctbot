@@ -204,15 +204,11 @@
 				{
 					"as": "admin",
 					"in": "ticket-{member.id}",
-					"menu": "interpunct",
+					"menu": "Edit message",
 					"on": {
 						"contains": "Thanks for reaching out"
 					},
-					"note": "Right-click the message → Apps → interpunct."
-				},
-				{
-					"click": "Edit",
-					"note": "Its design code: Close and the rank menu are blocks named inter·punct's buttons."
+					"note": "Right-click the message → Apps → Edit message. Its design code: Close and the rank menu are blocks named inter·punct's buttons."
 				},
 				{
 					"submit": {
@@ -259,15 +255,11 @@
 			},
 			"after": [
 				{
-					"menu": "interpunct",
+					"menu": "Edit message",
 					"on": {
 						"contains": "Pick your games"
 					},
-					"note": "Right-click the message → Apps → interpunct."
-				},
-				{
-					"click": "Edit",
-					"note": "Its design code: the buttons are a block, so they stay the bot's."
+					"note": "Right-click the message → Apps → Edit message. Its design code: the buttons are a block, so they stay the bot's."
 				},
 				{
 					"submit": {

@@ -1,6 +1,6 @@
 {
 	"name": "Story: clean up after a spammer",
-	"description": "A spammer posts a run of messages in #general, between members talking. A moderator deletes from the spammer's first message down. Before, /purge takes a count, so the moderator scrolls up and counts the messages first, and a wrong count deletes a member's message too; it deletes at once, with no question. After, Apps → interpunct → Delete from here down on the first spam message deletes it and everything after it, with no counting; it asks once, and the question becomes the progress and then the result.",
+	"description": "A spammer posts a run of messages in #general, between members talking. A moderator deletes from the spammer's first message down. Before, /purge takes a count, so the moderator scrolls up and counts the messages first, and a wrong count deletes a member's message too; it deletes at once, with no question. After, Apps → Delete from here down on the first spam message deletes it and everything after it, with no counting; it asks once, and the question becomes the progress and then the result.",
 	"world": {
 		"guild": "Gaming",
 		"roles": [
@@ -81,16 +81,12 @@
 				{
 					"as": "mod",
 					"in": "general",
-					"menu": "interpunct",
+					"menu": "Delete from here down",
 					"on": {
 						"from": "spammer",
 						"last": 5
 					},
-					"note": "On the first spam message: right-click it (on a phone, hold it), then Apps → interpunct."
-				},
-				{
-					"click": "Delete from here down",
-					"note": "It asks first, with how many messages that is."
+					"note": "On the first spam message: right-click it (on a phone, hold it), then Apps → Delete from here down. It asks first, with how many messages that is."
 				},
 				{
 					"click": "Delete 5 messages",

@@ -264,10 +264,12 @@ export {
 	textWithMentions,
 } from "./mentions";
 export {
-	MAX_CHOICES,
-	messageAction,
+	messageCommand,
 	messageUrl,
-	type MessageAction,
+	userCommand,
+	type MessageCommand,
+	type TargetUser,
+	type UserCommand,
 } from "./menu";
 export {
 	elementRoute,

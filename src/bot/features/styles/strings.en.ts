@@ -430,7 +430,7 @@ A second paragraph after an empty line.`,
 		) => md`${label}
 **What a button press can answer**
 Updated in place ${String(n.updates)} ${plural(n.updates, { one: "time", other: "times" })} · follow-ups: ${String(n.followUps)} · forms sent: ${String(n.forms)}
--# The message menu: right-click this message (or tap and hold it), then Apps → interpunct.`,
+-# Its message commands: right-click this message (or tap and hold it), then Apps.`,
 		replyPrivately: "Reply privately",
 		think: "Think, then reply",
 		thinkPrivately: "Think privately",

@@ -8,7 +8,11 @@ import type { AnyElement } from "./elements";
 import { ELEMENT_PREFIX } from "./elements/custom-id";
 import { FORM_PREFIX } from "./elements/forms";
 import type { FeatureEvents } from "./events";
-import { MESSAGE_ACTION_PREFIX, type MessageAction } from "./menu";
+import {
+	MESSAGE_ACTION_PREFIX,
+	type MessageCommand,
+	type UserCommand,
+} from "./menu";
 import type { MovedSlash, MovedTo } from "./notices";
 import type { AnyRoute } from "./routes";
 import type { TextFallback } from "./text";
@@ -124,8 +128,10 @@ export type Feature = {
 	timedEvents?: AnyTimedEvent[];
 	/** run in feature-list order (events.ts) */
 	events?: FeatureEvents;
-	/** offered in the message context menu, in feature-list order (menu.ts) */
-	messageActions?: MessageAction[];
+	/** right-click a message, Apps: registered in feature-list order (menu.ts) */
+	messageCommands?: MessageCommand[];
+	/** right-click a member, Apps: registered in feature-list order (menu.ts) */
+	userCommands?: UserCommand[];
 	/** text commands that no command name matched (text.ts), in feature-list order */
 	textFallback?: TextFallback;
 	docsPages?: DocsPage[];
@@ -169,7 +175,12 @@ export class FeatureRegistry {
 	readonly routes = new Map<string, AnyRoute>();
 	readonly timedEvents = new Map<string, AnyTimedEvent>();
 	readonly setupCounts: SetupCount[] = [];
-	readonly messageActions = new Map<string, MessageAction>();
+	/** each message command, by its name */
+	readonly messageCommands = new Map<string, MessageCommand>();
+	/** each user command, by its name */
+	readonly userCommands = new Map<string, UserCommand>();
+	/** the message commands that had a button in the old menus, by its id */
+	readonly oldMenuButtons = new Map<string, MessageCommand>();
 	readonly textFallbacks: TextFallback[] = [];
 	/** docs path → page */
 	readonly docsPages = new Map<string, DocsPage>();
@@ -217,8 +228,13 @@ export class FeatureRegistry {
 			for (const e of f.timedEvents ?? [])
 				add(this.timedEvents, e.kind, e, "timed events");
 			this.setupCounts.push(...(f.setupCounts ?? []));
-			for (const a of f.messageActions ?? [])
-				add(this.messageActions, a.id, a, "message actions");
+			for (const c of f.messageCommands ?? []) {
+				add(this.messageCommands, c.name, c, "message commands");
+				if (c.oldId !== undefined)
+					add(this.oldMenuButtons, c.oldId, c, "old menu buttons");
+			}
+			for (const c of f.userCommands ?? [])
+				add(this.userCommands, c.name, c, "user commands");
 			if (f.textFallback) this.textFallbacks.push(f.textFallback);
 			for (const p of f.docsPages ?? [])
 				add(this.docsPages, p.path, p, "docs pages");

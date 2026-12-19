@@ -28,6 +28,8 @@ import {
 	dropReminder,
 	reminder,
 	reminders,
+	remindAbout,
+	remindAboutRoute,
 	remindme,
 	snoozable,
 	snoozeReminder,
@@ -74,7 +76,13 @@ export function fun({
 			evalCommand,
 		],
 		timedEvents: [reminder, snoozable],
-		routes: [cancelReminder, dropReminder, snoozeReminder],
+		routes: [
+			cancelReminder,
+			dropReminder,
+			snoozeReminder,
+			remindAboutRoute,
+		],
+		messageCommands: [remindAbout],
 		docsPages,
 	};
 }

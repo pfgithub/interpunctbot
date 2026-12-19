@@ -26,8 +26,9 @@ export function applicationRoutes(fake: FakeDiscord): void {
 		body: [...commands.values()],
 	}));
 	fake.route("POST /applications/:app/commands", ({ body }) => {
+		// names are unique within a type: a slash command, a message or a user command
 		const existing = [...commands.values()].find(
-			(c) => c.name === body.name,
+			(c) => c.name === body.name && (c.type ?? 1) === (body.type ?? 1),
 		);
 		const cmd = {
 			...body,

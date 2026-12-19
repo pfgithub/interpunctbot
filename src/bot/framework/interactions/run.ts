@@ -1,5 +1,5 @@
-// Running an interaction's handler: an element press, a route, the message menu and its
-// buttons, or a slash command with its options read as arguments.
+// Running an interaction's handler: an element press, a route, a context menu command, an
+// old menu's button, or a slash command with its options read as arguments.
 
 import * as d from "discord-api-types/v10";
 import { ArgError } from "../args/core";
@@ -7,7 +7,7 @@ import { runCommand } from "../command";
 import type { Ctx, Runtime } from "../context";
 import { usageErrorText } from "../docs/command-docs";
 import { inactive, pressElement } from "../elements/press";
-import { runMessageAction, showMessageMenu } from "../menu";
+import { runOldMenuButton } from "../menu";
 import { slashMention } from "../markup";
 import { loadCommandPrefix } from "../naming";
 import { movedNotice } from "../notices";
@@ -62,12 +62,25 @@ export async function run(
 	if (target.kind === "element") return await runElement(r, target);
 	if (target.kind === "route") return await runRoute(r, target);
 	if (target.kind === "action") {
+		let denied = false;
 		await send(
 			await handlerResponse(() =>
-				runMessageAction(target.actions, ctx, target.parts),
+				runOldMenuButton(
+					target.commands,
+					ctx,
+					target.parts,
+					async (cmd) => {
+						const no = await checkRequires(cmd.requires, ctx, {
+							ownerIds: runtime.ownerIds,
+							action: usingCommand(ctx, cmd.name),
+						});
+						denied = !!no;
+						return no ? fail(no) : undefined;
+					},
+				),
 			),
 		);
-		return "ok";
+		return denied ? "denied" : "ok";
 	}
 	// "Keep editing" is answered before a handler runs (interactions.ts)
 	if (
@@ -96,20 +109,42 @@ export async function run(
 		);
 		return "ok";
 	}
-	if (target.kind === "menu") {
-		await send(
-			await handlerResponse(() =>
-				showMessageMenu(
-					target.actions.values(),
-					ctx,
-					ctx.channelId,
-					target.messageId,
-				),
-			),
-		);
-		return "ok";
-	}
+	if (target.kind === "message" || target.kind === "user")
+		return await runContextCommand(r, target);
 	return await runSlashCommand(r, target);
+}
+
+/** What a denial says the member tried: "use **Save as reply**". */
+const usingCommand = (ctx: Ctx, name: string) =>
+	ctx.t.framework.requires.use(ctx.t.framework.menu.named(name));
+
+/** A message or user command (menu.ts): its requirements checked, then run on its target. */
+async function runContextCommand(
+	{ runtime, ctx, send }: Run,
+	target: Extract<Target, { kind: "message" | "user" }>,
+): Promise<UsageResult> {
+	const denied = await checkRequires(target.command.requires, ctx, {
+		ownerIds: runtime.ownerIds,
+		action: usingCommand(ctx, target.command.name),
+	});
+	if (denied) {
+		await send(fail(denied));
+		return "denied";
+	}
+	await send(
+		await handlerResponse(async () => {
+			if (target.kind === "user")
+				return await target.command.run(ctx, target.user);
+			const m = await ctx.discord.fetchMessage(
+				ctx.channelId,
+				target.messageId,
+			);
+			return m
+				? await target.command.run(ctx, m)
+				: fail(ctx.t.framework.menu.messageGone);
+		}),
+	);
+	return "ok";
 }
 
 /** An interaction being answered: from where, by whom, and how to answer it. */

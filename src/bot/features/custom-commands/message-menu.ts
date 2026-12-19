@@ -1,10 +1,9 @@
-// Saved replies from the message menu (right-click or
-// long-press a message, Apps → interpunct).
+// Saved replies from a message (right-click or long-press it, Apps).
 //
-// - Save as a saved reply: a moderator who wrote a good answer keeps it, line breaks and
+// - Save as reply: a moderator who wrote a good answer keeps it, line breaks and
 //   all, instead of copying it into the panel's Add a reply. A form asks its name; its
 //   text is the message's, to change if they like.
-// - Answer with a saved reply: on a member's question, pick a reply in a form; the bot
+// - Answer with saved reply: on a member's question, pick a reply in a form; the bot
 //   posts it as a reply to the question, so the member who asked is notified and the
 //   channel sees what it answers. Typing `ip!name` answers the moderator instead.
 
@@ -12,7 +11,6 @@ import {
 	code,
 	callOf,
 	type Ctx,
-	denial,
 	type Design,
 	designCode,
 	designHint,
@@ -25,7 +23,7 @@ import {
 	MAX_CONTENT,
 	MAX_MODAL_TEXT,
 	MAX_SELECT_OPTIONS,
-	messageAction,
+	messageCommand,
 	type Modal,
 	modalText,
 	postedDesign,
@@ -58,9 +56,6 @@ import type { ChannelId } from "../../../lib/snowflake";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { markdownOf } from "../../framework";
 
-const manages = async (ctx: Ctx) =>
-	!!ctx.guild && !(await denial(ctx, manageServer));
-
 // ---------------------------------------------------------------- save
 
 /**
@@ -86,16 +81,12 @@ function savable(
 	return text ? { value: text } : undefined;
 }
 
-export const saveAction = messageAction({
-	id: "savereply",
-	label: (t) => t.customCommands.menu.save,
-	async offer(ctx, m) {
-		return !!savable(ctx.t, m) && (await manages(ctx));
-	},
-	async run(ctx, m) {
+export const saveAction = messageCommand({
+	name: "Save as reply",
+	oldId: "savereply",
+	requires: manageServer,
+	run(ctx, m) {
 		const menu = ctx.t.customCommands.menu;
-		const no = await denial(ctx, manageServer, menu.saveReplies);
-		if (no) return fail(no);
 		const kept = savable(ctx.t, m);
 		if (!kept) return fail(menu.noText);
 		const modal: Modal = {
@@ -186,21 +177,14 @@ function canSendIn(ctx: Ctx, channelId: ChannelId): boolean {
 	);
 }
 
-export const answerAction = messageAction({
-	id: "answer",
-	label: (t) => t.customCommands.menu.answer,
-	async offer(ctx, m) {
-		return (
-			!!ctx.guild &&
-			m.authorId !== ctx.guilds.botUserId &&
-			canSendIn(ctx, m.channelId) &&
-			(await repliesOf(ctx.guild.id)).length > 0
-		);
-	},
+export const answerAction = messageCommand({
+	name: "Answer with saved reply",
+	oldId: "answer",
+	requires: { guild: true },
 	async run(ctx, m: FetchedMessage) {
 		const menu = ctx.t.customCommands.menu;
-		// offered only in servers, and its button is on the menu's answer there
-		if (!ctx.guild) throw new Error("answer outside a server");
+		if (m.authorId === ctx.guilds.botUserId) return fail(menu.ownMessage);
+		if (!canSendIn(ctx, m.channelId)) return fail(menu.needSend);
 		const replies = await repliesOf(ctx.guild.id);
 		if (!replies.length)
 			return fail(menu.noReplies(await callOf(ctx, savedRepliesCommand)));

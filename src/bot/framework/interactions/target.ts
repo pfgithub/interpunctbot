@@ -1,7 +1,7 @@
-// Which framework handler an interaction is for: a slash command, an element or a route
-// (by its custom_id), the message menu or its buttons; stale or unknown otherwise.
+// Which framework handler an interaction is for: a slash command, a context menu command,
+// an element or a route (by its custom_id), an old menu's button; stale or unknown otherwise.
 
-import type { MessageId } from "../../../lib/snowflake";
+import type { MessageId, UserId } from "../../../lib/snowflake";
 import * as d from "discord-api-types/v10";
 import { FORM_PREFIX, splitForm } from "../elements/forms";
 import type { Command } from "../command";
@@ -11,14 +11,14 @@ import type { FeatureRegistry } from "../feature";
 import type { MovedTo } from "../notices";
 import {
 	MESSAGE_ACTION_PREFIX,
-	MESSAGE_MENU_NAME,
-	type MessageAction,
+	type MessageCommand,
+	type TargetUser,
+	type UserCommand,
 } from "../menu";
 import { stripPosition } from "../message";
 import { isElementRoute, type Route } from "../routes";
 
 export type Option = d.APIApplicationCommandInteractionDataOption;
-type Actions = ReadonlyMap<string, MessageAction>;
 
 export type Target =
 	| { kind: "slash"; command: Command; path: string[]; options: Option[] }
@@ -31,10 +31,16 @@ export type Target =
 	  }
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- routes of any argument type
 	| { kind: "route"; route: Route<any>; parts: string[] }
-	/** the message context menu (menu.ts), on the message `messageId` */
-	| { kind: "menu"; messageId: MessageId; actions: Actions }
-	/** a button of the menu */
-	| { kind: "action"; parts: string[]; actions: Actions }
+	/** a message command (menu.ts), on the message `messageId` */
+	| { kind: "message"; command: MessageCommand; messageId: MessageId }
+	/** a user command (menu.ts), on the member `user` */
+	| { kind: "user"; command: UserCommand; user: TargetUser }
+	/** a button of an old menu (menu.ts) */
+	| {
+			kind: "action";
+			parts: string[];
+			commands: ReadonlyMap<string, MessageCommand>;
+	  }
 	/**
 	 * an element custom_id of a kind that no longer exists, or an element route's that
 	 * doesn't parse (`usage`: its prefix)
@@ -100,15 +106,32 @@ export function findTarget(
 	if (
 		i.type === d.InteractionType.ApplicationCommand &&
 		i.data.type === d.ApplicationCommandType.Message
-	)
-		return i.data.name === MESSAGE_MENU_NAME && registry.messageActions.size
+	) {
+		const command = registry.messageCommands.get(i.data.name);
+		return command
 			? {
-					kind: "menu",
+					kind: "message",
+					command,
 					// the right-clicked message: its id enters here
 					messageId: i.data.target_id as MessageId,
-					actions: registry.messageActions,
 				}
 			: { kind: "unknown" };
+	}
+	if (
+		i.type === d.InteractionType.ApplicationCommand &&
+		i.data.type === d.ApplicationCommandType.User
+	) {
+		const command = registry.userCommands.get(i.data.name);
+		const id = i.data.target_id as UserId;
+		return command
+			? {
+					kind: "user",
+					command,
+					// the right-clicked member, as Discord resolved them
+					user: { id, bot: i.data.resolved.users[id]?.bot === true },
+				}
+			: { kind: "unknown" };
+	}
 	if (
 		i.type !== d.InteractionType.MessageComponent &&
 		i.type !== d.InteractionType.ModalSubmit
@@ -132,8 +155,8 @@ export function findTarget(
 	}
 	// split always returns at least one part, so the default is never used
 	const [prefix = "", ...parts] = customId.split("|");
-	if (prefix === MESSAGE_ACTION_PREFIX && registry.messageActions.size)
-		return { kind: "action", parts, actions: registry.messageActions };
+	if (prefix === MESSAGE_ACTION_PREFIX)
+		return { kind: "action", parts, commands: registry.oldMenuButtons };
 	const route = registry.routes.get(prefix);
 	if (!route) return { kind: "unknown", prefix };
 	if (!isElementRoute(route)) return { kind: "route", route, parts };

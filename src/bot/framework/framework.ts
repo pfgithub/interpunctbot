@@ -3,7 +3,7 @@
 // member hooks and by src/bot/interactions/listen.ts for interactions and src/bot/slash-commands.ts for slash registrations.
 
 import type { GuildId } from "../../lib/snowflake";
-import type * as d from "discord-api-types/v10";
+import * as d from "discord-api-types/v10";
 import { branded } from "./payloads";
 import { logger } from "../../observability/log";
 import type { UsageResult } from "../../observability/command-usage";
@@ -20,15 +20,11 @@ import {
 	runReactionRemoveHooks,
 } from "./events";
 import { FeatureRegistry, type Feature } from "./feature";
-import {
-	MESSAGE_MENU_NAME,
-	messageCommandPayload,
-	type MessageCommandPayload,
-} from "./menu";
+import { contextMenuPayload, type ContextMenuPayload } from "./menu";
 import { handleInteraction } from "./interactions";
 import type { Responder } from "./interactions/send";
 import { findTarget } from "./interactions/target";
-import { slashPayloads, type SlashPayload } from "./slash";
+import { seenBy, slashPayloads, type SlashPayload } from "./slash";
 import {
 	runTextCommand,
 	runTextFallbacks,
@@ -223,11 +219,16 @@ export class Framework {
 		);
 	}
 
-	/** The message context menu's registration, by name, if a feature offers actions. */
-	messageCommands(): Map<string, MessageCommandPayload> {
-		return this.registry.messageActions.size
-			? new Map([[MESSAGE_MENU_NAME, messageCommandPayload()]])
-			: new Map<string, MessageCommandPayload>();
+	/** The context menu commands' registrations: the message commands, then the user commands. */
+	contextMenuCommands(): ContextMenuPayload[] {
+		return [
+			...[...this.registry.messageCommands.values()].map((c) =>
+				contextMenuPayload(d.ApplicationCommandType.Message, c, seenBy),
+			),
+			...[...this.registry.userCommands.values()].map((c) =>
+				contextMenuPayload(d.ApplicationCommandType.User, c, seenBy),
+			),
+		];
 	}
 
 	/** Runs a timed event the scheduler took from the database or a timer. */

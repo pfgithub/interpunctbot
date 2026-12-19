@@ -2,13 +2,21 @@
 
 exports[`boot > registers its global slash commands 1`] = `
 [
+  "Answer with saved reply",
+  "Challenge to a game",
+  "Delete from here down",
+  "Edit message",
+  "Edit role buttons",
+  "Give rank",
+  "Remind me about this",
+  "Save as reply",
+  "View source",
   "autoban",
   "autodelete",
   "autopublish",
   "diagnose",
   "emoji",
   "help",
-  "interpunct",
   "members",
   "minesweeper",
   "pinbottom",

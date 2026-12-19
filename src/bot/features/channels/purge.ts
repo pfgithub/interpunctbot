@@ -1,5 +1,5 @@
-// purge: delete the last messages of a channel, or (Apps → interpunct → Delete from here
-// down on a message) that message and every one after it, so nobody has to count. There is
+// purge: delete the last messages of a channel, or (Apps → Delete from here down on a
+// message) that message and every one after it, so nobody has to count. There is
 // no undo, so it asks first (plans/ux-style.md rule 10), unless the member said not to ask
 // again: the confirmation is public on text commands and private elsewhere, only who asked
 // can answer it, and it becomes the progress and then the result. Recent messages go in
@@ -31,7 +31,7 @@ import {
 	joinText,
 	layout,
 	mention,
-	messageAction,
+	messageCommand,
 	progress,
 	readAsked,
 	reply,
@@ -55,7 +55,6 @@ import {
 import { repeatEdits } from "../../framework/repeat-edits";
 import { MAX_CUSTOM_ID } from "../../framework/limits";
 import { DAY } from "../../../lib/time-units";
-import { hasPermissions } from "../../../lib/permissions";
 
 /** Discord's limit for bulk deletes is 14 days; 13 leaves a margin */
 const BULK_MAX_AGE_MS = 13 * DAY;
@@ -460,25 +459,15 @@ export const purge: Command = command({
 	run,
 });
 
-/** Whether the bot has Manage Messages in `channelId`; not knowing counts as yes. */
-const botCanDelete = (ctx: Ctx, channelId: ChannelId): boolean =>
-	hasPermissions(
-		ctx.guilds.botPermissionsFor(channelId),
-		P.ManageMessages,
-	) !== false;
-
 /**
- * Apps → interpunct → Delete from here down: the message and every one after it, asked
- * as purge asks. For members with Manage Messages there; the purge route checks again.
+ * Apps → Delete from here down: the message and every one after it, asked as purge asks.
+ * For members with Manage Messages there; the purge route checks again.
  */
-export const purgeFromHere = messageAction({
-	id: "purge",
-	label: (t) => t.channels.purge.fromHere,
-	offer: (ctx, m) =>
-		ctx.guild !== undefined &&
-		runnerHasIn(ctx, m.channelId, P.ManageMessages) &&
-		botCanDelete(ctx, m.channelId),
-	async run(ctx: Ctx, m: FetchedMessage) {
+export const purgeFromHere = messageCommand({
+	name: "Delete from here down",
+	oldId: "purge",
+	requires: deleting,
+	async run(ctx, m: FetchedMessage) {
 		if (!runnerHasIn(ctx, m.channelId, P.ManageMessages))
 			return fail(
 				ctx.t.channels.purge.needPermission(

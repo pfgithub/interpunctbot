@@ -59,7 +59,7 @@ import { createTriviaRounds, triviaAnswerRoute } from "./trivia/game";
 export function games(): Feature {
 	registerGameMetrics();
 	const trivia = createTriviaRounds();
-	const { play, gamePicker, startGame } = createPlay({
+	const { play, gamePicker, challenge, startGame } = createPlay({
 		trivia,
 	});
 	// the two-player games with their endings counted (game-metrics.ts), as the elements
@@ -118,6 +118,7 @@ export function games(): Feature {
 	return {
 		name: "games",
 		commands: [play, ...gameCommands.map((c) => textCommand(c, startGame))],
+		userCommands: [challenge],
 		// counted() adds a game's endings to the game metrics (game-metrics.ts); the calculator
 		// and getting over it don't end, and battleship's boards end with their game
 		elements: [

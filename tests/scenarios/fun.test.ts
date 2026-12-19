@@ -454,6 +454,67 @@ describe("fun commands", () => {
 		);
 	});
 
+	it("Apps → Remind me about this: a form asks when and a note; the DM links the message", async () => {
+		const s = await setup();
+		const question = t.discord.userSends(
+			s.general,
+			s.owner,
+			"Who's bringing snacks?\nAsk again later",
+		);
+		const apps = async () =>
+			await t.discord.waitForInteractionResponse(
+				t.discord.messageCommand(
+					question,
+					s.member,
+					"Remind me about this",
+				),
+			);
+		const form = await apps();
+		expect(form.type).toBe(9);
+		const submit = async (when: string, note: string) =>
+			await t.discord.waitForInteractionResponse(
+				t.discord.submitLabelledModal(
+					s.general,
+					s.member,
+					form.data.custom_id,
+					{
+						when: { type: 4, value: when },
+						note: { type: 4, value: note },
+					},
+				),
+			);
+		const refused = await submit("soon", "");
+		expect(t.discord.redact(textOf(refused.data))).toMatchInlineSnapshot(
+			`"<:warning:0> \`soon\` isn't a time from now: give a number and a unit, like \`10m\`, \`2h\` or \`1d 12h\`."`,
+		);
+		const start = t.discord.mark();
+		const confirm = await submit("1s", "");
+		expect(confirm.data.flags & 64).toBe(64);
+		expect(
+			stableTimes(t.discord.redact(textOf(confirm.data))),
+		).toMatchInlineSnapshot(
+			`"⏰ You'll get a DM <t:TIME:R>, on <t:TIME:f>."`,
+		);
+		const dm = t.discord.dmChannelFor(s.member);
+		const sent = await t.discord.waitForBotMessage(dm, {
+			after: start,
+			timeout: 5000,
+		});
+		// no note: the message's first line
+		expect(stableTimes(textOf(t.discord.redact(sent.body))))
+			.toMatchInlineSnapshot(`
+			"## ⏰ Reminder
+			> Who's bringing snacks?
+			-# You set it <t:TIME:R> in <#<channel:general>>."
+		`);
+		expect(JSON.stringify(sent.body.components)).toContain(
+			`"url":"https://discord.com/channels/${s.guild.id}/${s.general.id}/${question.id}"`,
+		);
+		expect(JSON.stringify(sent.body.components)).toContain(
+			"Go to the message",
+		);
+	});
+
 	describe("Cancel reminder", () => {
 		/** `user` sets a reminder with the text form; its confirmation message. */
 		async function setReminder(

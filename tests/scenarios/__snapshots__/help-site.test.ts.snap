@@ -358,7 +358,7 @@ exports[`help as the website shows it > example help.json 1`] = `
   Delete the last messages in this channel, skipping pinned ones; filter by member, bots or text.
   In the text form, your command message is one of them. @inter·punct asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Pinned messages count toward the number but are kept.
   To delete only some of the last messages, add filters: a member, **bots** (messages from bots and webhooks), or **contains** and a text (in any case, at most 25 characters). Only messages that match every filter go; the question lists them. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. @inter·punct needs Manage Messages in the channel.
-  To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → interpunct → Delete from here down.
+  To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → Delete from here down.
   ### Common problems
   - "inter·punct needs the Manage Messages permission in this channel to use purge." → Give @inter·punct Manage Messages in the channel.
   - "That message is more than 100 messages up" → Delete from a message further down, then again.
@@ -382,7 +382,7 @@ inter·punct:
   Delete the last messages in this channel, skipping pinned ones; filter by member, bots or text.
   In the text form, your command message is one of them. @inter·punct asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Pinned messages count toward the number but are kept.
   To delete only some of the last messages, add filters: a member, **bots** (messages from bots and webhooks), or **contains** and a text (in any case, at most 25 characters). Only messages that match every filter go; the question lists them. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. @inter·punct needs Manage Messages in the channel.
-  To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → interpunct → Delete from here down.
+  To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → Delete from here down.
   ### Common problems
   - "inter·punct needs the Manage Messages permission in this channel to use purge." → Give @inter·punct Manage Messages in the channel.
   - "That message is more than 100 messages up" → Delete from a message further down, then again.
@@ -455,7 +455,7 @@ inter·punct:
 exports[`help as the website shows it > example lists-list.json 1`] = `
 "inter·punct (only you, edited, you used /savedreplies):
   ## 💬 Saved replies
-  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
+  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or right-click their message: Apps → Answer with saved reply.
   **\`ip!maths\`** 📜 a quote list
   -# A random quote from <https://pastebin.com/AbCd1234>
   **\`ip!rules\`**
@@ -678,7 +678,7 @@ exports[`help as the website shows it > example quickrank.json 1`] = `
   @Verified
   **Who can give ranks**
   -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
-  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.
+  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or \`/rank\`.
   **Add many ranks at once**
   -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
   [‹ All settings]
@@ -697,7 +697,7 @@ inter·punct (edited):
   @Verified
   **Who can give ranks**
   -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
-  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.
+  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or \`/rank\`.
   **Add many ranks at once**
   -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
   [‹ All settings]
@@ -828,7 +828,7 @@ inter·punct:
 exports[`help as the website shows it > example savedreplies.json 1`] = `
 "inter·punct (only you, edited, you used /savedreplies):
   ## 💬 Saved replies
-  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
+  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or right-click their message: Apps → Answer with saved reply.
   **\`ip!rules\`**
   > Be nice, and keep it on topic.
   [‹ All settings]
@@ -845,7 +845,7 @@ exports[`help as the website shows it > example savedreplies-text.json 1`] = `
   ip!savedreplies
 inter·punct (edited):
   ## 💬 Saved replies
-  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
+  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or right-click their message: Apps → Answer with saved reply.
   **\`ip!rules\`**
   > Be nice, and keep it on topic.
   [‹ All settings]

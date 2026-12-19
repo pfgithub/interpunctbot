@@ -590,6 +590,9 @@ export class FakeDiscord extends EventEmitter {
 	messageCommand(...a: Parameters<Interactions["messageCommand"]>) {
 		return this.interactions.messageCommand(...a);
 	}
+	userCommand(...a: Parameters<Interactions["userCommand"]>) {
+		return this.interactions.userCommand(...a);
+	}
 	autocomplete(...a: Parameters<Interactions["autocomplete"]>) {
 		return this.interactions.autocomplete(...a);
 	}

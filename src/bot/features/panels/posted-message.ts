@@ -1,20 +1,17 @@
-// Apps → interpunct → Edit buttons: a message the builder posted (or grantrolebtn did),
-// read back into the builder.
+// Apps → Edit role buttons: a message the builder posted (or grantrolebtn did), read back
+// into the builder.
 
 import { ButtonStyle } from "discord-api-types/v10";
 import {
-	denial,
 	type Design,
 	designGist,
 	dropBlocks,
 	type FetchedButton,
 	type FetchedMessage,
 	type GuildCtx,
-	inServer,
 	manageServer,
-	messageAction,
+	messageCommand,
 	postedDesign,
-	reply,
 	type Response,
 	rowsAsBlock,
 	warning,
@@ -22,7 +19,7 @@ import {
 	type Catalog,
 	Plain,
 } from "../../framework";
-import { colorOfStyle, managesServer, type PanelButton } from "./stored-panel";
+import { colorOfStyle, type PanelButton } from "./stored-panel";
 import { grantedRole } from "./buttons";
 import { pickRoles } from "./role-picker";
 import { MAX_BUTTONS } from "./builder-state";
@@ -119,27 +116,11 @@ function postedButtons(
 		: undefined;
 }
 
-export const editButtonsAction = messageAction({
-	id: "buttons",
-	label: (t) => t.panels.posted.action,
-	async offer(ctx, m) {
-		return (
-			inServer(ctx) &&
-			m.authorId === ctx.guilds.botUserId &&
-			!!postedButtons(ctx, m) &&
-			(await managesServer(ctx))
-		);
-	},
+export const editButtonsAction = messageCommand({
+	name: "Edit role buttons",
+	oldId: "buttons",
+	requires: manageServer,
 	async run(ctx, m): Promise<Response> {
-		const no = await denial(ctx, manageServer, ctx.t.panels.posted.change);
-		if (no)
-			return reply(no, {
-				visibility: "private",
-				tone: "warning",
-			});
-		// the denial covers outside servers (manageServer requires one)
-		if (!inServer(ctx))
-			throw new Error("manageServer allowed outside a server");
 		const posted = postedButtons(ctx, m);
 		if (m.authorId !== ctx.guilds.botUserId || !posted)
 			return warning(ctx.t.panels.posted.notMine);

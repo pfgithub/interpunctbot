@@ -1,89 +1,128 @@
-// The message context menu. Discord shows a message command on every message (it can't be
-// limited to the bot's own), so the bot has exactly one, "interpunct" (right-click a
-// message, Apps → interpunct). It answers privately with a button for each action that
-// applies to that message and that user; features declare the actions
-// (`messageAction`). Modals can't hold buttons, so the menu is a message; a button
-// (`MSGACT|<action>|<channel>|<message>`) runs its action, which checks its permissions
-// again and answers: a modal, a reply. An action can also put its choices in the menu as
-// buttons of their own (`choices`, like a rank to give), so the most common thing takes
-// one press there instead of a second panel (`…|<message>|<choice>`).
+// Context menu commands: right-click (or long-press) a message or a member, then Apps.
+// Features declare them (`messageCommand`, `userCommand`); each is registered with Discord
+// as a command of its own and answers directly (a form, a private reply). Discord shows a
+// message command on every message, so each is registered for the members its
+// `requires.runner` permissions let use it (default_member_permissions, as slash commands
+// are), and its handler answers privately with why when it doesn't apply to that message.
+//
+// Menus already posted in chat have buttons `MSGACT|<oldId>|<channel>|<message>[|<choice>]`:
+// a press runs the message command with that `oldId` on the message, fetched again.
 
-import type { ChannelId, MessageId } from "../../lib/snowflake";
-import { ApplicationCommandType } from "discord-api-types/v10";
-import type { Ctx, FetchedMessage } from "./context";
-import { button, message, type Button } from "./message";
-import { localize, type LocalizedPlain, type PlainLike } from "./i18n";
-import { fail, reply, type Response } from "./response";
-import { MAX_ROWS, MAX_ROW_BUTTONS } from "./limits";
+import type { ChannelId, MessageId, UserId } from "../../lib/snowflake";
+import * as d from "discord-api-types/v10";
+import type { Ctx, CtxFor, FetchedMessage } from "./context";
+import { fail, type Response } from "./response";
+import type { Requires } from "./requires";
 
-/** The message command's name, as Discord shows it under Apps. */
-export const MESSAGE_MENU_NAME = "interpunct";
-/** The menu buttons' custom_id prefix; no route may take it. */
+/** The old menu buttons' custom_id prefix; no route may take it. */
 export const MESSAGE_ACTION_PREFIX = "MSGACT";
+/** characters in a context menu command's name */
+const MAX_NAME = 32;
 
-export type MessageAction = {
-	/** in the button's custom_id; lowercase letters */
-	id: string;
-	label: LocalizedPlain;
-	/** Offer it in the menu? A quiet check: no answer. */
-	offer(ctx: Ctx, message: FetchedMessage): boolean | Promise<boolean>;
+/** The member right-clicked, as the interaction resolved them. */
+export type TargetUser = { id: UserId; bot: boolean };
+
+type ContextDef<T, R extends Requires> = {
 	/**
-	 * Its button (no choice) or one of its choices was pressed: check again (and say why
-	 * not), then answer.
+	 * as Discord shows it under Apps, and how the bot knows it: a command's name, like a
+	 * slash command's
 	 */
-	run(
+	name: string;
+	/**
+	 * checked before `run`, as a command's are; `runner` also hides it from members without
+	 * those permissions, and `guild` offers it only in servers
+	 */
+	requires?: R;
+	run(ctx: CtxFor<R>, target: T): Response | Promise<Response>;
+};
+
+export type MessageCommand = {
+	name: string;
+	requires: Requires;
+	run(ctx: Ctx, message: FetchedMessage): Response | Promise<Response>;
+	/** its button's id in the old menus (lowercase letters) */
+	oldId?: string;
+	/** an old menu's button for one of its choices (`…|<message>|<choice>`) */
+	runChoice?(
 		ctx: Ctx,
 		message: FetchedMessage,
-		choice?: string,
+		choice: string,
 	): Response | Promise<Response>;
-	/**
-	 * Choices the menu shows as buttons of their own, after the actions' row (at most
-	 * MAX_CHOICES across the actions; more are left out). Its own button shows too when
-	 * `offer` says so.
-	 */
-	choices?(
-		ctx: Ctx,
-		message: FetchedMessage,
-	): MessageActionChoice[] | Promise<MessageActionChoice[]>;
 };
 
-type MessageActionChoice = {
-	label: PlainLike;
-	/** in the custom_id: no `|` */
-	value: string;
-	emoji?: string;
-	disabled?: boolean;
+export type UserCommand = {
+	name: string;
+	requires: Requires;
+	run(ctx: Ctx, user: TargetUser): Response | Promise<Response>;
 };
 
-/** `buttons` in rows, as many to a row as fit. */
-function inRows(buttons: Button<never>[]): Button<never>[][] {
-	const rows: Button<never>[][] = [];
-	for (let i = 0; i < buttons.length; i += MAX_ROW_BUTTONS)
-		rows.push(buttons.slice(i, i + MAX_ROW_BUTTONS));
-	return rows;
+function checkName(name: string): void {
+	if (!name || name.length > MAX_NAME)
+		throw new Error(
+			`a context menu command's name is 1 to ${MAX_NAME} characters: ${name}`,
+		);
 }
 
-/** Choice buttons in the menu: 3 full rows, under the actions' row. */
-export const MAX_CHOICES = 3 * MAX_ROW_BUTTONS;
-
-export function messageAction(def: MessageAction): MessageAction {
-	if (!/^[a-z]+$/.test(def.id))
-		throw new Error("message action ids are lowercase letters: " + def.id);
-	return def;
-}
-
-/** The menu's registration (src/bot/slash-sync.ts syncs it with the slash commands). */
-export type MessageCommandPayload = {
-	type: ApplicationCommandType.Message;
-	description: "";
-	default_member_permissions: null;
-};
-
-export function messageCommandPayload(): MessageCommandPayload {
+export function messageCommand<const R extends Requires = Requires>(
+	def: ContextDef<FetchedMessage, R> & {
+		oldId?: string;
+		runChoice?(
+			ctx: CtxFor<R>,
+			message: FetchedMessage,
+			choice: string,
+		): Response | Promise<Response>;
+	},
+): MessageCommand {
+	checkName(def.name);
+	if (def.oldId !== undefined && !/^[a-z]+$/.test(def.oldId))
+		throw new Error("old menu ids are lowercase letters: " + def.oldId);
+	// the ctx is a GuildCtx once `requires.guild` has been checked (as a command's is)
 	return {
-		type: ApplicationCommandType.Message,
+		name: def.name,
+		requires: def.requires ?? {},
+		run: (ctx, m) => def.run(ctx as CtxFor<R>, m),
+		...(def.oldId !== undefined && { oldId: def.oldId }),
+		...(def.runChoice && {
+			runChoice: (ctx: Ctx, m: FetchedMessage, choice: string) =>
+				def.runChoice!(ctx as CtxFor<R>, m, choice),
+		}),
+	};
+}
+
+export function userCommand<const R extends Requires = Requires>(
+	def: ContextDef<TargetUser, R>,
+): UserCommand {
+	checkName(def.name);
+	return {
+		name: def.name,
+		requires: def.requires ?? {},
+		run: (ctx, user) => def.run(ctx as CtxFor<R>, user),
+	};
+}
+
+/** A context menu command's registration (src/bot/slash-sync.ts syncs it with the slash commands). */
+export type ContextMenuPayload = {
+	type: d.ApplicationCommandType.Message | d.ApplicationCommandType.User;
+	name: string;
+	description: "";
+	/** the permissions a member needs to see it, as a bit string; null: everyone */
+	default_member_permissions: string | null;
+	contexts?: d.InteractionContextType[];
+};
+
+export function contextMenuPayload(
+	type: ContextMenuPayload["type"],
+	cmd: MessageCommand | UserCommand,
+	seenBy: (requires: Requires) => string | null,
+): ContextMenuPayload {
+	return {
+		type,
+		name: cmd.name,
 		description: "",
-		default_member_permissions: null,
+		default_member_permissions: seenBy(cmd.requires),
+		...(cmd.requires.guild && {
+			contexts: [d.InteractionContextType.Guild],
+		}),
 	};
 }
 
@@ -92,66 +131,19 @@ export function messageUrl(ctx: Ctx, m: FetchedMessage): string {
 	return `https://discord.com/channels/${ctx.guild?.id ?? "@me"}/${m.channelId}/${m.id}`;
 }
 
-/** The menu for the message right-clicked: the actions that apply, as buttons. */
-export async function showMessageMenu(
-	actions: Iterable<MessageAction>,
-	ctx: Ctx,
-	channelId: ChannelId,
-	messageId: MessageId,
-): Promise<Response> {
-	const target = await ctx.discord.fetchMessage(channelId, messageId);
-	const menu = ctx.t.framework.menu;
-	if (!target) return fail(menu.messageGone);
-	const buttons: Button<never>[] = [];
-	const choices: Button<never>[] = [];
-	const id = (action: MessageAction, ...more: string[]) =>
-		[
-			MESSAGE_ACTION_PREFIX,
-			action.id,
-			target.channelId,
-			target.id,
-			...more,
-		].join("|");
-	for (const action of actions) {
-		if (await action.offer(ctx, target))
-			buttons.push(
-				button({
-					label: localize(action.label, ctx.t),
-					customId: id(action),
-				}),
-			);
-		for (const c of (await action.choices?.(ctx, target)) ?? [])
-			choices.push(
-				button({
-					label: c.label,
-					...(c.emoji ? { emoji: c.emoji } : {}),
-					...(c.disabled ? { disabled: true } : {}),
-					customId: id(action, c.value),
-				}),
-			);
-	}
-	if (!buttons.length && !choices.length)
-		return reply(menu.nothingToDo, {
-			visibility: "private",
-		});
-	// a message holds MAX_ROWS rows: the actions first, then the choices; what doesn't fit is left out
-	const rows = [
-		...inRows(buttons),
-		...inRows(choices.slice(0, MAX_CHOICES)),
-	].slice(0, MAX_ROWS);
-	return reply(message(menu.whatToDo(messageUrl(ctx, target)), rows), {
-		visibility: "private",
-	});
-}
-
-/** A menu button was pressed: `parts` are its custom_id's after the prefix. */
-export async function runMessageAction(
-	actions: ReadonlyMap<string, MessageAction>,
+/**
+ * An old menu's button was pressed: `parts` are its custom_id's after the prefix. Runs the
+ * command it stands for on the message, fetched again; `check` checks the command's
+ * requirements first (undefined: allowed).
+ */
+export async function runOldMenuButton(
+	commands: ReadonlyMap<string, MessageCommand>,
 	ctx: Ctx,
 	[id, channelId, messageId, choice]: string[],
+	check: (cmd: MessageCommand) => Promise<Response | undefined>,
 ): Promise<Response> {
-	const action = id === undefined ? undefined : actions.get(id);
-	if (!action) return fail(ctx.t.framework.menu.actionGone);
+	const cmd = id === undefined ? undefined : commands.get(id);
+	if (!cmd) return fail(ctx.t.framework.menu.actionGone);
 	const target =
 		channelId && messageId
 			? // the ids the bot put in its own custom_id
@@ -161,5 +153,9 @@ export async function runMessageAction(
 				)
 			: undefined;
 	if (!target) return fail(ctx.t.framework.menu.messageGoneNow);
-	return await action.run(ctx, target, choice);
+	const denied = await check(cmd);
+	if (denied) return denied;
+	return choice !== undefined && cmd.runChoice
+		? await cmd.runChoice(ctx, target, choice)
+		: await cmd.run(ctx, target);
 }

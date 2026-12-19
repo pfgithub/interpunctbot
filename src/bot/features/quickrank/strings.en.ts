@@ -19,15 +19,15 @@ const mainPage = `## Quickrank
 
 Quickrank lets your moderators give members one or more roles quickly:
 - by reacting to the member's message with a rank emoji, then ✅: the quickest way
-- from the member's message: right-click it (or long-press it), then Apps → interpunct, then the rank
+- from the member's message: right-click it (or long-press it), then Apps → Give rank, then the rank. Right-click the member instead to give them a rank without a message.
 - by name, with {Command|rank}
 
 A rank can also give other roles with it, so ranking someone SUB-10 can give SUB-15 and SUB-20 as well.
 
 ### What it looks like
-Apps → interpunct on a member's message has a button for each rank you may give: one tap gives it. When there are more ranks than fit, or timed ranks, **Give a rank** there opens every rank and a box for the member's time.
+Apps → **Give rank** on a member's message shows a button for each rank you may give: one tap gives it. With timed ranks, **Type their time** there opens a box for the member's time.
 
-Every way of giving a rank says the same in the channel: "@member got @SUB-10 for this, from @verifier." It's a reply to the member's message when the rank is for one (the menu and reactions), so the channel sees which message got which rank. It pings the member only. From the menu, {Command|rank} and a ticket's rank menu you also get a private Undo, which takes the roles back and says so on the announcement. After a reaction, take your ✅ off within 15 minutes to do the same.
+Every way of giving a rank says the same in the channel: "@member got @SUB-10 for this, from @verifier." It's a reply to the member's message when the rank is for one (Give rank on a message, and reactions), so the channel sees which message got which rank. It pings the member only. From Give rank, {Command|rank} and a ticket's rank menu you also get a private Undo, which takes the roles back and says so on the announcement. After a reaction, take your ✅ off within 15 minutes to do the same.
 
 In a ticket, the first message has a rank menu: the ranks you pick go to the member who opened the ticket.
 
@@ -66,7 +66,7 @@ Open {Command|quickrank} and press **Add a rank** for each one: pick the role, g
 Under "Who can give ranks" on the panel, pick roles like {Mention|@Verifiers}. Members with one of them can give every rank, so don't make admin roles ranks.
 
 ### 4. Try it
-React to a member's message with a rank's emoji, then ✅. Or right-click it, then Apps → interpunct, then the rank. To change or delete a rank, press **Edit** on it in {Command|quickrank}; after **Delete this rank**, **Undo** puts it back.`;
+React to a member's message with a rank's emoji, then ✅. Or right-click it, then Apps → Give rank, then the rank. To change or delete a rank, press **Edit** on it in {Command|quickrank}; after **Delete this rank**, **Undo** puts it back.`;
 
 export const en = defineCatalog({
 	/** the guide and error pages (docs text) */
@@ -161,16 +161,17 @@ export const en = defineCatalog({
 	},
 	/** Give a rank: the menu on a member's message, and its panel (give.ts, give-view.ts) */
 	give: {
-		/** the message action's button */
-		action: "Give a rank",
-		/** a rank's own button in the menu */
-		giveRank: (rank: string): Plain => plain`Give ${rank}`,
 		cantRank: md`You need the **Manage Roles** permission or a quickrank role to give ranks.`,
 		cantTakeBack: md`You need the **Manage Roles** permission or a quickrank role to take ranks back.`,
 		/** `call` is /quickrank */
 		noRanks: (call: Text) =>
 			md`There are no ranks you can give. To set them up, use ${call}.`,
 		memberLeft: "The member who sent that message left the server.",
+		// prettier-ignore
+		botMessage: md`That's inter·punct's own message: give a rank on the member's message.`,
+		// prettier-ignore
+		toBot: md`Bots can't be given ranks.`,
+		notMember: (member: Text) => md`${member} isn't on the server.`,
 		gone: "That rank can't be given any more.",
 		/** a role's name when the server doesn't have it */
 		deletedRole: "deleted role",
@@ -212,6 +213,11 @@ export const en = defineCatalog({
 			notes.length
 				? md`Give ${member} a rank for their message:\n${snippet}\n-# ${joinWith(notes, " · ")}`
 				: md`Give ${member} a rank for their message:\n${snippet}`,
+		/** the panel opened on the member, with no message of theirs */
+		pickMember: (member: Text, notes: readonly Text[]) =>
+			notes.length
+				? md`Give ${member} a rank:\n-# ${joinWith(notes, " · ")}`
+				: md`Give ${member} a rank:`,
 		typeTime: "Type their time",
 		/** the form for the member's time */
 		timeForm: {
@@ -296,7 +302,7 @@ export const en = defineCatalog({
 		whoCanRank: md`**Who can give ranks**\n-# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:`,
 		onlyManageRoles: "Only members with Manage Roles",
 		// prettier-ignore
-		howToGive: md`-# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.`,
+		howToGive: md`-# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or \`/rank\`.`,
 		addRank: "Add a rank",
 		// prettier-ignore
 		addMany: md`**Add many ranks at once**\n-# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.`,
@@ -306,7 +312,7 @@ export const en = defineCatalog({
 		chooseRole: md`Choose the role this rank gives.`,
 		givesWith: (role: Text, also: Text) => md`${role}, and with it ${also}`,
 		// prettier-ignore
-		fromMessage: md`from the member's message (**Apps** → **interpunct**)`,
+		fromMessage: md`from the member's message (**Apps** → **Give rank**)`,
 		byReacting: (emoji: Text) => md`by reacting with ${emoji}`,
 		withRank: (names: Text) => md`with \`/rank\` and ${names}`,
 		forTime: (under: Text) => md`for a time ${under}`,

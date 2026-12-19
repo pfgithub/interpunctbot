@@ -1,4 +1,4 @@
-// View source (Apps → interpunct): a message's text with its formatting, for anyone who can
+// View source (Apps → View source): a message's text with its formatting, for anyone who can
 // read its channel, privately. Text that fits shows in a code block, ready to copy; longer
 // text comes as a file. A fancy message of the bot's shows its design code, with a link
 // that opens it in the editor.
@@ -25,7 +25,7 @@ import {
 import { markdownOf } from "../../framework";
 
 /** The user can read `m`'s channel and its history. */
-export function canReadSource(ctx: Ctx, m: FetchedMessage): boolean {
+function canReadSource(ctx: Ctx, m: FetchedMessage): boolean {
 	return runnerHasIn(ctx, m.channelId, P.ViewChannel | P.ReadMessageHistory);
 }
 
