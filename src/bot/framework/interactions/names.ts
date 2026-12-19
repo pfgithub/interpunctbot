@@ -3,7 +3,7 @@
 import * as d from "discord-api-types/v10";
 import { FORM_PREFIX } from "../elements/forms";
 import type { Surface } from "../context";
-import { MESSAGE_ACTION_PREFIX, MESSAGE_MENU_NAME } from "../menu";
+import { MESSAGE_ACTION_PREFIX } from "../menu";
 import { usageName } from "../usage";
 import type { Target } from "./target";
 
@@ -31,11 +31,12 @@ export function namesOf(
 				usage: ["slash", usageName.slash(target.path)],
 				source: "cmd:" + target.command.name,
 			};
-		case "menu":
-			return {
-				usage: ["context_menu", MESSAGE_MENU_NAME],
-				source: "menu:" + MESSAGE_MENU_NAME,
-			};
+		case "message":
+		case "user": {
+			// a message and a user command may share a name
+			const name = `${target.kind} ${target.command.name}`;
+			return { usage: ["context_menu", name], source: "menu:" + name };
+		}
 		case "unknown":
 			// a command that's gone: counted under "unknown" names, never its own
 			return {

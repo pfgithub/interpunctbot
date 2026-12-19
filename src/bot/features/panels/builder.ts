@@ -8,7 +8,7 @@
 // and Post posts it; the builder then links to the posted message. Saved panels open from
 // a menu in the builder.
 //
-// Apps → interpunct → Edit buttons on a posted message (posted-message.ts) opens the same
+// Apps → Edit role buttons on a posted message (posted-message.ts) opens the same
 // builder, and Save changes the message in place; "Post a copy" posts it elsewhere too.
 // The role buttons are GRANTROLE buttons (buttons.ts): a member presses once to get the
 // role and again to take it off. What the builder shows is builder-view.ts.

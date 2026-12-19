@@ -1,14 +1,15 @@
-// Give a rank from the member's message. A moderator right-clicks (or long-presses) the
-// message a member posted, like a speedrun submission, and picks Apps → interpunct. The
-// menu that opens has a button per rank they may give, each with its emoji: one tap gives
-// it (the ranks it also gives come with it). When the server has more ranks than fit, or
-// timed ranks, the menu also has Give a rank: a private panel with every rank and "Type
-// their time", a box for the member's time. The announcement is a reply to that message,
-// so the channel sees which run got which rank; the panel then shows an Undo, which takes
-// the roles back and says so on the announcement.
+// Give a rank from the member's message, or to the member. A moderator right-clicks (or
+// long-presses) the message a member posted, like a speedrun submission, and picks
+// Apps → Give rank: a private panel with a button per rank they may give, each with its
+// emoji (one tap gives it, with the ranks it also gives), and "Type their time", a box for
+// the member's time, when the server has timed ranks. The announcement is a reply to that
+// message, so the channel sees which run got which rank; the panel then shows an Undo,
+// which takes the roles back and says so on the announcement. Apps → Give rank on the
+// member (right-click their name) opens the same panel for them, and the announcement goes
+// in the channel on its own.
 //
-// Taps on a phone: hold the message, Apps, interpunct, the rank (4). Reacting with a
-// rank's emoji (reactions.ts) is the quickest way: hold, the emoji, ✅ (3).
+// Taps on a phone: hold the message, Apps, Give rank, the rank (4). Reacting with a rank's
+// emoji (reactions.ts) is the quickest way: hold, the emoji, ✅ (3).
 
 import { optional } from "../../../lib/optional";
 import { RESTJSONErrorCodes } from "discord-api-types/v10";
@@ -26,10 +27,9 @@ import {
 	fail,
 	type FetchedMessage,
 	type GuildCtx,
-	inServer,
 	type InServer,
-	MAX_CHOICES,
-	messageAction,
+	messageCommand,
+	userCommand,
 	refusedForPermission,
 	reply,
 	type Response,
@@ -65,7 +65,7 @@ import {
 	type State,
 	type Target,
 } from "./give-view";
-import { cut, ranksOf, roleList, type Rank } from "./ranks";
+import { ranksOf, roleList, type Rank } from "./ranks";
 import type {
 	GuildId,
 	MessageId,
@@ -107,13 +107,29 @@ async function authorMember(ctx: GuildCtx, m: FetchedMessage) {
 }
 
 /** The panel's state for a member's message, before anything is given. */
-async function initialState(
+function initialState(
 	ctx: GuildCtx,
 	r: Ranker,
 	ranks: Rank[],
 	m: FetchedMessage,
 	memberRoles: readonly RoleId[],
-): Promise<State> {
+): State {
+	return {
+		...memberState(ctx, r, ranks, m.authorId, memberRoles),
+		channel: m.channelId,
+		message: m.id,
+		snippet: quotedLine(ctx.t, m).node,
+	};
+}
+
+/** The panel's state for the member, in this channel with no message, before anything is given. */
+function memberState(
+	ctx: GuildCtx,
+	r: Ranker,
+	ranks: Rank[],
+	member: UserId,
+	memberRoles: readonly RoleId[],
+): State {
 	const name = (id: RoleId) => roleName(ctx, r.guildId, id);
 	// a button shows a custom emoji by its id; the name is for everywhere else
 	const emojiOf = (id: string) => {
@@ -122,10 +138,9 @@ async function initialState(
 	};
 	const emojis = ranks.map((x) => (x.emoji ? emojiOf(x.emoji) : undefined));
 	return {
-		channel: m.channelId,
-		message: m.id,
-		member: m.authorId,
-		snippet: quotedLine(ctx.t, m).node,
+		channel: ctx.channelId,
+		member,
+		snippet: "",
 		ranks: ranks.map((x, i) => ({
 			role: x.role,
 			label: plainOf(name(x.role)).slice(0, 80),
@@ -147,65 +162,79 @@ async function initialState(
 	};
 }
 
-/** Whether the ranks fit in the interpunct menu itself, one button each. */
-const inMenu = (ranks: Rank[]) => ranks.length <= MAX_CHOICES;
-
-export const giveAction = messageAction({
-	id: "rank",
-	label: (t) => t.quickrank.give.action,
-	// its own button only when the menu can't give every rank: too many, or a time to type
-	async offer(ctx, m) {
-		if (!inServer(ctx) || m.authorId === ctx.guilds.botUserId) return false;
-		const r = await ranking(ctx);
-		const ranks = r ? ranksFor(ctx, r) : [];
-		return (
-			ranks.length > 0 &&
-			(!inMenu(ranks) || ranks.some((x) => x.time !== undefined))
-		);
-	},
-	// otherwise each rank is a button in the menu: one press gives it
-	async choices(ctx, m) {
-		if (!inServer(ctx) || m.authorId === ctx.guilds.botUserId) return [];
-		const r = await ranking(ctx);
-		const ranks = r ? ranksFor(ctx, r) : [];
-		if (!r || !ranks.length || !inMenu(ranks)) return [];
-		const member = await authorMember(ctx, m);
-		if (!member) return [];
-		return (await initialState(ctx, r, ranks, m, member.roles)).ranks.map(
-			(x) => ({
-				label: cut(ctx.t.quickrank.give.giveRank(x.label), 80),
-				value: x.role,
-				...(x.emoji ? { emoji: x.emoji } : {}),
-				...(x.has ? { disabled: true } : {}),
-			}),
-		);
-	},
-	async run(ctx, m, choice) {
-		// offered only in servers (offer and choices above), its buttons on the menu's answer there
-		if (!inServer(ctx)) throw new Error("rank given outside a server");
-		const r = await ranking(ctx);
-		if (!r) return fail(ctx.t.quickrank.give.cantRank);
-		const ranks = ranksFor(ctx, r);
-		if (!ranks.length)
-			return fail(
+/** The ranks the ctx's user may give, or why there are none to give. */
+async function givable(
+	ctx: GuildCtx,
+): Promise<{ r: Ranker; ranks: Rank[] } | { response: Response }> {
+	const r = await ranking(ctx);
+	if (!r) return { response: fail(ctx.t.quickrank.give.cantRank) };
+	const ranks = ranksFor(ctx, r);
+	if (!ranks.length)
+		return {
+			response: fail(
 				ctx.t.quickrank.give.noRanks(
 					await callOf(ctx, quickrankCommand),
 				),
-			);
+			),
+		};
+	return { r, ranks };
+}
+
+/** Apps → Give rank on a member's message: the panel, its ranks as buttons. */
+export const giveAction = messageCommand({
+	name: "Give rank",
+	oldId: "rank",
+	// Manage Roles or a quickrank role, which no permission bit can say: offered to everyone
+	requires: { guild: true },
+	async run(ctx, m) {
+		if (m.authorId === ctx.guilds.botUserId)
+			return fail(ctx.t.quickrank.give.botMessage);
+		const g = await givable(ctx);
+		if ("response" in g) return g.response;
 		const member = await authorMember(ctx, m);
 		if (!member) return fail(ctx.t.quickrank.give.memberLeft);
-		const state = await initialState(ctx, r, ranks, m, member.roles);
-		if (choice === undefined)
-			return await givePanel.create(ctx, state, {
-				visibility: "private",
-			});
-		// a rank's button in the menu: give it, then the same panel with its Undo
-		// the choice is a rank's role (choices above)
+		return await givePanel.create(
+			ctx,
+			initialState(ctx, g.r, g.ranks, m, member.roles),
+			{ visibility: "private" },
+		);
+	},
+	// a rank's own button in an old menu: give it, then the same panel with its Undo
+	async runChoice(ctx, m, choice) {
+		const g = await givable(ctx);
+		if ("response" in g) return g.response;
+		const member = await authorMember(ctx, m);
+		if (!member) return fail(ctx.t.quickrank.give.memberLeft);
+		const state = initialState(ctx, g.r, g.ranks, m, member.roles);
+		// the choice is a rank's role, as the old menu put it in its custom_id
 		const result = await give(ctx, state, new Set([choice as RoleId]));
 		if ("response" in result) return result.response;
 		return await givePanel.create(
 			ctx,
 			{ ...state, given: result.given },
+			{ visibility: "private" },
+		);
+	},
+});
+
+/** Apps → Give rank on a member: the same panel, for them, with no message of theirs. */
+export const giveToMember = userCommand({
+	name: "Give rank",
+	requires: { guild: true },
+	async run(ctx, user) {
+		if (user.bot) return fail(ctx.t.quickrank.give.toBot);
+		const g = await givable(ctx);
+		if ("response" in g) return g.response;
+		const member = await ctx.discord.member(ctx.guild.id, user.id);
+		if (!member)
+			return fail(
+				ctx.t.quickrank.give.notMember(
+					mention({ user: user.id, ping: false }),
+				),
+			);
+		return await givePanel.create(
+			ctx,
+			memberState(ctx, g.r, g.ranks, user.id, member.roles),
 			{ visibility: "private" },
 		);
 	},

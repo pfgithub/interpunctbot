@@ -1,5 +1,5 @@
 // Message tools: /send writes a message for the bot to post in one channel or several;
-// Apps → interpunct → Edit and View source on a message; the old commands that did these
+// Apps → Edit message and View source on a message; the old commands that did these
 // by a link say where they went.
 
 import { deflateRawSync } from "node:zlib";
@@ -816,10 +816,10 @@ describe("message tools", () => {
 		expect(replies).toMatchInlineSnapshot(`
 			[
 			  "<@<user:owner>>, \`ip!sendmsg\` has a new home. Use </send:<id>>: it opens a form for the message and the channels.",
-			  "<@<user:owner>>, \`ip!editmsg\` has a new home. To edit a message inter·punct sent, right-click it (on a phone, hold it), then **Apps** → **interpunct** → **Edit**.",
-			  "<@<user:owner>>, \`ip!updatemsg\` has a new home. To edit a message inter·punct sent, right-click it (on a phone, hold it), then **Apps** → **interpunct** → **Edit**.",
-			  "<@<user:owner>>, \`ip!viewmsgsource\` has a new home. To see a message's text with its formatting, right-click it (on a phone, hold it), then **Apps** → **interpunct** → **View source**.",
-			  "<@<user:owner>>, \`editmsg\` has a new home. To edit a message inter·punct sent, right-click it (on a phone, hold it), then **Apps** → **interpunct** → **Edit**.",
+			  "<@<user:owner>>, \`ip!editmsg\` has a new home. To edit a message inter·punct sent, right-click it (on a phone, hold it), then **Apps** → **Edit message**.",
+			  "<@<user:owner>>, \`ip!updatemsg\` has a new home. To edit a message inter·punct sent, right-click it (on a phone, hold it), then **Apps** → **Edit message**.",
+			  "<@<user:owner>>, \`ip!viewmsgsource\` has a new home. To see a message's text with its formatting, right-click it (on a phone, hold it), then **Apps** → **View source**.",
+			  "<@<user:owner>>, \`editmsg\` has a new home. To edit a message inter·punct sent, right-click it (on a phone, hold it), then **Apps** → **Edit message**.",
 			]
 		`);
 	});
@@ -842,16 +842,11 @@ describe("message tools", () => {
 	});
 
 	describe("View source", () => {
-		/** Apps → interpunct → View source on `msg`, by `user`: the answer. */
+		/** Apps → View source on `msg`, by `user`: the answer. */
 		async function viewSource(msg: FakeMessage, user: FakeUser) {
-			const id = `MSGACT|source|${msg.channel_id}|${msg.id}`;
-			const menuMessage = t.discord.botMessageWith(
-				t.discord.channels.get(msg.channel_id)!,
-				[id],
-			);
 			const start = t.discord.mark();
 			const r = await t.discord.waitForInteractionResponse(
-				t.discord.clickButton(menuMessage, user, id),
+				t.discord.messageCommand(msg, user, "View source"),
 			);
 			const call = t.discord.callsSince(start, (c) =>
 				c.route.endsWith("/callback"),
@@ -974,72 +969,126 @@ describe("message tools", () => {
 		});
 	});
 
-	describe("the right-click menu (Apps → interpunct)", () => {
-		async function menu(
-			s: ReturnType<typeof setup>,
-			msg: FakeMessage,
-			user: FakeUser,
-		) {
-			const ix = t.discord.messageCommand(msg, user, "interpunct");
-			const r = await t.discord.waitForInteractionResponse(ix);
-			expect(r.type).toBe(4);
-			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
-			const buttons = buttonsOf(r.data);
-			return {
-				r,
-				buttons,
-				labels: buttons.map((b) => b.label),
-				// the menu as the message its user sees
-				message: t.discord.replyMessage(ix),
-			};
-		}
-		/** Press a button of the menu. */
-		async function press(
-			opened: { message: FakeMessage },
-			user: FakeUser,
-			button: Component | undefined,
-		) {
-			const ix = t.discord.clickButton(
-				opened.message,
-				user,
-				button!.custom_id!,
-			);
+	describe("the message commands (right-click, Apps)", () => {
+		/** Apps → `name` on `msg`, by `user`: the answer. */
+		async function apps(msg: FakeMessage, user: FakeUser, name: string) {
+			const ix = t.discord.messageCommand(msg, user, name);
 			return await t.discord.waitForInteractionResponse(ix);
 		}
 
-		it("is the only message command registered", async () => {
-			const messageCommands = [
-				...t.discord.registeredCommands.values(),
-			].filter((c) => c.type === 3);
-			expect(messageCommands.map((c) => c.name)).toEqual(["interpunct"]);
+		it("registers each command for whoever may use it, in servers", async () => {
+			await t.bot.waitForEvent({ event: "slashCommandsSynced" });
+			const menus = [...t.discord.registeredCommands.values()]
+				.filter((c) => c.type === 3 || c.type === 2)
+				.map((c) => [
+					c.type === 3 ? "message" : "user",
+					c.name,
+					c.default_member_permissions,
+					c.contexts,
+					c.description,
+				]);
+			expect(menus).toMatchInlineSnapshot(`
+				[
+				  [
+				    "message",
+				    "Save as reply",
+				    "32",
+				    [
+				      0,
+				    ],
+				    "",
+				  ],
+				  [
+				    "message",
+				    "Answer with saved reply",
+				    null,
+				    [
+				      0,
+				    ],
+				    "",
+				  ],
+				  [
+				    "message",
+				    "Remind me about this",
+				    null,
+				    [
+				      0,
+				    ],
+				    "",
+				  ],
+				  [
+				    "message",
+				    "Edit role buttons",
+				    "32",
+				    [
+				      0,
+				    ],
+				    "",
+				  ],
+				  [
+				    "message",
+				    "Edit message",
+				    "8192",
+				    [
+				      0,
+				    ],
+				    "",
+				  ],
+				  [
+				    "message",
+				    "View source",
+				    null,
+				    [
+				      0,
+				    ],
+				    "",
+				  ],
+				  [
+				    "message",
+				    "Delete from here down",
+				    "8192",
+				    [
+				      0,
+				    ],
+				    "",
+				  ],
+				  [
+				    "message",
+				    "Give rank",
+				    null,
+				    [
+				      0,
+				    ],
+				    "",
+				  ],
+				  [
+				    "user",
+				    "Challenge to a game",
+				    null,
+				    [
+				      0,
+				    ],
+				    "",
+				  ],
+				  [
+				    "user",
+				    "Give rank",
+				    null,
+				    [
+				      0,
+				    ],
+				    "",
+				  ],
+				]
+			`);
 		});
 
-		it("on my message: Edit and View source; Edit opens the modal and the submit edits", async () => {
+		it("Edit message on my message opens the modal, and the submit edits", async () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
 			await run(s.general, s.owner, "ip!cube");
 			const msg = t.discord.botMessagesIn(s.general).at(-1)!;
-			const opened = await menu(s, msg, s.owner);
-			const { r, labels, buttons } = opened;
-			// Manage Server: saving it as a saved reply too
-			// and Manage Messages: deleting from it down, last
-			expect(labels).toEqual([
-				"Save as a saved reply",
-				"Edit",
-				"View source",
-				"Delete from here down",
-			]);
-			expect(t.discord.redact(r.data.content)).toBe(
-				"What do you want to do with " +
-					t.discord.redact(linkTo(s.guild, msg)) +
-					"?",
-			);
-
-			const modal = await press(
-				opened,
-				s.owner,
-				buttons.find((b) => b.label === "Edit"),
-			);
+			const modal = await apps(msg, s.owner, "Edit message");
 			expect(modal.type).toBe(9);
 			expect(modal.data.custom_id).toMatch(
 				new RegExp(`^EDITMSG\\|${s.general.id}\\|${msg.id}\\|~~f\\w+$`),
@@ -1049,16 +1098,16 @@ describe("message tools", () => {
 				s.general,
 				s.owner,
 				modal.data.custom_id,
-				"edited from the menu",
+				"edited from Apps",
 			);
 			const done = await t.discord.waitForInteractionResponse(ix);
 			expect(t.discord.redact(done.data.content)).toBe(
 				"<:success:0> Edited!",
 			);
-			expect(msg.content).toBe("edited from the menu");
+			expect(msg.content).toBe("edited from Apps");
 		});
 
-		it("on someone else's message, or without Manage Messages: only View source", async () => {
+		it("says why when it doesn't apply: someone else's message, no Manage Messages", async () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
 			const theirs = t.discord.userSends(
@@ -1066,77 +1115,33 @@ describe("message tools", () => {
 				s.member,
 				"some **markdown**",
 			);
-			expect((await menu(s, theirs, s.owner)).labels).toEqual([
-				"Save as a saved reply",
-				"View source",
-				"Delete from here down",
-			]);
 			await run(s.general, s.owner, "ip!cube");
 			const mine = t.discord.botMessagesIn(s.general).at(-1)!;
-			expect((await menu(s, mine, s.member)).labels).toEqual([
-				"View source",
+			const answers = [
+				await apps(theirs, s.owner, "Edit message"),
+				await apps(mine, s.member, "Edit message"),
+			].map((r) => [
+				r.data.flags & EPHEMERAL,
+				t.discord.redact(r.data.content),
 			]);
+			expect(answers).toMatchInlineSnapshot(`
+				[
+				  [
+				    64,
+				    "<:error:0> That message was sent by <@<user:member>>, but inter·punct can only edit its own messages.",
+				  ],
+				  [
+				    64,
+				    "<:error:0> You need the **Manage Messages** permission in this channel to use **Edit message**.",
+				  ],
+				]
+			`);
 
-			const opened = await menu(s, theirs, s.member);
-			const r = await press(opened, s.member, opened.buttons[0]);
+			const r = await apps(theirs, s.member, "View source");
 			expect(t.discord.redact(r.data.content)).toContain(
 				"```\nsome **markdown**\n```",
 			);
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
-		});
-
-		it("registers the message command", async () => {
-			await t.bot.waitForEvent({ event: "slashCommandsSynced" });
-			const posted = t.discord.calls.find(
-				(c) =>
-					c.route === "POST /applications/:app/commands" &&
-					c.body.name === "interpunct",
-			);
-			expect(posted?.body).toMatchInlineSnapshot(`
-				{
-				  "default_member_permissions": null,
-				  "description": "",
-				  "name": "interpunct",
-				  "type": 3,
-				}
-			`);
-		});
-
-		it("nothing applies: says so", async () => {
-			const s = setup();
-			const noHistory = s.guild.addChannel("nohistory", {
-				overwrites: [
-					{
-						id: s.guild.id,
-						type: 0,
-						allow: 0n,
-						deny: Perm.ReadMessageHistory,
-					},
-					{
-						id: t.discord.botUser.id,
-						type: 1,
-						allow: Perm.ViewChannel | Perm.ReadMessageHistory,
-						deny: 0n,
-					},
-				],
-			});
-			t.discord.deliverGuild(s.guild);
-			const theirs = t.discord.userSends(noHistory, s.owner, "hi");
-			const ix = t.discord.messageCommand(theirs, s.member, "interpunct");
-			const r = await t.discord.waitForInteractionResponse(ix);
-			expect([
-				r.type,
-				r.data.flags,
-				t.discord.redact(r.data.content),
-				r.data.components ?? [],
-			]).toMatchInlineSnapshot(`
-				[
-				  4,
-				  64,
-				  "There's nothing to do with this message.",
-				  [],
-				]
-			`);
 		});
 
 		it("a message the bot can't fetch any more", async () => {
@@ -1144,8 +1149,7 @@ describe("message tools", () => {
 			t.discord.deliverGuild(s.guild);
 			const theirs = t.discord.userSends(s.general, s.member, "hi");
 			t.discord.userDeletes(theirs);
-			const ix = t.discord.messageCommand(theirs, s.owner, "interpunct");
-			const r = await t.discord.waitForInteractionResponse(ix);
+			const r = await apps(theirs, s.owner, "View source");
 			expect([r.type, r.data.flags, t.discord.redact(r.data.content)])
 				.toMatchInlineSnapshot(`
 					[
@@ -1156,7 +1160,21 @@ describe("message tools", () => {
 				`);
 		});
 
-		it("buttons with an unknown action, or for a deleted message", async () => {
+		it("the old single command, still in a member's Apps until Discord catches up, says it's gone", async () => {
+			const s = setup();
+			t.discord.deliverGuild(s.guild);
+			const theirs = t.discord.userSends(s.general, s.member, "hi");
+			const r = await apps(theirs, s.owner, "interpunct");
+			expect([r.data.flags, t.discord.redact(r.data.content)])
+				.toMatchInlineSnapshot(`
+					[
+					  64,
+					  "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
+					]
+				`);
+		});
+
+		it("an old menu's buttons: an unknown action, a deleted message", async () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
 			const theirs = t.discord.userSends(s.general, s.member, "hi");
@@ -1181,7 +1199,7 @@ describe("message tools", () => {
 			`);
 		});
 
-		it("a permission removed between the menu and the button is refused", async () => {
+		it("an old menu's button checks the permission as it is now", async () => {
 			const s = setup();
 			const modRole = s.guild.addRole("mod", Perm.ManageMessages);
 			const mod = t.discord.createUser("mod");
@@ -1189,19 +1207,16 @@ describe("message tools", () => {
 			t.discord.deliverGuild(s.guild);
 			await run(s.general, s.owner, "ip!cube");
 			const msg = t.discord.botMessagesIn(s.general).at(-1)!;
-			const opened = await menu(s, msg, mod);
-			const { labels, buttons } = opened;
-			expect(labels).toEqual([
-				"Edit",
-				"View source",
-				"Delete from here down",
-			]);
+			const id = `MSGACT|edit|${s.general.id}|${msg.id}`;
+			const old = t.discord.botMessageWith(s.general, [id]);
 			s.guild.setRolePermissions(modRole, 0n);
 			s.guild.everyone.permissions &= ~Perm.ManageMessages;
-			const r = await press(opened, mod, buttons[0]);
+			const r = await t.discord.waitForInteractionResponse(
+				t.discord.clickButton(old, mod, id),
+			);
 			expect(r.type).toBe(4);
-			expect(t.discord.redact(r.data.content)).toBe(
-				"<:error:0> You need permission to Manage Messages in <#<channel:general>> in order to edit inter·punct's message.",
+			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
+				`"<:error:0> You need the **Manage Messages** permission in this channel to use **Edit message**."`,
 			);
 		});
 	});

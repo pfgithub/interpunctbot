@@ -22,6 +22,12 @@ function catalogs(): string[] {
 const FIRST_PERSON =
 	/(?:(?<![.\w'])|(?<=\\n))(I|I'm|I'll|I've|I'd|me|my|Me|My|myself)(?![\w':])/;
 
+/**
+ * Names of commands in the member's own voice, as Discord's menus word them ("Remind me
+ * about this" is what the member asks for): not the bot speaking.
+ */
+const MEMBER_VOICE = ["Remind me about this"];
+
 describe("catalogs", () => {
 	it("never have the bot say I, me or my", () => {
 		const found: string[] = [];
@@ -31,7 +37,11 @@ describe("catalogs", () => {
 				.forEach((line, i) => {
 					// comments and code aren't what the bot says
 					if (/^\s*(\/\/|\*|\/\*\*)/.test(line)) return;
-					if (FIRST_PERSON.test(line))
+					const said = MEMBER_VOICE.reduce(
+						(l, name) => l.replaceAll(name, ""),
+						line,
+					);
+					if (FIRST_PERSON.test(said))
 						found.push(
 							`${path.relative(SRC, file)}:${i + 1}: ${line.trim()}`,
 						);

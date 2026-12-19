@@ -276,6 +276,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "REMINDCANCEL",
     "REMINDDROP",
     "REMINDSNOOZE",
+    "REMINDMSG",
     "STYLES",
     "GAME",
     "fancylib",
@@ -301,6 +302,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         ],
         "default_member_permissions": "8224",
         "description": "Set up rules that delete messages a set time after they're sent.",
+        "name": "autodelete",
         "options": [],
         "type": 1,
       },
@@ -313,6 +315,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         ],
         "default_member_permissions": "8224",
         "description": "Publish every new message in announcement channels to the servers that follow them.",
+        "name": "autopublish",
         "options": [],
         "type": 1,
       },
@@ -325,6 +328,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         ],
         "default_member_permissions": null,
         "description": "Show this server's ID and where to get help with inter·punct's setup.",
+        "name": "diagnose",
         "options": [],
         "type": 1,
       },
@@ -337,6 +341,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         ],
         "default_member_permissions": null,
         "description": "See who can use one of this server's emojis, and choose the roles that can.",
+        "name": "emoji",
         "options": [
           {
             "autocomplete": true,
@@ -354,6 +359,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       {
         "default_member_permissions": null,
         "description": "Show help for a command or topic, or the list of topics.",
+        "name": "help",
         "options": [
           {
             "autocomplete": true,
@@ -374,6 +380,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         ],
         "default_member_permissions": "32",
         "description": "Choose the speedrun.com game for /wr and its default category, or turn the speedrun commands off.",
+        "name": "speedrun",
         "options": [],
         "type": 1,
       },
@@ -386,6 +393,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         ],
         "default_member_permissions": null,
         "description": "Show the world record in the server's speedrun.com game, with its leaderboard and rules.",
+        "name": "wr",
         "options": [
           {
             "autocomplete": true,
@@ -406,6 +414,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         ],
         "default_member_permissions": "8192",
         "description": "Delete the last messages in this channel, skipping pinned ones; filter by member, bots or text.",
+        "name": "purge",
         "options": [
           {
             "description": "How many of the last messages to look at, from 1 to 100",
@@ -447,6 +456,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         ],
         "default_member_permissions": "16",
         "description": "Set the slowmode of this channel or another to any time up to 6 hours, like 5s or 45m.",
+        "name": "slowmode",
         "options": [
           {
             "autocomplete": true,
@@ -483,6 +493,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         ],
         "default_member_permissions": "8192",
         "description": "Write a message and have inter·punct post it in this channel or several others.",
+        "name": "send",
         "options": [],
         "type": 1,
       },
@@ -492,6 +503,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       {
         "default_member_permissions": null,
         "description": "Post an image or file as a spoiler.",
+        "name": "spoiler",
         "options": [
           {
             "description": "The image or file to post as a spoiler",
@@ -518,6 +530,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         ],
         "default_member_permissions": "32",
         "description": "Everything inter·punct does on this server, in one panel: welcome messages, tickets, ranks and more.",
+        "name": "settings",
         "options": [],
         "type": 1,
       },
@@ -530,6 +543,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         ],
         "default_member_permissions": "36",
         "description": "Ban members who join with certain words in their name: the list of words, to add or remove some.",
+        "name": "autoban",
         "options": [],
         "type": 1,
       },
@@ -542,6 +556,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         ],
         "default_member_permissions": "268435504",
         "description": "Set up private channels where members talk to your staff.",
+        "name": "ticket",
         "options": [],
         "type": 1,
       },
@@ -554,6 +569,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         ],
         "default_member_permissions": "32",
         "description": "The server's saved replies and quote lists: add one, or edit or delete one.",
+        "name": "command",
         "options": [],
         "type": 1,
       },
@@ -563,6 +579,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       {
         "default_member_permissions": null,
         "description": "Check that inter·punct is answering; it replies with Pong.",
+        "name": "ping",
         "options": [],
         "type": 1,
       },
@@ -575,6 +592,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         ],
         "default_member_permissions": null,
         "description": "Get a DM from inter·punct with your message after the time you choose.",
+        "name": "remindme",
         "options": [
           {
             "autocomplete": true,
@@ -602,6 +620,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         ],
         "default_member_permissions": null,
         "description": "See your reminders in this server, and cancel them.",
+        "name": "reminders",
         "options": [],
         "type": 1,
       },
@@ -614,6 +633,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         ],
         "default_member_permissions": null,
         "description": "Count the members of this server, or the members who have a role.",
+        "name": "members",
         "options": [
           {
             "description": "Count only members with this role",
@@ -633,6 +653,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         ],
         "default_member_permissions": null,
         "description": "Show when someone joined Discord and when they joined this server.",
+        "name": "userinfo",
         "options": [
           {
             "description": "Who to look up",
@@ -649,6 +670,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       {
         "default_member_permissions": null,
         "description": "Post a minesweeper board made of spoilers, to open one square at a time.",
+        "name": "minesweeper",
         "options": [
           {
             "autocomplete": true,
@@ -669,6 +691,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         ],
         "default_member_permissions": null,
         "description": "Start a game in this channel: pick the game and who to play against.",
+        "name": "play",
         "options": [
           {
             "choices": [
@@ -755,6 +778,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         ],
         "default_member_permissions": "32",
         "description": "Post a message with buttons that give members roles or open links, or change one you posted.",
+        "name": "panel",
         "options": [],
         "type": 1,
       },
@@ -767,6 +791,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         ],
         "default_member_permissions": "32",
         "description": "Welcome and goodbye messages, and sending, editing and pinning the bot's messages.",
+        "name": "msgs",
         "options": [
           {
             "description": "Set up the welcome and goodbye messages: a panel with a form for each and a preview.",
@@ -792,6 +817,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         ],
         "default_member_permissions": null,
         "description": "Give a member one or more quickrank roles by name.",
+        "name": "rank",
         "options": [
           {
             "description": "The member to rank",
@@ -818,16 +844,129 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         ],
         "default_member_permissions": "32",
         "description": "Set up ranks: roles your moderators can give quickly, and who can give them.",
+        "name": "quickrank",
         "options": [],
         "type": 1,
       },
     ],
     [
-      "interpunct",
+      "3:Save as reply",
       {
+        "contexts": [
+          0,
+        ],
+        "default_member_permissions": "32",
+        "description": "",
+        "name": "Save as reply",
+        "type": 3,
+      },
+    ],
+    [
+      "3:Answer with saved reply",
+      {
+        "contexts": [
+          0,
+        ],
         "default_member_permissions": null,
         "description": "",
+        "name": "Answer with saved reply",
         "type": 3,
+      },
+    ],
+    [
+      "3:Remind me about this",
+      {
+        "contexts": [
+          0,
+        ],
+        "default_member_permissions": null,
+        "description": "",
+        "name": "Remind me about this",
+        "type": 3,
+      },
+    ],
+    [
+      "3:Edit role buttons",
+      {
+        "contexts": [
+          0,
+        ],
+        "default_member_permissions": "32",
+        "description": "",
+        "name": "Edit role buttons",
+        "type": 3,
+      },
+    ],
+    [
+      "3:Edit message",
+      {
+        "contexts": [
+          0,
+        ],
+        "default_member_permissions": "8192",
+        "description": "",
+        "name": "Edit message",
+        "type": 3,
+      },
+    ],
+    [
+      "3:View source",
+      {
+        "contexts": [
+          0,
+        ],
+        "default_member_permissions": null,
+        "description": "",
+        "name": "View source",
+        "type": 3,
+      },
+    ],
+    [
+      "3:Delete from here down",
+      {
+        "contexts": [
+          0,
+        ],
+        "default_member_permissions": "8192",
+        "description": "",
+        "name": "Delete from here down",
+        "type": 3,
+      },
+    ],
+    [
+      "3:Give rank",
+      {
+        "contexts": [
+          0,
+        ],
+        "default_member_permissions": null,
+        "description": "",
+        "name": "Give rank",
+        "type": 3,
+      },
+    ],
+    [
+      "2:Challenge to a game",
+      {
+        "contexts": [
+          0,
+        ],
+        "default_member_permissions": null,
+        "description": "",
+        "name": "Challenge to a game",
+        "type": 2,
+      },
+    ],
+    [
+      "2:Give rank",
+      {
+        "contexts": [
+          0,
+        ],
+        "default_member_permissions": null,
+        "description": "",
+        "name": "Give rank",
+        "type": 2,
       },
     ],
   ],

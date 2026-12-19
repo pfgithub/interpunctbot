@@ -8,7 +8,8 @@
 // sentence. Delete this rank deletes it at once, and the list then offers Undo. Who may
 // give ranks is a role menu on the panel itself.
 //
-// Giving a rank is in give.ts (Apps → interpunct on the member's message) and reactions.ts.
+// Giving a rank is in give.ts (Apps → Give rank on the member's message or the member) and
+// reactions.ts.
 
 import { openSettings } from "../settings";
 import { isPrototypeKey } from "../../../lib/safekeys";

@@ -72,15 +72,12 @@
 		{
 			"as": "mod",
 			"in": "announcements",
-			"menu": "interpunct",
+			"menu": "Edit message",
 			"on": {
 				"from": "bot",
 				"contains": "Tournament"
 			},
-			"note": "It's Sunday, not Saturday. Right-click the message in #announcements (on a phone, hold it), then Apps → interpunct: the same on both."
-		},
-		{
-			"click": "Edit"
+			"note": "It's Sunday, not Saturday. Right-click the message in #announcements (on a phone, hold it), then Apps → Edit message: the same on both."
 		},
 		{
 			"submit": {

@@ -98,7 +98,7 @@ inter·punct (only admin, admin used /settings):
   💬 **Saved replies**
   -# None yet.
   🔘 **Role buttons**
-  -# Post a message with buttons members press to get roles. To change one: Apps → interpunct → Edit buttons on it.
+  -# Post a message with buttons members press to get roles. To change one: Apps → Edit role buttons on it.
   🏁 **Speedrun**
   -# Off
   ⚙️ **General**
@@ -223,7 +223,7 @@ admin:
 inter·punct:
   @admin, :error: The message count is missing.
   This needs a number, written with digits, like 25.
-  Usage: \`ip!purge <message count>\`
+  Usage: \`ip!purge <message count> [member] [bots] [contains text]\`
   For example: \`ip!purge 4\`
   [Help: purge](<https://interpunct.info/help/channels/purge>)
 admin:
@@ -279,7 +279,7 @@ inter·punct (only owner, edited, owner used /quickrank):
   @Verified · \`verified\`
   **Who can give ranks**
   -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
-  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.
+  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or \`/rank\`.
   **Add many ranks at once**
   -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
   [‹ All settings]
@@ -323,11 +323,12 @@ inter·punct:
   Voice opens at 8 PM. Bring a friend!
 inter·punct (only admin, admin used a component):
   :success: Sent in #general.
+  [Go to message](<https://discord.com/channels/<guild:Gaming>/<channel:general>/<id>>)
 
 #help
 inter·punct (only admin, edited, admin used /command):
   ## 💬 Saved replies
-  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
+  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or right-click their message: Apps → Answer with saved reply.
   **\`ip!rules\`** ✨
   > ## 📜 Server rules
   > 1. Be kind to everyone
@@ -372,11 +373,9 @@ inter·punct (edited):
   ## 🎮 Pick your games
   Press a game to see its channels, and press it again to leave them.
   [Minecraft] [Valorant] [Game nights](<https://example.com/game-nights>)
-inter·punct (only admin, admin used /interpunct):
-  What do you want to do with https://discord.com/channels/<guild:Gaming>/<channel:roles>/<id>?
-  [Save as a saved reply] [Edit buttons] [Edit] [View source] [Delete from here down]
 inter·punct (only admin, admin used a component):
   :success: Edited!
+  [Go to message](<https://discord.com/channels/<guild:Gaming>/<channel:roles>/<id>>)
 inter·punct (only member, member used a component):
   You have @Minecraft now. Press the button again to take it off.
 
@@ -389,11 +388,9 @@ inter·punct (edited):
   -# Staff: give them a rank once they're verified.
   [🗑️ Close]
   ⟨select: 🏅 Give the member a rank⟩
-inter·punct (only admin, admin used /interpunct):
-  What do you want to do with https://discord.com/channels/<guild:Gaming>/<channel:ticket-user:member>/<id>?
-  [Save as a saved reply] [Edit] [View source] [Delete from here down]
 inter·punct (only admin, admin used a component):
-  :success: Edited!"
+  :success: Edited!
+  [Go to message](<https://discord.com/channels/<guild:Gaming>/<channel:ticket-user:member>/<id>>)"
 `;
 
 exports[`demo flows > story-fancy-welcome.json (after) 1`] = `
@@ -417,9 +414,6 @@ inter·punct (edited):
   2. Pick your games in #roles
   3. Say hi in #general
   [Server guide](<https://interpunct.info>)
-inter·punct (only admin, admin used /interpunct):
-  What do you want to do with https://discord.com/channels/<guild:Gaming>/<channel:welcome>/<id>?
-  [Save as a saved reply] [Edit] [View source] [Delete from here down]
 inter·punct (only admin, admin used a component):
   :success: Saved: the welcome message is posted in #welcome when someone joins. This one is changed too.
 inter·punct:
@@ -507,7 +501,7 @@ inter·punct (edited):
 
 exports[`demo flows > story-games-play.json (after) 1`] = `
 "#games
-inter·punct (edited):
+inter·punct (edited, alice used /play):
   ### Tic Tac Toe
   🏆 @alice won: three in a row.
   -# X @alice vs O @bob
@@ -515,10 +509,8 @@ inter·punct (edited):
   [O](off) [O](off) [X](off)
   [​](off) [X](off) [​](off)
   [X](off) [​](off) [​](off)
-inter·punct (only alice, alice used /play):
-  ✓
 inter·punct (only bob, bob used a component):
-  :error: It's @alice's turn. Wait for them to move.
+  :error: It's @alice's turn. Wait for them to move. If they haven't moved <time>, you can claim the win.
 inter·punct (only cara, cara used a component):
   :error: Only @alice and @bob can play this game. To start a game of your own, use /play.
 inter·punct (edited):
@@ -526,6 +518,7 @@ inter·punct (edited):
   It's @bob's turn (X).
   -# X @bob vs O @alice
   -# Press an empty square to put your mark there.
+  -# Last move <time>
   [​] [​] [​]
   [​] [​] [​]
   [​] [​] [​]
@@ -534,9 +527,7 @@ inter·punct (edited):
 
 exports[`demo flows > story-games-solo.json (after) 1`] = `
 "#games
-inter·punct (only alice, alice used /play):
-  ✓
-inter·punct (edited):
+inter·punct (edited, alice used /play):
   ### Trivia
   -# Science & Nature · easy · from <https://opentdb.com/>
   **Which planet is closest to the Sun?**
@@ -573,6 +564,7 @@ inter·punct (only owner, edited, owner used /help):
   2. @inter·punct posts the game in the channel with Join and Cancel buttons (and Rules for most games). If you picked someone, only they can join, and they get a ping.
   3. Take turns pressing the buttons on the board. The game says whose turn it is, and in small print what a press does. Only the player whose turn it is can move, but either player can give up at any time.
   4. When the game is over, it says who won and why. Either player can press Rematch to challenge the other again.
+  To challenge someone straight from the member list or a message of theirs, right-click their name (on a phone, hold it), then Apps → **Challenge to a game**: the same picker, with them as the opponent.
   Before anyone joins, the member who started the game (or the member they picked) can press Cancel. To try a game alone, pick yourself as the opponent.
   A game keeps working for 90 days after its last button press. After that, its buttons say they stopped working.
   ### The games and their text commands
@@ -627,6 +619,7 @@ inter·punct (owner used a component):
   2. @inter·punct posts the game in the channel with Join and Cancel buttons (and Rules for most games). If you picked someone, only they can join, and they get a ping.
   3. Take turns pressing the buttons on the board. The game says whose turn it is, and in small print what a press does. Only the player whose turn it is can move, but either player can give up at any time.
   4. When the game is over, it says who won and why. Either player can press Rematch to challenge the other again.
+  To challenge someone straight from the member list or a message of theirs, right-click their name (on a phone, hold it), then Apps → **Challenge to a game**: the same picker, with them as the opponent.
   Before anyone joins, the member who started the game (or the member they picked) can press Cancel. To try a game alone, pick yourself as the opponent.
   A game keeps working for 90 days after its last button press. After that, its buttons say they stopped working.
   ### The games and their text commands
@@ -669,11 +662,10 @@ inter·punct (edited):
   Tournament on Sunday at 8pm: sign up in #general by Friday!
 inter·punct (only mod, mod used a component):
   :success: Sent in #announcements and #general.
-inter·punct (only mod, mod used /interpunct):
-  What do you want to do with https://discord.com/channels/<guild:Gaming>/<channel:announcements>/<id>?
-  [Edit] [View source] [Delete from here down]
+  [#announcements](<https://discord.com/channels/<guild:Gaming>/<channel:announcements>/<id>>) [#general](<https://discord.com/channels/<guild:Gaming>/<channel:general>/<id>>)
 inter·punct (only mod, mod used a component):
   :success: Edited!
+  [Go to message](<https://discord.com/channels/<guild:Gaming>/<channel:announcements>/<id>>)
 
 #general
 inter·punct:
@@ -750,7 +742,7 @@ inter·punct (only owner, owner used a component):
   💬 **Saved replies**
   -# None yet.
   🔘 **Role buttons**
-  -# Post a message with buttons members press to get roles. To change one: Apps → interpunct → Edit buttons on it.
+  -# Post a message with buttons members press to get roles. To change one: Apps → Edit role buttons on it.
   🏁 **Speedrun**
   -# Off
   ⚙️ **General**
@@ -801,9 +793,9 @@ inter·punct:
 admin:
   ip!newpanel
 inter·punct:
-  @admin, \`ip!newpanel\` has a new home. Messages with buttons are made in one place now: /panel, then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **interpunct** → **Edit buttons**.
+  @admin, \`ip!newpanel\` has a new home. Messages with buttons are made in one place now: /panel, then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **Edit role buttons**.
 inter·punct (only admin, admin used a component):
-  These buttons have a new home. The panel editor is /panel now. Its menu opens the panels you saved, and **Post** posts one. To change a message you posted, right-click it → **Apps** → **interpunct** → **Edit buttons**."
+  These buttons have a new home. The panel editor is /panel now. Its menu opens the panels you saved, and **Post** posts one. To change a message you posted, right-click it → **Apps** → **Edit role buttons**."
 `;
 
 exports[`demo flows > story-picture.json (after) 1`] = `
@@ -837,7 +829,7 @@ member:
 #mods
 inter·punct (only mod, edited, mod used /msgs):
   ## 📌 Kept at the bottom
-  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds).
+  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds, or the wait you choose).
   -# None yet. Rules or a how-to that should never scroll away go well here.
   [‹ All settings]
   [📌 Keep a message at the bottom]"
@@ -847,10 +839,7 @@ exports[`demo flows > story-purge.json (after) 1`] = `
 "#general
 alex:
   anyone up for a match tonight?
-inter·punct (only mod, mod used /interpunct):
-  What do you want to do with https://discord.com/channels/<guild:Gaming>/<channel:general>/<id>?
-  [View source] [Delete from here down]
-inter·punct (only mod, edited, mod used a component):
+inter·punct (only mod, edited, mod used /Delete from here down):
   :success: Deleted 5 messages in this channel."
 `;
 
@@ -866,7 +855,7 @@ inter·punct (only admin, edited, admin used /quickrank):
   @SUB-20 · under 20 minutes
   **Who can give ranks**
   -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
-  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.
+  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or \`/rank\`.
   **Add many ranks at once**
   -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
   [‹ All settings]
@@ -881,14 +870,10 @@ inter·punct (only admin, edited, admin used /quickrank):
 runner:
   Any% in 9:41 https://youtu.be/dQw4w9WgXcQ
   :sub10: 1  ✅ 2
-inter·punct (only verifier, verifier used /interpunct):
-  What do you want to do with https://discord.com/channels/<guild:Speedrun server>/<channel:submissions>/<id>?
-  [View source] [Give a rank]
-  [:sub10: Give SUB-10] [Give SUB-15] [Give SUB-20]
+inter·punct (only verifier, edited, verifier used /Give rank):
+  Took @SUB-15 and @SUB-20 back from @runner.
 inter·punct (edited):
   ~~@runner got @SUB-15 and @SUB-20 for this.~~ Taken back by @verifier.
-inter·punct (only verifier, edited, verifier used a component):
-  Took @SUB-15 and @SUB-20 back from @runner.
 inter·punct:
   @runner got @SUB-10, @SUB-15, and @SUB-20 for this, from @verifier."
 `;
@@ -902,7 +887,7 @@ inter·punct (only admin, edited, admin used /quickrank):
   @SUB-15 · :sub15: · \`SUB-15\`
   **Who can give ranks**
   -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
-  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.
+  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or \`/rank\`.
   **Add many ranks at once**
   -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
   [‹ All settings]
@@ -932,8 +917,8 @@ exports[`demo flows > story-quote-lists.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /command):
   ## 💬 Saved replies
-  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
-  -# None yet. Add one here, or save a good answer from its message: Apps → interpunct → Save as a saved reply.
+  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or right-click their message: Apps → Answer with saved reply.
+  -# None yet. Add one here, or save a good answer from its message: Apps → Save as reply.
   [‹ All settings]
   [➕ Add a reply] [📜 Add a quote list]
 
@@ -983,16 +968,10 @@ mod:
   1. Post a screenshot of something you built in #showcase
   2. Wait for a mod to react with ✅
   It usually takes a day.
-inter·punct (only mod, mod used /interpunct):
-  What do you want to do with https://discord.com/channels/<guild:Demo server>/<channel:help>/<id>?
-  [Save as a saved reply] [View source]
 inter·punct (only mod, mod used a component):
-  :success: Saved \`ip!builder\`. Anyone can type it; to answer someone with it, open the menu on their message: Apps → interpunct → **Answer with a saved reply**. Change it with /command.
+  :success: Saved \`ip!builder\`. Anyone can type it; to answer someone with it, right-click their message: Apps → **Answer with saved reply**. Change it with /command.
 newbie:
   hey how do I get the builder role?
-inter·punct (only mod, mod used /interpunct):
-  What do you want to do with https://discord.com/channels/<guild:Demo server>/<channel:help>/<id>?
-  [Save as a saved reply] [Answer with a saved reply] [View source]
 inter·punct:
   To get the Builder role:
   1. Post a screenshot of something you built in #showcase
@@ -1003,7 +982,7 @@ inter·punct (only mod, mod used a component):
   Answered.
 inter·punct (only mod, edited, mod used /command):
   ## 💬 Saved replies
-  -# Anyone can type one after the prefix, like \`ip!builder\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
+  -# Anyone can type one after the prefix, like \`ip!builder\`. To answer someone, reply to their message with it, or right-click their message: Apps → Answer with saved reply.
   **\`ip!builder\`**
   > To get the Builder role:
   > 1. Post a screenshot of something you built in #showcase
@@ -1048,10 +1027,7 @@ inter·punct (only sam, sam used a component):
   You have @Valorant now. Press the button again to take it off.
 inter·punct (only sam, sam used a component):
   Took @Minecraft off. Press the button again to get it back.
-inter·punct (only admin, admin used /interpunct):
-  What do you want to do with https://discord.com/channels/<guild:Gaming server>/<channel:roles>/<id>?
-  [Save as a saved reply] [Edit buttons] [Edit] [View source] [Delete from here down]
-inter·punct (only admin, edited, admin used a component):
+inter·punct (only admin, edited, admin used /Edit role buttons):
   ## 🔘 A message with buttons
   -# Posted in #roles: **Save** changes it there. Press a button to change it.
   Pick the games you play to see their channels.
@@ -1068,7 +1044,7 @@ exports[`demo flows > story-saved-reply-run.json (after) 1`] = `
 "#general
 inter·punct (only mod, edited, mod used /command):
   ## 💬 Saved replies
-  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
+  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or right-click their message: Apps → Answer with saved reply.
   **\`ip!rules\`**
   > Be nice. No spam. Ask in #help.
   [‹ All settings]
@@ -1113,7 +1089,7 @@ inter·punct (only admin, edited, admin used /settings):
   💬 **Saved replies**
   -# None yet.
   🔘 **Role buttons**
-  -# Post a message with buttons members press to get roles. To change one: Apps → interpunct → Edit buttons on it.
+  -# Post a message with buttons members press to get roles. To change one: Apps → Edit role buttons on it.
   🏁 **Speedrun**
   -# Off
   ⚙️ **General**
@@ -1182,7 +1158,7 @@ inter·punct (only owner, edited, owner used /quickrank):
   @Verified · \`verified\`
   **Who can give ranks**
   -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
-  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.
+  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or \`/rank\`.
   **Add many ranks at once**
   -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
   [‹ All settings]

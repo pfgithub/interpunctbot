@@ -5,7 +5,6 @@
 // production), so rows appear on the flush timer. Tests share the bot and its table:
 // each one uses fresh guilds and checks how the totals changed.
 
-import { buttonsOf } from "../harness/layout";
 import { describe, expect, it } from "vitest";
 import { storedDeleteRule } from "../harness/features/autodelete";
 import { useBot } from "../harness/bot";
@@ -341,20 +340,20 @@ describe("usage counters", () => {
 		});
 	});
 
-	it("message tools: the right-click menu, its buttons, the Write button and modals", async () => {
+	it("message tools: a message command, an old menu's button, the Write button and modals", async () => {
 		const s = await setup();
 		await run(s.general, s.owner, "ip!send");
 		const prompt = t.discord.botMessagesIn(s.general).at(-1)!;
 		const before = await settled();
-		const menu = t.discord.messageCommand(prompt, s.owner, "interpunct");
-		const buttons = buttonsOf(
-			(await t.discord.waitForInteractionResponse(menu)).data,
+		await t.discord.waitForInteractionResponse(
+			t.discord.messageCommand(prompt, s.owner, "View source"),
 		);
+		const oldMenu = `MSGACT|source|${s.general.id}|${prompt.id}`;
 		await t.discord.waitForInteractionResponse(
 			t.discord.clickButton(
-				t.discord.replyMessage(menu),
+				t.discord.botMessageWith(s.general, [oldMenu]),
 				s.owner,
-				buttons[0]!.custom_id!,
+				oldMenu,
 			),
 		);
 		await t.discord.waitForInteractionResponse(
@@ -369,7 +368,10 @@ describe("usage counters", () => {
 
 		await expectGrowth(before, {
 			"kind context_menu": { count: 1, guilds: 1 },
-			"result context_menu|interpunct|ok": { count: 1, guilds: 1 },
+			"result context_menu|message View source|ok": {
+				count: 1,
+				guilds: 1,
+			},
 			"result component|MSGACT|ok": { count: 1, guilds: 1 },
 			"result component|SENDMSG|ok": { count: 1, guilds: 1 },
 			"result component|modal|ok": { count: 1, guilds: 1 },

@@ -27,21 +27,6 @@ describe("welcome / goodbye messages", () => {
 	}
 	type S = ReturnType<typeof setup>;
 
-	/** The custom_ids of the buttons labelled `label` on `message`, in order. */
-	function buttonIds(message: FakeMessage, label: string): string[] {
-		const all = (list: any[]): any[] =>
-			list.flatMap((c) => [
-				c,
-				...all([
-					...(c.components ?? []),
-					...(c.accessory ? [c.accessory] : []),
-				]),
-			]);
-		return all(message.components as any[])
-			.filter((c) => c.label === label && c.custom_id)
-			.map((c) => c.custom_id as string);
-	}
-
 	/** `user` types `ip!messages` in #config: the panel, or the bot's answer. */
 	async function openPanel(s: S, user: FakeUser = s.owner) {
 		const start = t.discord.mark();
@@ -256,7 +241,7 @@ describe("welcome / goodbye messages", () => {
 		expect(t.discord.redact(greet.body.content)).toBe("hi <@<user:later>>");
 	});
 
-	it("Edit on a welcome as posted (Apps → interpunct): the welcome's form, and saving it edits that message too", async () => {
+	it("Edit message on a welcome as posted (Apps): the welcome's form, and saving it edits that message too", async () => {
 		const s = setup();
 		await save(
 			s,
@@ -269,11 +254,8 @@ describe("welcome / goodbye messages", () => {
 		expect(t.discord.redact(greet.content)).toBe(
 			"Hi new one! Welcome, <@<user:new one>>. Bye new one.",
 		);
-		const ix = t.discord.messageCommand(greet, s.owner, "interpunct");
-		await t.discord.waitForInteractionResponse(ix);
-		const menu = t.discord.replyMessage(ix);
 		const form = await t.discord.waitForInteractionResponse(
-			t.discord.clickButton(menu, s.owner, buttonIds(menu, "Edit")[0]!),
+			t.discord.messageCommand(greet, s.owner, "Edit message"),
 		);
 		expect(form.type).toBe(9);
 		// the welcome setting's form, with its template, not the plain message editor
@@ -288,7 +270,6 @@ describe("welcome / goodbye messages", () => {
 				channel: { type: 8, values: [s.welcome.id] },
 				message: { type: 4, value: "Hello {Mention} ({Name})" },
 			},
-			{ message: menu },
 		);
 		await t.discord.waitForInteractionResponse(saved);
 		await waitForBot(t.discord);
@@ -397,11 +378,8 @@ describe("welcome / goodbye messages", () => {
 		await save(s, "welcome", s.welcome, "Hello there!");
 		await join(s, s.welcome, "new one");
 		const greet = t.discord.botMessagesIn(s.welcome).at(-1)!;
-		const ix = t.discord.messageCommand(greet, s.owner, "interpunct");
-		await t.discord.waitForInteractionResponse(ix);
-		const menu = t.discord.replyMessage(ix);
 		const form = await t.discord.waitForInteractionResponse(
-			t.discord.clickButton(menu, s.owner, buttonIds(menu, "Edit")[0]!),
+			t.discord.messageCommand(greet, s.owner, "Edit message"),
 		);
 		const answer = await t.discord.waitForInteractionResponse(
 			t.discord.submitLabelledModal(
@@ -412,7 +390,6 @@ describe("welcome / goodbye messages", () => {
 					channel: { type: 8, values: [s.welcome.id] },
 					message: { type: 4, value: "Hi {Mention}!" },
 				},
-				{ message: menu },
 			),
 		);
 		expect(t.discord.redact(textOf(answer.data))).toContain(
@@ -423,7 +400,7 @@ describe("welcome / goodbye messages", () => {
 	});
 
 	/**
-	 * `user` opens Edit on the posted `message` (Apps → interpunct) and submits its form with
+	 * `user` opens Apps → Edit message on the posted `message` and submits its form with
 	 * `channel` (none: no channel chosen) and `text`: the private answer.
 	 */
 	async function editPosted(
@@ -432,11 +409,8 @@ describe("welcome / goodbye messages", () => {
 		channel: FakeChannel | undefined,
 		text: string,
 	) {
-		const ix = t.discord.messageCommand(message, s.owner, "interpunct");
-		await t.discord.waitForInteractionResponse(ix);
-		const menu = t.discord.replyMessage(ix);
 		const form = await t.discord.waitForInteractionResponse(
-			t.discord.clickButton(menu, s.owner, buttonIds(menu, "Edit")[0]!),
+			t.discord.messageCommand(message, s.owner, "Edit message"),
 		);
 		const answer = await t.discord.waitForInteractionResponse(
 			t.discord.submitLabelledModal(
@@ -447,7 +421,6 @@ describe("welcome / goodbye messages", () => {
 					channel: { type: 8, values: channel ? [channel.id] : [] },
 					message: { type: 4, value: text },
 				},
-				{ message: menu },
 			),
 		);
 		// saved, problems and all: nothing to keep editing

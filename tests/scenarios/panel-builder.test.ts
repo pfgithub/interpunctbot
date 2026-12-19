@@ -1,7 +1,7 @@
 // The /panel builder (src/bot/features/panels/builder.ts): a role button takes the server
 // emoji named like its role, and a button's emoji menu lists the server's; what it says
 // under the preview, its forms and what's wrong in them, saved panels, the roles a member
-// may put on a button, and Apps → interpunct → Edit buttons.
+// may put on a button, and Apps → Edit role buttons.
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
@@ -792,7 +792,7 @@ describe("/panel builder", () => {
 			expect(roles()).toEqual(["Blue"]);
 		});
 
-		it("Edit buttons reads the options back from the posted message", async () => {
+		it("Edit role buttons reads the options back from the posted message", async () => {
 			const { session, last } = await posted([
 				"Members pick one of the roles",
 				"A Choose roles button",
@@ -801,10 +801,9 @@ describe("/panel builder", () => {
 				{
 					as: "owner",
 					in: "general",
-					menu: "interpunct",
+					menu: "Edit role buttons",
 					on: { contains: "[Choose roles]" },
 				},
-				{ click: "Edit buttons" },
 			]);
 			expect(last("owner")).toContain("[Red] [Blue] [Choose roles]");
 			await play(session, [{ click: "Red", on: { contains: "Save" } }]);
@@ -827,8 +826,8 @@ describe("/panel builder", () => {
 		expect(builder()).toContain("[🏆 Cool]");
 	});
 
-	describe("Edit buttons (Apps → interpunct)", () => {
-		it("a permission removed between the menu and the button is refused", async () => {
+	describe("Edit role buttons (Apps)", () => {
+		it("without Manage Server: refused", async () => {
 			const { guild, session, last } = await server();
 			const mods = guild.addRole("mods", Perm.ManageGuild);
 			const mod = guild.addUser("mod", [mods]);
@@ -838,18 +837,23 @@ describe("/panel builder", () => {
 				{ as: "owner", in: "general", slash: "panel" },
 				{ select: ["Cool"], placeholder: "Add role buttons" },
 				{ click: "Post" },
-				{ as: "mod", menu: "interpunct", on: { contains: "[Cool]" } },
 			]);
 			guild.setRolePermissions(mods, 0n);
 			await t.discord.eventsHandled();
-			await play(session, [{ click: "Edit buttons" }]);
+			await play(session, [
+				{
+					as: "mod",
+					menu: "Edit role buttons",
+					on: { contains: "[Cool]" },
+				},
+			]);
 			expect(last("mod")).toMatchInlineSnapshot(`
-				"inter·punct (only mod, mod used a component):
-				  :warning: You need the **Manage Server** permission to change this message."
+				"inter·punct (only mod, mod used /Edit role buttons):
+				  :error: You need the **Manage Server** permission to use **Edit role buttons**."
 			`);
 		});
 
-		it("a message whose buttons were taken off since the menu opened", async () => {
+		it("a message whose buttons were taken off: says it has none to edit", async () => {
 			const { session, last } = await server();
 			await play(session, [
 				{ as: "owner", in: "general", slash: "panel" },
@@ -857,15 +861,14 @@ describe("/panel builder", () => {
 				{ click: "Write the text" },
 				{ submit: { Text: "Pick a role" } },
 				{ click: "Post" },
-				{ menu: "interpunct", on: { contains: "Pick a role" } },
 				// the builder is still open: its button taken off, and saved
 				{ click: "Cool", on: { contains: "Save" } },
 				{ click: "Remove" },
 				{ click: "Save" },
-				{ click: "Edit buttons" },
+				{ menu: "Edit role buttons", on: { contains: "Pick a role" } },
 			]);
 			expect(last()).toMatchInlineSnapshot(`
-				"inter·punct (only owner, owner used a component):
+				"inter·punct (only owner, owner used /Edit role buttons):
 				  :warning: That message isn't one of mine with buttons."
 			`);
 		});

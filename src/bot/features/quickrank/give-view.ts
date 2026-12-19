@@ -183,7 +183,11 @@ export function renderGive(s: State, ctx: Pick<Ctx, "t">) {
 	];
 	return layout<Msg>([
 		container<Msg>({}, [
-			textBlock(t.pick(member, stored(s.snippet), notes)),
+			textBlock(
+				s.message === undefined
+					? t.pickMember(member, notes)
+					: t.pick(member, stored(s.snippet), notes),
+			),
 			...rows,
 		]),
 		...(s.timed

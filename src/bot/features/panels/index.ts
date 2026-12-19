@@ -1,5 +1,5 @@
 // Panels and role buttons: /panel builds a message with buttons that give roles or open
-// links (builder.ts), Apps → interpunct → Edit buttons changes one, and the buttons they
+// links (builder.ts), Apps → Edit role buttons changes one, and the buttons they
 // post. The old commands, and the old editor's buttons, say where they moved; the role and
 // link buttons posted with the old editor still work.
 
@@ -25,7 +25,7 @@ export const panels: Feature = {
 		expiredConfirm,
 		inertButton,
 	],
-	messageActions: [editButtonsAction],
+	messageCommands: [editButtonsAction],
 	docsPages,
 };
 export { en as stringsEn } from "./strings.en";

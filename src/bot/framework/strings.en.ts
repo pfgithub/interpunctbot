@@ -239,12 +239,12 @@ export const en = defineCatalog({
 		onlyFor: (who: Text, what: Plain | string) =>
 			md`Only ${who} can ${what}.`,
 	},
-	/** the message menu (Apps → inter·punct, menu.ts) */
+	/** context menu commands (right-click, Apps; menu.ts) */
 	menu: {
 		messageGone: "Couldn't find that message.",
-		nothingToDo: "There's nothing to do with this message.",
-		/** the menu's question; `link` is the message's link */
-		whatToDo: (link: string) => md`What do you want to do with ${link}?`,
+		/** a message or user command, named in a denial ("to use **Save as reply**") */
+		named: (name: string) => md`**${name}**`,
+		/** a button of a menu the bot posted before its message commands were separate */
 		actionGone: "That action is no longer available.",
 		messageGoneNow: "That message isn't there any more.",
 	},

@@ -288,11 +288,11 @@
 				{
 					"as": "verifier",
 					"in": "submissions",
-					"menu": "interpunct",
+					"menu": "Give rank",
 					"on": {
 						"contains": "Any% in 9:41"
 					},
-					"note": "Right-click the run → Apps → interpunct: the menu has a button per rank, with its emoji."
+					"note": "Right-click the run → Apps → Give rank: a button per rank, with its emoji."
 				}
 			]
 		},
@@ -301,7 +301,7 @@
 				"enter": true
 			},
 			"after": {
-				"click": "Give SUB-15",
+				"click": "SUB-15",
 				"note": "One tap gives it. The announcement is a reply to the run, and an Undo comes privately."
 			}
 		},
@@ -318,7 +318,7 @@
 				{
 					"expect": {
 						"last": {
-							"contains": "Took"
+							"contains": "Taken back by @verifier"
 						}
 					}
 				}

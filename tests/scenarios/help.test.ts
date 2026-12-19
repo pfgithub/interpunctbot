@@ -51,7 +51,7 @@ describe("help", () => {
 			Permissions: You need Manage Messages in the channel. inter·punct needs Manage Messages.
 			Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
 			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. <@<user:bot>> needs Manage Messages in the channel.
-			To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → interpunct → Delete from here down.
+			To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → Delete from here down.
 			### Common problems
 			- "inter·punct needs the Manage Messages permission in this channel to use purge." → Give <@<user:bot>> Manage Messages in the channel.
 			- "That message is more than 100 messages up" → Delete from a message further down, then again.
@@ -81,7 +81,7 @@ describe("help", () => {
 			Permissions: You need Manage Messages in the channel. inter·punct needs Manage Messages.
 			Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
 			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. <@<user:bot>> needs Manage Messages in the channel.
-			To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → interpunct → Delete from here down.
+			To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → Delete from here down.
 			### Common problems
 			- "inter·punct needs the Manage Messages permission in this channel to use purge." → Give <@<user:bot>> Manage Messages in the channel.
 			- "That message is more than 100 messages up" → Delete from a message further down, then again.
@@ -100,7 +100,7 @@ describe("help", () => {
 			Permissions: You need Manage Messages in the channel. inter·punct needs Manage Messages.
 			Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
 			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. <@<user:bot>> needs Manage Messages in the channel.
-			To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → interpunct → Delete from here down.
+			To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → Delete from here down.
 			### Common problems
 			- "inter·punct needs the Manage Messages permission in this channel to use purge." → Give <@<user:bot>> Manage Messages in the channel.
 			- "That message is more than 100 messages up" → Delete from a message further down, then again.

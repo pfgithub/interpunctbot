@@ -1,4 +1,4 @@
-// Edit (Apps → interpunct → Edit): the editor for a message the bot sent (a modal with its
+// Edit message (Apps → Edit message): the editor for a message the bot sent (a modal with its
 // text or design code), who may use it, and the route of its submit and of the Edit buttons
 // the old editmsg posted.
 
@@ -36,11 +36,6 @@ import {
 	Plain,
 } from "../../framework";
 import { goToButtons, messageField } from "./write";
-
-/** The message is the bot's and the user has Manage Messages in its channel. */
-export function canEdit(ctx: Ctx, m: FetchedMessage): boolean {
-	return editRefusal(ctx, m) === undefined;
-}
 
 /** Why the user can't edit `m`, or undefined if they can. */
 export function editRefusal(ctx: Ctx, m: FetchedMessage): Response | undefined {

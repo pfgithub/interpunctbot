@@ -153,7 +153,7 @@ describe("/quickrank and /rank", () => {
 			  **Names** · \`sub-10\`, \`Gold Pot\`
 			  -# Typed after \`/rank\`, like \`/rank @member sub-10\`.
 			  This rank gives @SUB-10, and with it @SUB-15 and @SUB-20.
-			  Moderators give it from the member's message (**Apps** → **interpunct**), by reacting with :sub10:, with \`/rank\` and \`sub-10\` and \`Gold Pot\`, and for a time under 10 minutes.
+			  Moderators give it from the member's message (**Apps** → **Give rank**), by reacting with :sub10:, with \`/rank\` and \`sub-10\` and \`Gold Pot\`, and for a time under 10 minutes.
 			  [‹ Cancel]
 			  ⟨select: Choose a role⟩
 			  ⟨select: Nothing else⟩
@@ -173,7 +173,7 @@ describe("/quickrank and /rank", () => {
 			  -# Also gives @SUB-15 and @SUB-20
 			  **Who can give ranks**
 			  -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
-			  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.
+			  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or \`/rank\`.
 			  **Add many ranks at once**
 			  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
 			  [‹ All settings]
@@ -217,7 +217,7 @@ describe("/quickrank and /rank", () => {
 			  **Names** · none
 			  -# Typed after \`/rank\`, like \`/rank @member sub-10\`.
 			  This rank gives @SUB-10.
-			  Moderators give it from the member's message (**Apps** → **interpunct**).
+			  Moderators give it from the member's message (**Apps** → **Give rank**).
 			  [‹ Cancel]
 			  ⟨select: Choose a role⟩
 			  ⟨select: Nothing else⟩
@@ -372,7 +372,7 @@ describe("/quickrank and /rank", () => {
 			  ⚠️ \`a, b\` can't be a name: names can't have commas.
 			  ⚠️ \`__proto__\` can't be a name. Choose another.
 			  This rank gives @SUB-10.
-			  Moderators give it from the member's message (**Apps** → **interpunct**) and with \`/rank\` and \`sub-10\`, \`a, b\`, and \`__proto__\`.
+			  Moderators give it from the member's message (**Apps** → **Give rank**) and with \`/rank\` and \`sub-10\`, \`a, b\`, and \`__proto__\`.
 			  [‹ Cancel]
 			  ⟨select: Choose a role⟩
 			  ⟨select: Nothing else⟩
@@ -467,7 +467,7 @@ describe("/quickrank and /rank", () => {
 			  ⚠️ inter·punct can't give @SUB-10: it isn't below inter·punct's highest role. Drag inter·punct's role above it in Server Settings → Roles.
 			  **Who can give ranks**
 			  -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
-			  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.
+			  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or \`/rank\`.
 			  **Add many ranks at once**
 			  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
 			  [‹ All settings]

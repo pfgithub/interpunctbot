@@ -14,16 +14,14 @@ function andList(items: readonly Text[]): Text {
 }
 
 export const en = defineCatalog({
-	/** the message menu's actions (Apps → interpunct) */
-	actions: { edit: "Edit", source: "View source" },
 	/** what the old commands answer after "has a new home." */
 	moved: {
 		/** `editmsg`, `updatemsg` */
 		// prettier-ignore
-		edit: md`To edit a message inter·punct sent, right-click it (on a phone, hold it), then **Apps** → **interpunct** → **Edit**.`,
+		edit: md`To edit a message inter·punct sent, right-click it (on a phone, hold it), then **Apps** → **Edit message**.`,
 		/** `viewmsgsource` */
 		// prettier-ignore
-		source: md`To see a message's text with its formatting, right-click it (on a phone, hold it), then **Apps** → **interpunct** → **View source**.`,
+		source: md`To see a message's text with its formatting, right-click it (on a phone, hold it), then **Apps** → **View source**.`,
 	},
 	/** Edit (edit.ts) */
 	edit: {

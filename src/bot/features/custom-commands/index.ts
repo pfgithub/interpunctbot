@@ -23,7 +23,7 @@ export const customCommands: Feature = {
 	commands: [savedRepliesCommand, ...removedCommands, ...commands],
 	routes: [saveRoute, answerRoute],
 	elements: [repliesPanel],
-	messageActions: [saveAction, answerAction],
+	messageCommands: [saveAction, answerAction],
 	textFallback: runCustomCommand,
 	docsPages,
 	setupCounts: [customCommandsSetup],

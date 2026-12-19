@@ -2,7 +2,7 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { buttonsOf, textOf } from "../harness/layout";
+import { textOf } from "../harness/layout";
 import { Panel } from "../harness/features/panels";
 import {
 	ALL_PERMISSIONS,
@@ -1042,19 +1042,14 @@ describe("channel management", () => {
 		});
 	});
 
-	describe("Delete from here down (Apps → interpunct)", () => {
-		/**
-		 * `user` opens Apps → interpunct on `target` and presses Delete from here down: the
-		 * answer, and the interaction it answered.
-		 */
+	describe("Delete from here down (Apps)", () => {
+		/** `user` picks Apps → Delete from here down on `target`: the answer, and the interaction it answered. */
 		async function fromHere(target: FakeMessage, user: FakeUser) {
-			const menuIx = t.discord.messageCommand(target, user, "interpunct");
-			await t.discord.waitForInteractionResponse(menuIx);
-			const menu = t.discord.replyMessage(menuIx);
-			const button = buttonsOf(menu).find(
-				(b) => b.label === "Delete from here down",
+			const ix = t.discord.messageCommand(
+				target,
+				user,
+				"Delete from here down",
 			);
-			const ix = t.discord.clickButton(menu, user, button!.custom_id!);
 			const r = await t.discord.waitForInteractionResponse(ix);
 			return { r, ix };
 		}
@@ -1120,27 +1115,33 @@ describe("channel management", () => {
 			);
 		});
 
-		it("Manage Messages taken away between the menu and the press is refused", async () => {
+		it("without Manage Messages in that channel: refused, nothing deleted", async () => {
 			const s = setup();
 			const modRole = s.guild.addRole("mod", Perm.ManageMessages);
 			const mod = t.discord.createUser("mod");
 			s.guild.addMember(mod, [modRole]);
 			const target = t.discord.userSends(s.general, s.member, "hi");
 			await t.discord.barrier(s.general);
-			const menuIx = t.discord.messageCommand(target, mod, "interpunct");
-			await t.discord.waitForInteractionResponse(menuIx);
-			const menu = t.discord.replyMessage(menuIx);
 			s.guild.setRolePermissions(modRole, 0n);
-			const button = buttonsOf(menu).find(
-				(b) => b.label === "Delete from here down",
-			);
-			const r = await t.discord.waitForInteractionResponse(
-				t.discord.clickButton(menu, mod, button!.custom_id!),
-			);
+			const { r } = await fromHere(target, mod);
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
-				`"<:error:0> You need permission to Manage Messages in <#<channel:general>> to delete messages there."`,
+				`"<:error:0> You need the **Manage Messages** permission in this channel to use **Delete from here down**."`,
 			);
 			expect(target.deleted).toBe(false);
+		});
+
+		it("an old menu's Delete from here down button still asks", async () => {
+			const s = setup();
+			const target = t.discord.userSends(s.general, s.member, "hi");
+			await t.discord.barrier(s.general);
+			const id = `MSGACT|purge|${s.general.id}|${target.id}`;
+			const old = t.discord.botMessageWith(s.general, [id]);
+			const r = await t.discord.waitForInteractionResponse(
+				t.discord.clickButton(old, s.owner, id),
+			);
+			expect(t.discord.redact(textOf(r.data))).toContain(
+				"**Delete this message and the 1 message after it?**",
+			);
 		});
 	});
 

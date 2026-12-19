@@ -134,7 +134,10 @@ export class Interactions {
 		resolved?: unknown,
 	) {
 		const cmd = [...this.fake.registeredCommands.values()].find(
-			(c) => c.name === name,
+			(c) =>
+				c.name === name &&
+				(c.type ?? ApplicationCommandType.ChatInput) ===
+					ApplicationCommandType.ChatInput,
 		);
 		resolved ??= this.resolvedFor(
 			this.fake.guilds.get(channel.guild_id)!,
@@ -231,6 +234,49 @@ export class Interactions {
 					messages: {
 						[message.id]: this.fake.messageToApi(message, false),
 					},
+				},
+			},
+		};
+		this.interactionSources.get(interaction.id)!.name = name;
+		this.fake.dispatch("INTERACTION_CREATE", interaction);
+		return interaction;
+	}
+
+	/**
+	 * A user right-clicks the member `target` (in the member list, or on their name in
+	 * `channel`) and picks the user command `name` (Apps → name).
+	 */
+	userCommand(
+		channel: FakeChannel,
+		target: FakeUser,
+		user: FakeUser,
+		name: string,
+	) {
+		const cmd = [...this.fake.registeredCommands.values()].find(
+			(c) => c.name === name && c.type === ApplicationCommandType.User,
+		);
+		const guild = this.fake.guilds.get(channel.guild_id);
+		const member = guild?.members.get(target.id);
+		const interaction = {
+			...this.interactionBase(
+				InteractionType.ApplicationCommand,
+				channel,
+				user,
+			),
+			data: {
+				id: cmd?.id ?? snowflake(),
+				name,
+				type: ApplicationCommandType.User,
+				target_id: target.id,
+				resolved: {
+					users: { [target.id]: target },
+					...(member && {
+						members: {
+							[target.id]: (({ user: _u, ...m }) => m)(
+								memberToApi(member),
+							),
+						},
+					}),
 				},
 			},
 		};

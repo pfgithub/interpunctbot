@@ -355,7 +355,7 @@ describe("settings", () => {
 				  "💬 **Saved replies**",
 				  "-# None yet.",
 				  "🔘 **Role buttons**",
-				  "-# Post a message with buttons members press to get roles. To change one: Apps → interpunct → Edit buttons on it.",
+				  "-# Post a message with buttons members press to get roles. To change one: Apps → Edit role buttons on it.",
 				  "🏁 **Speedrun**",
 				  "-# On",
 				]

@@ -12,7 +12,7 @@
 // warning, and the panel says what's wrong with it until it's fixed. Preview sends the
 // message exactly as it is posted, only to the person pressing it, as the member.
 //
-// Edit message (Apps → interpunct) on a posted welcome or goodbye message opens the same
+// Apps → Edit message on a posted welcome or goodbye message opens the same
 // form, and changes that message too (message-editor.ts).
 
 import { openSettings } from "../settings";

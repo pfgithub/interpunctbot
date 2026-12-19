@@ -9,9 +9,10 @@ import { env } from "../env";
 import { logger } from "../observability/log";
 import { isFirstProcess } from "../transport/bot-process";
 import { setCommandIdRefresh, setCommandIds } from "./framework/slash-mentions";
-import type {
-	SlashCommandList,
-	UnsubmittedAPIApplicationCommand,
+import {
+	commandKey,
+	type SlashCommandList,
+	type UnsubmittedAPIApplicationCommand,
 } from "./slash-commands";
 import { testEvent } from "../observability/test-events";
 
@@ -155,7 +156,7 @@ export async function syncSlashCommands(
 	const registered = await loadCommands(bot);
 
 	for (const remote of registered) {
-		const ours = commands.get(remote.name);
+		const ours = commands.get(commandKey(remote));
 		if (!ours) {
 			log.info("removing", {
 				command: remote.name,
@@ -164,29 +165,19 @@ export async function syncSlashCommands(
 			await removeCommand(bot, remote.id);
 			continue;
 		}
-		const local = { ...ours, name: remote.name };
-		if (remote.type !== local.type) {
-			log.info("re-adding", {
-				command: remote.name,
-				id: remote.id,
-			});
-			await removeCommand(bot, remote.id);
-			await addCommand(bot, local);
-			continue;
-		}
-		if (!sameCommand(remote, local)) {
+		if (!sameCommand(remote, ours)) {
 			log.info("updating", {
 				command: remote.name,
 				id: remote.id,
 			});
-			await addCommand(bot, local);
+			await addCommand(bot, ours);
 		}
 	}
-	const registeredNames = new Set(registered.map((c) => c.name));
-	for (const [name, command] of commands)
-		if (!registeredNames.has(name)) {
-			log.info("adding", { command: name });
-			await addCommand(bot, { ...command, name });
+	const registeredKeys = new Set(registered.map(commandKey));
+	for (const [key, command] of commands)
+		if (!registeredKeys.has(key)) {
+			log.info("adding", { command: command.name });
+			await addCommand(bot, command);
 		}
 	log.info("up to date");
 	testEvent({ event: "slashCommandsSynced", synced: true });

@@ -1,4 +1,4 @@
-// Edit message (Apps → interpunct) on a posted welcome or goodbye message: the same form as
+// Apps → Edit message on a posted welcome or goodbye message: the same form as
 // the panel's, which changes the setting and that message too.
 
 import {

@@ -135,15 +135,11 @@
 			],
 			"after": [
 				{
-					"menu": "interpunct",
+					"menu": "Edit message",
 					"on": {
 						"contains": "Glad you're hear"
 					},
-					"note": "Right-click the welcome message → Apps → interpunct → Edit."
-				},
-				{
-					"click": "Edit",
-					"note": "Edit on a welcome message opens the welcome message's setting, with its design code."
+					"note": "Right-click the welcome message → Apps → Edit message: on a welcome message it opens the welcome message's setting, with its design code."
 				},
 				{
 					"submit": {

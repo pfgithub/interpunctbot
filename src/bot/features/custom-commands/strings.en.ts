@@ -21,9 +21,9 @@ export const en = defineCatalog({
 Saved replies are your own text commands, like \`rules\` or \`faq\`, that reply with a text you write. Quote lists are custom commands that reply with a random quote from a list on pastebin.com.
 
 ### Set it up
-1. Open {Command|command} and press **Add a reply**: give it a name, like rules, and its text, several lines if you like. Or save a good answer you already wrote: right-click it, then Apps → interpunct → Save as a saved reply.
+1. Open {Command|command} and press **Add a reply**: give it a name, like rules, and its text, several lines if you like. Or save a good answer you already wrote: right-click it, then Apps → Save as reply.
 2. Anyone can now use it as a text command: your server's prefix, then \`rules\`. Saved replies have no slash form.
-3. To answer someone with it, reply to their message with it (Discord's Reply, then \`rules\`), or right-click their message, then Apps → interpunct → Answer with a saved reply. Either way the answer is a reply to their message, so they're notified.
+3. To answer someone with it, reply to their message with it (Discord's Reply, then \`rules\`), or right-click their message, then Apps → Answer with saved reply. Either way the answer is a reply to their message, so they're notified.
 4. To change or delete one, press **Edit** on it in {Command|command}.
 
 ### What members see
@@ -147,7 +147,7 @@ To point a list at another paste, rename it or delete it, press **Edit** on it i
 		/** a sample name: a placeholder, and the example when there's no reply yet */
 		sampleName: "rules",
 		about: (example: Text) =>
-			md`Anyone can type one after the prefix, like ${example}. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.`,
+			md`Anyone can type one after the prefix, like ${example}. To answer someone, reply to their message with it, or right-click their message: Apps → Answer with saved reply.`,
 		/** under the cards: the others, by name */
 		andOthers: (names: readonly Text[], more: number) =>
 			more > 0
@@ -182,7 +182,7 @@ To point a list at another paste, rename it or delete it, press **Edit** on it i
 		},
 		edit: "Edit",
 		// prettier-ignore
-		none: md`-# None yet. Add one here, or save a good answer from its message: Apps → interpunct → Save as a saved reply.`,
+		none: md`-# None yet. Add one here, or save a good answer from its message: Apps → Save as reply.`,
 		addReply: "Add a reply",
 		addList: "Add a quote list",
 		/** the reply form */
@@ -244,8 +244,6 @@ To point a list at another paste, rename it or delete it, press **Edit** on it i
 	/** the message menu (message-menu.ts) */
 	menu: {
 		save: "Save as a saved reply",
-		/** what Manage Server is needed to do */
-		saveReplies: "save replies",
 		noText: "That message has no text to save.",
 		name: "Name",
 		nameAbout: "Members type it after the prefix, like ip!rules.",
@@ -253,7 +251,7 @@ To point a list at another paste, rename it or delete it, press **Edit** on it i
 		designAbout: "The message's design code. Mentions in it don't ping.",
 		textAbout: "The message's text. Mentions in it don't ping.",
 		saved: (typed: Text, editWith: Text) =>
-			md`Saved ${typed}. Anyone can type it; to answer someone with it, open the menu on their message: Apps → interpunct → **Answer with a saved reply**. Change it with ${editWith}.`,
+			md`Saved ${typed}. Anyone can type it; to answer someone with it, right-click their message: Apps → **Answer with saved reply**. Change it with ${editWith}.`,
 		answer: "Answer with a saved reply",
 		noReplies: (command: Text) =>
 			md`This server has no saved replies. Add them with ${command}.`,
@@ -275,6 +273,8 @@ To point a list at another paste, rename it or delete it, press **Edit** on it i
 		removed: md`That reply was removed meanwhile.`,
 		// prettier-ignore
 		needSend: md`You need **Send Messages** in that channel to answer there.`,
+		// prettier-ignore
+		ownMessage: md`That's inter·punct's own message: answer a member's message with a saved reply.`,
 		cantReply:
 			"Couldn't reply there: inter·punct can't send messages in that channel.",
 		// prettier-ignore

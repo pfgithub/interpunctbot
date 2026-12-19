@@ -1,6 +1,6 @@
 // Saved replies (text custom commands) in Discord's own UI: the /command panel (add, edit,
-// rename, delete), and the message menu's Save as a saved reply and Answer with a saved
-// reply. The text forms are in custom-commands.test.ts.
+// rename, delete), and Apps → Save as reply and Answer with saved reply.
+// The text forms are in custom-commands.test.ts.
 
 import { describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
@@ -11,7 +11,7 @@ import {
 	panelSession,
 	play as playOn,
 } from "../harness/features/panels";
-import { idOf, textOf } from "../harness/layout";
+import { textOf } from "../harness/layout";
 import { messageTranscript } from "../../sim/flow/view";
 import type { FlowSession } from "../../sim/flow/runner";
 import { Perm, type FakeMessage, type FakeUser } from "../../sim/fake-discord";
@@ -136,7 +136,7 @@ describe("saved replies: /command and the message menu", () => {
 		expect(panelOf(s)).toMatchInlineSnapshot(`
 			"inter·punct (only mod, edited, mod used /command):
 			  ## 💬 Saved replies
-			  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
+			  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or right-click their message: Apps → Answer with saved reply.
 			  **\`ip!help\`** doesn't run yet
 			  -# ⚠️ \`help\` is one of inter·punct's own commands. Choose another name.
 			  > x
@@ -183,7 +183,7 @@ describe("saved replies: /command and the message menu", () => {
 		expect(panelOf(session, "owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, edited, owner used /command):
 			  ## 💬 Saved replies
-			  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
+			  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or right-click their message: Apps → Answer with saved reply.
 			  **\`ip!rules\`** doesn't run yet
 			  -# Nothing is wrong with it any more: submit its **Edit** form to use it.
 			  > Other
@@ -198,7 +198,7 @@ describe("saved replies: /command and the message menu", () => {
 	}, 60_000);
 
 	it("with a prefix ending in a letter, the panel writes the space members type after it", async () => {
-		// as lists add and Save as a saved reply do: `pls rules`
+		// as lists add and Save as reply do: `pls rules`
 		const guild = t.discord.createGuild();
 		guild.addChannel("help");
 		await t.bot.query(
@@ -214,7 +214,7 @@ describe("saved replies: /command and the message menu", () => {
 		expect(lastMessage(session, "help", "owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used /command):
 			  ## 💬 Saved replies
-			  -# Anyone can type one after the prefix, like \`pls rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
+			  -# Anyone can type one after the prefix, like \`pls rules\`. To answer someone, reply to their message with it, or right-click their message: Apps → Answer with saved reply.
 			  **\`pls rules\`**
 			  > Be nice
 			  [‹ All settings]
@@ -400,17 +400,16 @@ describe("saved replies: /command and the message menu", () => {
 		]);
 	}, 60_000);
 
-	it("Save as a saved reply: the message's text, line breaks and all; only for managers", async () => {
+	it("Save as reply: the message's text, line breaks and all; only for managers", async () => {
 		const s = await play([
 			{
 				as: "member",
 				in: "help",
-				menu: "interpunct",
+				menu: "Save as reply",
 				on: { contains: "Line one" },
 			},
-			{ expect: { last: { buttons: ["View source"] } } },
-			{ as: "mod", menu: "interpunct", on: { contains: "Line one" } },
-			{ click: "Save as a saved reply" },
+			{ expect: { last: { contains: "Manage Server" } } },
+			{ as: "mod", menu: "Save as reply", on: { contains: "Line one" } },
 			{ submit: { Name: "lines" } },
 			{ expect: { last: { contains: "Saved `ip!lines`" } } },
 		]);
@@ -418,8 +417,7 @@ describe("saved replies: /command and the message menu", () => {
 			lines: { type: "reply", text: "Line one\nLine two" },
 		});
 		// a name that's taken: kept as typed, for /command
-		await s.run({ menu: "interpunct", on: { contains: "Line one" } });
-		await s.run({ click: "Save as a saved reply" });
+		await s.run({ menu: "Save as reply", on: { contains: "Line one" } });
 		await s.run({ submit: { Name: "Lines" } });
 		expect(lastMessage(s, "help", "mod")).toMatchInlineSnapshot(`
 			"inter·punct (only mod, mod used a component):
@@ -437,7 +435,7 @@ describe("saved replies: /command and the message menu", () => {
 		});
 	}, 60_000);
 
-	it("Answer with a saved reply: a reply to the question that notifies who asked, and nothing else", async () => {
+	it("Answer with saved reply: a reply to the question that notifies who asked, and nothing else", async () => {
 		const s = await play([
 			{ as: "mod", in: "help", slash: "command" },
 			{ click: "Add a reply" },
@@ -449,10 +447,9 @@ describe("saved replies: /command and the message menu", () => {
 			},
 			{
 				as: "member",
-				menu: "interpunct",
+				menu: "Answer with saved reply",
 				on: { contains: "how do I apply" },
 			},
-			{ click: "Answer with a saved reply" },
 			{ submit: { Reply: ["ip!apply"] } },
 			{ expect: { last: { contains: "Answered." } } },
 		]);
@@ -477,7 +474,7 @@ describe("saved replies: /command and the message menu", () => {
 		);
 	}, 60_000);
 
-	it("Answer with a saved reply where the bot can't send: says so, and nothing is reported", async () => {
+	it("Answer with saved reply where the bot can't send: says so, and nothing is reported", async () => {
 		const s = await play([
 			{ as: "mod", in: "help", slash: "command" },
 			{ click: "Add a reply" },
@@ -490,10 +487,9 @@ describe("saved replies: /command and the message menu", () => {
 			},
 			{
 				as: "member",
-				menu: "interpunct",
+				menu: "Answer with saved reply",
 				on: { contains: "how do I apply" },
 			},
-			{ click: "Answer with a saved reply" },
 			{ submit: { Reply: ["ip!apply"] } },
 			{
 				expect: {
@@ -517,7 +513,7 @@ describe("saved replies: /command and the message menu", () => {
 		).toEqual([]);
 	}, 60_000);
 
-	it("Answer with a saved reply only where the member can send: not offered, and refused if lost meanwhile", async () => {
+	it("Answer with saved reply only where the member can send: refused, also if lost meanwhile", async () => {
 		const deny: Step = {
 			editPermissions: {
 				channel: "help",
@@ -532,18 +528,24 @@ describe("saved replies: /command and the message menu", () => {
 		const ask: Step[] = [
 			{
 				as: "member",
-				menu: "interpunct",
+				menu: "Answer with saved reply",
 				on: { contains: "how do I apply" },
 			},
-			{ click: "Answer with a saved reply" },
 		];
-		// can't send there: the menu doesn't offer it
-		const flow = parseFlow(
-			{ name: "test", world, steps: [...added, deny, ...ask] },
-			"test",
-		);
-		const run = await runFlow(t.discord, flow);
-		expect(run.failed?.text).toContain("Answer with a saved reply");
+		// can't send there: says so
+		await play([
+			...added,
+			deny,
+			...ask,
+			{
+				expect: {
+					last: {
+						contains:
+							"You need **Send Messages** in that channel to answer there.",
+					},
+				},
+			},
+		]);
 		// lost Send Messages while the form was open: refused, nothing posted
 		await play([
 			...added,
@@ -569,10 +571,9 @@ describe("saved replies: /command and the message menu", () => {
 			{ submit: { Name: "long", Reply: long } },
 			{
 				as: "member",
-				menu: "interpunct",
+				menu: "Answer with saved reply",
 				on: { contains: "how do I apply" },
 			},
-			{ click: "Answer with a saved reply" },
 			{ submit: { Reply: ["ip!long"] } },
 		]);
 		const posted = t.discord.calls.filter(
@@ -586,7 +587,7 @@ describe("saved replies: /command and the message menu", () => {
 		expect(content).toMatch(/y…\n-# Answered by <@\d+> with `ip!long`$/);
 	}, 60_000);
 
-	it("Answer with a saved reply, with more replies than a menu holds: the name is typed", async () => {
+	it("Answer with saved reply, with more replies than a menu holds: the name is typed", async () => {
 		const replies = Object.fromEntries(
 			Array.from({ length: 30 }, (_, i) => [
 				`r${String(i).padStart(2, "0")}`,
@@ -597,15 +598,13 @@ describe("saved replies: /command and the message menu", () => {
 		const member = t.discord.createUser("member");
 		s.guild.addMember(member);
 		const question = t.discord.userSends(s.channel, member, "how do I?");
-		const menu = t.discord.messageCommand(question, s.owner, "interpunct");
-		await t.discord.waitForInteractionResponse(menu);
-		const actions = t.discord.replyMessage(menu);
-		const ix = t.discord.clickButton(
-			actions,
-			s.owner,
-			idOf(actions, "Answer with a saved reply"),
+		const answer = await t.discord.waitForInteractionResponse(
+			t.discord.messageCommand(
+				question,
+				s.owner,
+				"Answer with saved reply",
+			),
 		);
-		const answer = await t.discord.waitForInteractionResponse(ix);
 		const form = answer.data as { custom_id: string };
 		expect(JSON.stringify(form)).toContain(
 			"Its name, as typed after the prefix. This server has 30 saved replies; /command lists them.",
@@ -619,10 +618,10 @@ describe("saved replies: /command and the message menu", () => {
 		});
 		expect(posted.body.content).toMatch(/^reply 27\n-# Answered by/);
 		// a name that isn't one of them
-		const again = t.discord.clickButton(
-			actions,
+		const again = t.discord.messageCommand(
+			question,
 			s.owner,
-			idOf(actions, "Answer with a saved reply"),
+			"Answer with saved reply",
 		);
 		const form2 = (await t.discord.waitForInteractionResponse(again))
 			.data as { custom_id: string };
@@ -694,7 +693,7 @@ describe("saved replies: /command and the message menu", () => {
 		]);
 	}, 60_000);
 
-	it("Answer with a saved reply after its reply was removed: the menu's button and the open form say so", async () => {
+	it("Answer with saved reply after its reply was removed: the command and the open form say so", async () => {
 		const added: Step[] = [
 			{ as: "mod", in: "help", slash: "command" },
 			{ click: "Add a reply" },
@@ -707,15 +706,14 @@ describe("saved replies: /command and the message menu", () => {
 		];
 		const menu: Step = {
 			as: "member",
-			menu: "interpunct",
+			menu: "Answer with saved reply",
 			on: { contains: "how do I apply" },
 		};
-		// removed while the menu was open: the server has none now
+		// removed: the server has none now
 		await play([
 			...added,
-			menu,
 			...removed,
-			{ as: "member", click: "Answer with a saved reply" },
+			menu,
 			{
 				expect: {
 					last: {
@@ -729,7 +727,6 @@ describe("saved replies: /command and the message menu", () => {
 		await play([
 			...added,
 			menu,
-			{ click: "Answer with a saved reply" },
 			...removed,
 			{ as: "member", submit: { Reply: ["ip!apply"] } },
 			{
@@ -740,24 +737,17 @@ describe("saved replies: /command and the message menu", () => {
 		]);
 	}, 60_000);
 
-	describe("Save as a saved reply, from the message menu", () => {
-		/** `user` opens Apps → interpunct on `target` and presses Save as a saved reply. */
+	describe("Save as reply (Apps on a message)", () => {
+		/** `user` picks Apps → Save as reply on `target`, after `before`. */
 		async function save(
 			s: Awaited<ReturnType<typeof seeded>>,
 			target: FakeMessage,
 			user: FakeUser,
 			before?: () => void,
 		) {
-			const menu = t.discord.messageCommand(target, user, "interpunct");
-			await t.discord.waitForInteractionResponse(menu);
-			const actions = t.discord.replyMessage(menu);
 			before?.();
 			return await t.discord.waitForInteractionResponse(
-				t.discord.clickButton(
-					actions,
-					user,
-					idOf(actions, "Save as a saved reply"),
-				),
+				t.discord.messageCommand(target, user, "Save as reply"),
 			);
 		}
 
@@ -781,7 +771,7 @@ describe("saved replies: /command and the message menu", () => {
 			);
 		});
 
-		it("refused when Manage Server or the message's text went meanwhile", async () => {
+		it("refused without Manage Server, or when the message has no text", async () => {
 			const s = await seeded({});
 			const modRole = s.guild.addRole("mod", Perm.ManageGuild);
 			const mod = t.discord.createUser("mod");
@@ -791,7 +781,7 @@ describe("saved replies: /command and the message menu", () => {
 				s.guild.setRolePermissions(modRole, 0n),
 			);
 			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
-				`"<:error:0> You need the **Manage Server** permission to save replies."`,
+				`"<:error:0> You need the **Manage Server** permission to use **Save as reply**."`,
 			);
 			// its author took its text away, keeping the picture
 			const picture = t.discord.userSends(s.channel, s.owner, "Look", {
