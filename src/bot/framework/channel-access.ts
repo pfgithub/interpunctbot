@@ -6,21 +6,42 @@
 //
 // So the ctx's Discord calls on its own channel are checked as they're made: where guild
 // state says the bot can't see (or send in) the channel, the call is refused with a text
-// that says so, in place of Discord's refusal, which would be reported as an error. Unknown
+// that says so, in place of Discord's refusal, which would be reported as an error; code
+// that handles a refused call itself (refusedForPermission) still does. Unknown
 // permissions (a channel the bot doesn't know, a DM) count as allowed: Discord decides.
 
-import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
+import {
+	ChannelType,
+	PermissionFlagsBits as P,
+	RESTJSONErrorCodes,
+} from "discord-api-types/v10";
 import { hasPermissions } from "../../lib/permissions";
 import type { ChannelId } from "../../lib/snowflake";
 import type { Collect, DiscordFacade, GuildLookup } from "./context";
 import { UserError } from "./errors";
 import type { Catalog } from "./i18n";
+import type { Text } from "./markup";
 
 const THREADS: ReadonlySet<ChannelType> = new Set([
 	ChannelType.PublicThread,
 	ChannelType.PrivateThread,
 	ChannelType.AnnouncementThread,
 ]);
+
+/**
+ * A refused call: what the member is told, and Discord's code for the refusal it stands in
+ * for, so code that handles a refused call (refusedForPermission) handles this one too.
+ */
+class ChannelRefused extends UserError {
+	constructor(
+		text: Text,
+		readonly code:
+			| RESTJSONErrorCodes.MissingAccess
+			| RESTJSONErrorCodes.MissingPermissions,
+	) {
+		super(text);
+	}
+}
 
 /** What the bot does in the channel: reads or changes what's there, or posts its own message. */
 type Need = "see" | "send";
@@ -31,14 +52,15 @@ function refusal(
 	channelId: ChannelId,
 	need: Need,
 	t: Catalog,
-): UserError | undefined {
+): ChannelRefused | undefined {
 	const perms = guilds.botPermissionsFor(channelId);
 	const texts = t.framework.requires;
 	if (hasPermissions(perms, P.ViewChannel) === false)
-		return new UserError(
+		return new ChannelRefused(
 			need === "send"
 				? texts.cantSendThisChannel
 				: texts.cantSeeThisChannel,
+			RESTJSONErrorCodes.MissingAccess,
 		);
 	if (need === "see") return undefined;
 	const type = guilds.channel(channelId)?.type;
@@ -47,7 +69,10 @@ function refusal(
 			? P.SendMessagesInThreads
 			: P.SendMessages;
 	if (hasPermissions(perms, send) === false)
-		return new UserError(texts.cantSendThisChannel);
+		return new ChannelRefused(
+			texts.cantSendThisChannel,
+			RESTJSONErrorCodes.MissingPermissions,
+		);
 	return undefined;
 }
 

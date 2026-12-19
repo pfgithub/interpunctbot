@@ -61,7 +61,7 @@ export const COMMAND_EXAMPLES: ReadonlyMap<string, readonly string[]> = new Map(
 		["snek", ["snek"]],
 		["speedrun", ["speedrun", "speedrun-text"]],
 		["spoiler", ["spoiler"]],
-		["test", ["test", "test-text"]],
+		["test", ["test-text"]],
 		["ticket", ["ticket", "ticket-text"]],
 		["tictactoe", ["tictactoe"]],
 		["time", ["time"]],
