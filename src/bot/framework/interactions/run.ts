@@ -10,6 +10,7 @@ import { inactive, pressElement } from "../elements/press";
 import { runMessageAction, showMessageMenu } from "../menu";
 import { slashMention } from "../markup";
 import { loadCommandPrefix } from "../naming";
+import { movedNotice } from "../notices";
 import { checkRequires } from "../requires";
 import { fail, handlerResponse, reply, type Response } from "../response";
 import type { UsageResult } from "../../../observability/command-usage";
@@ -74,6 +75,20 @@ export async function run(
 		i.type !== d.InteractionType.ApplicationCommand
 	)
 		return "ok";
+	if (target.kind === "unknown" && target.moved) {
+		// a command a rename replaced: Discord can show it for a while after
+		await send(
+			reply(
+				await movedNotice(
+					ctx,
+					"/" + target.moved.path,
+					target.moved.now,
+				),
+				{ visibility: "private" },
+			),
+		);
+		return "ok";
+	}
 	if (target.kind === "unknown") {
 		// a command that was removed: Discord can show it for a while after
 		await send(

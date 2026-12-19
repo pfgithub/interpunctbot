@@ -9,7 +9,7 @@ import { ELEMENT_PREFIX } from "./elements/custom-id";
 import { FORM_PREFIX } from "./elements/forms";
 import type { FeatureEvents } from "./events";
 import { MESSAGE_ACTION_PREFIX, type MessageAction } from "./menu";
-import type { MovedTo } from "./notices";
+import type { MovedSlash, MovedTo } from "./notices";
 import type { AnyRoute } from "./routes";
 import type { TextFallback } from "./text";
 import type { AnyTimedEvent } from "./timers";
@@ -113,6 +113,12 @@ export type Feature = {
 	 * for a command).
 	 */
 	retiredElements?: { kind: string; now: MovedTo }[];
+	/**
+	 * Slash commands a rename replaced, by their words ("msgs setup"): Discord can still
+	 * offer one for a while after it's gone, and using it answers, privately, where it is now
+	 * (notices.ts movedSlash; `moved()` is the text form's).
+	 */
+	movedSlash?: MovedSlash[];
 	routes?: AnyRoute[];
 	/** kinds of work it schedules for later (timers.ts) */
 	timedEvents?: AnyTimedEvent[];
@@ -158,6 +164,8 @@ export class FeatureRegistry {
 	readonly elements = new Map<string, AnyElement>();
 	/** a retired element kind → where its job is done now */
 	readonly retiredElements = new Map<string, MovedTo>();
+	/** an old slash command's words → where it is now */
+	readonly movedSlash = new Map<string, MovedTo>();
 	readonly routes = new Map<string, AnyRoute>();
 	readonly timedEvents = new Map<string, AnyTimedEvent>();
 	readonly setupCounts: SetupCount[] = [];
@@ -187,6 +195,8 @@ export class FeatureRegistry {
 				if (c.slashPath)
 					add(this.slash, c.slashPath.join(" "), c, "slash commands");
 			}
+			for (const m of f.movedSlash ?? [])
+				add(this.movedSlash, m.path, m.now, "moved slash commands");
 			for (const g of f.slashGroups ?? [])
 				add(
 					this.slashGroups,
@@ -220,6 +230,9 @@ export class FeatureRegistry {
 			add(areaIds, a.id, a, "settings areas");
 			add(areaTags, a.tag, a, "settings area tags");
 		}
+		for (const path of this.movedSlash.keys())
+			if (this.slash.has(path))
+				throw new Error(`/${path} is a command and a moved one`);
 		for (const path of this.slash.keys()) {
 			const words = path.split(" ");
 			for (let i = 1; i < words.length; i++) {

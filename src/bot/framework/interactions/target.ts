@@ -46,9 +46,14 @@ export type Target =
 	| { kind: "form"; customId: string }
 	/**
 	 * nothing the bot has: a button, form or command that's gone (or never was);
-	 * `prefix`: a component's custom_id prefix, for the log
+	 * `prefix`: a component's custom_id prefix, for the log; `moved`: a slash command a
+	 * rename replaced (Feature.movedSlash), its words and where it is now
 	 */
-	| { kind: "unknown"; prefix?: string };
+	| {
+			kind: "unknown";
+			prefix?: string;
+			moved?: { path: string; now: MovedTo };
+	  };
 
 /** A slash command's words and the options of the subcommand that was used. */
 function slashLeaf(data: d.APIChatInputApplicationCommandInteractionData): {
@@ -84,9 +89,12 @@ export function findTarget(
 		const { path, options } = slashLeaf(
 			i.data as d.APIChatInputApplicationCommandInteractionData,
 		);
-		const command = registry.slash.get(path.join(" "));
-		return command
-			? { kind: "slash", command, path, options }
+		const words = path.join(" ");
+		const command = registry.slash.get(words);
+		if (command) return { kind: "slash", command, path, options };
+		const now = registry.movedSlash.get(words);
+		return now
+			? { kind: "unknown", moved: { path: words, now } }
 			: { kind: "unknown" };
 	}
 	if (

@@ -22,6 +22,23 @@ import { markdownOf } from "./markup";
 /** What a moved command says after "has a new home.": built when it's typed. */
 export type MovedTo = (ctx: Ctx) => Promise<Text>;
 
+/** A slash command a rename replaced (Feature.movedSlash): its words, and where it went. */
+export type MovedSlash = { path: string; now: MovedTo };
+
+/**
+ * An old slash command's words, for Feature.movedSlash: using it, while Discord still offers
+ * it, answers privately as `moved()` answers its text form.
+ */
+export function movedSlash(path: string, now: MovedTo): MovedSlash {
+	return { path, now };
+}
+
+/** What a moved command answers: "`old` has a new home. `now`", `old` as it was typed. */
+export async function movedNotice(ctx: Ctx, old: string, now: MovedTo) {
+	// eslint-disable-next-line local/no-unlocalized-text -- the old name as typed, in a code span
+	return ctx.t.framework.notices.moved(raw(`\`${old}\``), await now(ctx));
+}
+
 /** A call to `cmd` as the reader types it (callOf), as markdown. */
 export async function callMarkdown(
 	ctx: Ctx,
@@ -62,10 +79,7 @@ export function inOnePlace(
 export function moved(oldName: string, now: MovedTo): Command {
 	return notice(oldName.toLowerCase(), async (ctx) => {
 		const typed = typedCommand(await loadCommandPrefix(ctx), oldName);
-		return reply(
-			// eslint-disable-next-line local/no-unlocalized-text -- the old name as typed, in a code span
-			ctx.t.framework.notices.moved(raw(`\`${typed}\``), await now(ctx)),
-		);
+		return reply(await movedNotice(ctx, typed, now));
 	});
 }
 
