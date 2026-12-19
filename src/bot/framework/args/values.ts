@@ -227,6 +227,7 @@ export function flag(opts: {
 }): Arg<boolean> {
 	return {
 		kind: "flag",
+		keyword: opts.keyword,
 		description: opts.description,
 		optional: true,
 		inGuild: false,

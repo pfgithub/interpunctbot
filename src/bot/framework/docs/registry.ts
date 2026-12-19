@@ -105,6 +105,8 @@ export type DocsArg = {
 	takesRest: boolean;
 	/** the argument's kind ("duration", "channel"…): how many words it takes in text */
 	kind?: string;
+	/** in text it starts with this word: a flag is the word alone, others come after it */
+	keyword?: string;
 };
 
 /** A command, as the docs describe it (src/bot/framework/command.ts Command). */

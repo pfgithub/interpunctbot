@@ -60,19 +60,74 @@ function wordsOf(a: DocsArg, tokens: string[]): number {
 }
 
 /**
- * The arguments' tokens, by argument in text order: one each, and the rest for the
- * argument that takes the rest of the message or is the last one.
+ * How `token` (read as `name` reads words) stands for an argument with `keyword`: the
+ * keyword itself (in any case, as text reads it), or a placeholder for the argument
+ * (`[bots]`, `[contains text]`: its first word is the keyword).
  */
-function splitArgs(cmd: DocsCommand, tokens: string[]): Map<string, string[]> {
+function keywordToken(
+	token: string | undefined,
+	keyword: string,
+	name: (words: string) => string,
+): "keyword" | "placeholder" | undefined {
+	if (token === undefined) return undefined;
+	const read = name(token);
+	const k = keyword.toLowerCase();
+	if (read === k) return "keyword";
+	const inner = /^[[<](.*)[\]>]$/.exec(read)?.[1];
+	return inner?.split(/\s+/)[0] === k ? "placeholder" : undefined;
+}
+
+/**
+ * The arguments' tokens, by argument in text order: one each, and the rest for the
+ * argument that takes the rest of the message or is the last one. An argument with a
+ * keyword is there only when its keyword is (a flag's value is then "True"; another's is
+ * what follows the keyword), and an optional argument is left out when the token is a
+ * later argument's keyword (`purge 50 bots`: no member).
+ */
+function splitArgs(
+	cmd: DocsCommand,
+	tokens: string[],
+	name: (words: string) => string,
+): Map<string, string[]> {
 	const out = new Map<string, string[]>();
+	const isKeyword = (token: string | undefined, keyword: string) =>
+		keywordToken(token, keyword, name) !== undefined;
 	let i = 0;
 	cmd.args.forEach((a, n) => {
 		if (i >= tokens.length) return;
+		const later = cmd.args.slice(n + 1);
 		const last = n === cmd.args.length - 1;
+		if (a.keyword !== undefined) {
+			const found = keywordToken(tokens[i], a.keyword, name);
+			if (!found) return;
+			// a placeholder stands for the whole argument
+			if (found === "placeholder") {
+				out.set(a.key, [tokens[i]!]);
+				i++;
+				return;
+			}
+			i++;
+			if (a.kind === "flag") {
+				out.set(a.key, ["True"]);
+				return;
+			}
+		} else if (
+			!a.required &&
+			later.some((b) => b.keyword && isKeyword(tokens[i], b.keyword))
+		)
+			return;
+		if (i >= tokens.length) return;
+		// up to the next keyword that a later argument starts with
+		const next = tokens.findIndex(
+			(t, j) =>
+				j > i &&
+				later.some((b) => b.keyword && isKeyword(t, b.keyword)),
+		);
+		const end = next === -1 ? tokens.length : next;
 		const take =
-			a.takesRest || last
-				? tokens.length - i
-				: wordsOf(a, tokens.slice(i));
+			a.takesRest || last || a.keyword !== undefined
+				? end - i
+				: wordsOf(a, tokens.slice(i, end));
 		out.set(a.key, tokens.slice(i, i + take));
 		i += take;
 	});
@@ -93,7 +148,7 @@ export function slashParts(
 	if (!found || !slashPath) return undefined;
 	const { cmd, argText } = found;
 	const tokens = argText.match(reading.tokens) ?? [];
-	const values = splitArgs(cmd, tokens);
+	const values = splitArgs(cmd, tokens, reading.name);
 	const args: SlashForm["args"] = [];
 	const joinToLast = (value: string) => {
 		const last = args[args.length - 1];

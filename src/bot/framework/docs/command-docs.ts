@@ -42,6 +42,7 @@ export function docsCommand(cmd: Command, t: Catalog): DocsCommand {
 			textOnly: a.textOnly === true,
 			takesRest: a.takesRest === true,
 			kind: a.kind,
+			...(a.keyword !== undefined && { keyword: a.keyword }),
 		})),
 		page: commandPage(cmd, t),
 	};

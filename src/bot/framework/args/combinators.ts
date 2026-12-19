@@ -51,6 +51,7 @@ export function before<T>(
 export function afterKeyword<T>(keyword: string, inner: Arg<T>): Arg<T> {
 	return {
 		...inner,
+		keyword,
 		fromText(text, scope) {
 			const match = firstAndRest(WORD, text);
 			if (!match || match[0].toLowerCase() !== keyword.toLowerCase())

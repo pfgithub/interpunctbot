@@ -78,6 +78,8 @@ export type Arg<T> = {
 	readonly textOnly?: true;
 	/** in text it takes the rest of the message, so it must be the last argument */
 	readonly takesRest?: true;
+	/** in text it starts with this word (`bots`, `contains hello`) */
+	readonly keyword?: string;
 	/** suggestions while a slash option is typed */
 	autocomplete?: Autocomplete;
 };
