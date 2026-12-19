@@ -16,6 +16,7 @@ import {
 	labelRows,
 	rowsOf,
 	textOf,
+	type FlatRow,
 } from "../harness/layout";
 import {
 	type FakeChannel,
@@ -58,6 +59,15 @@ async function savedGame(bot: BotProcess, rows: Rows): Promise<any> {
 }
 
 const EPHEMERAL = 1 << 6;
+
+/** The stored row of the element whose buttons `rows` are. */
+function rowIdOf(rows: FlatRow[]): number {
+	for (const b of buttonsOf(rows)) {
+		const key = b.custom_id && parseCustomId(stripPosition(b.custom_id));
+		if (key) return key.id;
+	}
+	throw new Error("no element buttons");
+}
 
 describe("button games", () => {
 	const t = useBot();
@@ -209,14 +219,11 @@ describe("button games", () => {
 
 	describe("a player who stopped playing", () => {
 		/** Moves the game's last move back `ms`, as if nobody had pressed since. */
-		async function idleFor(kind: string, ms: number) {
+		async function idleFor(rows: FlatRow[], ms: number) {
 			const [row] = await t.bot.query<{
 				id: number | string;
 				state: string;
-			}>(
-				"select id, state from elements where kind = ? order by id desc limit 1",
-				[kind],
-			);
+			}>("select id, state from elements where id = ?", [rowIdOf(rows)]);
 			const state = dbJson<{ moved: number }>(row!.state);
 			state.moved -= ms;
 			await t.bot.query("update elements set state = ? where id = ?", [
@@ -230,7 +237,7 @@ describe("button games", () => {
 			const g = await startAndJoin(s, "ip!tictactoe");
 			const moved = await click(g.msg, s.alice, idNamed(g.rows, "T,1,1"));
 			const rows = rowsOf(moved.data);
-			await idleFor("TTT", 25 * 60 * 60 * 1000);
+			await idleFor(rows, 25 * 60 * 60 * 1000);
 			// a press out of turn offers the claim
 			const { offer, answer } = await forfeitGame(
 				t.discord,
@@ -255,7 +262,7 @@ describe("button games", () => {
 			const g = await startAndJoin(s, "ip!tictactoe");
 			const moved = await click(g.msg, s.alice, idNamed(g.rows, "T,1,1"));
 			const rows = rowsOf(moved.data);
-			await idleFor("TTT", 25 * 60 * 60 * 1000);
+			await idleFor(rows, 25 * 60 * 60 * 1000);
 			const ix = t.discord.clickButton(
 				g.msg,
 				s.alice,
@@ -287,15 +294,22 @@ describe("button games", () => {
 		it("closes after 15 minutes", async () => {
 			const s = setup();
 			const g = await command(s.general, s.alice, "ip!connect4");
-			const [row] = await t.bot.query<{ id: number | string }>(
-				"select id from elements where kind = 'C4' order by id desc limit 1",
+			const id = rowIdOf(g.rows);
+			// the closing is stored once the lobby is posted
+			await vi.waitFor(async () =>
+				expect(
+					await t.bot.query(
+						"select id from timed_events where key = ?",
+						[`GAME_LOBBY:${id}`],
+					),
+				).toHaveLength(1),
 			);
 			const mark = t.discord.mark();
 			// the bot restarts; while it is down, the 15 minutes pass
 			await t.bot.restart(async () => {
 				await t.bot.query(
 					"update timed_events set due_at = ? where key = ?",
-					[Date.now() - 1000, `GAME_LOBBY:${row!.id}`],
+					[Date.now() - 1000, `GAME_LOBBY:${id}`],
 				);
 			});
 			await t.discord.waitForCall(
@@ -316,9 +330,9 @@ describe("button games", () => {
 			const [row] = await t.bot.query<{
 				id: number | string;
 				state: string;
-			}>(
-				"select id, state from elements where kind = 'C4' order by id desc limit 1",
-			);
+			}>("select id, state from elements where id = ?", [
+				rowIdOf(g.rows),
+			]);
 			const state = dbJson<{ opened: number }>(row!.state);
 			state.opened -= 16 * 60 * 1000;
 			await t.bot.query("update elements set state = ? where id = ?", [
