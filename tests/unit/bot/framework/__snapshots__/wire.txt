@@ -377,7 +377,7 @@
 - "ip!fwtest echo (no args)"
 - send="20"
   body:
-    content="<@30>, <:error:0> D\nUsage: usage of /help/fwtest/echo\n[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>) (text, ip!)"
+    content="<@30>, <:error:0> The word is missing.\nD\nUsage: usage of /help/fwtest/echo\n[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>) (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
 - "ip!fwtest echo (as a member)"
@@ -392,7 +392,7 @@
 - "ip!fwtest say (no args)"
 - send="20"
   body:
-    content="<@30>, <:error:0> D\nUsage: usage of /help/fwtest/echo\n[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>) (text, ip!)"
+    content="<@30>, <:error:0> The word is missing.\nD\nUsage: usage of /help/fwtest/echo\n[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>) (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
 - "ip!fwtest say (as a member)"
@@ -414,7 +414,7 @@
 - "ip!fwtest channel (no args)"
 - send="20"
   body:
-    content="<@30>, <:error:0> D\nUsage: usage of /help/fwtest/channel\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>) (text, ip!)"
+    content="<@30>, <:error:0> The {Mention|#channel} is missing.\nD\nUsage: usage of /help/fwtest/channel\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>) (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
 - "ip!fwtest channel (as a member)"
@@ -475,7 +475,7 @@
 - "ip!fwtest post (no args)"
 - send="20"
   body:
-    content="<@30>, <:error:0> D\nUsage: usage of /help/fwtest/post\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>) (text, ip!)"
+    content="<@30>, <:error:0> The {Mention|#channel} is missing.\nD\nUsage: usage of /help/fwtest/post\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>) (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
 - "ip!fwtest post (as a member)"
@@ -567,7 +567,7 @@
 - "ip!fwtest ping (no args)"
 - send="20"
   body:
-    content="<@30>, <:error:0> D\nUsage: usage of /help/fwtest/ping\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>) (text, ip!)"
+    content="<@30>, <:error:0> The {Mention|@user} is missing.\nD\nUsage: usage of /help/fwtest/ping\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>) (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
 - "ip!fwtest ping (as a member)"
