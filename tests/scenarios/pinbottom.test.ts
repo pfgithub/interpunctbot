@@ -87,7 +87,7 @@ describe("pinbottom", () => {
 		expect(seen(s, "owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, edited, owner used /msgs):
 			  ## 📌 Kept at the bottom
-			  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds).
+			  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds, or the wait you choose).
 			  **#other**
 			  > rules
 			  [‹ All settings]
@@ -165,7 +165,7 @@ describe("pinbottom", () => {
 		expect(seen(s, "mod")).toMatchInlineSnapshot(`
 			"inter·punct (only mod, edited, mod used /msgs):
 			  ## 📌 Kept at the bottom
-			  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds).
+			  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds, or the wait you choose).
 			  **#hidden**
 			  > rules
 			  ⚠️ Whoever saved it last can't send messages in #hidden, so inter·punct doesn't post it there for them: someone who can has to save it. Until then, it isn't posted.
@@ -214,6 +214,44 @@ describe("pinbottom", () => {
 		await panel.press("Edit");
 		expect(formValue(panel.form, "message")).toBe(typed);
 		expect(formValue(panel.form, "channel")).toEqual([other.id]);
+	}, 30_000);
+
+	it("a longer wait between posts: the page shows it, and a message within it posts once it's over", async () => {
+		const s = await setup();
+		const other = s.channel("other");
+		await play(
+			s,
+			{ as: "owner", in: "general", slash: "msgs pinbottom" },
+			{ click: "Keep a message at the bottom" },
+			{
+				submit: {
+					Channel: ["other"],
+					Message: "rules",
+					"Wait between posts": "30 seconds",
+				},
+			},
+		);
+		expect(seen(s, "owner")).toContain(
+			"> rules\n  -# Posted again at most once every 30 seconds.",
+		);
+		// 5 s (0.25 s here) is past, 30 s (1.5 s here) isn't: nothing yet
+		await sleep(400);
+		const chatted = t.discord.mark();
+		expect(await chat(s, other)).toEqual([]);
+		await t.discord.waitForCall(
+			(c) =>
+				c.route === ROUTES.deleteMessage &&
+				c.params.channel === other.id,
+			{ after: chatted, timeout: 5000 },
+		);
+		expect(botActivity(chatted, other)).toEqual(["post: rules", "delete"]);
+		// the form has it chosen; choosing 5 seconds again takes the line away
+		await play(
+			s,
+			{ click: "Edit" },
+			{ submit: { "Wait between posts": "5 seconds" } },
+		);
+		expect(seen(s, "owner")).not.toContain("Posted again at most");
 	}, 30_000);
 
 	it("a channel that isn't a text channel is saved with a warning, and not posted", async () => {
@@ -482,7 +520,7 @@ describe("pinbottom", () => {
 			inter·punct:
 			  @owner,
 			  ## 📌 Kept at the bottom
-			  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds).
+			  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds, or the wait you choose).
 			  -# None yet. Rules or a how-to that should never scroll away go well here.
 			  [‹ All settings]
 			  [📌 Keep a message at the bottom]"

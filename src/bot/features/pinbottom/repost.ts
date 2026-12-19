@@ -1,7 +1,7 @@
 // Posting the pinbottom message again after someone else's message (or when it's set), and deleting the
-// previous copy: at most once every 5 seconds per channel; a message in the meantime
-// posts it once the 5 seconds are over. The 5 seconds are a timer, not a comparison of
-// clock times, so tests that shorten timers (useBot timerScale) shorten them too.
+// previous copy: at most once per the channel's wait (5 seconds unless it chose another);
+// a message in the meantime posts it once the wait is over. The wait is a timer, not a
+// comparison of clock times, so tests that shorten timers (useBot timerScale) shorten it too.
 
 import {
 	userMarkdown,
@@ -15,17 +15,20 @@ import {
 } from "../../framework";
 import { logger } from "../../../observability/log";
 import { mentionsIn } from "../../../lib/allowed-mentions";
-import { loadPinbottom, updatePinbottom, type Pinbottom } from "./storage";
+import {
+	loadPinbottom,
+	updatePinbottom,
+	waitOf,
+	type Pinbottom,
+} from "./storage";
 import type { ChannelId, MessageId } from "../../../lib/snowflake";
 import { RESTJSONErrorCodes } from "discord-api-types/v10";
 import { discordErrorCode } from "../../../lib/discord-errors";
 
 const log = logger("pinbottom");
 
-const THROTTLE_MS = 5000;
-
 /**
- * The 5 seconds after a channel's last copy (this process). It ends once they are over and
+ * The wait after a channel's last copy (this process). It ends once they are over and
  * the copy has landed, so the next copy never goes before the last one is stored; `again`:
  * a message came meanwhile, so its end posts a copy.
  */
@@ -91,10 +94,13 @@ export async function repost(
 		return;
 	}
 	const window: Window = {
-		timer: setTimeout(() => {
-			window.timeUp = true;
-			endWhenDone(channelId, window);
-		}, THROTTLE_MS),
+		timer: setTimeout(
+			() => {
+				window.timeUp = true;
+				endWhenDone(channelId, window);
+			},
+			waitOf(p) * 1000,
+		),
 		timeUp: false,
 		posting: true,
 	};

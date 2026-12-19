@@ -79,6 +79,14 @@ export function modalAnswers(
 						...base,
 						values: input.default_values.map((v) => v.id),
 					};
+				// and a select of options keeps the ones chosen to start with
+				if (a === undefined && input.options?.some((o) => o.default))
+					return {
+						...base,
+						values: input.options
+							.filter((o) => o.default)
+							.map((o) => o.value),
+					};
 				const chosen = a === undefined ? [] : [a].flat().map(String);
 				const values = input.options
 					? chosen.map(

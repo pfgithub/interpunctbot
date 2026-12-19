@@ -1,6 +1,7 @@
 // The /settings page for messages kept at the bottom of a channel (and `/msgs pinbottom`,
 // `ip!pinbottom`): each channel's message with Edit and Stop, and Keep a message at the
-// bottom. The form takes the channel and the text, or a design code from the website.
+// bottom. The form takes the channel, the text or a design code from the website, and the
+// wait between copies.
 // Saving posts the message at once (no waiting for the next message), and Stop deletes the
 // copy posted last. What can't be posted (a text too long or a design code that doesn't
 // read, a channel I or the presser can't send messages in) is saved as it was typed all the
@@ -53,7 +54,13 @@ import {
 	userMarkdown,
 } from "../../framework";
 import { deleteCopy, forgetLastPost, repost } from "./repost";
-import { loadAllPinbottoms, updatePinbottom } from "./storage";
+import {
+	DEFAULT_WAIT_SECONDS,
+	loadAllPinbottoms,
+	updatePinbottom,
+	WAIT_CHOICES,
+	waitOf,
+} from "./storage";
 import { truncate } from "../../../lib/text";
 import type { ChannelId } from "../../../lib/snowflake";
 
@@ -68,6 +75,8 @@ type Pin = {
 	message: string;
 	design?: Design;
 	setterCantPost?: true;
+	/** seconds between copies at least */
+	waitSeconds: number;
 };
 type State = { pins: Pin[] };
 type Msg =
@@ -89,6 +98,7 @@ async function load(guildId: string): Promise<State> {
 			return {
 				channel,
 				message: pin.message,
+				waitSeconds: waitOf(pin),
 				...(design ? { design } : {}),
 				...(pin.setterCantPost ? { setterCantPost: true } : {}),
 			};
@@ -145,6 +155,11 @@ function render(state: State, ctx: Ctx) {
 							p.design !== undefined,
 							// the server's own text, quoted
 							userMarkdown(preview(p.message)),
+							p.waitSeconds === DEFAULT_WAIT_SECONDS
+								? undefined
+								: ctx.t.framework.format.duration(
+										p.waitSeconds * 1000,
+									),
 						);
 						return [
 							textBlock(
@@ -192,6 +207,7 @@ function render(state: State, ctx: Ctx) {
 
 function form(t: Catalog, msg: Msg, pin?: Pin) {
 	const value = pin ? boxValue(pin.message, pin.design) : "";
+	const wait = pin?.waitSeconds ?? DEFAULT_WAIT_SECONDS;
 	return modal<Msg>({
 		title: pin ? t.pinbottom.form.editTitle : t.pinbottom.form.addTitle,
 		items: [
@@ -218,6 +234,19 @@ function form(t: Catalog, msg: Msg, pin?: Pin) {
 				}),
 			}),
 			modalText(designHint(t, pin?.message ?? "", pin?.design)),
+			labelled({
+				label: t.pinbottom.form.wait,
+				description: t.pinbottom.form.waitDescription,
+				key: "wait",
+				input: selectInput({
+					type: "select",
+					options: WAIT_CHOICES.map((s) => ({
+						label: t.framework.format.duration(s * 1000),
+						value: String(s),
+						default: s === wait,
+					})),
+				}),
+			}),
 		],
 		on: msg,
 	});
@@ -230,6 +259,7 @@ async function stop(ctx: GuildCtx, channelId: ChannelId) {
 		delete p.message;
 		delete p.mentions;
 		delete p.design;
+		delete p.waitSeconds;
 		delete p.lastCopy;
 		return last;
 	});
@@ -275,6 +305,10 @@ export const pinbottomPanel = element<State, Msg, InServer>({
 		const channel = ctx.input.channels("channel")[0];
 		if (!channel) throw new Error("pinbottom form without a channel");
 		const notYours = presserCantPostIn(ctx, channel);
+		// a form opened before it had the wait keeps the channel's
+		const chosenWait = ctx.input.fields.has("wait")
+			? Number(ctx.input.chosen("wait")[0])
+			: undefined;
 		let removed = false;
 		const box = readBoxAsTyped(ctx.t, ctx.input.text("message"), (t) => {
 			const vetted = withoutUnsendable(ctx, t, "all");
@@ -299,6 +333,10 @@ export const pinbottomPanel = element<State, Msg, InServer>({
 			else delete p.design;
 			if (notYours) p.setterCantPost = true;
 			else delete p.setterCantPost;
+			if (chosenWait !== undefined) {
+				if (chosenWait === DEFAULT_WAIT_SECONDS) delete p.waitSeconds;
+				else p.waitSeconds = chosenWait;
+			}
 		});
 		forgetLastPost(channel);
 		// one with a problem isn't posted (repost.ts)

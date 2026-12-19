@@ -1,6 +1,6 @@
 // pinbottom's settings: per channel, in the guild's `pinbottom` JSON column. A channel's
 // entry has the message kept at its bottom (text, or a design's texts with the design), what
-// it may ping, and the copy posted last. A text that can't be posted (a design code that
+// it may ping, the wait between copies, and the copy posted last. A text that can't be posted (a design code that
 // doesn't read, or too long) is kept as it was typed, and isn't posted (repost.ts).
 
 import type { NotPromise } from "../../../db/guild-row";
@@ -9,6 +9,7 @@ import {
 	arrayOf,
 	jsonSetting,
 	literal,
+	number,
 	object,
 	recordOf,
 	snowflake,
@@ -29,6 +30,8 @@ const PIN = object(
 		mentions: allowedMentions,
 		/** a fancy message (design.ts) */
 		design: arrayOf(unknown),
+		/** seconds between copies at least (unset: DEFAULT_WAIT_SECONDS) */
+		waitSeconds: number,
 		/** the id of the copy posted last */
 		lastCopy: snowflake.message,
 		/**
@@ -39,6 +42,18 @@ const PIN = object(
 	},
 );
 export type Pinbottom = Infer<typeof PIN>;
+
+/** The waits between copies a channel can choose, in seconds. */
+export const WAIT_CHOICES = [5, 10, 30, 60, 5 * 60, 15 * 60, 60 * 60] as const;
+export const DEFAULT_WAIT_SECONDS = 5;
+
+/** The channel's wait between copies, in seconds: a stored one if it is one of the choices. */
+export function waitOf(p: Pinbottom): number {
+	const w = p.waitSeconds;
+	return w !== undefined && (WAIT_CHOICES as readonly number[]).includes(w)
+		? w
+		: DEFAULT_WAIT_SECONDS;
+}
 
 const setting = jsonSetting("pinbottom", recordOf(PIN), () =>
 	nullProto<Record<string, Pinbottom>>({}),

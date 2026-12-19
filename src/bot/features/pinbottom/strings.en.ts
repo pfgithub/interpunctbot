@@ -1,6 +1,12 @@
 // The pinbottom feature's text in English (plans/framework.md, "Text and locales").
 
-import { defineCatalog, md, plain, pluralsOf } from "../../framework/i18n";
+import {
+	defineCatalog,
+	md,
+	plain,
+	pluralsOf,
+	type Plain,
+} from "../../framework/i18n";
 import type { Text } from "../../framework/markup";
 
 const plural = pluralsOf("en");
@@ -10,12 +16,22 @@ export const en = defineCatalog({
 	panel: {
 		/** under the heading (markdown) */
 		// prettier-ignore
-		about: md`A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds).`,
-		/** a channel's message: the channel, ✨ for a design, then the start of it as a quote */
-		pin: (channel: Text, designed: boolean, preview: Text) =>
-			designed
-				? md`**${channel}** ✨\n${preview}`
-				: md`**${channel}**\n${preview}`,
+		about: md`A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds, or the wait you choose).`,
+		/**
+		 * a channel's message: the channel, ✨ for a design, then the start of it as a quote;
+		 * `wait` is the wait between copies when it isn't the usual 5 seconds
+		 */
+		pin: (
+			channel: Text,
+			designed: boolean,
+			preview: Text,
+			wait?: Plain,
+		) => {
+			const head = designed ? md`**${channel}** ✨` : md`**${channel}**`;
+			return wait === undefined
+				? md`${head}\n${preview}`
+				: md`${head}\n${preview}\n-# Posted again at most once every ${wait}.`;
+		},
 		edit: "Edit",
 		stop: "Stop",
 		// prettier-ignore
@@ -47,12 +63,15 @@ export const en = defineCatalog({
 		message: "Message",
 		messageDescription:
 			"Text, or a design code from the website. Mentions need Mention Everyone.",
+		wait: "Wait between posts",
+		waitDescription:
+			"After posting it again, inter·punct waits this long before the next time.",
 	},
 	command: {
 		description:
 			"Keep a message at the bottom of a channel: inter·punct posts it again after each new message there. Opens the list of them, to add, edit or stop one.",
 		extendedDescription:
-			"After someone sends a message in the channel, {Interpunct} posts the message again and deletes its previous copy, at most once every 5 seconds. Each channel can have one. The message can be text or a design from the website. It's also in {Command|settings}.",
+			"After someone sends a message in the channel, {Interpunct} posts the message again and deletes its previous copy, at most once every 5 seconds; the form can make that wait longer, up to an hour, for busy channels. Each channel can have one. The message can be text or a design from the website. It's also in {Command|settings}.",
 		// prettier-ignore
 		oldIgnored: md`What you typed after \`pinbottom\` wasn't saved: messages kept at the bottom are set here now.`,
 	},
