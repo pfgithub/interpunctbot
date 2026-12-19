@@ -2,7 +2,7 @@
 // buttons are counted under. These names must stay the same, or the counts from before and
 // after the games' move to the framework aren't comparable (plans/framework.md §2.10).
 
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { rowsOf } from "../harness/layout";
 import { type FakeMessage, type FakeUser } from "../../sim/fake-discord";
@@ -18,6 +18,10 @@ type Totals = Map<string, number>;
 describe("games' usage counters", () => {
 	const t = useBot({
 		env: { INTERPUNCT_USAGE_FLUSH_SECONDS: String(FLUSH_MS / 1000) },
+	});
+	// times move with the clock: shown as <t:…:R>
+	beforeEach(() => {
+		t.discord.redactTimes = true;
 	});
 
 	async function totals(): Promise<Totals> {
@@ -83,21 +87,17 @@ describe("games' usage counters", () => {
 		await click(ttt, bob, join);
 		await click(lobby, bob, join); // stale
 
-		mark = t.discord.mark();
 		const slash = t.discord.slashCommand(general, alice, "play", [
 			{ type: 3, name: "game", value: "connect4" },
 		]);
 		await t.discord.waitForInteractionResponse(slash);
-		await t.discord.waitForBotMessage(general, { after: mark });
 
-		// rock paper scissors is posted in the channel, like the other games
-		mark = t.discord.mark();
+		// rock paper scissors is /play's answer, like the other games
 		const rps = t.discord.slashCommand(general, alice, "play", [
 			{ type: 3, name: "game", value: "rock_paper_scissors" },
 		]);
 		await t.discord.waitForInteractionResponse(rps);
-		await t.discord.waitForBotMessage(general, { after: mark });
-		const rpsMsg = t.discord.botMessagesIn(general).at(-1)!;
+		const rpsMsg = t.discord.replyMessage(rps);
 		await click(rpsMsg, bob, rowsOf(rpsMsg)[0]!.components[0]!.custom_id!);
 
 		mark = t.discord.mark();

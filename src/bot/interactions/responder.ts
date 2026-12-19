@@ -9,7 +9,7 @@ import { logger } from "../../observability/log";
 import { discordErrorCode } from "../../lib/discord-errors";
 import { snowflakeTime } from "../../lib/snowflake";
 import { interactionErrorText } from "../framework/errors";
-import type { Responder } from "../framework/interactions/send";
+import type { Responder, SentMessage } from "../framework/interactions/send";
 import { catalogFor } from "../catalogs";
 import { markdownField } from "../framework/wire-text";
 
@@ -98,13 +98,11 @@ export class InteractionResponder implements Responder {
 	async sendRaw(
 		value: d.APIInteractionResponse,
 		files?: RawFile[],
-	): Promise<void> {
+	): Promise<SentMessage | undefined> {
 		this.answered = true;
-		if (!this.initial) {
-			await this.sendInitial(value, files, { auto: false });
-			return;
-		}
-		await this.sendAfterInitial(this.initial, value, files);
+		if (!this.initial)
+			return await this.sendInitial(value, files, { auto: false });
+		return await this.sendAfterInitial(this.initial, value, files);
 	}
 
 	/** The presser's catalog, as the handler's ctx has it (context.ts createCtx). */
@@ -132,7 +130,7 @@ export class InteractionResponder implements Responder {
 		value: d.APIInteractionResponse,
 		files: RawFile[] | undefined,
 		{ auto }: { auto: boolean },
-	): Promise<void> {
+	): Promise<SentMessage | undefined> {
 		value = responseWithNoPingsDefault(value);
 		// a public reply or update: Discord answers with its message, to be checked
 		const withResponse =
@@ -191,12 +189,13 @@ export class InteractionResponder implements Responder {
 		};
 		const outcome = await sent;
 		if (!outcome.ok) {
-			if (outcome.refused === undefined) return;
+			if (outcome.refused === undefined) return undefined;
 			this.initial = null;
 			this.answered = false;
 			throw outcome.refused;
 		}
 		await this.check(outcome.message);
+		return outcome.message;
 	}
 
 	/** Anything after the initial response: followups and edits. */
@@ -204,7 +203,7 @@ export class InteractionResponder implements Responder {
 		initial: InitialResponse,
 		value: d.APIInteractionResponse,
 		files: RawFile[] | undefined,
-	): Promise<void> {
+	): Promise<SentMessage | undefined> {
 		if (!(await initial.done))
 			throw new Error(
 				"This interaction's initial response failed; can't respond to it any more.",
@@ -214,7 +213,7 @@ export class InteractionResponder implements Responder {
 		switch (value.type) {
 			case d.InteractionResponseType.DeferredChannelMessageWithSource:
 			case d.InteractionResponseType.DeferredMessageUpdate:
-				return; // already answered
+				return undefined; // already answered
 			case d.InteractionResponseType.UpdateMessage: {
 				if (
 					initial.type ===
@@ -230,7 +229,7 @@ export class InteractionResponder implements Responder {
 					},
 				);
 				if (!initial.ephemeral) await this.check(edited);
-				return;
+				return edited;
 			}
 			case d.InteractionResponseType.ChannelMessageWithSource: {
 				const data = withNoPingsDefault(value.data ?? {});
@@ -253,7 +252,7 @@ export class InteractionResponder implements Responder {
 							{ params: original, body: rest, files },
 						);
 						if (!initial.ephemeral) await this.check(edited);
-						return;
+						return edited;
 					}
 					// visibility can't change after deferring: replace it
 					await this.rest.call(
@@ -274,7 +273,7 @@ export class InteractionResponder implements Responder {
 					},
 				);
 				if (publicReply) await this.check(sent);
-				return;
+				return sent;
 			}
 			case d.InteractionResponseType.Modal:
 				if (initial.auto) {
@@ -292,7 +291,7 @@ export class InteractionResponder implements Responder {
 							allowed_mentions: { parse: [] },
 						},
 					});
-					return;
+					return undefined;
 				}
 				throw new Error(
 					"A modal must be the first response to an interaction.",

@@ -1,6 +1,5 @@
 // Connect 4 as a button game (rules.ts has the rules and the board).
 
-import { GAVE_UP_REASON } from "../shared/game";
 import { GAME_KINDS } from "../shared/kinds";
 import { giveUpButton, rulesButton } from "../shared/buttons";
 import { boardGame, moveButton } from "../shared/board-game";
@@ -8,7 +7,7 @@ import * as rules from "./rules";
 import { fixedText } from "../../../framework";
 import { drawn } from "../shared/text";
 
-export const [connectFour, connectFourLobby] = boardGame({
+export const [connectFour, connectFourLobby, connectFourStage] = boardGame({
 	kind: GAME_KINDS.connect4,
 	game: rules.connectFourRules,
 	title: (t) => t.games.connectFour.title,
@@ -29,11 +28,11 @@ export const [connectFour, connectFourLobby] = boardGame({
 			[rulesButton(t), giveUpButton(t)],
 		];
 	},
-	giveUp(s, winner) {
+	giveUp(s, winner, reason) {
 		s.status = {
 			s: "winner",
 			winner: s.players.r.id === winner ? s.players.r : s.players.y,
-			reason: GAVE_UP_REASON,
+			reason,
 			gaveUp: true,
 		};
 	},

@@ -1,7 +1,7 @@
 // Trivia (opentdb.com, stubbed): the channel answers with buttons, each pick only the
 // presser sees, and the question shows the answer and who got it when the time runs out.
 
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { ALL_PERMISSIONS, Perm } from "../../sim/fake-discord";
 import { sleep } from "../../src/lib/sleep";
@@ -14,6 +14,10 @@ const EPHEMERAL = 1 << 6;
 describe("trivia", () => {
 	// bot timers 10× faster: trivia's 20 s answer window is 2 s
 	const t = useBot({ timerScale: 10 });
+	// times move with the clock: shown as <t:…:R>
+	beforeEach(() => {
+		t.discord.redactTimes = true;
+	});
 
 	function setup(opts: { botPermissions?: bigint } = {}) {
 		const guild = t.discord.createGuild(opts);

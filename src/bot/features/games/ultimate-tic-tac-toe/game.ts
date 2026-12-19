@@ -1,6 +1,5 @@
 // Ultimate tic tac toe as a button game (rules.ts has the rules and the board).
 
-import { GAVE_UP_REASON } from "../shared/game";
 import { docsUrl, fixedText } from "../../../framework";
 import { GAME_KINDS } from "../shared/kinds";
 import { giveUpButton, rulesButton } from "../shared/buttons";
@@ -9,7 +8,11 @@ import * as rules from "./rules";
 import { ultimateTicTacToeCommand } from "./command";
 import { drawn } from "../shared/text";
 
-export const [ultimateTicTacToe, ultimateTicTacToeLobby] = boardGame({
+export const [
+	ultimateTicTacToe,
+	ultimateTicTacToeLobby,
+	ultimateTicTacToeStage,
+] = boardGame({
 	kind: GAME_KINDS.ultimatetictactoe,
 	game: rules.ultimateTicTacToeRules,
 	title: (t) => t.games.ultimateTicTacToe.title,
@@ -51,12 +54,12 @@ export const [ultimateTicTacToe, ultimateTicTacToeLobby] = boardGame({
 			],
 		];
 	},
-	giveUp(s, winner) {
+	giveUp(s, winner, reason) {
 		if (s.status.s !== "playing") return;
 		s.status = {
 			s: "winner",
 			winner: s.players.x.id === winner ? s.players.x : s.players.o,
-			reason: GAVE_UP_REASON,
+			reason,
 			gaveUp: true,
 		};
 	},

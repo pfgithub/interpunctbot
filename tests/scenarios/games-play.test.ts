@@ -2,7 +2,7 @@
 // (shared/lobby.ts): the picker, a challenge only the member named can join, cancelling,
 // playing against yourself, and Rematch at the end.
 
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { FlowSession } from "../../sim/flow/runner";
 import { messageTranscript, type ViewMessage } from "../../sim/flow/view";
@@ -10,6 +10,10 @@ import type { Step } from "../../sim/flow/format";
 
 describe("/play and the games' lobby", () => {
 	const t = useBot();
+	// times move with the clock: shown as <t:…:R>
+	beforeEach(() => {
+		t.discord.redactTimes = true;
+	});
 
 	async function open() {
 		const session = new FlowSession(t.discord, {
@@ -32,9 +36,14 @@ describe("/play and the games' lobby", () => {
 					.messagesFor(session.channel("games"), session.user(as))
 					.at(-1 - back)!,
 			);
+		/** times move with the clock: shown as <time> */
+		const untimed = (s: string) =>
+			s.replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "<time>");
 		const text = (as: string, back = 0) =>
-			t.discord.redact(
-				messageTranscript(last(as, back), session.names()),
+			untimed(
+				t.discord.redact(
+					messageTranscript(last(as, back), session.names()),
+				),
 			);
 		/** the channel's messages everyone sees */
 		const posts = () =>
@@ -44,8 +53,10 @@ describe("/play and the games' lobby", () => {
 				.filter((m) => m.ephemeralFor === undefined);
 		/** the newest message everyone sees, `back` messages before it */
 		const post = (back = 0) =>
-			t.discord.redact(
-				messageTranscript(posts().at(-1 - back)!, session.names()),
+			untimed(
+				t.discord.redact(
+					messageTranscript(posts().at(-1 - back)!, session.names()),
+				),
 			);
 		return { step, text, posts, post };
 	}
@@ -89,7 +100,7 @@ describe("/play and the games' lobby", () => {
 		expect(text("alice")).toContain("Wait for @bob to join");
 		await step("bob", { click: "Cancel" });
 		expect(post()).toBe(
-			"inter·punct (edited):\n  ### Connect 4\n  Canceled by @bob.",
+			"inter·punct (edited, alice used /play):\n  ### Connect 4\n  Canceled by @bob.",
 		);
 		expect(posts()).toHaveLength(count);
 	});
@@ -134,12 +145,17 @@ describe("/play and the games' lobby", () => {
 	});
 
 	it("giving up a game against yourself: the other player gave up", async () => {
-		const { step, post } = await open();
+		const { step, text, post } = await open();
 		await step("alice", {
 			slash: "play",
 			options: { game: "tictactoe", opponent: "alice" },
 		});
 		await step("alice", { click: "Give Up" });
+		// only the confirmation ends the game
+		expect(text("alice")).toContain("Give up this game?");
+		expect(post()).toContain("It's @alice's turn");
+		await step("alice", { click: "Give up" });
+		expect(text("alice")).toContain("You gave up.");
 		expect(post()).toContain("🏆 @alice won: other player gave up.");
 	});
 
@@ -151,6 +167,7 @@ describe("/play and the games' lobby", () => {
 		});
 		await step("bob", { click: "Join" });
 		await step("alice", { click: "Give Up" });
+		await step("alice", { click: "Give up" });
 		expect(post()).toContain("[Rematch]");
 		// only the players can start one
 		await step("cara", { click: "Rematch" });

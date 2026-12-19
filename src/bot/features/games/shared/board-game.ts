@@ -7,6 +7,7 @@ import {
 	button,
 	element,
 	type Catalog,
+	type Ctx,
 	type Localized,
 	type Plain,
 	type Row,
@@ -23,8 +24,8 @@ import {
 } from "./game";
 import { gameButton } from "./buttons";
 import {
+	forfeitPress,
 	joining,
-	notInGame,
 	over,
 	seatOf,
 	stagePress,
@@ -46,10 +47,12 @@ const MOVE = "E";
 export type BoardGameState<T> =
 	| ({ mode: "joining" } & Joining)
 	| Playing<T>
-	| { mode: "canceled"; by?: string };
+	| { mode: "canceled"; by?: string; expired?: true };
 type Playing<T> = {
 	mode: "playing";
 	state: T;
+	/** when the last move was made, or the game began (ms; unset in games stored before) */
+	moved?: number;
 	/** the game is over and a rematch was posted */
 	rematch?: true;
 };
@@ -79,14 +82,22 @@ type BoardGameDef<T> = {
 		state: Playing<T>,
 		t: Catalog,
 	) => Row<string>[];
-	/** Give Up by either player: `winner`, the other one, wins (changes `state`) */
-	giveUp: (state: T, winner: string) => void;
+	/**
+	 * The game ended by a player: Give Up by either player (`reason`: GAVE_UP_REASON), or
+	 * a win claimed from one who stopped moving (ABANDONED_REASON); `winner` wins (changes
+	 * `state`)
+	 */
+	giveUp: (state: T, winner: string, reason: string) => void;
 };
 
 /** A board game's element and lobby, from its rules and how it draws its board. */
 export function boardGame<T>(
 	def: BoardGameDef<T>,
-): [Game<BoardGameState<T>>, SharedLobby<BoardGameState<T>>] {
+): [
+	Game<BoardGameState<T>>,
+	SharedLobby<BoardGameState<T>>,
+	(state: BoardGameState<T>) => Stage<BoardGameState<T>>,
+] {
 	const lobby = boardLobby(def);
 	const stageOf = (state: BoardGameState<T>) => boardStage(def, state);
 	const el: Game<BoardGameState<T>> = element<BoardGameState<T>, string>({
@@ -131,6 +142,7 @@ export function boardGame<T>(
 						players.map((id, i) => ({ id, mark: marks[i] })),
 					),
 					hint: def.hint(state.state, t),
+					...(state.moved !== undefined && { moved: state.moved }),
 				},
 				stage,
 				def.board(moves, state, t),
@@ -156,10 +168,10 @@ export function boardGame<T>(
 			if (shared) return shared;
 			if (state.mode !== "playing" || stage.is === "over")
 				return over(ctx.t);
-			return playPress(ctx.t, def, state, name, by);
+			return await playPress(ctx, def, state, name, by);
 		},
 	});
-	return [el, lobby];
+	return [el, lobby, stageOf];
 }
 
 /** A board game's lobby: open for a second player, then the rules' first position. */
@@ -172,11 +184,13 @@ function boardLobby<T>(def: BoardGameDef<T>): SharedLobby<BoardGameState<T>> {
 			mode: "joining",
 			...joining(seat),
 		}),
-		begin: (host, guest) => ({
+		begin: (host, guest, ctx) => ({
 			mode: "playing",
 			state: def.game.setup([{ id: host }, { id: guest }]),
+			moved: ctx.now(),
 		}),
 		canceled: (_, by) => ({ mode: "canceled", by }),
+		expired: () => ({ mode: "canceled", expired: true }),
 	};
 }
 
@@ -186,39 +200,50 @@ function boardStage<T>(
 	state: BoardGameState<T>,
 ): Stage<BoardGameState<T>> {
 	if (state.mode === "joining") return { is: "joining", seat: seatOf(state) };
-	if (state.mode === "canceled") return { is: "canceled", by: state.by };
+	if (state.mode === "canceled")
+		return { is: "canceled", by: state.by, expired: state.expired };
 	if (!def.game.isOver(state.state)) return { is: "playing" };
 	return overStage(state, def.players(state.state));
 }
 
-/** A press during play: Give Up by either player, or a move button. */
-function playPress<T>(
-	t: Catalog,
+/** A press during play: Give Up by either player (or a claimed win), or a move button. */
+async function playPress<T>(
+	ctx: Ctx,
 	def: BoardGameDef<T>,
 	state: Playing<T>,
 	name: string,
 	by: string,
-): GameUpdate<BoardGameState<T>> {
-	const players = def.players(state.state);
-	if (name === "give_up") {
-		if (!players.includes(by)) return notInGame(t, players);
-		// a player may give up at any time, on their turn or not
-		def.giveUp(state.state, players[0] === by ? players[1] : players[0]);
-		return { state };
-	}
+): Promise<GameUpdate<BoardGameState<T>>> {
+	const status = def.game.status(state.state);
+	const turns = {
+		kind: def.kind,
+		players: def.players(state.state),
+		turn: "turn" in status ? status.turn : undefined,
+		...(state.moved !== undefined && { moved: state.moved }),
+	};
+	const forfeited = await forfeitPress(ctx, name, {
+		...turns,
+		end(winner, reason) {
+			def.giveUp(state.state, winner, reason);
+			return state;
+		},
+	});
+	if (forfeited) return forfeited;
 	const pressed = valueOf(name, MOVE);
 	if (pressed === undefined) notDrawn(name);
 	const moves = def.game.moves(state.state);
-	const status = def.game.status(state.state);
-	const notYours =
-		"turn" in status
-			? turnOf<BoardGameState<T>>(t, players, status.turn, by)
-			: undefined;
+	const notYours = await turnOf<BoardGameState<T>>(ctx, turns, by);
 	if (notYours) return notYours;
 	// a move button is enabled only for a move there is, and every move is the turn's
 	const move = moves.find((m) => m.button === pressed && m.player.id === by);
 	if (!move) throw new Error(`no move ${pressed} for the player to move`);
-	return { state: { mode: "playing", state: move.apply(state.state) } };
+	return {
+		state: {
+			mode: "playing",
+			state: move.apply(state.state),
+			moved: ctx.now(),
+		},
+	};
 }
 
 /** A move button: enabled when the move is there. */

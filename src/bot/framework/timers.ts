@@ -23,6 +23,7 @@ export type BackgroundCtx = Pick<
 	Ctx,
 	| "guilds"
 	| "discord"
+	| "elements"
 	| "schedule"
 	| "isScheduled"
 	| "cancelScheduled"
@@ -114,6 +115,7 @@ export function ctxWithoutGuild(
 		guildT,
 		guilds: runtime.guilds,
 		discord: runtime.discord,
+		elements: runtime.elements,
 		schedule: (event, payload, opts) =>
 			schedule(runtime, opts.guildId ?? guildId, event, payload, opts),
 		isScheduled: (key) => runtime.isScheduled(key),

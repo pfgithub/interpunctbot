@@ -76,6 +76,7 @@ export async function wireHarness(
 	const responder = () => ({
 		sendRaw: async (v: d.APIInteractionResponse) => {
 			log.push({ respond: v });
+			return undefined;
 		},
 		startAutoDefer: () => {},
 		finish: async () => {},

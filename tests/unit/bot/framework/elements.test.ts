@@ -401,7 +401,10 @@ describe("creating", () => {
 	it("post: a plain message in the ctx's channel or another", async () => {
 		const elements = await memoryElements();
 		const ctx = testCtx({ elements, channelId: "77" });
-		expect(await counter.post(ctx, { count: 1 })).toEqual({ id: "1" });
+		expect(await counter.post(ctx, { count: 1 })).toEqual({
+			id: "1",
+			row: expect.any(Number),
+		});
 		await counter.post(ctx, { count: 2 }, asChannelId("88"));
 		expect(ctx.sent.map((s) => s.channelId)).toEqual(["77", "88"]);
 		const b = ctx.sent[0]!.msg.rows![0]![0];

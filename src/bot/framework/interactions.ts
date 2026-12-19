@@ -137,6 +137,7 @@ export async function handleInteraction(
 						: undefined,
 				locale: "locale" in i ? i.locale : undefined,
 				guildLocale: i.guild_locale,
+				interaction: { app: i.application_id, token: i.token },
 			});
 			result = await run(
 				runtime,

@@ -152,6 +152,13 @@ export function createDiscordFacade(
 			);
 			await sensitivePictures.sent(channelId, edited);
 		},
+		async editInteractionReply({ app, token }, view) {
+			await rest.call("PATCH /webhooks/:app/:token/messages/:message", {
+				params: { app, token, message: "@original" },
+				body: wireView(view, { edit: true }),
+				files: wireFiles(view),
+			});
+		},
 		async editText(channelId, messageId, text) {
 			await rest.call("PATCH /channels/:channel/messages/:message", {
 				params: { channel: channelId, message: messageId },

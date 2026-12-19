@@ -33,6 +33,8 @@ export const OTHER_KINDS = {
 	battleshipOldBoard: "BTTL",
 	/** /play's picker */
 	picker: "PLAY",
+	/** the Give Up confirmation, which only its presser sees */
+	forfeit: "GFF",
 } as const;
 
 /** custom_id prefixes of the games' routes. */

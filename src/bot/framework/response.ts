@@ -27,8 +27,8 @@ export type Sent = { channelId: ChannelId; messageId: MessageId };
 export type Response =
 	/**
 	 * a new message (an interaction reply, or a reply in the channel for text commands).
-	 * `onSent` runs once it's posted (text commands only: an interaction answer has no
-	 * message id here), e.g. to edit it later.
+	 * `onSent` runs once it's posted, e.g. to edit it later: for a text command's reply, and
+	 * for a public interaction reply when Discord says where it went (a private one never).
 	 */
 	| {
 			kind: "reply";

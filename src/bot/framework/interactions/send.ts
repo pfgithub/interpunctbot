@@ -11,6 +11,7 @@ import { markdownField } from "../wire-text";
 import { wireModal } from "../modal";
 import { handlerResponse, reply, type Response } from "../response";
 import { isLayout, prefixView, wireView, type View } from "../view";
+import type { ChannelId, MessageId } from "../../../lib/snowflake";
 
 /**
  * Answers one interaction (src/bot/interactions/responder.ts): the first sendRaw is
@@ -18,11 +19,20 @@ import { isLayout, prefixView, wireView, type View } from "../view";
  * itself if nothing answered within ~2 s.
  */
 export interface Responder {
-	/** `files`: uploads, sent as multipart with the response */
-	sendRaw(value: d.APIInteractionResponse, files?: WireFile[]): Promise<void>;
+	/**
+	 * `files`: uploads, sent as multipart with the response. Resolves to the message sent
+	 * or edited when Discord says which (a public reply or update), else undefined.
+	 */
+	sendRaw(
+		value: d.APIInteractionResponse,
+		files?: WireFile[],
+	): Promise<SentMessage | undefined>;
 	startAutoDefer(): void;
 	finish(): Promise<void>;
 }
+
+/** A message an interaction's answer sent, as Discord answers with it. */
+export type SentMessage = { id: string; channel_id: string };
 
 export function ephemeral(content: Text): d.APIInteractionResponse {
 	return {
@@ -84,7 +94,6 @@ async function sendReply(
 	responder: Responder,
 	r: Extract<Response, { kind: "reply" }>,
 ): Promise<void> {
-	if (r.onSent) throw new Error("onSent: only text command replies have it");
 	if (r.deleteAfterMs !== undefined)
 		throw new Error("deleteAfterMs is for text command replies");
 	// a tone puts its marker before the text
@@ -103,8 +112,9 @@ async function sendReply(
 						: { text: part, silent: shown.silent },
 				)
 			: [shown];
-	for (const part of parts)
-		await responder.sendRaw(
+	let first: SentMessage | undefined;
+	for (const part of parts) {
+		const sent = await responder.sendRaw(
 			{
 				type: d.InteractionResponseType.ChannelMessageWithSource,
 				data: messageData(
@@ -116,6 +126,14 @@ async function sendReply(
 			},
 			filesOf(part),
 		);
+		first ??= sent || undefined;
+	}
+	// Discord says where only a public reply went (interactions/responder.ts)
+	if (r.onSent && first)
+		await r.onSent({
+			channelId: first.channel_id as ChannelId,
+			messageId: first.id as MessageId,
+		});
 }
 
 export async function sendResponse(
@@ -130,6 +148,10 @@ export async function sendResponse(
 		Promise.resolve(m),
 ): Promise<void> {
 	const T = d.InteractionResponseType;
+	// what was sent isn't needed here (sendReply reads it for onSent)
+	const sendRaw = async (...a: Parameters<Responder["sendRaw"]>) => {
+		await responder.sendRaw(...a);
+	};
 	const flags = (visibility: "public" | "private") =>
 		visibility === "private" ? d.MessageFlags.Ephemeral : undefined;
 	const onMessage =
@@ -140,7 +162,7 @@ export async function sendResponse(
 			return await sendReply(responder, r);
 		case "update":
 			if (!onMessage) throw new Error("update: not from a message");
-			return await responder.sendRaw(
+			return await sendRaw(
 				{
 					type: T.UpdateMessage,
 					data: messageData(
@@ -154,12 +176,12 @@ export async function sendResponse(
 		case "modal":
 			if (surface === "modal")
 				throw new Error("a modal can't open a modal");
-			return await responder.sendRaw({
+			return await sendRaw({
 				type: T.Modal,
 				data: await keep(wireModal(r.modal)),
 			});
 		case "defer":
-			await responder.sendRaw({
+			await sendRaw({
 				type: T.DeferredChannelMessageWithSource,
 				data: { flags: flags(r.visibility) },
 			});
@@ -182,7 +204,7 @@ export async function sendResponse(
 			return await sendResponse(responder, r.response, surface, i, keep);
 		case "none":
 			if (!onMessage) throw new Error("none: only for buttons");
-			return await responder.sendRaw({ type: T.DeferredMessageUpdate });
+			return await sendRaw({ type: T.DeferredMessageUpdate });
 		case "answerFirst":
 			await sendResponse(responder, r.answer, surface, i, keep);
 			return await r.rest();
@@ -199,7 +221,7 @@ export async function sendResponse(
 				keep,
 			);
 			const edit = (v: View) =>
-				responder.sendRaw(
+				sendRaw(
 					{
 						type: T.UpdateMessage,
 						data: messageData(v, undefined, isLayout(v)),
@@ -209,7 +231,7 @@ export async function sendResponse(
 			return await edit(await r.work(edit));
 		}
 		case "error":
-			return await responder.sendRaw({
+			return await sendRaw({
 				type: T.ChannelMessageWithSource,
 				data: {
 					...wireMessage(message(interactionErrorText(r.error.text))),

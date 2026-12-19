@@ -6,7 +6,7 @@ import {
 	type Plain,
 	type Text,
 } from "../../../framework";
-import { GAVE_UP_REASON } from "./game";
+import { ABANDONED_REASON, GAVE_UP_REASON } from "./game";
 
 type Reasons = Catalog["games"]["result"]["reasons"];
 
@@ -27,6 +27,7 @@ const REASONS = new Map<string, keyof Reasons>([
 	["Sank every ship", "sankEveryShip"],
 	["Got in goal", "scoredGoal"],
 	[GAVE_UP_REASON, "otherGaveUp"],
+	[ABANDONED_REASON, "otherStoppedPlaying"],
 	["Other player got trapped", "otherGotTrapped"],
 ]);
 
@@ -57,6 +58,8 @@ export function reasonText(
 	const loser = players.find((p) => p !== winner);
 	if (winner !== undefined && loser) {
 		if (reason === GAVE_UP_REASON) return t.games.result.gaveUp(at(loser));
+		if (reason === ABANDONED_REASON)
+			return t.games.result.stoppedPlaying(at(loser));
 		if (reason === TRAPPED_REASON)
 			return t.games.result.ballStuck(at(loser));
 	}

@@ -7,7 +7,6 @@ import { GAME_KINDS } from "../shared/kinds";
 import { element, fixedText } from "../../../framework";
 import {
 	type Game,
-	GAVE_UP_REASON,
 	GAME_USAGE_KEY,
 	GAME_OPENED_BY,
 	buttonNameCodec,
@@ -18,6 +17,7 @@ import {
 } from "../shared/game";
 import { gameButton, giveUpButton } from "../shared/buttons";
 import {
+	forfeitPress,
 	joining,
 	over,
 	seatOf,
@@ -43,16 +43,18 @@ export type CircleGameState =
 			over?: {
 				winner: "O" | "X";
 				reason: string;
-				/** the other player gave up */
+				/** the other player gave up, or stopped playing */
 				gaveUp?: true;
 			};
+			/** when the last move was made, or the game began (ms; unset in games stored before) */
+			moved?: number;
 			lines: Circle[][];
 			player: "O" | "X";
 			players: { O: string; X: string };
 			/** a rematch was posted */
 			rematch?: true;
 	  }
-	| { mode: "canceled"; by?: string };
+	| { mode: "canceled"; by?: string; expired?: true };
 
 const STYLE = { " ": "secondary", X: "primary", O: "accept" } as const;
 /** The colour each player's taken circles show in (STYLE). */
@@ -65,8 +67,9 @@ export const circleGameLobby: SharedLobby<CircleGameState> = {
 		mode: "joining",
 		...joining(seat),
 	}),
-	begin: (host, guest) => ({
+	begin: (host, guest, ctx) => ({
 		mode: "playing",
+		moved: ctx.now(),
 		lines: [
 			[" "],
 			[" ", " "],
@@ -78,6 +81,7 @@ export const circleGameLobby: SharedLobby<CircleGameState> = {
 		players: { X: host, O: guest },
 	}),
 	canceled: (_, by) => ({ mode: "canceled", by }),
+	expired: () => ({ mode: "canceled", expired: true }),
 };
 
 export const circleGame: Game<CircleGameState> = element({
@@ -88,7 +92,7 @@ export const circleGame: Game<CircleGameState> = element({
 	// the game is posted for everyone: in the server's language
 	render(state, ctx) {
 		const t = ctx.guildT;
-		const stage = stageOf(state);
+		const stage = circleGameStage(state);
 		// stageView draws both
 		if (state.mode === "joining" || state.mode === "canceled")
 			return stageView(t, circleGameLobby, stage)!;
@@ -133,6 +137,7 @@ export const circleGame: Game<CircleGameState> = element({
 					{ mark: drawn(COLOR.O), id: O },
 				]),
 				hint: t.games.circleGame.hint,
+				...(state.moved !== undefined && { moved: state.moved }),
 			},
 			stage,
 			rows,
@@ -143,32 +148,32 @@ export const circleGame: Game<CircleGameState> = element({
 			game: circleGame,
 			lobby: circleGameLobby,
 			state,
-			stage: stageOf(state),
+			stage: circleGameStage(state),
 			name,
 		});
 		if (shared) return shared;
 		if (state.mode !== "playing" || state.over) return over(ctx.t);
-		// a player may give up at any time, on their turn or not (anyone else is told
-		// they're not in the game, below)
-		const gaveUpBy = markOf(state.players, ctx.user.id);
-		if (name === "give_up" && gaveUpBy)
-			return {
-				state: {
-					...state,
-					over: {
-						winner: otherMark(gaveUpBy),
-						reason: GAVE_UP_REASON,
-						gaveUp: true,
-					},
+		const turns = {
+			kind: circleGame.kind,
+			players: [state.players.X, state.players.O] as const,
+			turn: state.players[state.player],
+			...(state.moved !== undefined && { moved: state.moved }),
+		};
+		const forfeited = await forfeitPress<CircleGameState>(ctx, name, {
+			...turns,
+			end: (winner, reason) => ({
+				...state,
+				over: {
+					winner: markOf(state.players, winner)!,
+					reason,
+					gaveUp: true,
 				},
-			};
-		const notYours = turnOf<CircleGameState>(
-			ctx.t,
-			[state.players.X, state.players.O],
-			state.players[state.player],
-			ctx.user.id,
-		);
+			}),
+		});
+		if (forfeited) return forfeited;
+		const notYours = await turnOf<CircleGameState>(ctx, turns, ctx.user.id);
 		if (notYours) return notYours;
+		state.moved = ctx.now();
 		const pressed = pairOf(name, TAKE);
 		const line = pressed && state.lines[pressed[1]];
 		if (pressed && line) {
@@ -192,9 +197,12 @@ export const circleGame: Game<CircleGameState> = element({
 	},
 });
 
-function stageOf(state: CircleGameState): Stage<CircleGameState> {
+export function circleGameStage(
+	state: CircleGameState,
+): Stage<CircleGameState> {
 	if (state.mode === "joining") return { is: "joining", seat: seatOf(state) };
-	if (state.mode === "canceled") return { is: "canceled", by: state.by };
+	if (state.mode === "canceled")
+		return { is: "canceled", by: state.by, expired: state.expired };
 	if (!state.over) return { is: "playing" };
 	return overStage(state, [state.players.X, state.players.O]);
 }

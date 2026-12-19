@@ -5,9 +5,9 @@
 // Normalised as tests/harness/wire.ts says: only what Discord would show differently counts.
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { pressComponent } from "../harness/conversation";
+import { forfeitGame, pressComponent } from "../harness/conversation";
 import {
 	type FakeChannel,
 	type FakeMessage,
@@ -27,6 +27,10 @@ useCompactSnapshots();
 
 describe("games on the wire", () => {
 	const t = useBot();
+	// times move with the clock: shown as <t:…:R>
+	beforeEach(() => {
+		t.discord.redactTimes = true;
+	});
 
 	function setup() {
 		const guild = t.discord.createGuild();
@@ -99,7 +103,12 @@ describe("games on the wire", () => {
 		const after = rowsOf(msg);
 		if (has(after, "give_up")) {
 			const beforeGiveUp = t.discord.olderRender(msg);
-			await click(msg, s.alice, idNamed(after, "give_up"));
+			await forfeitGame(
+				t.discord,
+				msg,
+				s.alice,
+				idNamed(after, "give_up"),
+			);
 			await click(beforeGiveUp, s.bob, idNamed(after, "give_up"));
 		}
 		await click(beforeMove, s.carol, move.custom_id!);
@@ -223,7 +232,7 @@ describe("games on the wire", () => {
 		expect(wire(mark)).toMatchSnapshot();
 	});
 
-	it("/play: every game's slash form posts the game in the channel", async () => {
+	it("/play: every game's slash form answers with the game", async () => {
 		const s = setup();
 		const out: Record<string, unknown> = {};
 		for (const game of [
@@ -241,7 +250,6 @@ describe("games on the wire", () => {
 				{ type: 3, name: "game", value: game },
 			]);
 			await t.discord.waitForInteractionResponse(ix);
-			await t.discord.waitForBotMessage(s.general, { after: mark });
 			out[game] = wire(mark);
 		}
 		expect(out).toMatchSnapshot();
@@ -265,9 +273,8 @@ describe("games on the wire", () => {
 			{ type: 3, name: "game", value: "rock_paper_scissors" },
 		]);
 		await t.discord.waitForInteractionResponse(ix);
-		// /play posts the game in the channel
-		await t.discord.waitForBotMessage(s.general, { after: mark });
-		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
+		// /play answers with the game
+		const msg = t.discord.replyMessage(ix);
 		const pick = async (who: FakeUser, label: string) => {
 			return await click(msg, who, idOf(msg, label));
 		};
@@ -287,13 +294,11 @@ describe("games on the wire", () => {
 
 	it("rock paper scissors ties", async () => {
 		const s = setup();
-		const mark = t.discord.mark();
 		const ix = t.discord.slashCommand(s.general, s.alice, "play", [
 			{ type: 3, name: "game", value: "rock_paper_scissors" },
 		]);
 		await t.discord.waitForInteractionResponse(ix);
-		await t.discord.waitForBotMessage(s.general, { after: mark });
-		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
+		const msg = t.discord.replyMessage(ix);
 		const pick = async (who: FakeUser, label: string) => {
 			return await click(msg, who, idOf(msg, label));
 		};
@@ -309,13 +314,11 @@ describe("games on the wire", () => {
 
 	it("rock paper scissors keeps working after a restart; a libfancy button has expired", async () => {
 		const s = setup();
-		const mark = t.discord.mark();
 		const ix = t.discord.slashCommand(s.general, s.alice, "play", [
 			{ type: 3, name: "game", value: "rock_paper_scissors" },
 		]);
 		await t.discord.waitForInteractionResponse(ix);
-		await t.discord.waitForBotMessage(s.general, { after: mark });
-		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
+		const msg = t.discord.replyMessage(ix);
 		await t.bot.restart();
 		const r = await click(msg, s.bob, buttonsOf(msg)[0]!.custom_id!);
 		expect(r.type).toBe(7);
@@ -333,6 +336,10 @@ describe("games on the wire", () => {
 
 describe("the game commands' text forms", () => {
 	const t = useBot();
+	// times move with the clock: shown as <t:…:R>
+	beforeEach(() => {
+		t.discord.redactTimes = true;
+	});
 
 	async function setup({ funOff = false } = {}) {
 		const guild = t.discord.createGuild();
@@ -427,12 +434,11 @@ describe("the game commands' text forms", () => {
 
 	it("/play rock_paper_scissors still plays with fun turned off", async () => {
 		const s = await setup({ funOff: true });
-		const mark = t.discord.mark();
 		const ix = t.discord.slashCommand(s.general, s.alice, "play", [
 			{ type: 3, name: "game", value: "rock_paper_scissors" },
 		]);
 		const r = await t.discord.waitForInteractionResponse(ix);
-		expect(r.data?.content).toBe("✓");
-		await t.discord.waitForBotMessage(s.general, { after: mark });
+		expect(r.type).toBe(4);
+		expect(buttonsOf(r.data).length).toBeGreaterThan(0);
 	});
 });

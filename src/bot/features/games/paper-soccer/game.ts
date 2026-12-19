@@ -1,7 +1,6 @@
 // Paper soccer as a button game (rules.ts has the rules and the board).
 
 import { resultLine } from "../shared/game-over";
-import { GAVE_UP_REASON } from "../shared/game";
 import { GAME_KINDS } from "../shared/kinds";
 import { gameButton, rulesButton, giveUpButton } from "../shared/buttons";
 import { boardGame, moveButton } from "../shared/board-game";
@@ -45,7 +44,7 @@ function rulesText(t: Catalog, state: rules.PaperSoccer | undefined): Text {
 			);
 }
 
-export const [paperSoccer, paperSoccerLobby] = boardGame({
+export const [paperSoccer, paperSoccerLobby, paperSoccerStage] = boardGame({
 	kind: GAME_KINDS.papersoccer,
 	game: rules.paperSoccerRules,
 	title: (t) => t.games.paperSoccer.title,
@@ -74,9 +73,9 @@ export const [paperSoccer, paperSoccerLobby] = boardGame({
 			[rulesButton(t), giveUpButton(t)],
 		];
 	},
-	giveUp(s, winner) {
+	giveUp(s, winner, reason) {
 		// the result line names the player whose turn it is as the winner
 		s.turn = s.players.findIndex((p) => p.id === winner);
-		s.over = { reason: GAVE_UP_REASON, gaveUp: true };
+		s.over = { reason, gaveUp: true };
 	},
 });

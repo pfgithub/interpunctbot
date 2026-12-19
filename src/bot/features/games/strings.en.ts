@@ -12,6 +12,10 @@ import { Text } from "../../framework/markup";
 
 const plural = pluralsOf("en");
 
+/** A trophy count: a 🏆 each up to ten, then 🏆 and the number, grouped ("🏆 1,234"). */
+const trophyCount = (n: number) =>
+	n <= 10 ? "🏆".repeat(n) : `🏆 ${n.toLocaleString("en-US")}`;
+
 /**
  * A number of seconds with one decimal, as markdown: a plain value would be escaped where
  * it starts a line ("1\.5").
@@ -117,10 +121,29 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		small: (text: string | Text | Plain) => md`-# ${text}`,
 		// prettier-ignore
 		rematchPosted: md`-# A rematch was posted below.`,
+		/** when the last move was made, as Discord's "2 hours ago" */
+		lastMove: (at: Text) => md`-# Last move ${at}`,
 		// prettier-ignore
 		over: md`This game is over.`,
 		/** the link under a game's rules */
 		moreHelp: "More Help",
+	},
+	/** the Give Up confirmation, which only its presser sees (shared/forfeit.ts) */
+	forfeit: {
+		// prettier-ignore
+		question: md`**Give up this game?** The other player wins.`,
+		giveUp: "Give up",
+		/** `since`: Discord's "a day ago" */
+		claimable: (player: Text, since: Text) =>
+			md`${player} hasn't moved since ${since}, so you can claim the win.`,
+		claim: "Claim the win",
+		// prettier-ignore
+		gaveUp: md`You gave up.`,
+		// prettier-ignore
+		claimed: md`You claimed the win.`,
+		cantClaim: "The other player moved since, so the game goes on.",
+		noGame: "This game no longer exists.",
+		changed: "The game changed while you pressed: try again.",
 	},
 	/** how every two-player game starts: its lobby */
 	lobby: {
@@ -133,7 +156,15 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 			md`${host} wants to play. Anyone can join.`,
 		challenges: (host: Text, invited: Text) =>
 			md`${host} challenges ${invited}.`,
+		/** when the lobby closes if nobody joins, as Discord's "in 15 minutes" */
+		closes: (at: Text) => md`-# Closes ${at} if nobody joins.`,
 		canceled: (title: Plain | string) => md`### ${title}\nCanceled.`,
+		/** a lobby nobody joined in time */
+		expired: (title: Plain | string) =>
+			md`### ${title}\nNobody joined in time.`,
+		/** a Join pressed after the lobby closed */
+		tooLate: (play: Text) =>
+			md`Nobody joined in time, so this game closed. To start a game of your own, use ${play}.`,
 		canceledBy: (title: Plain | string, by: Text) =>
 			md`### ${title}\nCanceled by ${by}.`,
 		onlyHostCancels: (host: Text) => md`Only ${host} can cancel.`,
@@ -156,6 +187,9 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		both: (a: Text, b: Text) => md`${a} and ${b}`,
 		notYourTurn: (turn: Text) =>
 			md`It's ${turn}'s turn. Wait for them to move.`,
+		/** `at`: when you can claim the win if they still haven't moved, as Discord's "in 3 hours" */
+		notYourTurnUntil: (turn: Text, at: Text) =>
+			md`It's ${turn}'s turn. Wait for them to move. If they haven't moved ${at}, you can claim the win.`,
 	},
 	/** whose turn it is, who plays what, and how a game ended */
 	result: {
@@ -168,6 +202,8 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 			md`It's a tie: ${reason}.`,
 		/** why a game ended: the other player gave up */
 		gaveUp: (loser: Text) => md`${loser} gave up`,
+		/** why a game ended: the other player didn't move for a day */
+		stoppedPlaying: (loser: Text) => md`${loser} stopped playing`,
 		/** why paper soccer ended: the other player got the ball stuck */
 		ballStuck: (loser: Text) => md`${loser} got the ball stuck`,
 		/** why a game ended, after the colon of the result */
@@ -184,6 +220,7 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 			sankEveryShip: "sank every ship",
 			scoredGoal: "scored a goal",
 			otherGaveUp: "other player gave up",
+			otherStoppedPlaying: "other player stopped playing",
 			otherGotTrapped: "other player got trapped",
 		},
 		/** the players under the board */
@@ -405,6 +442,9 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 			md`${winner} beats ${loser}`,
 		// prettier-ignore
 		hidden: md`-# Picks stay hidden until both players have picked.`,
+		/** what the presser picked, for them alone */
+		youPicked: (emoji: Text, choice: Plain | string) =>
+			md`You picked ${emoji} ${choice}.`,
 		alreadyPicked: (choice: Plain | string) =>
 			md`You already picked ${choice}. Picks can't be changed.`,
 		docs: {
@@ -464,11 +504,6 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 				one: plain`You need ${n} trophy to set the word.`,
 				other: plain`You need ${n} trophies to set the word.`,
 			}),
-		onItsWay: (n: number) =>
-			plural(n, {
-				one: plain`Your word is on its way. It costs ${n} trophy.`,
-				other: plain`Your word is on its way. It costs ${n} trophies.`,
-			}),
 		/** `at`: when the time is up, in seconds since 1970 */
 		prompt: (at: number) =>
 			md`### Random Word\nQuick, type the word in the picture! The first to type it gets a trophy.\nTime's up <t:${at}:R>.`,
@@ -481,16 +516,15 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		picture: "The word to type",
 		typedFirst: (player: Text, word: Text, ms: number) =>
 			md`🏆 ${player} typed **${word}** first, in ${seconds(ms)} seconds, and gets a trophy.`,
-		/** `trophies`: the 🏆s */
-		theirTrophies: (trophies: string) =>
-			md`-# Their trophies since inter·punct restarted: ${trophies}`,
+		theirTrophies: (n: number) =>
+			md`-# Their trophies in this server: ${trophyCount(n)}`,
 		nobody: (word: Text) =>
 			md`Time's up: the word was **${word}**. Nobody typed it in time, so inter·punct gets the trophy.`,
-		myTrophies: (trophies: string) =>
-			md`-# inter·punct's trophies since it restarted: ${trophies}`,
+		myTrophies: (n: number) =>
+			md`-# inter·punct's trophies in this server: ${trophyCount(n)}`,
 		docs: {
 			description:
-				"Post a random word as an image; the first member to type it wins a trophy. You have 10 seconds, and capitalization doesn't matter. The message says when the time is up. {Interpunct} answers under the picture with who typed it first, or, if nobody typed it in time, with the word, and wins the trophy itself. Trophies are counted until {Interpunct} restarts. A member with 5 trophies can spend them to choose the word: {Slash|play} with the game Random Word and a word (slash only, so nobody sees the word first). The text command also answers to rw, randword and random word.",
+				"Post a random word as an image; the first member to type it wins a trophy. You have 10 seconds, and capitalization doesn't matter. The message says when the time is up. {Interpunct} answers under the picture with who typed it first, or, if nobody typed it in time, with the word, and wins the trophy itself. Trophies are counted per server. A member with 5 trophies can spend them to choose the word: {Slash|play} with the game Random Word and a word (slash only, so nobody sees the word first). The text command also answers to rw, randword and random word.",
 			examples: ["randomword"],
 		},
 	},
