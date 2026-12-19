@@ -398,6 +398,8 @@ describe("custom commands and quote lists", () => {
 			user: FakeUser,
 			options: { name?: string; words?: string } = {},
 		) {
+			// a deferred answer is the edit made after this command, not an earlier test's
+			const mark = t.discord.mark();
 			const ix = t.discord.slashCommand(
 				s.general,
 				user,
@@ -416,6 +418,7 @@ describe("custom commands and quote lists", () => {
 								(c) =>
 									c.route ===
 									"PATCH /webhooks/:app/:token/messages/@original",
+								{ after: mark },
 							)
 						).body
 					: r.data;
