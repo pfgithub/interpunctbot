@@ -3,7 +3,10 @@
 
 import { ChannelType } from "discord-api-types/v10";
 import {
+	fitsLimits,
+	MAX_MENU_EMOJIS,
 	NONE,
+	typeEmojiOption,
 	settingsBackRow,
 	ACCENT,
 	boxValue,
@@ -31,6 +34,7 @@ import {
 	userPlain,
 	type Catalog,
 	type Ctx,
+	type Layout,
 	type Text,
 } from "../../framework";
 import {
@@ -52,6 +56,9 @@ import {
 	savedPanelValue,
 	noteText,
 	storedMarkdown,
+	CHOOSER_OPTION,
+	ONE_OPTION,
+	hasRoleButtons,
 } from "./builder-state";
 import { plainOf } from "../../framework";
 import { truncate } from "../../../lib/text";
@@ -84,12 +91,49 @@ function previewButton(t: Catalog, b: PanelButton, i: number, s: State) {
 }
 
 export function render(s: State, ctx: Ctx) {
-	return s.pick !== undefined && s.buttons[s.pick]
-		? renderButton(s, s.pick, ctx)
-		: renderMessage(s, ctx);
+	if (s.pick !== undefined && s.buttons[s.pick])
+		return renderButton(s, s.pick, ctx);
+	// a message of many buttons leaves the options menu out, as Discord allows 40 parts
+	const full = renderMessage(s, ctx, { options: true });
+	return fitsLimits(full) ? full : renderMessage(s, ctx, { options: false });
 }
 
-function renderMessage(s: State, ctx: Ctx) {
+/** The options menu: members pick one of the roles; a Choose roles button. */
+function optionsRow(t: Catalog, s: State) {
+	const v = t.panels.view;
+	return row<BuilderMsg>(
+		select<BuilderMsg>({
+			placeholder: v.options,
+			min: 0,
+			max: 2,
+			options: [
+				{
+					label: v.oneOption,
+					description: v.oneOptionAbout,
+					value: ONE_OPTION,
+					default: !!s.one,
+				},
+				{
+					label: v.chooserOption,
+					description: v.chooserOptionAbout,
+					value: CHOOSER_OPTION,
+					default: s.buttons.some((b) => b.action.kind === "choose"),
+				},
+			],
+			on: { t: "options", values: [] },
+		}),
+	);
+}
+
+/** A link to the posted message. */
+const postedUrl = (ctx: Ctx, posted: NonNullable<State["posted"]>) =>
+	`https://discord.com/channels/${ctx.guild?.id ?? "@me"}/${posted.channel}/${posted.message}`;
+
+function renderMessage(
+	s: State,
+	ctx: Ctx,
+	{ options }: { options: boolean },
+): Layout<BuilderMsg> {
 	const rows = [];
 	for (let i = 0; i < s.buttons.length; i += MAX_ROW_BUTTONS)
 		rows.push(
@@ -103,7 +147,9 @@ function renderMessage(s: State, ctx: Ctx) {
 	const v = ctx.t.panels.view;
 	const where = s.posted
 		? v.postedIn(channelMention(s.posted.channel))
-		: v.howItWorks;
+		: s.one
+			? v.howItWorksOne
+			: v.howItWorks;
 	const bad = textProblem(ctx.t, s);
 	return layout<BuilderMsg>([
 		...(s.settings
@@ -150,6 +196,7 @@ function renderMessage(s: State, ctx: Ctx) {
 					),
 				]
 			: []),
+		...(options && hasRoleButtons(s) ? [optionsRow(ctx.t, s)] : []),
 		...(s.saved.length && !s.buttons.length && !s.posted
 			? [
 					row<BuilderMsg>(
@@ -200,6 +247,10 @@ function renderMessage(s: State, ctx: Ctx) {
 							label: v.postCopy,
 							on: { t: "copy" },
 						}),
+						button<BuilderMsg>({
+							label: v.goToMessage,
+							url: postedUrl(ctx, s.posted),
+						}),
 					]
 				: [
 						button<BuilderMsg>({
@@ -213,13 +264,17 @@ function renderMessage(s: State, ctx: Ctx) {
 	]);
 }
 
-function sentence(t: Catalog, b: PanelButton): Text {
+function sentence(t: Catalog, b: PanelButton, one: boolean): Text {
 	const v = t.panels.view;
 	switch (b.action.kind) {
 		case "role":
 			return b.action.role_id
-				? v.gives(mention({ role: b.action.role_id, ping: false }))
+				? (one ? v.givesOne : v.gives)(
+						mention({ role: b.action.role_id, ping: false }),
+					)
 				: v.chooseRole;
+		case "choose":
+			return v.opensChooser;
 		case "link":
 			// the link as its maker typed it
 			return b.action.url === undefined
@@ -242,7 +297,11 @@ function renderButton(s: State, i: number, ctx: Ctx) {
 	return layout<BuilderMsg>([
 		container<BuilderMsg>({}, [
 			textBlock(
-				v.buttonPage(i + 1, s.buttons.length, sentence(ctx.t, b)),
+				v.buttonPage(
+					i + 1,
+					s.buttons.length,
+					sentence(ctx.t, b, !!s.one),
+				),
 			),
 			...(bad ? [textBlock(warned(bad))] : []),
 			row<BuilderMsg>(previewButton(ctx.t, b, i, s)),
@@ -258,21 +317,7 @@ function renderButton(s: State, i: number, ctx: Ctx) {
 					]
 				: []),
 		),
-		row<BuilderMsg>(
-			select<BuilderMsg>({
-				placeholder: v.noEmoji,
-				options: [
-					{ label: v.noEmoji, value: NONE, default: !b.emoji },
-					...s.emojis.map((e) => ({
-						label: userPlain(e.name),
-						value: e.id,
-						emoji: `<:${e.name}:${e.id}>`,
-						default: b.emoji === e.id,
-					})),
-				],
-				on: { t: "emoji", values: [] },
-			}),
-		),
+		row<BuilderMsg>(emojiSelect(ctx, s, b)),
 		...(b.action.kind === "link"
 			? []
 			: [
@@ -320,6 +365,44 @@ function renderButton(s: State, i: number, ctx: Ctx) {
 			button({ label: v.done, style: "primary", on: { t: "done" } }),
 		),
 	]);
+}
+
+/**
+ * A button's emoji: the server's emojis the builder lists (the button's own first when
+ * they don't include it), and "Type an emoji…" for any other.
+ */
+function emojiSelect(ctx: Ctx, s: State, b: PanelButton) {
+	const t = ctx.t;
+	const v = t.panels.view;
+	const nameOf = (id: string) =>
+		(ctx.guild && ctx.guilds.emoji(ctx.guild.id, id)?.name) ?? "emoji";
+	const own =
+		b.emoji !== undefined && !s.emojis.some((e) => e.id === b.emoji)
+			? [b.emoji]
+			: [];
+	return select<BuilderMsg>({
+		placeholder: v.noEmoji,
+		options: [
+			{ label: v.noEmoji, value: NONE, default: !b.emoji },
+			...own.map((emoji) => ({
+				// a unicode emoji as it is, a custom one by its name
+				label: userPlain(
+					/^\d+$/.test(emoji) ? `:${nameOf(emoji)}:` : emoji,
+				),
+				value: emoji,
+				emoji,
+				default: true,
+			})),
+			...s.emojis.slice(0, MAX_MENU_EMOJIS - own.length).map((e) => ({
+				label: userPlain(e.name),
+				value: e.id,
+				emoji: `<:${e.name}:${e.id}>`,
+				default: b.emoji === e.id,
+			})),
+			typeEmojiOption(t, s.unlisted ?? 0),
+		],
+		on: { t: "emoji", values: [] },
+	});
 }
 
 // ---------------------------------------------------------------- forms

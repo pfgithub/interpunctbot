@@ -19,7 +19,7 @@ export type Rank = {
 	role: RoleId;
 	/** typed after /rank; as they were set (the lookup is lower case) */
 	names: string[];
-	/** a custom emoji's id */
+	/** its emoji: a custom emoji's id, or a unicode emoji */
 	emoji?: string;
 	/** "under this long": /rank sub-N and Give a rank's time give it */
 	time?: number;
@@ -49,7 +49,7 @@ export function withAlsoGiven(
 	return [...all];
 }
 
-/** The custom emoji (its id) that gives `role` by reaction, if one does. */
+/** The emoji (a custom one's id, or a unicode one) that gives `role` by reaction, if one does. */
 export const rankEmoji = (
 	config: QuickrankConfig,
 	role: RoleId,

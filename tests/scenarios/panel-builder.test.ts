@@ -58,6 +58,7 @@ describe("/panel builder", () => {
 			  [:cool: Cool]
 			  [✏️ Write the text] [🔗 Add a link]
 			  ⟨select: Add role buttons⟩
+			  ⟨select: Options⟩
 			  ⟨select: Post in⟩
 			  [Post]"
 		`);
@@ -156,6 +157,7 @@ describe("/panel builder", () => {
 			  [Cool]
 			  [✏️ Write the text] [🔗 Add a link]
 			  ⟨select: Add role buttons⟩
+			  ⟨select: Options⟩
 			  ⟨select: Post in⟩
 			  [Post]"
 		`);
@@ -169,8 +171,9 @@ describe("/panel builder", () => {
 			  [Cool]
 			  [✏️ Write the text] [🔗 Add a link]
 			  ⟨select: Add role buttons⟩
+			  ⟨select: Options⟩
 			  ⟨select: Post a copy in⟩
-			  [Save] [Post a copy]"
+			  [Save] [Post a copy] [Go to the message](<https://discord.com/channels/<guild:test guild>/<channel:general>/<id>>)"
 		`);
 		await play(session, [
 			{ select: ["other"], placeholder: "Post a copy in" },
@@ -185,8 +188,9 @@ describe("/panel builder", () => {
 			  [Cool]
 			  [✏️ Write the text] [🔗 Add a link]
 			  ⟨select: Add role buttons⟩
+			  ⟨select: Options⟩
 			  ⟨select: Post a copy in⟩
-			  [Save] [Post a copy]"
+			  [Save] [Post a copy] [Go to the message](<https://discord.com/channels/<guild:test guild>/<channel:general>/<id>>)"
 		`);
 		expect(lastMessage(session, "other", "owner")).toMatchInlineSnapshot(`
 			"inter·punct:
@@ -591,6 +595,7 @@ describe("/panel builder", () => {
 				  [Pick] [⚠️ Link] [Nothing] [Other]
 				  [✏️ Write the text] [🔗 Add a link]
 				  ⟨select: Add role buttons⟩
+				  ⟨select: Options⟩
 				  ⟨select: Post in⟩
 				  [Post]"
 			`);
@@ -689,6 +694,137 @@ describe("/panel builder", () => {
 			  :warning: inter·punct needs the **Manage Roles** permission to give roles. Give it to inter·punct's role in Server Settings → Roles.",
 			]
 		`);
+	});
+
+	describe("pick one, and Choose roles", () => {
+		/** A server with roles Red and Blue below the bot's, a member, and the owner's posted panel of them. */
+		async function posted(options: string[]) {
+			const guild = t.discord.createGuild();
+			guild.addChannel("general");
+			guild.botRole.position = 10;
+			guild.addRole("Red");
+			guild.addRole("Blue");
+			const member = guild.addUser("member");
+			t.discord.deliverGuild(guild);
+			await t.discord.eventsHandled();
+			const session = panelSession(t.discord, guild);
+			await play(session, [
+				{ as: "owner", in: "general", slash: "panel" },
+				{ select: ["Red", "Blue"], placeholder: "Add role buttons" },
+				{ select: options, placeholder: "Options" },
+				{ click: "Post" },
+			]);
+			const roles = () =>
+				guild.members
+					.get(member.id)!
+					.roles.map(
+						(id) => guild.roles.find((r) => r.id === id)!.name,
+					)
+					.sort();
+			return {
+				session,
+				roles,
+				last: (user = "member") =>
+					lastMessage(session, "general", user),
+			};
+		}
+
+		it("members pick one: a role button takes off the other roles", async () => {
+			const { session, roles, last } = await posted([
+				"Members pick one of the roles",
+			]);
+			await play(session, [
+				{ as: "member", in: "general", click: "Red" },
+			]);
+			expect(roles()).toEqual(["Red"]);
+			await play(session, [
+				{ as: "member", in: "general", click: "Blue" },
+			]);
+			expect(roles()).toEqual(["Blue"]);
+			expect(last()).toMatchInlineSnapshot(`
+				"inter·punct (only member, member used a component):
+				  You have @Blue now, in place of @Red. Press the button again to take it off."
+			`);
+			await play(session, [
+				{ as: "member", in: "general", click: "Blue" },
+			]);
+			expect(roles()).toEqual([]);
+		});
+
+		it("Choose roles: a private menu of the roles with the member's own chosen; choosing gives and takes off", async () => {
+			const { session, roles, last } = await posted([
+				"A Choose roles button",
+			]);
+			expect(last("owner")).toContain("[Choose roles]");
+			await play(session, [
+				{ as: "member", in: "general", click: "Red" },
+				{ click: "Choose roles" },
+			]);
+			expect(last()).toMatchInlineSnapshot(`
+				"inter·punct (only member, member used a component):
+				  **Choose your roles**
+				  -# The ones you leave out are taken off.
+				  ⟨select: None⟩"
+			`);
+			await play(session, [{ select: ["Blue"], placeholder: "None" }]);
+			expect(roles()).toEqual(["Blue"]);
+			expect(last()).toMatchInlineSnapshot(`
+				"inter·punct (only member, edited, member used a component):
+				  **Choose your roles**
+				  -# The ones you leave out are taken off.
+				  Gave you @Blue.
+				  Took @Red off.
+				  ⟨select: None⟩"
+			`);
+		});
+
+		it("Choose roles on a panel whose members pick one: one role at a time", async () => {
+			const { session, roles } = await posted([
+				"Members pick one of the roles",
+				"A Choose roles button",
+			]);
+			await play(session, [
+				{ as: "member", in: "general", click: "Choose roles" },
+				{ select: ["Red"], placeholder: "None" },
+			]);
+			expect(roles()).toEqual(["Red"]);
+			await play(session, [{ select: ["Blue"], placeholder: "None" }]);
+			expect(roles()).toEqual(["Blue"]);
+		});
+
+		it("Edit buttons reads the options back from the posted message", async () => {
+			const { session, last } = await posted([
+				"Members pick one of the roles",
+				"A Choose roles button",
+			]);
+			await play(session, [
+				{
+					as: "owner",
+					in: "general",
+					menu: "interpunct",
+					on: { contains: "[Choose roles]" },
+				},
+				{ click: "Edit buttons" },
+			]);
+			expect(last("owner")).toContain("[Red] [Blue] [Choose roles]");
+			await play(session, [{ click: "Red", on: { contains: "Save" } }]);
+			expect(last("owner")).toContain(
+				"Gives @Red to whoever presses it in place of the message's other roles",
+			);
+		});
+	});
+
+	it("Type an emoji…: a button takes a unicode emoji", async () => {
+		const { session, builder } = await server();
+		await play(session, [
+			{ as: "owner", in: "general", slash: "panel" },
+			{ select: ["Cool"], placeholder: "Add role buttons" },
+			{ click: "Cool" },
+			{ select: ["Type an emoji…"], placeholder: "No emoji" },
+			{ submit: { Emoji: "🏆" } },
+			{ click: "Done" },
+		]);
+		expect(builder()).toContain("[🏆 Cool]");
 	});
 
 	describe("Edit buttons (Apps → interpunct)", () => {

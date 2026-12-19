@@ -3,8 +3,12 @@
 
 import {
 	canManageRole,
+	EMOJI_FIELD,
+	emojiForm,
 	mention,
 	NONE,
+	TYPE_EMOJI,
+	typedEmoji,
 	warning,
 	type GuildCtx,
 	type Text,
@@ -35,7 +39,17 @@ export function cantUse(ctx: GuildCtx, id: RoleId): Text | undefined {
 
 type PickedMsg = Extract<
 	BuilderMsg,
-	{ t: "label" | "url" | "emoji" | "color" | "role" | "move" | "remove" }
+	{
+		t:
+			| "label"
+			| "url"
+			| "emoji"
+			| "typedEmoji"
+			| "color"
+			| "role"
+			| "move"
+			| "remove";
+	}
 >;
 
 /** The builder with a button's page open, for the changes to that button. */
@@ -79,13 +93,17 @@ function editUrl({ ctx, b, at }: Picked): Update<State, BuilderMsg> {
 		: changed;
 }
 
-/** Its emoji, or none (when it has text). */
+/** Its emoji, or none (when it has text); "Type an emoji…" opens the form. */
 function editEmoji(
 	{ ctx, s, b, at }: Picked,
 	msg: Extract<BuilderMsg, { t: "emoji" }>,
 ): Update<State, BuilderMsg> {
 	if (!b) return {};
 	const id = msg.values[0];
+	if (id === TYPE_EMOJI)
+		return {
+			modal: emojiForm<BuilderMsg>(ctx.t, { on: { t: "typedEmoji" } }),
+		};
 	if (id && id !== NONE) return at({ emoji: id });
 	if (!b.label) return needsTextOrEmoji(ctx);
 	const { emoji: _, ...rest } = b;
@@ -95,6 +113,14 @@ function editEmoji(
 			buttons: s.buttons.map((x, i) => (i === s.pick ? rest : x)),
 		},
 	};
+}
+
+/** The emoji typed in "Type an emoji…"'s form. */
+function editTypedEmoji({ ctx, b, at }: Picked): Update<State, BuilderMsg> {
+	if (!b) return {};
+	const typed = typedEmoji(ctx, ctx.input?.text(EMOJI_FIELD) ?? "");
+	if ("problem" in typed) return { response: warning(typed.problem) };
+	return at({ emoji: typed.emoji });
 }
 
 function editColor(
@@ -152,6 +178,7 @@ const PICKED_EDITS: {
 	label: editLabel,
 	url: editUrl,
 	emoji: editEmoji,
+	typedEmoji: editTypedEmoji,
 	color: editColor,
 	role: editRole,
 	move,

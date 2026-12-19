@@ -35,6 +35,8 @@ export type State = {
 	channel: ChannelId;
 	/** the posted message Save changes */
 	posted?: { channel: ChannelId; message: MessageId; fancy?: true };
+	/** members pick one of its roles: a role button takes off the others */
+	one?: true;
 	/** the button whose page is open */
 	pick?: number;
 	/**
@@ -42,7 +44,10 @@ export type State = {
 	 * builder opened before notes were kept as trees
 	 */
 	note?: TextNode | string;
+	/** the server's emojis the button page's emoji menu lists */
 	emojis: Emoji[];
+	/** how many more the server has than the menu lists */
+	unlisted?: number;
 	/** saved panels of the old editor */
 	saved: SavedPanelRef[];
 	/** opened from /settings: a way back to it */
@@ -80,6 +85,8 @@ export type BuilderMsg =
 	| { t: "label" }
 	| { t: "url" }
 	| { t: "emoji"; values: string[] }
+	/** the answer to "Type an emoji…" */
+	| { t: "typedEmoji" }
 	| { t: "color"; values: string[] }
 	| { t: "role"; values: string[] }
 	| { t: "move"; by: -1 | 1 }
@@ -90,7 +97,17 @@ export type BuilderMsg =
 	| { t: "save" }
 	| { t: "copy" }
 	| { t: "open"; values: string[] }
+	/** the panel's options: ONE_OPTION, CHOOSER_OPTION */
+	| { t: "options"; values: string[] }
 	| { t: "settings" };
+
+/** The options menu's values: members pick one role; a Choose roles button. */
+export const ONE_OPTION = "one";
+export const CHOOSER_OPTION = "chooser";
+
+/** Whether the panel has a role button. */
+export const hasRoleButtons = (s: Pick<State, "buttons">): boolean =>
+	s.buttons.some((b) => b.action.kind === "role");
 
 /** The colors the menu offers, in its order (their names: t.panels.view.colors). */
 export const COLORS: readonly ButtonColor[] = [

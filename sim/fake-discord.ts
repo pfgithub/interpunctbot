@@ -651,6 +651,9 @@ export class FakeDiscord extends EventEmitter {
 	userReacts(...a: Parameters<Actions["userReacts"]>) {
 		return this.actions.userReacts(...a);
 	}
+	userUnreacts(...a: Parameters<Actions["userUnreacts"]>) {
+		return this.actions.userUnreacts(...a);
+	}
 	userDeletesChannel(...a: Parameters<Actions["userDeletesChannel"]>) {
 		return this.actions.userDeletesChannel(...a);
 	}

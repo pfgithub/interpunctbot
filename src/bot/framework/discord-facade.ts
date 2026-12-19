@@ -90,8 +90,11 @@ function guildEmoji(e: d.APIEmoji): GuildEmoji {
 	};
 }
 
-/** A fetched message's buttons, row by row, with the bot's custom_ids as it set them. */
-function fetchedButtons(
+/**
+ * A message's buttons (fetched, or the one an interaction came from), row by row, with the
+ * bot's custom_ids as it set them.
+ */
+export function fetchedButtons(
 	rows: readonly d.APIMessageTopLevelComponent[],
 ): FetchedButton[][] {
 	const out: FetchedButton[][] = [];

@@ -243,7 +243,7 @@ describe("quickrank / rank", () => {
 		expect(
 			await cmd(s, s.member, `ip!rank <@${other.id}> sub-10`),
 		).toMatchInlineSnapshot(
-			`"<@<user:member>>, <:error:0> You need the **Manage Roles** permission or the quickrank role to give ranks."`,
+			`"<@<user:member>>, <:error:0> You need the **Manage Roles** permission or a quickrank role to give ranks."`,
 		);
 		expect(
 			t.discord.callsSince(start, (c) => c.route === ROUTES.putRole),
@@ -730,7 +730,7 @@ describe("quickrank / rank", () => {
 		await t.discord.eventsHandled();
 		const undone = await given.press("Undo");
 		expect(undone.map((r) => t.discord.redact(textOf(r.data)))).toEqual([
-			"<:error:0> You need the **Manage Roles** permission or the quickrank role to take ranks back.",
+			"<:error:0> You need the **Manage Roles** permission or a quickrank role to take ranks back.",
 		]);
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
 	});
@@ -1068,7 +1068,7 @@ describe("quickrank / rank", () => {
 			s: S,
 			target: FakeMessage,
 			by: FakeUser,
-			emoji: { id: string; name: string },
+			emoji: string | { id: string; name: string },
 		): Promise<string> {
 			const start = t.discord.mark();
 			t.discord.userReacts(target, by, emoji);
@@ -1421,6 +1421,83 @@ describe("quickrank / rank", () => {
 					.callsSince(start, (c) => c.method !== "GET")
 					.map((c) => c.route),
 			).toEqual(["POST /channels/:channel/messages"]);
+		});
+
+		it("a unicode rank emoji ranks as a server emoji does", async () => {
+			const s = setup();
+			await deliver(s, { emojis: [[{ id: "🏆" }, s.sub10]] });
+			const target = t.discord.userSends(s.channel, s.member, "my run");
+			expect(await rankByReaction(s, target, s.owner, "🏆")).toContain(
+				"got <@&<role:SUB-10>> for this",
+			);
+			expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
+		});
+
+		it("taking the ✅ off takes the roles back and crosses out the announcement", async () => {
+			const s = setup();
+			const emoji = rankEmoji(s);
+			await deliver(s, {
+				emojis: [[emoji, s.sub10]],
+				provides: [[s.sub10, s.sub15]],
+			});
+			const target = t.discord.userSends(s.channel, s.member, "my run");
+			await rankByReaction(s, target, s.owner, emoji);
+			expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10", "SUB-15"]);
+			const start = t.discord.mark();
+			t.discord.userUnreacts(target, s.owner, "✅");
+			const edit = await t.discord.waitForCall(
+				(c) => c.route === ROUTES.editMessage,
+				{ after: start },
+			);
+			expect(t.discord.redact(edit.body.content)).toBe(
+				"~~<@<user:member>> got <@&<role:SUB-10>> and <@&<role:SUB-15>> for this.~~ Taken back by <@<user:owner>>.",
+			);
+			expect(rolesOf(s.guild, s.member)).toEqual([]);
+			// once only: the ✅ again starts nothing, and off again takes nothing
+			const after = t.discord.mark();
+			t.discord.userReacts(target, s.owner, "✅");
+			t.discord.userUnreacts(target, s.owner, "✅");
+			await t.discord.eventsHandled();
+			expect(
+				t.discord
+					.callsSince(after, (c) => c.method !== "GET")
+					.map((c) => c.route),
+			).toEqual([]);
+		});
+
+		it("someone else's ✅ coming off takes nothing back", async () => {
+			const s = setup();
+			const emoji = rankEmoji(s);
+			await deliver(s, { emojis: [[emoji, s.sub10]] });
+			const target = t.discord.userSends(s.channel, s.member, "my run");
+			await rankByReaction(s, target, s.owner, emoji);
+			t.discord.userReacts(target, s.member, "✅");
+			t.discord.userUnreacts(target, s.member, "✅");
+			await t.discord.eventsHandled();
+			expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
+		});
+
+		it("taking the ✅ off after losing Manage Roles: told so in the channel, the roles stay", async () => {
+			const s = setup();
+			const mod = t.discord.createUser("mod");
+			const modRole = s.guild.addRole("mod", Perm.ManageRoles);
+			modRole.position = 50;
+			s.guild.addMember(mod, [modRole]);
+			const emoji = rankEmoji(s);
+			await deliver(s, { emojis: [[emoji, s.sub10]] });
+			const target = t.discord.userSends(s.channel, s.member, "my run");
+			await rankByReaction(s, target, mod, emoji);
+			s.guild.setRolePermissions(modRole, 0n);
+			await t.discord.eventsHandled();
+			const start = t.discord.mark();
+			t.discord.userUnreacts(target, mod, "✅");
+			const answer = await t.discord.waitForBotMessage(s.channel, {
+				after: start,
+			});
+			expect(t.discord.redact(answer.body.content)).toBe(
+				"<@<user:mod>>, <:error:0> You need the **Manage Roles** permission or a quickrank role to take ranks back.",
+			);
+			expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
 		});
 
 		it("a second rank emoji before ✅ adds its role to the same ranking", async () => {

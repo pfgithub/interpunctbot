@@ -17,6 +17,7 @@ import {
 	runBackgroundMessageHooks,
 	runMessageHooks,
 	runReactionHooks,
+	runReactionRemoveHooks,
 } from "./events";
 import { FeatureRegistry, type Feature } from "./feature";
 import {
@@ -104,6 +105,19 @@ export class Framework {
 			...this.backgroundCtx(guildId),
 			channelId: r.channel_id,
 			// the reaction's guild_id, as the dispatcher passes it
+			collect: collectFor(this.runtime, guildId as GuildId, r.channel_id),
+		});
+	}
+
+	/** A person took a reaction off in a guild: every feature's reaction-remove hook. */
+	reactionRemoveHooks(
+		reaction: d.GatewayMessageReactionRemoveDispatchData,
+		guildId: string,
+	): Promise<void> {
+		const r = branded.reactionRemove(reaction);
+		return runReactionRemoveHooks(this.features, r, {
+			...this.backgroundCtx(guildId),
+			channelId: r.channel_id,
 			collect: collectFor(this.runtime, guildId as GuildId, r.channel_id),
 		});
 	}

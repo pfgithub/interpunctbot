@@ -2,10 +2,11 @@
 //
 // Each rank is a card: its role, the names typed after /rank, its emoji, its time and the
 // ranks it also gives, with an Edit button; a line under it says when inter·punct can't
-// give the role. "Add a rank" and Edit open the same page: the role, a menu of the
-// server's own emojis, a time menu (or Custom… to type one), an "also gives" role menu and
-// a form for the names. Under them the rank reads as a sentence. Who may give ranks is a
-// role menu on the panel itself.
+// give the role. "Add a rank" and Edit open the same page: the role, an emoji menu (the
+// server's own emojis, or "Type an emoji…" for any), a time menu (or Custom… to type one),
+// an "also gives" role menu and a form for the names. Under them the rank reads as a
+// sentence. Delete this rank deletes it at once, and the list then offers Undo. Who may
+// give ranks is a role menu on the panel itself.
 //
 // Giving a rank is in give.ts (Apps → interpunct on the member's message) and reactions.ts.
 
@@ -22,6 +23,14 @@ import {
 	bareName,
 	NONE,
 	serverEmojis,
+	unlistedEmojis,
+	emojiForm,
+	EMOJI_FIELD,
+	storedEmojiMarkup,
+	TYPE_EMOJI,
+	typedEmoji,
+	typeEmojiOption,
+	MAX_MENU_EMOJIS,
 	areaHeading,
 	settingsBackRow,
 	type SettingsArea,
@@ -68,7 +77,6 @@ import {
 	withAlsoGiven,
 	type Rank,
 } from "./ranks";
-import { customEmojiMarkup } from "../../../lib/emoji-markup";
 import { loadQuickrankConfig, updateQuickrankConfig } from "./storage";
 import {
 	absent,
@@ -116,13 +124,19 @@ const editing = (d: Draft): RoleId | undefined =>
 	isChange(d) ? d.editing : undefined;
 
 const EMOJI = object({ id: string, name: string }, { animated: boolean });
-type Emoji = Infer<typeof EMOJI>;
 
-const LIST_FIELDS = { ranks: arrayOf(object(RANK_FIELDS, RANK_OPTIONAL)) };
+const RANK = object(RANK_FIELDS, RANK_OPTIONAL);
+const LIST_FIELDS = { ranks: arrayOf(RANK) };
 const LIST_OPTIONAL = {
+	managerRoles: arrayOf(snowflake.role),
+	/** the one quickrank role of panels drawn before there could be several */
 	managerRole: snowflake.role,
-	/** the server's custom emojis (their names, and the rank page's emoji menu) */
+	/** the server's custom emojis the rank page's emoji menu lists */
 	emojis: arrayOf(EMOJI),
+	/** how many more the server has than the menu lists */
+	unlisted: number,
+	/** the rank Delete this rank just deleted: the list offers Undo */
+	deleted: RANK,
 };
 /** a rank's page */
 const RANK_PAGE = object({ ...LIST_FIELDS, draft: DRAFT }, LIST_OPTIONAL);
@@ -130,6 +144,13 @@ const RANK_PAGE = object({ ...LIST_FIELDS, draft: DRAFT }, LIST_OPTIONAL);
 const LIST = object(LIST_FIELDS, { ...LIST_OPTIONAL, draft: absent });
 const STATE = oneOf(RANK_PAGE, LIST);
 type State = Infer<typeof STATE>;
+/** How many quickrank roles there can be. */
+const MAX_MANAGER_ROLES = 10;
+
+/** The quickrank roles the panel shows (a panel drawn before there could be several has one). */
+const managerRolesOf = (s: State): RoleId[] =>
+	s.managerRoles ?? (s.managerRole ? [s.managerRole] : []);
+
 const isRankPage = (s: State): s is Infer<typeof RANK_PAGE> => "draft" in s;
 /** The draft of a rank's page; undefined on the list. */
 const draftOf = (state: State): Draft | undefined =>
@@ -148,20 +169,25 @@ type Msg =
 	| { t: "set"; part: Part; values: string[] }
 	| { t: "names" }
 	| { t: "custom" }
+	| { t: "emoji" }
+	| { t: "restore" }
 	| { t: "many" };
 
 const TIMES = [5, 10, 15, 20, 30, 60].map((m) => m * MINUTE);
 
+/** The emoji that confirms a reaction ranking (reactions.ts): it can't be a rank's. */
+export const CONFIRM_EMOJI = "✅";
+
 /**
- * A custom emoji by its id, with its name where the panel has it (else a stand-in name,
- * which Discord doesn't show).
+ * A rank's emoji: a unicode one as it is, a custom one by its id, with its name where the
+ * server has it (else a stand-in name, which Discord doesn't show).
  */
-const emojiText = (id: string, emojis: readonly Emoji[] = []) =>
-	userMarkdown(
-		customEmojiMarkup(
-			emojis.find((e) => e.id === id) ?? { id, name: "emoji" },
-		),
-	);
+const emojiText = (ctx: GuildCtx, emoji: string) => {
+	const e = /^\d+$/.test(emoji)
+		? ctx.guilds.emoji(ctx.guild.id, emoji)
+		: undefined;
+	return userMarkdown(storedEmojiMarkup(emoji, e ? [e] : []));
+};
 const under = (t: Catalog, ms: number) =>
 	t.quickrank.panel.under(t.framework.format.duration(ms));
 
@@ -215,10 +241,10 @@ const keptWith = (t: Catalog, problems: readonly Text[]) =>
 
 // ---------------------------------------------------------------- the list
 
-function card(ctx: GuildCtx, r: Rank, emojis: readonly Emoji[]) {
+function card(ctx: GuildCtx, r: Rank) {
 	const t = ctx.t.quickrank.panel;
 	const ways = [
-		...(r.emoji ? [emojiText(r.emoji, emojis)] : []),
+		...(r.emoji ? [emojiText(ctx, r.emoji)] : []),
 		...r.names.map((n) => code(n)),
 		...(r.time !== undefined ? [under(ctx.t, r.time)] : []),
 	];
@@ -247,20 +273,30 @@ function renderList(state: State, ctx: GuildCtx) {
 			[
 				areaHeading(ctx.t, quickrankArea, t.count(n)),
 				...(n
-					? state.ranks.flatMap((r) =>
-							card(ctx, r, state.emojis ?? []),
-						)
+					? state.ranks.flatMap((r) => card(ctx, r))
 					: [textBlock(t.empty)]),
 			],
 		),
+		...(state.deleted
+			? [
+					section<Msg>(
+						[t.deleted(roleMention(state.deleted.role))],
+						button({
+							label: t.undo,
+							emoji: "↩️",
+							on: { t: "restore" },
+						}),
+					),
+				]
+			: []),
 		container<Msg>({}, [
 			textBlock(t.whoCanRank),
 			row<Msg>(
 				roleSelect<Msg>({
 					placeholder: t.onlyManageRoles,
 					min: 0,
-					max: 1,
-					defaults: state.managerRole ? [state.managerRole] : [],
+					max: MAX_MANAGER_ROLES,
+					defaults: managerRolesOf(state),
 					on: { t: "manager" },
 				}),
 			),
@@ -292,7 +328,8 @@ function renderList(state: State, ctx: GuildCtx) {
 // ---------------------------------------------------------------- the rank page
 
 /** The rank as a sentence: what it gives and every way to give it. */
-function sentence(t: Catalog, d: Draft, emojis: readonly Emoji[]): Text {
+function sentence(ctx: GuildCtx, d: Draft): Text {
+	const t = ctx.t;
 	const said = t.quickrank.panel;
 	if (!d.role) return said.chooseRole;
 	const role = roleMention(d.role);
@@ -301,7 +338,7 @@ function sentence(t: Catalog, d: Draft, emojis: readonly Emoji[]): Text {
 		: role;
 	const ways = [
 		said.fromMessage,
-		...(d.emoji ? [said.byReacting(emojiText(d.emoji, emojis))] : []),
+		...(d.emoji ? [said.byReacting(emojiText(ctx, d.emoji))] : []),
 		...(d.names.length
 			? [
 					said.withRank(
@@ -342,32 +379,55 @@ function roleParts(t: Catalog, d: Draft) {
 	];
 }
 
-/** The rank's emoji: a menu of the server's own emojis. */
-function emojiPart(t: Catalog, d: Draft, emojis: readonly Emoji[]) {
-	const said = t.quickrank.panel;
+/**
+ * The rank's emoji: a menu of the server's own emojis (the rank's own first when the menu
+ * doesn't list it), and "Type an emoji…" for any other.
+ */
+function emojiPart(ctx: GuildCtx, d: Draft, state: State) {
+	const said = ctx.t.quickrank.panel;
+	const listed = state.emojis ?? [];
+	const own =
+		d.emoji !== undefined && !listed.some((e) => e.id === d.emoji)
+			? [d.emoji]
+			: [];
+	const options = [
+		...own.map((emoji) => ({
+			label: userPlain(plainEmoji(ctx, emoji)),
+			value: emoji,
+			emoji,
+			default: true,
+		})),
+		...listed.slice(0, MAX_MENU_EMOJIS - own.length).map((e) => ({
+			label: userPlain(`:${e.name}:`),
+			value: e.id,
+			emoji: e.id,
+			default: e.id === d.emoji,
+		})),
+	];
 	return [
 		textBlock(said.emojiHeading),
 		row<Msg>(
 			select<Msg>({
-				placeholder: emojis.length ? said.noEmoji : said.noServerEmojis,
-				disabled: !emojis.length,
+				placeholder: said.noEmoji,
 				options: [
 					{
 						label: said.noEmoji,
 						value: NONE,
 						default: d.emoji === undefined,
 					},
-					...emojis.map((e) => ({
-						label: userPlain(`:${e.name}:`),
-						value: e.id,
-						emoji: e.id,
-						default: e.id === d.emoji,
-					})),
+					...options,
+					typeEmojiOption(ctx.t, state.unlisted ?? 0),
 				],
 				on: { t: "set", part: "emoji", values: [] },
 			}),
 		),
 	];
+}
+
+/** An emoji as a menu option's label shows it: a unicode one, or a custom one's `:name:`. */
+function plainEmoji(ctx: GuildCtx, emoji: string): string {
+	if (!/^\d+$/.test(emoji)) return emoji;
+	return `:${ctx.guilds.emoji(ctx.guild.id, emoji)?.name ?? "emoji"}:`;
 }
 
 /** The rank's time: a menu, or Custom… to type one; none chosen while a time typed is wrong. */
@@ -406,7 +466,6 @@ function timePart(t: Catalog, d: Draft) {
 function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
 	const said = ctx.t.quickrank.panel;
 	const changes = editing(d);
-	const emojis = state.emojis ?? [];
 	const trouble = d.role ? rankProblem(ctx, d) : undefined;
 	const typed = typedProblems(ctx.t, state.ranks, d).length > 0;
 	return layout<Msg>([
@@ -429,7 +488,7 @@ function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
 		),
 		container<Msg>({}, [
 			...roleParts(ctx.t, d),
-			...emojiPart(ctx.t, d, emojis),
+			...emojiPart(ctx, d, state),
 			...timePart(ctx.t, d),
 			section<Msg>(
 				[said.names(d.names.map((n) => code(n)))],
@@ -449,7 +508,7 @@ function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
 							: undefined,
 			},
 			[
-				textBlock(sentence(ctx.t, d, emojis)),
+				textBlock(sentence(ctx, d)),
 				...(trouble ? [textBlock(trouble)] : []),
 			],
 		),
@@ -525,14 +584,16 @@ function customForm(t: Catalog, d: Draft) {
 
 async function loadPanelState(
 	ctx: GuildCtx,
-	more: { draft?: Draft } = {},
+	more: { draft?: Draft; deleted?: Rank } = {},
 ): Promise<State> {
 	const guildId = ctx.guild.id;
 	const config = await loadQuickrankConfig(guildId);
+	const unlisted = unlistedEmojis(ctx);
 	return {
 		ranks: ranksOf(ctx.guilds, guildId, config),
-		...(config.managerRole ? { managerRole: config.managerRole } : {}),
+		managerRoles: config.managerRoles,
 		emojis: serverEmojis(ctx),
+		...(unlisted ? { unlisted } : {}),
 		...more,
 	};
 }
@@ -554,13 +615,14 @@ function whyNotRankable(ctx: GuildCtx, id: RoleId): Text | undefined {
  * Makes each role a rank named after it (lower case), with the server emoji of the same
  * name when it's free. Roles that are ranks already are left as they are.
  */
-async function addMany(ctx: GuildCtx, state: State, ids: RoleId[]) {
+async function addMany(ctx: GuildCtx, ids: RoleId[]) {
 	const guildId = ctx.guild.id;
 	for (const id of ids) {
 		const no = whyNotRankable(ctx, id);
 		if (no) return { response: warning(no) };
 	}
-	const emojis = state.emojis ?? [];
+	// every emoji of the server, not only the ones the emoji menu lists
+	const emojis = ctx.guilds.emojis(guildId);
 	const skipped: string[] = [];
 	const unnamed: string[] = [];
 	await updateQuickrankConfig(guildId, (config) => {
@@ -624,9 +686,20 @@ const TAG = {
 	names: "x",
 	custom: "t",
 	many: "y",
+	emoji: "j",
+	restore: "u",
 } as const;
 const PARTS: Part[] = ["role", "emoji", "time", "gives"];
-const PLAIN = ["settings", "new", "cancel", "save", "names", "custom"] as const;
+const PLAIN = [
+	"settings",
+	"new",
+	"cancel",
+	"save",
+	"names",
+	"custom",
+	"emoji",
+	"restore",
+] as const;
 
 /** One of the draft's menus: its role, the roles it also gives, its emoji or its time. */
 function setPart(
@@ -665,21 +738,11 @@ function setPart(
 		}
 		case "emoji": {
 			const id = v[0];
+			if (id === TYPE_EMOJI)
+				return { modal: emojiForm<Msg>(ctx.t, { on: { t: "emoji" } }) };
 			if (!id || id === NONE)
 				return withDraft(state, d, { emoji: undefined });
-			const taken = state.ranks.find(
-				(r) => r.emoji === id && r.role !== editing(d),
-			);
-			if (taken)
-				return {
-					response: warning(
-						ctx.t.quickrank.panel.emojiTaken(
-							emojiText(id, state.emojis),
-							roleMention(taken.role),
-						),
-					),
-				};
-			return withDraft(state, d, { emoji: id });
+			return setEmoji(ctx, state, d, id);
 		}
 		case "time": {
 			if (v[0] === CUSTOM_TIME) return { modal: customForm(ctx.t, d) };
@@ -694,6 +757,39 @@ function setPart(
 				: {};
 		}
 	}
+}
+
+/** The rank's emoji, unless another rank has it or it is the ✅ that confirms a ranking. */
+function setEmoji(
+	ctx: GuildCtx,
+	state: State,
+	d: Draft,
+	emoji: string,
+): Update<State, Msg> {
+	const said = ctx.t.quickrank.panel;
+	if (emoji === CONFIRM_EMOJI)
+		return { response: warning(said.confirmEmoji(CONFIRM_EMOJI)) };
+	const taken = state.ranks.find(
+		(r) => r.emoji === emoji && r.role !== editing(d),
+	);
+	if (taken)
+		return {
+			response: warning(
+				said.emojiTaken(emojiText(ctx, emoji), roleMention(taken.role)),
+			),
+		};
+	return withDraft(state, d, { emoji });
+}
+
+/** "Type an emoji…": the emoji typed in its form. */
+function setTypedEmoji(
+	ctx: GuildCtx,
+	state: State,
+	d: Draft,
+): Update<State, Msg> {
+	const typed = typedEmoji(ctx, ctx.input?.text(EMOJI_FIELD) ?? "");
+	if ("problem" in typed) return { response: warning(typed.problem) };
+	return setEmoji(ctx, state, d, typed.emoji);
 }
 
 /**
@@ -759,13 +855,13 @@ async function editRank(
 	return { state: page };
 }
 
-/** Who can give ranks: sets or clears the quickrank role. */
-async function setManagerRole(
+/** Who can give ranks: sets the quickrank roles (none: only Manage Roles). */
+async function setManagerRoles(
 	ctx: GuildCtx,
-	role: RoleId | undefined,
+	roles: RoleId[],
 ): Promise<Update<State, Msg>> {
-	if (role) {
-		// whoever sets it must be able to give every rank it lets others give, and what
+	if (roles.length) {
+		// whoever sets them must be able to give every rank they let others give, and what
 		// they also give: the stored ranks (another panel may have added one since this one
 		// was drawn)
 		const config = await loadQuickrankConfig(ctx.guild.id);
@@ -775,10 +871,60 @@ async function setManagerRole(
 		}
 	}
 	await updateQuickrankConfig(ctx.guild.id, (config) => {
-		if (role) config.managerRole = role;
-		else delete config.managerRole;
+		config.managerRoles = roles;
 	});
 	return { state: await loadPanelState(ctx) };
+}
+
+/** Delete this rank: deleted at once, and the list offers Undo. */
+async function deleteRank(
+	ctx: GuildCtx,
+	role: RoleId,
+): Promise<Update<State, Msg>> {
+	const deleted = await updateQuickrankConfig(ctx.guild.id, (config) => {
+		const rank = ranksOf(ctx.guilds, ctx.guild.id, config).find(
+			(r) => r.role === role,
+		);
+		removeRank(config, role);
+		return rank;
+	});
+	return {
+		state: await loadPanelState(ctx, deleted ? { deleted } : {}),
+	};
+}
+
+/**
+ * Undo: the rank Delete this rank deleted, as it was, unless its role, a name or its emoji
+ * has become another rank's meanwhile (the answer says which).
+ */
+async function restoreRank(
+	ctx: GuildCtx,
+	rank: Rank,
+): Promise<Update<State, Msg>> {
+	const said = ctx.t.quickrank.panel;
+	for (const id of [rank.role, ...rank.gives]) {
+		const no = whyNotRankable(ctx, id);
+		if (no) return { response: warning(no) };
+	}
+	const problem = await updateQuickrankConfig(ctx.guild.id, (config) => {
+		const ranks = ranksOf(ctx.guilds, ctx.guild.id, config);
+		if (ranks.some((r) => r.role === rank.role))
+			return said.rankAlready(roleMention(rank.role));
+		const names = namesProblems(ctx.t, ranks, rank);
+		if (names.length) return joinText(names, "\n");
+		const taken = ranks.find((r) => r.emoji && r.emoji === rank.emoji);
+		if (taken && rank.emoji)
+			return said.emojiTaken(
+				emojiText(ctx, rank.emoji),
+				roleMention(taken.role),
+			);
+		saveRank(config, rank);
+		return undefined;
+	});
+	return {
+		state: await loadPanelState(ctx),
+		...(problem ? { response: warning(problem) } : {}),
+	};
 }
 
 /**
@@ -851,13 +997,12 @@ export const quickrankPanel = element<State, Msg, InServer>({
 	},
 	render,
 	async update(state, msg, ctx) {
-		const guildId = ctx.guild.id;
 		const d = draftOf(state);
 		switch (msg.t) {
 			case "settings":
 				return { response: await openSettings(ctx) };
 			case "many":
-				return await addMany(ctx, state, ctx.input?.roles() ?? []);
+				return await addMany(ctx, ctx.input?.roles() ?? []);
 			case "new":
 				return {
 					state: await loadPanelState(ctx, {
@@ -869,18 +1014,21 @@ export const quickrankPanel = element<State, Msg, InServer>({
 			case "cancel":
 				return { state: await loadPanelState(ctx) };
 			case "delete":
-				await updateQuickrankConfig(guildId, (config) =>
-					removeRank(config, msg.role),
-				);
-				return { state: await loadPanelState(ctx) };
+				return await deleteRank(ctx, msg.role);
+			case "restore":
+				return state.deleted
+					? await restoreRank(ctx, state.deleted)
+					: {};
 			case "manager":
-				return await setManagerRole(ctx, ctx.input?.roles()[0]);
+				return await setManagerRoles(ctx, ctx.input?.roles() ?? []);
 			case "set":
 				return d ? setPart(ctx, state, d, msg.part, msg.values) : {};
 			case "names":
 				return d ? setNames(ctx, state, d) : {};
 			case "custom":
 				return d ? setCustomTime(ctx, state, d) : {};
+			case "emoji":
+				return d ? setTypedEmoji(ctx, state, d) : {};
 			case "save":
 				return d?.role ? await saveDraft(ctx, d) : {};
 		}

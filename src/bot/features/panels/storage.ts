@@ -26,6 +26,7 @@ const ACTION: Check<ButtonAction> = oneOf(
 		{ panel: object({ owner: string, name: string }) },
 	),
 	object({ kind: literal("open_ticket") }),
+	object({ kind: literal("choose") }),
 	object({ kind: literal("unsupported") }),
 );
 const PANEL: Check<SavedPanel> = object(

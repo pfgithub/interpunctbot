@@ -270,4 +270,14 @@ export function listenForMessages({
 			"handle reactions",
 		);
 	});
+
+	core.on(d.GatewayDispatchEvents.MessageReactionRemove, ({ data }) => {
+		// in guilds; Discord doesn't say whether the remover is a bot (the hooks look the
+		// reaction up by who took it off)
+		if (!data.guild_id) return;
+		runInBackground(
+			framework.reactionRemoveHooks(data, data.guild_id),
+			"handle reaction removals",
+		);
+	});
 }

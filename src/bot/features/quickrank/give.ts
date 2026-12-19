@@ -76,7 +76,7 @@ import { plainOf } from "../../framework";
 
 const log = logger("quickrank");
 
-/** Whether the ctx's user may give ranks at all (Manage Roles or the quickrank role). */
+/** Whether the ctx's user may give ranks at all (Manage Roles or a quickrank role). */
 const ranking = (ctx: Ctx): Promise<Ranker | undefined> =>
 	ctx.guild ? loadRanker(ctx, ctx.guild.id) : Promise.resolve(undefined);
 
@@ -355,17 +355,32 @@ async function takeBack(
 ): Promise<Response | undefined> {
 	const r = await ranking(ctx);
 	if (!r) return fail(ctx.t.quickrank.give.cantTakeBack);
-	const roles = given.roles;
-	for (const id of roles) {
+	for (const id of given.roles) {
 		if (!ctx.guilds.role(r.guildId, id)) continue;
 		const refused = await cantGive(ctx, id, r.isManager);
 		if (refused) return refused;
 	}
-	const taker = giverOf(ctx);
+	await takeRolesBack(ctx, r.guildId, s, given, giverOf(ctx));
+	return undefined;
+}
+
+/**
+ * Takes the given roles back from the member (those the server still has) and crosses out
+ * the announcement, if there is one, naming `taker` there and in the audit log. Undo and
+ * taking the ✅ off a reaction ranking (reactions.ts) come here, once they're allowed to.
+ */
+export async function takeRolesBack(
+	ctx: Pick<Ctx, "discord" | "guildT" | "guilds">,
+	guildId: GuildId,
+	s: Target,
+	given: Given,
+	taker: { id: UserId; name: string },
+): Promise<void> {
+	const roles = given.roles;
 	for (const id of roles)
-		if (ctx.guilds.role(r.guildId, id))
+		if (ctx.guilds.role(guildId, id))
 			await ctx.discord.removeRole(
-				r.guildId,
+				guildId,
 				s.member,
 				id,
 				ctx.guildT.framework.format.auditReason(
@@ -374,7 +389,7 @@ async function takeBack(
 				),
 			);
 	const announcement = given.announcement;
-	if (!announcement) return undefined;
+	if (!announcement) return;
 	try {
 		await ctx.discord.editText(
 			s.channel,
@@ -382,13 +397,13 @@ async function takeBack(
 			ctx.guildT.quickrank.grant.gotTakenBack(
 				mention({ user: s.member, ping: false }),
 				roleList(ctx.guildT, roles),
-				mention({ user: ctx.user.id, ping: false }),
+				mention({ user: taker.id, ping: false }),
 				s.message !== undefined,
 			),
 		);
 	} catch (e) {
 		// the announcement was deleted, or the bot can't edit it there any more: the roles
-		// are taken back all the same, and the panel says so
+		// are taken back all the same
 		const error = discordErrorCode(e);
 		if (
 			error === RESTJSONErrorCodes.UnknownMessage ||
@@ -397,13 +412,12 @@ async function takeBack(
 			log.debug("announcement gone", { channel: s.channel });
 		else if (refusedForPermission(e))
 			log.warn("discord refused the announcement edit", {
-				guild: r.guildId,
+				guild: guildId,
 				channel: s.channel,
 				err: e,
 			});
 		else throw e;
 	}
-	return undefined;
 }
 
 export const givePanel = element<State, Msg, InServer>({

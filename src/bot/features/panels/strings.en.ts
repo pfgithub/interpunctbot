@@ -26,15 +26,18 @@ export const en = defineCatalog({
 1. Check that {Interpunct} has Manage Roles and that its highest role is above the roles (Server Settings → Roles).
 2. Run {Command|panel}. A builder opens that only you see, showing the message as it will look.
 3. Choose roles in **Add role buttons**: each becomes a button named after it, with the server emoji of the same name if there is one.
-4. Press **Write the text** for a line above the buttons, and **Add a link** for a link button. Press a button to change its text, emoji, color or role, move it, or remove it.
-5. Choose the channel in **Post in**, then press **Post**.
+4. Press **Write the text** for a line above the buttons, and **Add a link** for a link button. Press a button to change its text, emoji (any emoji: **Type an emoji…** takes one the menu doesn't list), color or role, move it, or remove it.
+5. In **Options**, choose whether members pick only one of the roles, and whether the message has a **Choose roles** button.
+6. Choose the channel in **Post in**, then press **Post**. **Go to the message** then jumps to it.
 
 To change it later, right-click the message (or long-press it), then Apps → interpunct → **Edit buttons**, and press **Save**. **Post a copy** posts it in another channel too.
 
 {CmdSummary|panel}
 
 ### What members see
-Pressing a role button gives or removes the role, and only the member who pressed it sees the answer: "You have @role now. Press the button again to take it off."
+Pressing a role button gives or removes the role, and only the member who pressed it sees the answer: "You have @role now. Press the button again to take it off." When members pick only one of the roles, pressing one takes off the message's other roles.
+
+**Choose roles** opens a menu only the member sees, with the message's roles and theirs already chosen: the roles they add are given, and the ones they leave out are taken off.
 
 A role button keeps checking the member who posted it: it works only while they are in the server and can still give the role.
 
@@ -73,6 +76,23 @@ A role button keeps checking the member who posted it: it works only while they 
 			md`You have ${role} now. Press the button again to take it off.`,
 		tookOff: (role: Text) =>
 			md`Took ${role} off. Press the button again to get it back.`,
+		/** a button of a message whose members pick one of its roles */
+		gaveInstead: (role: Text, others: Text) =>
+			md`You have ${role} now, in place of ${others}. Press the button again to take it off.`,
+		/** Choose roles: the private menu of the message's roles (role-picker.ts) */
+		picker: {
+			heading: (one: boolean) =>
+				one
+					? md`**Choose your role**\n-# You can have one of these.`
+					: md`**Choose your roles**\n-# The ones you leave out are taken off.`,
+			none: "None",
+			gave: (roles: Text) => md`Gave you ${roles}.`,
+			tookOff: (roles: Text) => md`Took ${roles} off.`,
+			// prettier-ignore
+			nothing: md`Nothing changed.`,
+			// prettier-ignore
+			noRoles: md`This message has no role buttons any more.`,
+		},
 		senderLeft: (icon: Text, role: Text) =>
 			md`${icon} This button can't give ${role} any more: the member who posted it has left the server.`,
 		senderCant: (icon: Text, role: Text) =>
@@ -162,6 +182,8 @@ A role button keeps checking the member who posted it: it works only while they 
 		saved: md`Saved.`,
 		// prettier-ignore
 		needsTextOrEmoji: md`A button needs text or an emoji.`,
+		noRoomForChooser: (max: number) =>
+			md`Only ${max} buttons fit: take one off to add Choose roles.`,
 		/** /settings */
 		areaName: "Role buttons",
 		areaAbout:
@@ -173,6 +195,18 @@ A role button keeps checking the member who posted it: it works only while they 
 			md`Posted in ${channel}: **Save** changes it there.`,
 		// prettier-ignore
 		howItWorks: md`Members press a role's button to get it, and again to take it off.`,
+		// prettier-ignore
+		howItWorksOne: md`Members press a role's button to get it in place of the others, and again to take it off.`,
+		/** the options menu */
+		options: "Options",
+		oneOption: "Members pick one of the roles",
+		oneOptionAbout: "A role button takes off the message's other roles",
+		chooserOption: "A Choose roles button",
+		chooserOptionAbout: "Opens a private menu of the roles to choose from",
+		/** the Choose roles button's text, as posted */
+		chooseRolesButton: "Choose roles",
+		/** a link button to the posted message */
+		goToMessage: "Go to the message",
 		heading: (where: Text, buttons: boolean) =>
 			buttons
 				? md`## 🔘 A message with buttons\n-# ${where} Press a button to change it.`
@@ -195,6 +229,10 @@ A role button keeps checking the member who posted it: it works only while they 
 		/** a button's page: what it does */
 		gives: (role: Text) =>
 			md`Gives ${role} to whoever presses it, and takes it back when they press it again.`,
+		givesOne: (role: Text) =>
+			md`Gives ${role} to whoever presses it in place of the message's other roles, and takes it back when they press it again.`,
+		// prettier-ignore
+		opensChooser: md`Opens a private menu of the message's roles: members choose theirs there.`,
 		// prettier-ignore
 		chooseRole: md`Choose the role it gives.`,
 		opens: (url: Text) => md`Opens ${url}.`,
