@@ -6,6 +6,7 @@
 // the kinds are in args/: entities.ts, roles.ts, values.ts and combinators.ts.
 
 import {
+	afterKeyword,
 	before,
 	optional,
 	optionalFirst,
@@ -15,9 +16,11 @@ import {
 } from "./args/combinators";
 import { attachment, channel, emoji, user } from "./args/entities";
 import { roles } from "./args/roles";
-import { duration, number, oneOf, word, words } from "./args/values";
+import { duration, flag, number, oneOf, word, words } from "./args/values";
 
 export const arg = {
+	afterKeyword,
+	flag,
 	attachment,
 	before,
 	channel,

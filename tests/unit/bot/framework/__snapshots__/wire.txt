@@ -21,12 +21,12 @@
           options:
             - type=1 name="channel" description="Checks permissions in a channel."
               options:
-                - type=7 description="a channel" required=true channel_types=undefined name="channel"
+                - type=7 description="a channel" required=true channel_types=[0,2,4,5,13,15,16] name="channel"
                 - type=3 description="a duration" required=true autocomplete=true name="time"
         - type=1 name="counter" description="Starts a counter." options=[]
         - type=1 name="post" description="A button that posts in a channel."
           options:
-            - type=7 description="where to post" required=true channel_types=undefined name="channel"
+            - type=7 description="where to post" required=true channel_types=[0,2,4,5,13,15,16] name="channel"
         - type=1 name="fail" description="Fails." options=[]
         - type=1 name="crash" description="Throws." options=[]
         - type=1 name="slow" description="Answers after thinking." options=[]

@@ -46,6 +46,7 @@ export {
 	type Ctx,
 	type GuildCtx,
 	type FetchedMessage,
+	type ListedMessage,
 	type GuildEmoji,
 	type GuildLookup,
 	type GuildMember,

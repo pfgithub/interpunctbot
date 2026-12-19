@@ -9,7 +9,7 @@ exports[`channel management > purge: more > the count must be a whole number > i
 exports[`channel management > purge: more > the count must be a whole number > ip!purge 1`] = `
 [
   "<@<user:owner>>, <:error:0> This needs a number, written with digits, like 25.
-Usage: \`ip!purge <message count>\`
+Usage: \`ip!purge <message count> [member] [bots] [contains text]\`
 For example: \`ip!purge 4\`
 [Help: purge](<https://interpunct.info/help/channels/purge>)",
 ]
@@ -23,8 +23,8 @@ exports[`channel management > purge: more > the count must be a whole number > i
 
 exports[`channel management > purge: more > the count must be a whole number > ip!purge 3 4 1`] = `
 [
-  "<@<user:owner>>, <:error:0> There's more after the last option than the command takes.
-Usage: \`ip!purge <message count>\`
+  "<@<user:owner>>, <:error:0> Expected contains, got 4.
+Usage: \`ip!purge <message count> [member] [bots] [contains text]\`
 For example: \`ip!purge 4\`
 [Help: purge](<https://interpunct.info/help/channels/purge>)",
 ]
@@ -33,7 +33,7 @@ For example: \`ip!purge 4\`
 exports[`channel management > purge: more > the count must be a whole number > ip!purge many 1`] = `
 [
   "<@<user:owner>>, <:error:0> This needs a number, written with digits, like 25.
-Usage: \`ip!purge <message count>\`
+Usage: \`ip!purge <message count> [member] [bots] [contains text]\`
 For example: \`ip!purge 4\`
 [Help: purge](<https://interpunct.info/help/channels/purge>)",
 ]
@@ -45,14 +45,32 @@ exports[`channel management > registers /purge, /slowmode and /spoiler with thes
     0,
   ],
   "default_member_permissions": "8192",
-  "description": "Delete the last messages in this channel, skipping pinned ones.",
+  "description": "Delete the last messages in this channel, skipping pinned ones; filter by member, bots or text.",
   "name": "purge",
   "options": [
     {
-      "description": "How many messages to delete, from 1 to 100",
+      "description": "How many of the last messages to look at, from 1 to 100",
+      "max_value": 100,
+      "min_value": 1,
       "name": "count",
       "required": true,
       "type": 4,
+    },
+    {
+      "description": "Only delete messages from this member",
+      "name": "user",
+      "type": 6,
+    },
+    {
+      "description": "Only delete messages from bots and webhooks",
+      "name": "bots",
+      "type": 5,
+    },
+    {
+      "description": "Only delete messages with this text in them",
+      "max_length": 25,
+      "name": "contains",
+      "type": 3,
     },
   ],
   "type": 1,
@@ -76,7 +94,17 @@ exports[`channel management > registers /purge, /slowmode and /spoiler with thes
       "type": 3,
     },
     {
-      "description": "The text channel to set slowmode in (leave empty for this one)",
+      "channel_types": [
+        0,
+        2,
+        13,
+        15,
+        16,
+        11,
+        12,
+        10,
+      ],
+      "description": "The channel or thread to set slowmode in (leave empty for this one)",
       "name": "channel",
       "type": 7,
     },

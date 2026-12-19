@@ -204,7 +204,7 @@ describe("slash registrations", () => {
 									name: "channel",
 									description: "Channel",
 									required: true,
-									channel_types: undefined,
+									channel_types: [0, 2, 4, 5, 13, 15, 16],
 								},
 								{
 									type: 3,

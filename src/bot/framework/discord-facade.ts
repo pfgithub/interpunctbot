@@ -243,6 +243,9 @@ export function createDiscordFacade(
 			return list.map((m) => ({
 				id: m.id as MessageId,
 				pinned: m.pinned,
+				authorId: m.author.id as UserId,
+				bot: m.author.bot === true || m.webhook_id !== undefined,
+				content: m.content,
 			}));
 		},
 		async deleteMessages(channelId, messageIds) {

@@ -25,6 +25,17 @@ const THREAD_TYPES: readonly number[] = [
 	d.ChannelType.PrivateThread,
 ];
 
+/** The server's channels that aren't threads: what a channel argument takes by default. */
+const NOT_THREAD_TYPES: readonly d.ChannelType[] = [
+	d.ChannelType.GuildText,
+	d.ChannelType.GuildVoice,
+	d.ChannelType.GuildCategory,
+	d.ChannelType.GuildAnnouncement,
+	d.ChannelType.GuildStageVoice,
+	d.ChannelType.GuildForum,
+	d.ChannelType.GuildMedia,
+];
+
 // the ids are of their kind (src/lib/snowflake.ts): a parsed argument is where they enter
 export type ChannelArg = {
 	id: ChannelId;
@@ -37,11 +48,14 @@ export type UserArg = { id: UserId };
 
 export function channel(opts: {
 	description?: ArgDescription;
-	/** allowed channel types (default: any channel that isn't a thread) */
+	/**
+	 * allowed channel types (default: any channel that isn't a thread); the slash option's
+	 * picker offers only these
+	 */
 	types?: readonly d.ChannelType[];
 }): Arg<ChannelArg> {
-	const allowed = (type: d.ChannelType) =>
-		opts.types ? opts.types.includes(type) : !THREAD_TYPES.includes(type);
+	const types = opts.types ?? NOT_THREAD_TYPES;
+	const allowed = (type: d.ChannelType) => types.includes(type);
 	const wrongType = new ArgError({ page: "/arg/channel/not-found" });
 	return {
 		kind: "channel",
@@ -50,7 +64,7 @@ export function channel(opts: {
 		option: () => ({
 			type: d.ApplicationCommandOptionType.Channel,
 			required: true,
-			channel_types: opts.types ? [...opts.types] : undefined,
+			channel_types: [...types],
 		}),
 		fromSlash(value, resolved) {
 			const id = value?.value;
@@ -68,7 +82,7 @@ export function channel(opts: {
 			const match = firstAndRest(ID_FIRST, text);
 			const c = match && scope.guilds.channel(match[0] as ChannelId);
 			if (!c || c.guildId !== scope.guildId) return notFound("channel");
-			if (THREAD_TYPES.includes(c.type))
+			if (!allowed(c.type) && THREAD_TYPES.includes(c.type))
 				return new ArgError({
 					page: "/arg/channel/thread-not-allowed",
 				});

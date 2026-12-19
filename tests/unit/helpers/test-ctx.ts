@@ -26,7 +26,8 @@ import type { Feature } from "../../../src/bot/framework/feature";
 import type { Text } from "../../../src/bot/framework/markup";
 import type { View } from "../../../src/bot/framework/view";
 import { asChannelId, asMessageId, asRoleId } from "./ids";
-import type { MessageId } from "../../../src/lib/snowflake";
+import type { MessageId, UserId } from "../../../src/lib/snowflake";
+import type { ListedMessage } from "../../../src/bot/framework/context";
 import { catalogFor } from "../../../src/bot/catalogs";
 import { plainOf } from "../../../src/bot/framework";
 import { render } from "../../../src/bot/framework/text-tree";
@@ -126,7 +127,8 @@ export function testCtx(
 		roleMemberCounts?: { [roleId: string]: number };
 		textMessage?: TextCommandMessage;
 		/** what `discord.messages` answers, newest first */
-		messages?: { id: MessageId; pinned: boolean }[];
+		messages?: (Pick<ListedMessage, "id" | "pinned"> &
+			Partial<ListedMessage>)[];
 		/** what discord.fetchMessage finds */
 		fetchable?: FetchedMessage[];
 	} = {},
@@ -210,7 +212,12 @@ export function testCtx(
 				before === undefined
 					? 0
 					: all.findIndex((m) => m.id === before) + 1;
-			return all.slice(from, from + limit);
+			return all.slice(from, from + limit).map((m) => ({
+				authorId: "1" as UserId,
+				bot: false,
+				content: "",
+				...m,
+			}));
 		},
 		async deleteMessages(channelId, messageIds) {
 			calls.push(["deleteMessages", channelId, [...messageIds]]);

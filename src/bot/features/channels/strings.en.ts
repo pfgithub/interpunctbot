@@ -97,13 +97,13 @@ Right-click (or tap and hold) a message, then Apps → interpunct:
 		description:
 			"Set the slowmode of this channel or another to any time up to 6 hours, like 5s or 45m.",
 		extendedDescription:
-			'Discord\'s menu only offers a few values; this takes any time, rounded up to whole seconds. Set it to 0s to turn slowmode off. **Undo** under the answer puts back the slowmode it had. It works on text channels only. You need Manage Channels in the channel.\n\n### Common problems\n- "Slowmode can only be set on text channels." → Pick a text channel (not announcement, voice or forum).',
+			'Discord\'s menu only offers a few values; this takes any time, rounded up to whole seconds. Set it to 0s to turn slowmode off. **Undo** under the answer puts back the slowmode it had. It works where Discord has slowmode: text, voice, stage, forum and media channels, and threads (in a forum or media channel, it is the wait between new posts). You need Manage Channels in the channel.\n\n### Common problems\n- "Discord has no slowmode in announcement channels or categories." → Pick another channel.',
 		examples: ["slowmode 45 minutes", "slowmode 5s {Mention|#other}"],
 		args: {
 			duration:
 				"How long members wait between messages, like 5s or 45m, up to 6h (0s turns it off)",
 			channel:
-				"The text channel to set slowmode in (leave empty for this one)",
+				"The channel or thread to set slowmode in (leave empty for this one)",
 		},
 		/** a slowmode of 0 */
 		off: "off",
@@ -111,7 +111,8 @@ Right-click (or tap and hold) a message, then Apps → interpunct:
 			md`You need permission to Manage Channels in ${channel} to set its slowmode.`,
 		/** the audit log reason's action ("Set by Alice (123)") */
 		auditSet: "Set",
-		textOnly: "Slowmode can only be set on text channels.",
+		notHere:
+			"Discord has no slowmode in announcement channels or categories.",
 		tooLong: "Slowmode can be at most 6 hours.",
 		isOff: (channel: Text) => md`Slowmode in ${channel} is off now.`,
 		isNow: (channel: Text, duration: Plain | string) =>
@@ -145,13 +146,30 @@ Right-click (or tap and hold) a message, then Apps → interpunct:
 	},
 	purge: {
 		description:
-			"Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.",
+			"Delete the last messages in this channel, skipping pinned ones; filter by member, bots or text.",
 		extendedDescription:
-			'In the text form, your command message is one of them. {Interpunct} asks first, since deleted messages can\'t come back: only you can answer, and **Don\'t ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. {Interpunct} needs Manage Messages in the channel.\n\nTo delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → interpunct → Delete from here down.\n\n### Common problems\n- "inter·punct needs the Manage Messages permission in this channel to use purge." → Give {Interpunct} Manage Messages in the channel.\n- "That message is more than 100 messages up" → Delete from a message further down, then again.',
-		examples: ["purge 4", "purge 101"],
-		/** the usage line's placeholder */
-		label: "message count",
-		args: { count: "How many messages to delete, from 1 to 100" },
+			'In the text form, your command message is one of them. {Interpunct} asks first, since deleted messages can\'t come back: only you can answer, and **Don\'t ask again** deletes them and stops the question for you in this server. Pinned messages count toward the number but are kept.\n\nTo delete only some of the last messages, add filters: a member, **bots** (messages from bots and webhooks), or **contains** and a text (in any case, at most 25 characters). Only messages that match every filter go; the question lists them. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. {Interpunct} needs Manage Messages in the channel.\n\nTo delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → interpunct → Delete from here down.\n\n### Common problems\n- "inter·punct needs the Manage Messages permission in this channel to use purge." → Give {Interpunct} Manage Messages in the channel.\n- "That message is more than 100 messages up" → Delete from a message further down, then again.',
+		examples: [
+			"purge 4",
+			"purge 101",
+			"purge 50 bots",
+			"purge 20 {Mention|@Alice} contains discord.gg",
+		],
+		/** the usage line's placeholders */
+		labels: {
+			count: "message count",
+			user: "member",
+			contains: "contains text",
+		},
+		args: {
+			count: "How many of the last messages to look at, from 1 to 100",
+			user: "Only delete messages from this member",
+			bots: "Only delete messages from bots and webhooks",
+			contains: "Only delete messages with this text in them",
+		},
+		/** the text to look for is longer than `max` characters */
+		containsTooLong: (max: number) =>
+			plain`The text to look for can be at most ${max} characters.`,
 		/** what's wrong with the count */
 		count: {
 			// prettier-ignore
@@ -169,11 +187,25 @@ Right-click (or tap and hold) a message, then Apps → interpunct:
 		/** the confirmation's question */
 		lastInChannel: (count: number) =>
 			plain`Delete the last ${messages(count)} in this channel?`,
+		/** with filters, which the detail lists */
+		matchingInLast: (count: number) =>
+			plain`Delete the matching messages among the last ${messages(count)} in this channel?`,
+		/** the filters, one line each, in the confirmation's detail */
+		only: {
+			from: (user: Text) => md`Only messages from ${user}.`,
+			// prettier-ignore
+			bots: md`Only messages from bots and webhooks.`,
+			containing: (text: Text) => md`Only messages containing “${text}”.`,
+		},
 		thisMessage: "Delete this message?",
 		thisAndAfter: (after: number) =>
 			plain`Delete this message and the ${messages(after)} after it?`,
 		/** the confirmation's button */
 		action: (count: number) => plain`Delete ${messages(count)}`,
+		actionMatching: "Delete matching messages",
+		/** with filters, when none of the last messages match */
+		noneMatched: (count: number) =>
+			plain`None of the last ${messages(count)} match, so nothing was deleted.`,
 		/** the confirmation's detail */
 		pinnedKeptText:
 			"Pinned messages are kept. Your command message is one of them.",

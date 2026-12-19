@@ -53,11 +53,15 @@ export function word(opts: {
 	};
 }
 
-/** The rest of the message: must be the last argument. */
+/**
+ * The rest of the message: must be the last argument. `maxLength` holds the slash option
+ * to that many characters; the text form takes any, so the command checks it.
+ */
 export function words(opts: {
 	description?: ArgDescription;
 	/** suggestions while the slash option is typed */
 	autocomplete?: Autocomplete;
+	maxLength?: number;
 }): Arg<string> {
 	return {
 		kind: "words",
@@ -67,6 +71,9 @@ export function words(opts: {
 		option: () => ({
 			...stringOption(),
 			autocomplete: opts.autocomplete !== undefined,
+			...(opts.maxLength !== undefined && {
+				max_length: opts.maxLength,
+			}),
 		}),
 		autocomplete: opts.autocomplete,
 		fromSlash: (value) => slashString(value) ?? "",
@@ -135,12 +142,15 @@ export function oneOf<T extends string>(opts: {
 
 /**
  * A number, read from text as JavaScript reads `+word` ("1.5", "-3" and "1e2" are
- * numbers). `integer`: the slash option takes whole numbers only; the text form still
- * reads any number, so the command can say what's wrong with it.
+ * numbers). `integer`, `min` and `max` hold the slash option to whole numbers and the
+ * range (Discord refuses others as they're typed); the text form still reads any number,
+ * so the command checks them and can say what's wrong.
  */
 export function number(opts: {
 	description?: ArgDescription;
 	integer?: true;
+	min?: number;
+	max?: number;
 }): Arg<number> {
 	return {
 		kind: "number",
@@ -151,6 +161,8 @@ export function number(opts: {
 				? d.ApplicationCommandOptionType.Integer
 				: d.ApplicationCommandOptionType.Number,
 			required: true,
+			...(opts.min !== undefined && { min_value: opts.min }),
+			...(opts.max !== undefined && { max_value: opts.max }),
 		}),
 		fromSlash: (value) =>
 			typeof value?.value === "number" ? value.value : notFound("number"),
@@ -201,5 +213,34 @@ export function duration(opts: {
 						value: s,
 					}))
 			: undefined,
+	};
+}
+
+/**
+ * A yes-or-no switch, off unless given: a true/false option on slash, and `keyword` (in any
+ * case) where it stands in text. Text without the keyword there leaves it off, and all of
+ * the text is the next argument's.
+ */
+export function flag(opts: {
+	description?: ArgDescription;
+	keyword: string;
+}): Arg<boolean> {
+	return {
+		kind: "flag",
+		description: opts.description,
+		optional: true,
+		inGuild: false,
+		option: () => ({
+			type: d.ApplicationCommandOptionType.Boolean,
+			required: false,
+		}),
+		fromSlash: (value) => value?.value === true,
+		fromText(text) {
+			const match = firstAndRest(WORD, text);
+			return match &&
+				match[0].toLowerCase() === opts.keyword.toLowerCase()
+				? { value: true, rest: match[1] }
+				: { value: false, rest: text };
+		},
 	};
 }

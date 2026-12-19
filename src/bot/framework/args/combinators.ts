@@ -1,9 +1,12 @@
 // Argument kinds made from other kinds: before a separator, selected by a keyword,
 // optional, text only, or refined further.
 
+import { escapeNoPings } from "../markup";
 import {
 	ArgError,
+	firstAndRest,
 	notFound,
+	WORD,
 	stringOption,
 	type Arg,
 	type ArgDescription,
@@ -35,6 +38,29 @@ export function before<T>(
 				value: r.value,
 				rest: text.slice(at + separator.length).trim(),
 			};
+		},
+	};
+}
+
+/**
+ * `inner`, written after `keyword` in text (`contains hello`: the keyword in any case);
+ * text without the keyword is an argument error that names it. On slash it is `inner`, the
+ * option's name saying what the keyword says.
+ */
+export function afterKeyword<T>(keyword: string, inner: Arg<T>): Arg<T> {
+	return {
+		...inner,
+		fromText(text, scope) {
+			const match = firstAndRest(WORD, text);
+			if (!match || match[0].toLowerCase() !== keyword.toLowerCase())
+				return new ArgError({
+					message: (t) =>
+						t.framework.args.expectedOneOfGot(
+							escapeNoPings(keyword),
+							escapeNoPings(match?.[0] ?? ""),
+						),
+				});
+			return inner.fromText(match[1], scope);
 		},
 	};
 }

@@ -253,7 +253,7 @@ export interface DiscordFacade {
 		channelId: ChannelId,
 		limit: number,
 		before?: MessageId,
-	): Promise<{ id: MessageId; pinned: boolean }[]>;
+	): Promise<ListedMessage[]>;
 	/**
 	 * Several in one bulk delete (Discord refuses messages older than two weeks there),
 	 * one on its own, none without a call.
@@ -355,6 +355,16 @@ export interface Collect {
 	/** the messages sent in the channel (people's and bots') */
 	messages(opts: CollectOptions<MessagePayload>): Collector;
 }
+
+/** A message as a channel's list of messages gives it. */
+export type ListedMessage = {
+	readonly id: MessageId;
+	readonly pinned: boolean;
+	readonly authorId: UserId;
+	/** sent by a bot or a webhook */
+	readonly bot: boolean;
+	readonly content: string;
+};
 
 /** A file attached to a message. */
 export type Attachment = {

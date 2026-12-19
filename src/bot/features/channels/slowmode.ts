@@ -25,6 +25,18 @@ import {
 /** Discord's longest slowmode, in seconds (6 hours). */
 const MAX_SLOWMODE_SECONDS = 6 * 60 * 60;
 
+/** Where Discord has slowmode (a forum's and a media channel's is between posts). */
+const SLOWMODE_TYPES: readonly ChannelType[] = [
+	ChannelType.GuildText,
+	ChannelType.GuildVoice,
+	ChannelType.GuildStageVoice,
+	ChannelType.GuildForum,
+	ChannelType.GuildMedia,
+	ChannelType.PublicThread,
+	ChannelType.PrivateThread,
+	ChannelType.AnnouncementThread,
+];
+
 const managing: InServer = { guild: true, runner: ["manage_channels"] };
 
 /** "off", "45 minutes" */
@@ -77,14 +89,15 @@ export const slowmode: Command = command({
 		channel: arg.optional(
 			arg.channel({
 				description: (t) => t.channels.slowmode.args.channel,
+				types: SLOWMODE_TYPES,
 			}),
 		),
 	},
 	requires: managing,
 	async run(ctx, { channel: given, duration }) {
 		const channel = given ?? ctx.guilds.channel(ctx.channelId);
-		if (!channel || channel.type !== ChannelType.GuildText)
-			return fail(ctx.t.channels.slowmode.textOnly);
+		if (!channel || !SLOWMODE_TYPES.includes(channel.type))
+			return fail(ctx.t.channels.slowmode.notHere);
 		const refused = refusal(ctx, channel.id);
 		if (refused) return refused;
 		const seconds = Math.ceil(duration / 1000);

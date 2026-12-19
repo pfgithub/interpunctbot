@@ -238,6 +238,89 @@ describe("channel management", () => {
 			expect(t.discord.botMessagesIn(s.general)).toHaveLength(1);
 		});
 
+		it("filters: only the matching messages among the last N go, and the question names the filters", async () => {
+			const s = setup();
+			const spam = t.discord.userSends(
+				s.general,
+				s.member,
+				"join discord.gg/x",
+			);
+			t.discord.userSends(s.general, s.member, "hello");
+			t.discord.userSends(s.general, s.owner, "see discord.gg/y");
+			t.discord.webhookSends(s.general, "Hook", "posted");
+			await t.discord.barrier(s.general);
+			const start = t.discord.mark();
+			t.discord.userSends(
+				s.general,
+				s.owner,
+				`ip!purge 10 <@${s.member.id}> contains DISCORD.GG`,
+			);
+			await t.discord.waitForBotMessage(s.general, { after: start });
+			const confirm = new Panel(
+				t.discord,
+				t.discord.botMessagesIn(s.general).at(-1)!,
+				s.owner,
+			);
+			expect(t.discord.redact(confirm.text)).toMatchInlineSnapshot(`
+				"<@<user:owner>>, 
+				**Delete the matching messages among the last 10 messages in this channel?**
+				Only messages from <@<user:member>>.
+				Only messages containing “DISCORD.GG”.
+				Pinned messages are kept. Your command message is one of them. You can't undo this.
+				-# **Don't ask again** does it now, and next time does it without asking."
+			`);
+			await confirm.press("Delete matching messages");
+			expect(deleted(start)).toEqual([spam.id]);
+			expect(confirm.text).toBe(
+				"<:success:0> Deleted 1 message in this channel.",
+			);
+		});
+
+		it("/purge bots: only messages from bots and webhooks; none matching deletes nothing", async () => {
+			const s = setup();
+			t.discord.userSends(s.general, s.member, "hi");
+			const hook = t.discord.webhookSends(s.general, "Hook", "posted");
+			await t.discord.barrier(s.general);
+			const slash = async (options: unknown[]) => {
+				const ix = t.discord.slashCommand(
+					s.general,
+					s.owner,
+					"purge",
+					options,
+				);
+				await t.discord.waitForInteractionResponse(ix);
+				return new Panel(
+					t.discord,
+					t.discord.botMessagesIn(s.general).at(-1)!,
+					s.owner,
+				);
+			};
+			t.discord.storeInteractionReplies = true;
+			try {
+				const start = t.discord.mark();
+				const confirm = await slash([
+					{ type: 4, name: "count", value: 5 },
+					{ type: 5, name: "bots", value: true },
+				]);
+				expect(confirm.text).toContain(
+					"**Delete the matching messages among the last 5 messages in this channel?**\nOnly messages from bots and webhooks.\nPinned messages are kept.",
+				);
+				await confirm.press("Delete matching messages");
+				expect(deleted(start)).toEqual([hook.id]);
+
+				const none = await slash([
+					{ type: 4, name: "count", value: 5 },
+					{ type: 3, name: "contains", value: "nowhere" },
+				]);
+				await none.press("Delete matching messages");
+				expect(none.text).toBe(
+					"None of the last 5 messages match, so nothing was deleted.",
+				);
+			} finally {
+				t.discord.storeInteractionReplies = false;
+			}
+		});
+
 		it("Delete 100 messages deletes 100 (one more fetched for the question)", async () => {
 			const s = setup();
 			for (let i = 0; i < 110; i++)
@@ -1062,14 +1145,34 @@ describe("channel management", () => {
 	});
 
 	describe("slowmode: more", () => {
-		it("only text channels", async () => {
+		it("works in voice channels and threads, not in announcement channels", async () => {
 			const s = setup();
 			const voice = s.guild.addChannel("voice", { type: 2 });
-			expect(
-				await run(s.general, s.owner, `ip!slowmode 5s <#${voice.id}>`),
-			).toMatchInlineSnapshot(`
+			const thread = s.guild.addChannel("thread", {
+				type: 11,
+				parent_id: s.general.id,
+			});
+			const news = s.guild.addChannel("news", { type: 5 });
+			await t.discord.barrier(s.general);
+			for (const c of [voice, thread]) {
+				const start = t.discord.mark();
+				await run(s.general, s.owner, `ip!slowmode 5s <#${c.id}>`);
+				expect(
+					t.discord
+						.callsSince(
+							start,
+							(x) => x.route === "PATCH /channels/:channel",
+						)
+						.map((x) => [
+							x.params.channel,
+							x.body.rate_limit_per_user,
+						]),
+				).toEqual([[c.id, 5]]);
+			}
+			expect(await run(news, s.owner, "ip!slowmode 5s"))
+				.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:0> Slowmode can only be set on text channels.",
+				  "<@<user:owner>>, <:error:0> Discord has no slowmode in announcement channels or categories.",
 				]
 			`);
 		});
@@ -1429,7 +1532,9 @@ describe("channel management", () => {
 			"ip!help administration",
 		);
 		for (const page of [channels, admin]) {
-			expect(page).toContain("`ip!purge <message count>`");
+			expect(page).toContain(
+				"`ip!purge <message count> [member] [bots] [contains text]`",
+			);
 		}
 		expect(channels).toContain("`ip!send ");
 		expect(channels).toContain("`ip!spoiler ");
