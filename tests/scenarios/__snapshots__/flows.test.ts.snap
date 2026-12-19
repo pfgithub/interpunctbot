@@ -272,7 +272,7 @@ inter·punct (only owner, edited, owner used /quickrank):
   -# 1 rank
   @Verified · \`verified\`
   **Who can give ranks**
-  -# Members with Manage Roles, the ranks below their highest role. Members with this role, every rank:
+  -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
   -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.
   **Add many ranks at once**
   -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
@@ -359,8 +359,9 @@ inter·punct (only admin, edited, admin used /panel):
   [Minecraft] [Valorant] [🔗 Game nights]
   [✏️ Write the text] [🔗 Add a link]
   ⟨select: Add role buttons⟩
+  ⟨select: Options⟩
   ⟨select: Post a copy in⟩
-  [Save] [Post a copy]
+  [Save] [Post a copy] [Go to the message](<https://discord.com/channels/<guild:Gaming>/<channel:roles>/<id>>)
 inter·punct (edited):
   ## 🎮 Pick your games
   Press a game to see its channels, and press it again to leave them.
@@ -848,7 +849,7 @@ inter·punct (only admin, edited, admin used /quickrank):
   -# Also gives @SUB-20
   @SUB-20 · under 20 minutes
   **Who can give ranks**
-  -# Members with Manage Roles, the ranks below their highest role. Members with this role, every rank:
+  -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
   -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.
   **Add many ranks at once**
   -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
@@ -884,7 +885,7 @@ inter·punct (only admin, edited, admin used /quickrank):
   @SUB-10 · :sub10: · \`SUB-10\`
   @SUB-15 · :sub15: · \`SUB-15\`
   **Who can give ranks**
-  -# Members with Manage Roles, the ranks below their highest role. Members with this role, every rank:
+  -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
   -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.
   **Add many ranks at once**
   -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
@@ -1019,8 +1020,9 @@ inter·punct (only admin, edited, admin used /panel):
   [:minecraft: Minecraft] [:valorant: Valorant] [:rocketleague: Rocket League]
   [✏️ Write the text] [🔗 Add a link]
   ⟨select: Add role buttons⟩
+  ⟨select: Options⟩
   ⟨select: Post a copy in⟩
-  [Save] [Post a copy]
+  [Save] [Post a copy] [Go to the message](<https://discord.com/channels/<guild:Gaming server>/<channel:roles>/<id>>)
 inter·punct (edited):
   Pick the games you play to see their channels.
   [:undefined: Minecraft] [:undefined: Valorant] [:undefined: Rocket League] [Among Us]
@@ -1041,8 +1043,9 @@ inter·punct (only admin, edited, admin used a component):
   [:minecraft: Minecraft] [:valorant: Valorant] [:rocketleague: Rocket League] [Among Us]
   [✏️ Write the text] [🔗 Add a link]
   ⟨select: Add role buttons⟩
+  ⟨select: Options⟩
   ⟨select: Post a copy in⟩
-  [Save] [Post a copy]"
+  [Save] [Post a copy] [Go to the message](<https://discord.com/channels/<guild:Gaming server>/<channel:roles>/<id>>)"
 `;
 
 exports[`demo flows > story-saved-reply-run.json (after) 1`] = `
@@ -1162,7 +1165,7 @@ inter·punct (only owner, edited, owner used /quickrank):
   -# 1 rank
   @Verified · \`verified\`
   **Who can give ranks**
-  -# Members with Manage Roles, the ranks below their highest role. Members with this role, every rank:
+  -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
   -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.
   **Add many ranks at once**
   -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
