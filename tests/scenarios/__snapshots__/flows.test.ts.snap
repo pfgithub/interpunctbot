@@ -755,11 +755,15 @@ inter·punct (only owner, owner used a component):
   [→]
 inter·punct (only member, member used a component):
   :error: You need the **Manage Server** permission to do that.
-inter·punct (owner used /test):
-  :warning: inter·punct is online and can reply here.
+inter·punct (owner used /diagnose):
+  ## Diagnostics
+  Server ID: \`<guild:Book club>\` (shard id 0)
+  ### This channel
   In this channel inter·punct doesn't have:
   - **Manage Messages**, for autodelete and purge
   -# Give them to inter·punct's role in Server Settings → Roles, or in this channel's permissions.
+  ### Support server
+  If you need help with the bot, ask on [the support server](<https://interpunct.info/support>).
 member:
   ip!invite
 inter·punct:

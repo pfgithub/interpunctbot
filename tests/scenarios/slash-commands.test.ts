@@ -69,9 +69,9 @@ describe("slash commands", () => {
 	// ---------------------------------------------------------------- commands shared by text and slash
 
 	describe("commands with text and slash forms", () => {
-		it("/test replies publicly through the interaction", async () => {
+		it("/ping replies publicly through the interaction", async () => {
 			const s = setup();
-			const r = await run(s.general, s.member, "test");
+			const r = await run(s.general, s.member, "ping");
 			expect(t.discord.redact(r)).toMatchInlineSnapshot(`
 				{
 				  "data": {
@@ -81,7 +81,7 @@ describe("slash commands", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "<:success:0> inter·punct is online and can reply.",
+				    "content": "Pong!",
 				  },
 				  "kind": "callback",
 				  "type": 4,
@@ -89,12 +89,12 @@ describe("slash commands", () => {
 			`);
 		});
 
-		it("/ping replies Pong!", async () => {
+		it("test is a text command only: /test is gone", async () => {
 			const s = setup();
-			const r = await run(s.general, s.member, "ping");
-			expect(r.kind).toBe("callback");
-			expect(r.type).toBe(4);
-			expect(r.data.content).toBe("Pong!");
+			const r = await run(s.general, s.member, "test");
+			expect(t.discord.redact(r.data.content)).toBe(
+				"<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
+			);
 		});
 
 		it("/help with no argument: one private panel of the categories", async () => {
@@ -236,7 +236,7 @@ describe("slash commands", () => {
 			});
 		});
 
-		it("refuses commands in channels the bot can't see", async () => {
+		it("answers commands in channels the bot can't see: an answer needs no permission there", async () => {
 			const s = setup();
 			const botRole = s.guild.botRole;
 			const hidden = s.guild.addChannel("hidden", {
@@ -245,18 +245,14 @@ describe("slash commands", () => {
 						id: botRole.id,
 						type: 0,
 						allow: 0n,
-						deny: Perm.ViewChannel,
+						deny: Perm.ViewChannel | Perm.SendMessages,
 					},
 				],
 			});
-			const r = await run(hidden, s.member, "test");
-			expect(r.data).toEqual({
-				content:
-					"inter·punct can't see this channel, so it can't answer here. Give inter·punct's role the **View Channel** permission in this channel's permissions, then try again.",
-				flags: EPHEMERAL,
-				allowed_mentions: { parse: [], users: [], roles: [] },
-				components: [],
-			});
+			const r = await run(hidden, s.member, "ping");
+			expect(r.data.content).toBe("Pong!");
+			const help = await run(hidden, s.member, "help");
+			expect(help.data.flags & EPHEMERAL).toBe(EPHEMERAL);
 		});
 
 		it("unknown command names get an ephemeral error", async () => {
@@ -301,7 +297,7 @@ describe("slash commands", () => {
 			);
 		});
 
-		it("an unknown command in a channel the bot can't see gets the visibility refusal", async () => {
+		it("an unknown command in a channel the bot can't see says it no longer exists", async () => {
 			const s = setup();
 			const botRole = s.guild.botRole;
 			const hidden = s.guild.addChannel("hidden", {
@@ -315,17 +311,9 @@ describe("slash commands", () => {
 				],
 			});
 			const r = await run(hidden, s.member, "definitely-not-a-command");
-			expect(r).toEqual({
-				kind: "callback",
-				type: 4,
-				data: {
-					content:
-						"inter·punct can't see this channel, so it can't answer here. Give inter·punct's role the **View Channel** permission in this channel's permissions, then try again.",
-					flags: EPHEMERAL,
-					allowed_mentions: { parse: [], users: [], roles: [] },
-					components: [],
-				},
-			});
+			expect(t.discord.redact(r.data.content)).toBe(
+				"<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
+			);
 		});
 
 		it("a modal no handler knows answers that it expired", async () => {

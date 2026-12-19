@@ -18,8 +18,10 @@ import { channelCheck } from "./channel-check";
 
 /** The test commands are fun: a server that turned fun off doesn't get them. */
 
+// text only: /ping is its slash form's place
 const test = command({
 	name: "test",
+	slash: false,
 	docs: {
 		path: "/help/test/test",
 		description: (t) => t.debug.test.description,

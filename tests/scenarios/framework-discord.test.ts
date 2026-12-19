@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { idOf } from "../harness/layout";
-import type { FakeMessage } from "../../sim/fake-discord";
+import { Perm, type FakeMessage } from "../../sim/fake-discord";
 import { allComponents, type Component } from "../../sim/flow/view";
 
 const V2 = 1 << 15;
@@ -262,5 +262,58 @@ describe("framework: newer Discord features", () => {
 		expect(texts(msg)[0]).toBe(
 			"Layout card: roles none, note hello, agreed",
 		);
+	});
+
+	// what a command does in its channel itself needs the bot there; its answer doesn't
+	// (src/bot/framework/channel-access.ts)
+	describe("a channel the bot can't use", () => {
+		function hiddenChannel(s: ReturnType<typeof setup>, deny: bigint) {
+			return s.guild.addChannel("hidden", {
+				overwrites: [
+					{ id: s.guild.botRole.id, type: 0, allow: 0n, deny },
+				],
+			});
+		}
+		const relay = (
+			channel: ReturnType<typeof hiddenChannel>,
+			s: ReturnType<typeof setup>,
+		) =>
+			t.discord.waitForInteractionResponse(
+				t.discord.slashCommand(channel, s.owner, "fwnew", [
+					{ type: 1, name: "relay", options: [] },
+				]),
+			);
+
+		it("a command that answers only: answered where the bot can't see", async () => {
+			const s = setup();
+			const hidden = hiddenChannel(s, Perm.ViewChannel);
+			const r = await t.discord.waitForInteractionResponse(
+				t.discord.slashCommand(hidden, s.owner, "fwnew", [
+					{ type: 1, name: "card", options: [] },
+				]),
+			);
+			expect(r.type).toBe(4);
+			expect(r.data.flags).toBe(V2);
+		});
+
+		it("a command that posts in the channel: says the bot can't see it, and posts nothing", async () => {
+			const s = setup();
+			const hidden = hiddenChannel(s, Perm.ViewChannel);
+			const r = await relay(hidden, s);
+			expect(r.data.content).toBe(
+				"<:error:0> This needs inter·punct to send messages in this channel, and it can't. Give inter·punct's role the **View Channel** and **Send Messages** permissions in this channel's permissions, then try again.",
+			);
+			expect(r.data.flags & (1 << 6)).toBe(1 << 6);
+			expect(t.discord.botMessagesIn(hidden)).toEqual([]);
+		});
+
+		it("a command that posts in the channel: says the bot can't send there", async () => {
+			const s = setup();
+			const muted = hiddenChannel(s, Perm.SendMessages);
+			const r = await relay(muted, s);
+			expect(r.data.content).toBe(
+				"<:error:0> This needs inter·punct to send messages in this channel, and it can't. Give inter·punct's role the **View Channel** and **Send Messages** permissions in this channel's permissions, then try again.",
+			);
+		});
 	});
 });

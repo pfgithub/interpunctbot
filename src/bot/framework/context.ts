@@ -36,6 +36,7 @@ import type { View } from "./view";
 import type { IfMarked } from "./sensitive";
 import { ctxWithoutGuild, type ScheduleOpts, type TimedEvent } from "./timers";
 import type { UsageCounter } from "./usage";
+import { guardChannel, guardCollect } from "./channel-access";
 
 /** How the handler was reached. */
 export type Surface = "text" | "slash" | "component" | "modal";
@@ -595,10 +596,23 @@ export function createCtx(
 			message: { id: at.messageId as MessageId },
 		}),
 		docs: runtime.docs,
-		collect: collectFor(
-			runtime,
-			at.guildId as GuildId | undefined,
+		// what the bot does in the ctx's channel itself needs it to see the channel; the
+		// answer doesn't (channel-access.ts)
+		discord: guardChannel(
+			runtime.discord,
+			runtime.guilds,
 			at.channelId as ChannelId,
+			() => ctx.t,
+		),
+		collect: guardCollect(
+			collectFor(
+				runtime,
+				at.guildId as GuildId | undefined,
+				at.channelId as ChannelId,
+			),
+			runtime.guilds,
+			at.channelId as ChannelId,
+			() => ctx.t,
 		),
 		random: () =>
 			runtime.random ? runtime.random(at.guildId) : Math.random(),

@@ -310,15 +310,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       },
     ],
     [
-      "test",
-      {
-        "default_member_permissions": null,
-        "description": "Check that inter·punct is online, and which permissions it lacks in this channel.",
-        "options": [],
-        "type": 1,
-      },
-    ],
-    [
       "diagnose",
       {
         "contexts": [
@@ -792,10 +783,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     [
       "autodelete",
       "/autodelete",
-    ],
-    [
-      "test",
-      "/test",
     ],
     [
       "emoji",

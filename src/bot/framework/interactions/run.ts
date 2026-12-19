@@ -9,7 +9,6 @@ import { usageErrorText } from "../docs/command-docs";
 import { inactive, pressElement } from "../elements/press";
 import { runMessageAction, showMessageMenu } from "../menu";
 import { slashMention } from "../markup";
-import { message } from "../message";
 import { loadCommandPrefix } from "../naming";
 import { checkRequires } from "../requires";
 import { fail, handlerResponse, reply, type Response } from "../response";
@@ -57,7 +56,7 @@ export async function run(
 			await send(fail(ctx.t.framework.stale.goneButton));
 			return "ok";
 		}
-		// a command: answered after the visibility check below
+		// a command: answered below
 	}
 	if (target.kind === "element") return await runElement(r, target);
 	if (target.kind === "route") return await runRoute(r, target);
@@ -75,7 +74,6 @@ export async function run(
 		i.type !== d.InteractionType.ApplicationCommand
 	)
 		return "ok";
-	if (await cantSeeChannel(r)) return "ok"; // answered: not a failure of the command
 	if (target.kind === "unknown") {
 		// a command that was removed: Discord can show it for a while after
 		await send(
@@ -167,22 +165,6 @@ async function runRoute(
 	}
 	await send(await handlerResponse(() => route.handle(ctx, args)));
 	return "ok";
-}
-
-/** Whether the bot can't see the channel, so a command can't answer there: then says so. */
-async function cantSeeChannel({ runtime, ctx, send }: Run): Promise<boolean> {
-	const botPerms = runtime.guilds.botPermissionsFor(ctx.channelId);
-	if (
-		botPerms === undefined ||
-		(botPerms & d.PermissionFlagsBits.ViewChannel) !== 0n
-	)
-		return false;
-	await send({
-		kind: "reply",
-		message: message(ctx.t.framework.stale.cantSeeChannel),
-		visibility: "private",
-	});
-	return true;
 }
 
 /** A slash command: its options read as its arguments, then run (command.ts runCommand). */

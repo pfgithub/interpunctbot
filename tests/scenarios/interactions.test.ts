@@ -67,7 +67,7 @@ describe("interaction responses", () => {
 
 	it("the fake rejects a second initial response, like Discord", async () => {
 		const s = setup();
-		const ix = t.discord.slashCommand(s.general, s.alice, "test");
+		const ix = t.discord.slashCommand(s.general, s.alice, "ping");
 		await waitResponses(ix, 1);
 		const url = `${t.discord.apiUrl}/v10/interactions/${ix.id}/${ix.token}/callback`;
 		const res = await fetch(url, {
@@ -87,7 +87,7 @@ describe("interaction responses", () => {
 		const s = setup();
 		t.discord.interactionDeadlineMs = 0;
 		try {
-			const ix = t.discord.slashCommand(s.general, s.alice, "test");
+			const ix = t.discord.slashCommand(s.general, s.alice, "ping");
 			await t.discord.waitForCall(
 				(c) =>
 					c.route === ROUTES.callback &&
@@ -108,7 +108,7 @@ describe("interaction responses", () => {
 		// would be "Interaction has already been acknowledged".
 		const s = setup();
 		t.discord.slowRoutes.set(ROUTES.callback, 2500);
-		const ix = t.discord.slashCommand(s.general, s.alice, "test");
+		const ix = t.discord.slashCommand(s.general, s.alice, "ping");
 		// the reply lands at ~2.5 s, past the auto-defer's deadline; a defer sent at ~2 s
 		// would still be in flight then (landing at ~4.5 s), which waitResponses waits for
 		const responses = await waitResponses(ix, 1);
@@ -116,7 +116,7 @@ describe("interaction responses", () => {
 			["callback", 4],
 		]);
 		expect(t.discord.redact(responses[0]!.data.content)).toBe(
-			"<:success:0> inter·punct is online and can reply.",
+			"Pong!",
 		);
 	});
 
