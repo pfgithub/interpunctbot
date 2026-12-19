@@ -198,6 +198,9 @@ export const en = defineCatalog({
 	},
 	/** what an argument error shows: before its docs page's summary, or without a page (args/) */
 	args: {
+		/** a required argument the message stops before: "The message count is missing." */
+		missing: (label: Plain | string): Plain =>
+			plain`The ${label} is missing.`,
 		/** "no attachment given": a kind with no docs page */
 		noneGiven: (kind: string): Plain => plain`no ${kind} given`,
 		/** one of a few words: what was typed */

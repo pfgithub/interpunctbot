@@ -9,7 +9,8 @@ For example: \`ip!accept all\`
 [Help: accept all](<https://interpunct.info/help/fun/accept-all>)",
   ],
   "award": [
-    "<@<user:member>>, <:error:0> This needs a user. Type @ and pick them, or use their user ID.
+    "<@<user:member>>, <:error:0> The user is missing.
+This needs a user. Type @ and pick them, or use their user ID.
 Usage: \`ip!award <user> <award>\`
 For example: \`ip!award @owner best owner\`
 [Help: award](<https://interpunct.info/help/fun/award>)",
@@ -24,7 +25,8 @@ For example: \`ip!award @owner best owner\`
 [Help: award](<https://interpunct.info/help/fun/award>)",
   ],
   "color": [
-    "<@<user:member>>, <:error:0> This needs a word.
+    "<@<user:member>>, <:error:0> The hex code is missing.
+This needs a word.
 Usage: \`ip!color <hex code>\`
 For example: \`ip!color #ff8800\`
 [Help: color](<https://interpunct.info/help/fun/color>)",
@@ -57,7 +59,8 @@ For example: \`ip!ping\`
     "<@<user:member>>, To play a game, use </play:<id>>. To pretend to play a song, give its name: \`ip!play never gonna give you up\`",
   ],
   "remindme": [
-    "<@<user:member>>, <:error:0> This needs a length of time, like 10s, 5m or 1h.
+    "<@<user:member>>, <:error:0> The time is missing.
+This needs a length of time, like 10s, 5m or 1h.
 Usage: \`ip!remindme <time> [message]\`
 For example: \`ip!remindme 1d stretch\`
 [Help: remindme](<https://interpunct.info/help/fun/remindme>)",
@@ -84,7 +87,8 @@ For example: \`ip!stats\`
     "<@<user:member>>, ",
   ],
   "userinfo": [
-    "<@<user:member>>, <:error:0> This needs a user. Type @ and pick them, or use their user ID.
+    "<@<user:member>>, <:error:0> The user is missing.
+This needs a user. Type @ and pick them, or use their user ID.
 Usage: \`ip!userinfo <user>\`
 For example: \`ip!userinfo @owner\`
 [Help: userinfo](<https://interpunct.info/help/fun/userinfo>)",

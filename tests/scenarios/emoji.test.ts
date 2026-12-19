@@ -188,7 +188,8 @@ describe("emoji", () => {
 			Usage: \`ip!emoji <emoji>\`
 			For example: \`ip!emoji :pog:\`
 			[Help: emoji](<https://interpunct.info/help/emoji/emoji>)",
-			  "<@<user:owner>>, <:error:0> This needs a custom emoji from this server. Pick it from the emoji menu or use its ID.
+			  "<@<user:owner>>, <:error:0> The emoji is missing.
+			This needs a custom emoji from this server. Pick it from the emoji menu or use its ID.
 			Usage: \`ip!emoji <emoji>\`
 			For example: \`ip!emoji :pog:\`
 			[Help: emoji](<https://interpunct.info/help/emoji/emoji>)",

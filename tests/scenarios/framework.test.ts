@@ -185,7 +185,8 @@ describe("command framework", () => {
 		const s = setup();
 		expect(await text(s.general, s.member, "ip!fwtest echo"))
 			.toMatchInlineSnapshot(`
-				"<@<user:member>>, <:error:0> This needs a word.
+				"<@<user:member>>, <:error:0> The word is missing.
+				This needs a word.
 				Usage: \`ip!fwtest echo <word>\`
 				[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>)"
 			`);

@@ -216,7 +216,8 @@ inter·punct (only member, member used /purge):
 admin:
   ip!purge
 inter·punct:
-  @admin, :error: This needs a number, written with digits, like 25.
+  @admin, :error: The message count is missing.
+  This needs a number, written with digits, like 25.
   Usage: \`ip!purge <message count>\`
   For example: \`ip!purge 4\`
   [Help: purge](<https://interpunct.info/help/channels/purge>)

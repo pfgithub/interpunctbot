@@ -3,7 +3,7 @@
 // docs text: Discord markdown with helper calls (src/bot/framework/docs/helpers.ts).
 
 import type { Command } from "../command";
-import type { ArgError } from "../args/core";
+import { ArgError } from "../args/core";
 import type { Ctx, DocsLookup } from "../context";
 import { Text } from "../markup";
 import { localize, type Catalog } from "../i18n";
@@ -45,6 +45,38 @@ export function docsCommand(cmd: Command, t: Catalog): DocsCommand {
 		})),
 		page: commandPage(cmd, t),
 	};
+}
+
+/** An argument's placeholder words in the usage line ("message count"); the first of several. */
+function argLabel(cmd: Command, key: string, t: Catalog): Plain | string {
+	const argDocs = "args" in cmd.docs ? cmd.docs.args : undefined;
+	const given = argDocs && ownGet(argDocs, key);
+	const spec =
+		typeof given === "string" ||
+		typeof given === "function" ||
+		given instanceof Plain
+			? { label: given }
+			: (given ?? {});
+	const label = localize(spec.label ?? key.replace(/_/g, " "), t);
+	return typeof label === "string" || label instanceof Plain
+		? label
+		: (label[0] ?? key);
+}
+
+/**
+ * The error for a required argument the text command's message stops before: it says
+ * which is missing, then what it takes (`error`'s page, as a wrong value would hear).
+ */
+export function missingArgument(
+	cmd: Command,
+	key: string,
+	error: ArgError,
+): ArgError {
+	const missing = (t: Catalog) =>
+		t.framework.args.missing(argLabel(cmd, key, t));
+	return error.page === undefined
+		? new ArgError({ message: missing })
+		: new ArgError({ page: error.page, details: missing });
 }
 
 /**

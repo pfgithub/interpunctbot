@@ -20,7 +20,7 @@ import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { ArgError } from "./args/core";
 import { runCommand, type Command } from "./command";
 import { createCtx, type Attachment, type Ctx, type Runtime } from "./context";
-import { usageErrorText } from "./docs/command-docs";
+import { missingArgument, usageErrorText } from "./docs/command-docs";
 import { MARKERS, createErrorCode, thrownErrorText } from "./errors";
 import { logger } from "../../observability/log";
 import { Text, concatText, raw, splitText } from "./markup";
@@ -184,8 +184,13 @@ export async function runTextCommand(
 			let rest = argText;
 			for (const [name, a] of Object.entries(cmd.args)) {
 				const parsed = a.fromText(rest, scope);
+				// nothing left for it: it's missing, not wrong
 				if (parsed instanceof ArgError)
-					return { error: parsed } as const;
+					return {
+						error: rest.trim()
+							? parsed
+							: missingArgument(cmd, name, parsed),
+					} as const;
 				args[name] = parsed.value;
 				rest = parsed.rest;
 			}
