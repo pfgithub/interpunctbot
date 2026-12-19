@@ -188,18 +188,59 @@ export async function trivia(
 	ctx: Ctx,
 	rounds: TriviaRounds,
 ): Promise<Response> {
-	await ctx.discord.typing(ctx.channelId);
+	// a slash command shows "thinking…" while it waits
+	if (ctx.surface !== "slash") await ctx.discord.typing(ctx.channelId);
 	const question = await fetchQuestion();
 	if (!question) return fail(ctx.t.games.trivia.noQuestion);
 	const answers = [question.correct_answer, ...question.incorrect_answers]
 		.sort()
 		.map((name, i) => ({ name, emoji: letterEmoji(i) }));
+	const asked = { question, answers };
+	if (ctx.surface === "slash") {
+		// the question is the answer (Discord shows who used /play), edited through the
+		// command's token when the time is up
+		const edit = ctx.editLater;
+		if (!edit) throw new Error("trivia: a slash command without its token");
+		const { round, closesAt } = openRound(ctx, rounds, asked, edit);
+		return reply(questionView(ctx.guildT, round, { closesAt }));
+	}
 	// the game is played in the channel after the answer
 	const answer =
 		ctx.surface === "text"
 			? noAnswer
 			: reply(fixedText("✓"), { visibility: "private" });
-	return answerFirst(answer, () => play(ctx, rounds, { question, answers }));
+	return answerFirst(answer, () => play(ctx, rounds, asked));
+}
+
+/**
+ * A new question taking answers, closed after ANSWER_MS: its message (`edit` edits it)
+ * then shows how it went.
+ */
+function openRound(
+	ctx: Ctx,
+	rounds: TriviaRounds,
+	asked: { question: Question; answers: Answer[] },
+	edit: (view: Layout) => Promise<void>,
+): { round: Round; closesAt: number } {
+	// unique in this process, and unlike the ids of questions asked before a restart
+	const id = ctx.now().toString(36) + "-" + (rounds.made++).toString(36);
+	const round: Round = { id, ...asked, picks: new Map() };
+	gameStarted("trivia");
+	const closesAt = ctx.now() + ANSWER_MS;
+	// it takes answers before its message is out: a press can come first
+	rounds.byId.set(id, round);
+	setTimeout(() => {
+		// gone already: its message couldn't be sent
+		if (!rounds.byId.delete(id)) return;
+		const winners = winnersOf(round);
+		gameEnded("trivia", winners.length ? "won" : "nobody");
+		edit(questionView(ctx.guildT, round, { winners }))
+			// the question may have been deleted
+			.catch((e: unknown) =>
+				log.warn("showing the answer failed", { err: e }),
+			);
+	}, ANSWER_MS);
+	return { round, closesAt };
 }
 
 /** Who picked the correct answer, fastest first. */
@@ -220,38 +261,20 @@ async function play(
 	asked: { question: Question; answers: Answer[] },
 ): Promise<void> {
 	const channel = ctx.channelId;
-	// unique in this process, and unlike the ids of questions asked before a restart
-	const id = ctx.now().toString(36) + "-" + (rounds.made++).toString(36);
-	const round: Round = { id, ...asked, picks: new Map() };
-	gameStarted("trivia");
-	const closesAt = ctx.now() + ANSWER_MS;
-	// it takes answers before send returns: a press can come first
-	rounds.byId.set(id, round);
-	let message: { id: MessageId };
+	let message: { id: MessageId } | undefined;
+	const { round, closesAt } = openRound(ctx, rounds, asked, async (view) => {
+		// not sent: nothing to show it on
+		if (message) await ctx.discord.edit(channel, message.id, view);
+	});
 	try {
 		message = await ctx.discord.send(
 			channel,
 			questionView(ctx.guildT, round, { closesAt }),
 		);
 	} catch (e) {
-		rounds.byId.delete(id);
+		rounds.byId.delete(round.id);
 		throw e;
 	}
-	setTimeout(() => {
-		rounds.byId.delete(id);
-		const winners = winnersOf(round);
-		gameEnded("trivia", winners.length ? "won" : "nobody");
-		ctx.discord
-			.edit(
-				channel,
-				message.id,
-				questionView(ctx.guildT, round, { winners }),
-			)
-			// the question may have been deleted
-			.catch((e: unknown) =>
-				log.warn("showing the answer failed", { err: e }),
-			);
-	}, ANSWER_MS);
 }
 
 /** A press of an answer: the member's pick, which they can change until the time is up. */

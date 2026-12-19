@@ -4,9 +4,11 @@
 // place their ships there, then fire at the other player's board. A board press changes
 // the game's row and edits the public message.
 //
-// The private messages can't be edited by the bot later, so a board shows the game as it
-// was at its last press; ↻ Refresh (or any button) brings it up to date. If editing the public
-// message fails, a press on it redraws it first.
+// A private message can be edited only through the interaction that answered with it, for
+// INTERACTION_TOKEN_MS: when the other player acts, a board pressed (or opened) within that
+// time is brought up to date. An older board shows the game as it was at its last press;
+// ↻ Refresh (or any button) brings it up to date. If editing the public message fails, a
+// press on it redraws it first.
 
 import type { ChannelId, MessageId } from "../../../../lib/snowflake";
 import {
@@ -18,13 +20,16 @@ import {
 import { boardMessage } from "../shared/board-view";
 import { GAME_KINDS, OTHER_KINDS } from "../shared/kinds";
 import {
+	INTERACTION_TOKEN_MS,
 	element,
 	fixedText,
 	joinText,
 	mention,
+	reply,
 	userMarkdown,
 	type Catalog,
 	type Ctx,
+	type View,
 	type Row,
 	type Text,
 	type TextLike,
@@ -52,6 +57,7 @@ import {
 	type ButtonStyle,
 } from "../shared/buttons";
 import {
+	forfeitPress,
 	joining,
 	notInGame,
 	over,
@@ -123,7 +129,7 @@ type Last =
 
 export type BattleshipState =
 	| ({ phase: "joining" } & Joining)
-	| { phase: "canceled"; by?: string }
+	| { phase: "canceled"; by?: string; expired?: true }
 	| {
 			phase: "placing" | "playing" | "over";
 			players: [string, string];
@@ -133,8 +139,10 @@ export type BattleshipState =
 			turn: Seat;
 			/** the last thing that happened, for everyone */
 			last?: Last;
-			/** `gaveUp`: the other player gave up */
+			/** `gaveUp`: the other player gave up, or stopped playing */
 			winner?: { seat: Seat; reason: string; gaveUp?: true };
+			/** when a player last acted (placed, got ready or fired), or the game began (ms) */
+			moved?: number;
 			/** the public message, edited when a player acts on their board */
 			message?: { channel: ChannelId; id: MessageId };
 			/** the game is over and a rematch was posted */
@@ -234,14 +242,19 @@ export const battleshipLobby: SharedLobby<BattleshipState> = {
 		ready: [false, false],
 		turn: 0,
 		message: ctx.message && { channel: ctx.channelId, id: ctx.message.id },
+		moved: ctx.now(),
 	}),
 	canceled: (_, by) => ({ phase: "canceled", by }),
+	expired: () => ({ phase: "canceled", expired: true }),
 };
 
-function stageOf(state: BattleshipState): Stage<BattleshipState> {
+export function battleshipStage(
+	state: BattleshipState,
+): Stage<BattleshipState> {
 	if (state.phase === "joining")
 		return { is: "joining", seat: seatOf(state) };
-	if (state.phase === "canceled") return { is: "canceled", by: state.by };
+	if (state.phase === "canceled")
+		return { is: "canceled", by: state.by, expired: state.expired };
 	if (state.phase !== "over") return { is: "playing" };
 	return overStage(state, state.players);
 }
@@ -250,7 +263,7 @@ function stageOf(state: BattleshipState): Stage<BattleshipState> {
 function renderGame(state: BattleshipState, ctx: Ctx) {
 	const t = ctx.guildT;
 	const bt = t.games.battleship;
-	const stage = stageOf(state);
+	const stage = battleshipStage(state);
 	// stageView draws both
 	if (state.phase === "joining" || state.phase === "canceled")
 		return stageView(t, battleshipLobby, stage)!;
@@ -299,6 +312,7 @@ function renderGame(state: BattleshipState, ctx: Ctx) {
 			board: joinText(lines, "\n"),
 			players: playersLine(t, [{ id: a }, { id: b }]),
 			hint: state.phase === "placing" ? bt.hintPlace : bt.hintFire,
+			...(state.moved !== undefined && { moved: state.moved }),
 		},
 		stage,
 		rows,
@@ -321,7 +335,7 @@ export const battleship: Game<BattleshipState> = element({
 			game: battleship,
 			lobby: battleshipLobby,
 			state,
-			stage: stageOf(state),
+			stage: battleshipStage(state),
 			name,
 		});
 		if (shared) return shared;
@@ -329,37 +343,68 @@ export const battleship: Game<BattleshipState> = element({
 			return over(ctx.t);
 		const seat = seatIn(state, by);
 		if (seat === undefined) return notInGame(ctx.t, state.players);
-		if (name === "board")
+		if (name === "board") {
+			const board: BattleshipPlayerBoardState = {
+				game: ctx.element!.id,
+				seat,
+				view: state.phase === "playing" ? "theirs" : "mine",
+				crosshair: {},
+				seen: seen(state, seat),
+			};
+			const id = await ctx.elements.insert(
+				battleshipPlayerBoard.kind,
+				board,
+				ctx.now(),
+			);
+			// this answer is the board: the press's token edits it (refreshBoards)
+			keepBoard(ctx, board.game, seat, id);
 			return {
-				response: await battleshipPlayerBoard.create(
-					ctx,
-					{
-						game: ctx.element!.id,
-						seat,
-						view: state.phase === "playing" ? "theirs" : "mine",
-						crosshair: {},
-						seen: seen(state, seat),
-					},
+				response: reply(
+					battleshipPlayerBoard.viewAt(ctx, {
+						id,
+						stage: 0,
+						state: board,
+					}),
 					{ visibility: "private" },
 				),
 			};
-		if (name === "give_up") {
-			if (state.phase === "over") return over(ctx.t);
-			return {
-				state: {
+		}
+		if (state.phase === "over") return over(ctx.t);
+		const forfeited = await forfeitPress<BattleshipState>(ctx, name, {
+			kind: GAME_KINDS.battleship,
+			players: state.players,
+			turn: waitingFor(state),
+			...(state.moved !== undefined && { moved: state.moved }),
+			end: (winner, reason) => {
+				const ended: Started = {
 					...state,
 					phase: "over",
 					winner: {
-						seat: other(seat),
-						reason: GAVE_UP_REASON,
+						seat: winner === state.players[0] ? 0 : 1,
+						reason,
 						gaveUp: true,
 					},
-				},
-			};
-		}
+				};
+				// both boards: the press was on the game's message
+				if (ctx.element) refreshBoards(ctx, ctx.element.id, ended);
+				return ended;
+			},
+		});
+		if (forfeited) return forfeited;
 		notDrawn(name);
 	},
 });
+
+/**
+ * The player the game waits for: the one to fire, or the one still placing ships once the
+ * other is ready; undefined while both place them.
+ */
+function waitingFor(game: Started): string | undefined {
+	if (game.phase === "playing") return game.players[game.turn];
+	if (game.phase !== "placing" || game.ready[0] === game.ready[1])
+		return undefined;
+	return game.players[game.ready[0] ? 1 : 0];
+}
 
 // ---------------------------------------------------------------- a player's board
 
@@ -659,6 +704,91 @@ function look(
 	return s;
 }
 
+/** A board that can still be edited: its row, and its latest press's way to edit it. */
+type LiveBoard = {
+	board: number;
+	edit: (view: View) => Promise<void>;
+	/** when its token was given (ms) */
+	at: number;
+	/** the player's language, which the board is in */
+	t: Catalog;
+};
+
+/**
+ * The boards that can be edited, by "<game row>:<seat>", in this process (a guild's presses
+ * come to one process); a restart forgets them, and ↻ Refresh still works.
+ */
+const liveBoards = new Map<string, LiveBoard>();
+/** a token this close to INTERACTION_TOKEN_MS isn't used: the edit could come too late */
+const TOKEN_MARGIN_MS = 30_000;
+
+const boardKey = (game: number, seat: Seat) => `${game}:${seat}`;
+
+/** Keeps `board`, which `ctx`'s press answered with, as its player's board to edit. */
+function keepBoard(ctx: Ctx, game: number, seat: Seat, board: number): void {
+	if (!ctx.editLater) return;
+	const now = ctx.now();
+	for (const [key, b] of liveBoards)
+		if (now - b.at > INTERACTION_TOKEN_MS) liveBoards.delete(key);
+	liveBoards.set(boardKey(game, seat), {
+		board,
+		edit: ctx.editLater,
+		at: now,
+		t: ctx.t,
+	});
+}
+
+/**
+ * Brings the players' boards up to date with `game` (but `except`'s, which the press
+ * answers), where their token still takes an edit; in the background: a board that can't
+ * be edited shows the game at its next press.
+ */
+function refreshBoards(
+	ctx: Ctx,
+	game: number,
+	state: Started,
+	except?: Seat,
+): void {
+	for (const seat of [0, 1] as const) {
+		if (seat === except) continue;
+		const live = liveBoards.get(boardKey(game, seat));
+		if (!live) continue;
+		if (ctx.now() - live.at > INTERACTION_TOKEN_MS - TOKEN_MARGIN_MS) {
+			liveBoards.delete(boardKey(game, seat));
+			continue;
+		}
+		refreshBoard(ctx, live, seen(state, seat)).catch((err: unknown) => {
+			liveBoards.delete(boardKey(game, seat));
+			log.warn("updating a board failed", { err });
+		});
+	}
+}
+
+/** One board shown again with what its player now sees of the game. */
+async function refreshBoard(ctx: Ctx, live: LiveBoard, now: Seen) {
+	await ctx.elements.withLock(live.board, async () => {
+		const row = await ctx.elements.load(live.board);
+		if (!row || row.kind !== battleshipPlayerBoard.kind) return;
+		const board = row.state as BattleshipPlayerBoardState;
+		if (JSON.stringify(board.seen) === JSON.stringify(now)) return;
+		const next = { ...board, seen: now };
+		const view = battleshipPlayerBoard.viewAt(
+			{ ...ctx, t: live.t },
+			{ id: live.board, stage: row.stage + 1, state: next },
+		);
+		if (
+			!(await ctx.elements.advance(
+				live.board,
+				row.stage,
+				next,
+				ctx.now(),
+			))
+		)
+			return;
+		await live.edit(view);
+	});
+}
+
 /** Shows the game's new state on its public message. */
 async function editGameMessage(
 	ctx: Ctx,
@@ -711,6 +841,7 @@ export const battleshipPlayerBoard: Game<BattleshipPlayerBoardState> = element({
 				return refuse(bt.notYourBoard);
 			const changed = move(structuredClone(game), s, name, ctx);
 			if (changed && "error" in changed) return refuse(changed.error);
+			if (changed) changed.moved = ctx.now();
 			if (!changed) {
 				now = game;
 				break;
@@ -735,7 +866,11 @@ export const battleshipPlayerBoard: Game<BattleshipPlayerBoardState> = element({
 				stage: row.stage + 1,
 				state: changed,
 			});
+			// the other player's board, if it can still be edited; this one is the answer
+			refreshBoards(ctx, s.game, changed, s.seat);
 		}
+		// this press's answer is the board: its token edits it from now on
+		if (ctx.element) keepBoard(ctx, s.game, s.seat, ctx.element.id);
 		const next = look(s, name);
 		return { state: { ...next, seen: seen(now, s.seat) } };
 	},

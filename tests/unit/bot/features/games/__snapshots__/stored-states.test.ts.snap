@@ -380,7 +380,7 @@ It's <@200>'s turn (O).
                 "type": "button",
               },
               {
-                "disabled": false,
+                "disabled": true,
                 "label": "X",
                 "on": "TILE,0,0",
                 "style": "success",
@@ -520,6 +520,7 @@ It's <@100>'s turn (X).
           {
             "row": [
               {
+                "disabled": true,
                 "label": "X",
                 "on": "T,0,0",
                 "style": "primary",
@@ -549,6 +550,7 @@ It's <@100>'s turn (X).
                 "type": "button",
               },
               {
+                "disabled": true,
                 "label": "O",
                 "on": "T,1,1",
                 "style": "success",

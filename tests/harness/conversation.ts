@@ -8,7 +8,7 @@ import type {
 	FakeUser,
 	RecordedCall,
 } from "../../sim/fake-discord";
-import { textOf } from "./layout";
+import { idNamed, textOf } from "./layout";
 import { ROUTES } from "../../sim/fake-discord/route-names";
 
 /** A message the bot posted, as text: its content and its layout's texts (layout.ts textOf). */
@@ -66,4 +66,34 @@ export async function pressComponent(
 ): Promise<any> {
 	const ix = discord.clickButton(msg, user, customId);
 	return await discord.waitForInteractionResponse(ix, opts);
+}
+
+/**
+ * Gives up a game, or claims its win (`answer: "claim"`): `user` presses `customId` on the
+ * game's message `game` (its Give Up, or a move out of turn), then `answer` on the message
+ * only they see that it answers with (games/shared/forfeit.ts). Resolves once the game's
+ * message is edited, with the private offer and the answer to the second press.
+ */
+export async function forfeitGame(
+	discord: FakeDiscord,
+	game: FakeMessage,
+	user: FakeUser,
+	customId: string,
+	answer: "give_up" | "claim" = "give_up",
+): Promise<{ offer: any; answer: any }> {
+	const ix = discord.clickButton(game, user, customId);
+	const offer = await discord.waitForInteractionResponse(ix);
+	const confirmation = discord.replyMessage(ix);
+	const mark = discord.mark();
+	const answered = await pressComponent(
+		discord,
+		confirmation,
+		user,
+		idNamed(confirmation, answer),
+	);
+	await discord.waitForCall(
+		(c) => c.route === ROUTES.editMessage && c.params.message === game.id,
+		{ after: mark },
+	);
+	return { offer, answer: answered };
 }

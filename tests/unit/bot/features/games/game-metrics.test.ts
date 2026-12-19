@@ -35,7 +35,10 @@ import {
 	battleship,
 	battleshipLobby,
 } from "../../../../../src/bot/features/games/battleship/game";
-import type { Game } from "../../../../../src/bot/features/games/shared/game";
+import {
+	GIVE_UP,
+	type Game,
+} from "../../../../../src/bot/features/games/shared/game";
 import type { Lobby } from "../../../../../src/bot/features/games/shared/lobby";
 import { testCtx } from "../../../helpers/test-ctx";
 import { memoryElements } from "../../../helpers/memory-db";
@@ -104,7 +107,7 @@ describe("game metrics", () => {
 			...testCtx({ userId: "1" }),
 			element: { id: 9, stage: 4 },
 		};
-		const r = await game.update(playing, "give_up", ctx);
+		const r = await game.update(playing, GIVE_UP.confirmed, ctx);
 		expect("state" in r && r.state).toMatchObject({ mode: "won" });
 		expect(
 			sample(
@@ -119,7 +122,7 @@ describe("game metrics", () => {
 		);
 		// a press on the finished game changes nothing in the metrics
 		if (!("state" in r) || !r.state) throw new Error("no state");
-		await game.update(r.state, "give_up", ctx);
+		await game.update(r.state, GIVE_UP.confirmed, ctx);
 		expect(
 			sample(
 				'interpunct_games_ended_total{game="tictactoe",how="gave_up"}',
@@ -164,13 +167,13 @@ describe("how each game ended", () => {
 		// whoever's turn it is gives up
 		let r = await game.update(
 			structuredClone(state),
-			"give_up",
+			GIVE_UP.confirmed,
 			testCtx({ userId: "1" }),
 		);
 		if (!("state" in r) || r.state === undefined)
 			r = await game.update(
 				structuredClone(state),
-				"give_up",
+				GIVE_UP.confirmed,
 				testCtx({ userId: "2" }),
 			);
 		expect("state" in r && r.state !== undefined).toBe(true);

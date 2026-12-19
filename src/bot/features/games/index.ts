@@ -4,55 +4,140 @@
 
 import type { Feature } from "../../framework";
 import { battleshipOldBoard } from "./battleship/old-boards";
-import { battleship, battleshipPlayerBoard } from "./battleship/game";
+import {
+	battleship,
+	battleshipLobby,
+	battleshipPlayerBoard,
+	battleshipStage,
+} from "./battleship/game";
 import { calculator } from "./calculator/game";
-import { circleGame } from "./circle-game/game";
+import {
+	circleGame,
+	circleGameLobby,
+	circleGameStage,
+} from "./circle-game/game";
 import { gameCommands } from "./commands";
 import { docsPages } from "./docs";
-import { checkers } from "./checkers/game";
-import { connectFour } from "./connect-four/game";
-import { paperSoccer } from "./paper-soccer/game";
-import { ultimateTicTacToe } from "./ultimate-tic-tac-toe/game";
+import { checkers, checkersLobby, checkersStage } from "./checkers/game";
+import {
+	connectFour,
+	connectFourLobby,
+	connectFourStage,
+} from "./connect-four/game";
+import {
+	paperSoccer,
+	paperSoccerLobby,
+	paperSoccerStage,
+} from "./paper-soccer/game";
+import {
+	ultimateTicTacToe,
+	ultimateTicTacToeLobby,
+	ultimateTicTacToeStage,
+} from "./ultimate-tic-tac-toe/game";
 import { gettingOverIt } from "./getting-over-it/game";
-import { infiniteTicTacToe } from "./infinite-tic-tac-toe/game";
+import {
+	infiniteTicTacToe,
+	infiniteTicTacToeLobby,
+	infiniteTicTacToeStage,
+} from "./infinite-tic-tac-toe/game";
+import { forfeit } from "./shared/forfeit";
+import { lobbyExpiry } from "./shared/lobby";
+import { registerTwoPlayerGames, type TwoPlayerGame } from "./shared/registry";
 import { createPlay } from "./play";
-import { createTrophies } from "./random-word/game";
 import { textCommand } from "./shared/game-command";
 import { expiredRockPaperScissors, oldGameIds } from "./old-buttons";
 import { countAbandoned, counted, registerGameMetrics } from "./game-metrics";
-import { rockPaperScissors } from "./rock-paper-scissors/game";
-import { ticTacToe } from "./tic-tac-toe/game";
+import {
+	rockPaperScissors,
+	rockPaperScissorsLobby,
+	rockPaperScissorsStage,
+} from "./rock-paper-scissors/game";
+import { ticTacToe, ticTacToeLobby, ticTacToeStage } from "./tic-tac-toe/game";
 import { createTriviaRounds, triviaAnswerRoute } from "./trivia/game";
 
-/** The games feature, with its own state (random word's trophies) for this bot process. */
+/** The games feature, with its own state (the trivia questions being answered) for this bot process. */
 export function games(): Feature {
 	registerGameMetrics();
 	const trivia = createTriviaRounds();
 	const { play, gamePicker, startGame } = createPlay({
-		trophies: createTrophies(),
 		trivia,
 	});
+	// the two-player games with their endings counted (game-metrics.ts), as the elements
+	// and as the lobby's closing and the Give Up confirmation act on them (registry.ts)
+	const twoPlayer = <S>(g: TwoPlayerGame<S>): TwoPlayerGame<S> => ({
+		...g,
+		game: counted(g.game),
+	});
+	const ttt = twoPlayer({
+		game: ticTacToe,
+		lobby: ticTacToeLobby,
+		stageOf: ticTacToeStage,
+	});
+	const cg = twoPlayer({
+		game: circleGame,
+		lobby: circleGameLobby,
+		stageOf: circleGameStage,
+	});
+	const ps = twoPlayer({
+		game: paperSoccer,
+		lobby: paperSoccerLobby,
+		stageOf: paperSoccerStage,
+	});
+	const uttt = twoPlayer({
+		game: ultimateTicTacToe,
+		lobby: ultimateTicTacToeLobby,
+		stageOf: ultimateTicTacToeStage,
+	});
+	const c4 = twoPlayer({
+		game: connectFour,
+		lobby: connectFourLobby,
+		stageOf: connectFourStage,
+	});
+	const chk = twoPlayer({
+		game: checkers,
+		lobby: checkersLobby,
+		stageOf: checkersStage,
+	});
+	const ittt = twoPlayer({
+		game: infiniteTicTacToe,
+		lobby: infiniteTicTacToeLobby,
+		stageOf: infiniteTicTacToeStage,
+	});
+	const bs = twoPlayer({
+		game: battleship,
+		lobby: battleshipLobby,
+		stageOf: battleshipStage,
+	});
+	const rps = twoPlayer({
+		game: rockPaperScissors,
+		lobby: rockPaperScissorsLobby,
+		stageOf: rockPaperScissorsStage,
+	});
+	const twoPlayerGames = [ttt, cg, ps, uttt, c4, chk, ittt, bs, rps];
+	registerTwoPlayerGames(twoPlayerGames);
 	return {
 		name: "games",
 		commands: [play, ...gameCommands.map((c) => textCommand(c, startGame))],
 		// counted() adds a game's endings to the game metrics (game-metrics.ts); the calculator
 		// and getting over it don't end, and battleship's boards end with their game
 		elements: [
-			counted(ticTacToe),
-			counted(circleGame),
-			counted(paperSoccer),
+			ttt.game,
+			cg.game,
+			ps.game,
 			calculator,
-			counted(ultimateTicTacToe),
-			counted(connectFour),
-			counted(checkers),
-			counted(infiniteTicTacToe),
+			uttt.game,
+			c4.game,
+			chk.game,
+			ittt.game,
 			battleshipOldBoard,
-			counted(battleship),
+			bs.game,
 			battleshipPlayerBoard,
 			gettingOverIt,
-			counted(rockPaperScissors),
+			rps.game,
 			gamePicker,
+			forfeit,
 		],
+		timedEvents: [lobbyExpiry],
 		routes: [
 			oldGameIds,
 			expiredRockPaperScissors,

@@ -245,6 +245,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "GOI",
     "RPS",
     "PLAY",
+    "GFF",
     "PANEL_BUILD",
     "MEMBERMSGS",
     "PINBOTTOM",

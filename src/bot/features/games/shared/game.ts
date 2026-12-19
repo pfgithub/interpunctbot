@@ -47,6 +47,19 @@ export const GAME_OPENED_BY = { slash: "play" };
 export const GAVE_UP_REASON = "Other player gave up";
 
 /**
+ * Every game's reason for a win claimed after the other player didn't move for a day
+ * (lobby.ts IDLE_MS), as stored with the result; the result line names who stopped.
+ */
+export const ABANDONED_REASON = "Other player stopped playing";
+
+/**
+ * What the Give Up confirmation (forfeit.ts) asks a game to do, as the names of its
+ * presses: give up, or claim the win. They come only from that confirmation, never from
+ * a button on the game.
+ */
+export const GIVE_UP = { confirmed: "give_up!", claim: "claim" } as const;
+
+/**
  * A game's message: one box holding the markdown the game builds itself and its rows of
  * buttons. Every game message is a layout, the lobby included, since a layout can't turn
  * back into a plain message when the game starts on it.

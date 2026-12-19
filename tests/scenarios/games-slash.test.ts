@@ -4,7 +4,7 @@
 // sees. Their text forms are in games-reactions.test.ts, games-random-word.test.ts and
 // games-buttons.test.ts.
 
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { FlowSession } from "../../sim/flow/runner";
 import { messageTranscript, type ViewMessage } from "../../sim/flow/view";
@@ -14,6 +14,10 @@ import { ROUTES } from "../../sim/fake-discord/route-names";
 describe("trivia, randomword and calculator from /play", () => {
 	// bot timers 10× faster: trivia's 20 s answer window is 2 s, randomword's 10 s is 1 s
 	const t = useBot({ timerScale: 10 });
+	// times move with the clock: shown as <t:…:R>
+	beforeEach(() => {
+		t.discord.redactTimes = true;
+	});
 
 	async function open() {
 		const session = new FlowSession(t.discord, {
@@ -76,14 +80,14 @@ describe("trivia, randomword and calculator from /play", () => {
 		await step("alice", { slash: "play", options: { game: "trivia" } });
 		expect(post().replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/, "<time>"))
 			.toMatchInlineSnapshot(`
-			"inter·punct:
-			  ### Trivia
-			  -# Science & Nature · easy · from <https://opentdb.com/>
-			  **Water?**
-			  Answers close <time>.
-			  -# Press an answer. Only you see what you picked, and you can change it until the time is up.
-			  [🇦 Air] [🇧 Salt] [🇨 Water] [🇩 Wine]"
-		`);
+				"inter·punct (alice used /play):
+				  ### Trivia
+				  -# Science & Nature · easy · from <https://opentdb.com/>
+				  **Water?**
+				  Answers close <time>.
+				  -# Press an answer. Only you see what you picked, and you can change it until the time is up.
+				  [🇦 Air] [🇧 Salt] [🇨 Water] [🇩 Wine]"
+			`);
 		// cara changes her pick; bob is right; alice is wrong
 		await step("cara", { click: "Air" });
 		expect(text("cara")).toContain(
@@ -95,15 +99,16 @@ describe("trivia, randomword and calculator from /play", () => {
 		await step("alice", { click: "Salt" });
 		// nobody else sees a pick
 		expect(text("alice")).not.toContain("Water");
+		// the question is the command's answer: it closes through the interaction
 		await t.discord.waitForCall(
 			(c) =>
-				c.route === ROUTES.editMessage &&
+				c.route === "PATCH /webhooks/:app/:token/messages/@original" &&
 				/got it right/.test(JSON.stringify(c.body)),
 			{ after: mark, timeout: 5_000 },
 		);
 		await step("alice", { pause: 100 });
 		expect(post()).toMatchInlineSnapshot(`
-			"inter·punct (edited):
+			"inter·punct (edited, alice used /play):
 			  ### Trivia
 			  -# Science & Nature · easy · from <https://opentdb.com/>
 			  **Water?**
@@ -116,7 +121,7 @@ describe("trivia, randomword and calculator from /play", () => {
 		`);
 	});
 
-	it("/play randomword answers ✓, posts the picture in a box, and answers under it", async () => {
+	it("/play randomword answers with the picture in a box, and answers under it", async () => {
 		const { step, post, session } = await open();
 		t.discord.external.set("dummyimage.com/*", {
 			status: 200,
@@ -129,13 +134,16 @@ describe("trivia, randomword and calculator from /play", () => {
 			options: { game: "randomword" },
 		});
 		const picture = await t.discord.waitForCall(
-			(c) => c.route === ROUTES.postMessage,
+			(c) => c.route === ROUTES.callback,
 			{ after: mark },
 		);
 		expect(
 			picture.body._files.map((f: { filename: string }) => f.filename),
 		).toEqual(["type.png"]);
-		expect(post().replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/, "<time>")).toContain(
+		const shown = post().replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/, "<time>");
+		// the picture is the command's answer: Discord shows who used /play
+		expect(shown).toContain("(alice used /play)");
+		expect(shown).toContain(
 			"Quick, type the word in the picture! The first to type it gets a trophy.\n  Time's up <time>.",
 		);
 		const result = await t.discord.waitForCall(
@@ -146,12 +154,12 @@ describe("trivia, randomword and calculator from /play", () => {
 		);
 		// the word and the bot's win in one reply to the picture; nothing pings
 		expect(result.body.content).toMatch(
-			/^Time's up: the word was \*\*.+\*\*\. Nobody typed it in time, so inter·punct gets the trophy\.\n-# inter·punct's trophies since it restarted: 🏆+$/,
+			/^Time's up: the word was \*\*.+\*\*\. Nobody typed it in time, so inter·punct gets the trophy\.\n-# inter·punct's trophies in this server: 🏆+$/,
 		);
-		const shown = t.discord
+		const message = t.discord
 			.botMessagesIn(session.channel("games"))
 			.find((m) => JSON.stringify(m).includes("type.png"));
-		expect(result.body.message_reference?.message_id).toBe(shown!.id);
+		expect(result.body.message_reference?.message_id).toBe(message!.id);
 		expect(result.body.allowed_mentions?.parse ?? []).toEqual([]);
 	});
 

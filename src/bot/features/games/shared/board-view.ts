@@ -4,6 +4,7 @@
 
 import {
 	joinText,
+	timestamp,
 	type Catalog,
 	type Layout,
 	type Plain,
@@ -24,6 +25,8 @@ export type BoardView = {
 	players: Text;
 	/** what a press does, shown while the game is on */
 	hint?: Plain;
+	/** when the last move was made (ms), shown while the game is on */
+	moved?: number;
 };
 
 /** A started game's message: `view` above `rows`, with Rematch once it's over. */
@@ -48,6 +51,8 @@ export function boardText<S>(
 	lines.push(s.small(view.players));
 	if (stage.is === "playing" && view.hint !== undefined)
 		lines.push(s.small(view.hint));
+	if (stage.is === "playing" && view.moved !== undefined)
+		lines.push(s.lastMove(timestamp(Math.floor(view.moved / 1000), "R")));
 	if (stage.is === "over" && stage.rematched) lines.push(s.rematchPosted);
 	return joinText(lines, "\n");
 }

@@ -11,7 +11,6 @@ import {
 } from "../../../framework";
 import {
 	type Game,
-	GAVE_UP_REASON,
 	GAME_USAGE_KEY,
 	GAME_OPENED_BY,
 	buttonNameCodec,
@@ -24,6 +23,7 @@ import {
 import { inARow } from "../shared/grid";
 import { gameButton, giveUpButton } from "../shared/buttons";
 import {
+	forfeitPress,
 	joining,
 	over,
 	seatOf,
@@ -54,13 +54,15 @@ export type TicTacToeState =
 			win?: {
 				player: "X" | "O" | "Tie";
 				reason: string;
-				/** the other player gave up */
+				/** the other player gave up, or stopped playing */
 				gaveUp?: true;
 			};
+			/** when the last move was made, or the game began (ms; unset in games stored before) */
+			moved?: number;
 			/** a rematch was posted */
 			rematch?: true;
 	  }
-	| { mode: "canceled"; initiator: string; by?: string };
+	| { mode: "canceled"; initiator: string; by?: string; expired?: true };
 type Started = Extract<TicTacToeState, { mode: "playing" | "won" }>;
 
 /** Whether the tile just placed at (x, y) makes three in a row. */
@@ -85,8 +87,9 @@ export const ticTacToeLobby: SharedLobby<TicTacToeState> = {
 		mode: "joining",
 		...joining(seat),
 	}),
-	begin: (host, guest) => ({
+	begin: (host, guest, ctx) => ({
 		mode: "playing",
+		moved: ctx.now(),
 		board: {
 			grid: [
 				[" ", " ", " "],
@@ -98,6 +101,11 @@ export const ticTacToeLobby: SharedLobby<TicTacToeState> = {
 		players: { X: host, O: guest },
 	}),
 	canceled: (seat, by) => ({ mode: "canceled", initiator: seat.host, by }),
+	expired: (seat) => ({
+		mode: "canceled",
+		initiator: seat.host,
+		expired: true,
+	}),
 };
 
 export const ticTacToe: Game<TicTacToeState> = element({
@@ -108,7 +116,7 @@ export const ticTacToe: Game<TicTacToeState> = element({
 	// the game is posted for everyone: in the server's language
 	render(state, ctx) {
 		const t = ctx.guildT;
-		const stage = stageOf(state);
+		const stage = ticTacToeStage(state);
 		// stageView draws both
 		if (state.mode === "joining" || state.mode === "canceled")
 			return stageView(t, ticTacToeLobby, stage)!;
@@ -121,8 +129,11 @@ export const ticTacToe: Game<TicTacToeState> = element({
 						fixedText(tile),
 						TILE_STYLE[tile],
 						{
-							// the board stays, but nobody can play on it once it's over
-							...(!playing && { disabled: true }),
+							// a taken square can't be played; the board stays, but nobody
+							// can play on it once it's over
+							...((!playing || tile !== " ") && {
+								disabled: true,
+							}),
 						},
 					),
 				),
@@ -139,6 +150,7 @@ export const ticTacToe: Game<TicTacToeState> = element({
 					{ mark: drawn("O"), id: state.players.O },
 				]),
 				hint: t.games.ticTacToe.hint,
+				...(state.moved !== undefined && { moved: state.moved }),
 			},
 			stage,
 			rows,
@@ -149,37 +161,38 @@ export const ticTacToe: Game<TicTacToeState> = element({
 			game: ticTacToe,
 			lobby: ticTacToeLobby,
 			state,
-			stage: stageOf(state),
+			stage: ticTacToeStage(state),
 			name,
 		});
 		if (shared) return shared;
 		if (state.mode !== "playing") return over(ctx.t);
-		// a player may give up at any time, on their turn or not (anyone else is told
-		// they're not in the game, below)
-		const gaveUpBy = markOf(state.players, ctx.user.id);
-		if (name === "give_up" && gaveUpBy)
-			return {
-				state: {
-					...state,
-					mode: "won",
-					win: {
-						player: otherMark(gaveUpBy),
-						reason: GAVE_UP_REASON,
-						gaveUp: true,
-					},
+		const turns = {
+			kind: ticTacToe.kind,
+			players: [state.players.X, state.players.O] as const,
+			turn: state.players[state.player],
+			...(state.moved !== undefined && { moved: state.moved }),
+		};
+		const forfeited = await forfeitPress<TicTacToeState>(ctx, name, {
+			...turns,
+			end: (winner, reason) => ({
+				...state,
+				mode: "won",
+				win: {
+					player: markOf(state.players, winner)!,
+					reason,
+					gaveUp: true,
 				},
-			};
-		const notYours = turnOf<TicTacToeState>(
-			ctx.t,
-			[state.players.X, state.players.O],
-			state.players[state.player],
-			ctx.user.id,
-		);
+			}),
+		});
+		if (forfeited) return forfeited;
+		const notYours = await turnOf<TicTacToeState>(ctx, turns, ctx.user.id);
 		if (notYours) return notYours;
+		state.moved = ctx.now();
 		const tile = pairOf(name, TILE);
 		if (tile) {
 			const [tx, ty] = tile;
 			const row = state.board.grid[ty];
+			// a taken square is disabled; a message posted before that drew it enabled
 			if (row?.[tx] !== " ") return refuse(ctx.t.games.ticTacToe.taken);
 			row[tx] = state.player;
 			if (threeInARow(state.board.grid, tx, ty))
@@ -221,9 +234,10 @@ function statusLine(t: Catalog, state: Started): Text {
 	);
 }
 
-function stageOf(state: TicTacToeState): Stage<TicTacToeState> {
+export function ticTacToeStage(state: TicTacToeState): Stage<TicTacToeState> {
 	if (state.mode === "joining") return { is: "joining", seat: seatOf(state) };
-	if (state.mode === "canceled") return { is: "canceled", by: state.by };
+	if (state.mode === "canceled")
+		return { is: "canceled", by: state.by, expired: state.expired };
 	if (state.mode === "playing") return { is: "playing" };
 	return overStage(state, [state.players.X, state.players.O]);
 }

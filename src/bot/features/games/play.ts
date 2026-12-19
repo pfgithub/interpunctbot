@@ -1,8 +1,9 @@
 // /play: every game behind one slash command (`ip!play` is the fake music player, so the
-// text form is each game's own command). `/play game:<game> opponent:<member>` posts the
-// game in the channel: for a two-player game, a lobby anyone can join, or one challenging
-// the member named (naming yourself starts a game against yourself). `/play` alone opens a
-// picker only you see: a menu of the games, who to play against, and Start.
+// text form is each game's own command). `/play game:<game> opponent:<member>` answers with
+// the game, in the channel for everyone (Discord shows who used /play): for a two-player
+// game, a lobby anyone can join, or one challenging the member named (naming yourself
+// starts a game against yourself). `/play` alone opens a picker only you see: a menu of
+// the games, who to play against, and Start, which posts the game in the channel.
 //
 // The games' own text commands (`ip!tictactoe`, commands.ts) start them the same way.
 
@@ -17,10 +18,8 @@ import {
 	funOn,
 	element,
 	fail,
-	fixedText,
 	layout,
 	noAnswer,
-	reply,
 	row,
 	select,
 	textBlock,
@@ -49,21 +48,21 @@ import {
 } from "./infinite-tic-tac-toe/game";
 import { nullProto, keysOf } from "../../../lib/safekeys";
 import { countStarted } from "./game-metrics";
-import { randomWord, type Trophies } from "./random-word/game";
+import { randomWord } from "./random-word/game";
 import {
 	rockPaperScissors,
 	rockPaperScissorsLobby,
 } from "./rock-paper-scissors/game";
 import type { Game } from "./shared/game";
-import type { Lobby } from "./shared/lobby";
+import { openLobby, type Lobby } from "./shared/lobby";
 import { trivia, type TriviaRounds } from "./trivia/game";
 import { ticTacToe, ticTacToeLobby } from "./tic-tac-toe/game";
 import { plainOf } from "../../framework";
 
 type Start = { opponent?: string; word?: string };
 
-/** What the games keep while the bot runs: random word's trophies, the trivia questions being answered. */
-export type GameState = { trophies: Trophies; trivia: TriviaRounds };
+/** What the games keep while the bot runs: the trivia questions being answered. */
+export type GameState = { trivia: TriviaRounds };
 
 /** A game as /play offers it. */
 type Entry = {
@@ -74,7 +73,10 @@ type Entry = {
 	players: "two" | "one" | "channel";
 	/** the server's fun setting turns it off (all but rock paper scissors) */
 	fun: boolean;
-	/** Starts it: "posted" when the game is in the channel, else the answer. */
+	/**
+	 * Starts it: "posted" when the game is in the channel, else the answer (on slash, the
+	 * game itself).
+	 */
 	launch(
 		ctx: Ctx,
 		start: Start,
@@ -82,10 +84,19 @@ type Entry = {
 	): Promise<"posted" | Response>;
 };
 
-async function posted<S>(ctx: Ctx, game: Game<S>, state: S) {
-	await game.post(ctx, state);
+/**
+ * The game, for everyone in the channel: the answer to /play (Discord shows who used it),
+ * else posted (a text command, the picker's Start).
+ */
+async function posted<S>(
+	ctx: Ctx,
+	game: Game<S>,
+	state: S,
+): Promise<"posted" | Response> {
 	countStarted(game.kind);
-	return "posted" as const;
+	if (ctx.surface === "slash") return await game.create(ctx, state);
+	await game.post(ctx, state);
+	return "posted";
 }
 
 function twoPlayer<S>(
@@ -101,15 +112,20 @@ function twoPlayer<S>(
 		fun: opts.fun,
 		async launch(ctx, { opponent }) {
 			const me = ctx.user.id;
-			if (opponent !== me)
-				return await posted(
+			if (opponent !== me) {
+				countStarted(game.kind);
+				const seat = {
+					host: me,
+					...(opponent !== undefined && { invited: opponent }),
+				};
+				return await openLobby(
 					ctx,
 					game,
-					lobby.open({
-						host: me,
-						...(opponent !== undefined && { invited: opponent }),
-					}),
+					lobby,
+					seat,
+					ctx.surface === "slash" ? "answer" : "post",
 				);
+			}
 			if (lobby.forTwo)
 				return fail(
 					ctx.t.games.play.forTwo(plainOf(lobby.title(ctx.t))),
@@ -175,8 +191,7 @@ const GAMES = {
 		about: (t) => t.games.randomWord.about,
 		players: "channel",
 		fun: true,
-		launch: async (ctx, { word }, { trophies }) =>
-			await randomWord(ctx, word, trophies),
+		launch: async (ctx, { word }) => await randomWord(ctx, word),
 	},
 	goi: {
 		name: (t) => t.games.gettingOverIt.title,
@@ -226,7 +241,7 @@ export type GameId = keyof typeof GAMES;
 const entryOf = (id: string): Entry | undefined =>
 	Object.hasOwn(GAMES, id) ? GAMES[id as GameId] : undefined;
 
-/** Starts a game, as the commands answer it: a ✓ only you see on slash (the game is in the channel). */
+/** Starts a game, as the commands answer it: the game itself, or (text) nothing more. */
 async function startGame(
 	ctx: Ctx,
 	id: GameId,
@@ -235,10 +250,7 @@ async function startGame(
 ): Promise<Response> {
 	const entry: Entry = GAMES[id];
 	const r = await launchChecked(ctx, entry, start, state);
-	if (r !== "posted") return r;
-	return ctx.surface === "text"
-		? noAnswer
-		: reply(fixedText("✓"), { visibility: "private" });
+	return r === "posted" ? noAnswer : r;
 }
 
 async function launchChecked(

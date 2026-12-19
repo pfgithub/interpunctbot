@@ -131,6 +131,18 @@ export const TABLES = {
 			created_at: "bigint",
 		},
 	},
+	/**
+	 * random word's trophies per member and server, the bot's own under its id
+	 * (src/bot/features/games/random-word/trophies.ts); not reconciled, as skipped_asks
+	 */
+	random_word_trophies: {
+		serverColumn: "guild_id",
+		columns: {
+			guild_id: "string",
+			user_id: "string",
+			trophies: "integer",
+		},
+	},
 	/** the deletions themselves (guild-deletion.ts) */
 	guild_deletions: {
 		columns: { guild_id: "string", delete_after: "bigint" },

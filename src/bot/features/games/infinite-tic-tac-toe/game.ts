@@ -8,12 +8,13 @@ import {
 	element,
 	fixedText,
 	type Catalog,
+	type Ctx,
 	type Text,
 } from "../../../framework";
 import { drawGrid, inARow, createGrid, range } from "../shared/grid";
 import { ownGet } from "../../../../lib/safekeys";
 import {
-	GAVE_UP_REASON,
+	GIVE_UP,
 	GAME_USAGE_KEY,
 	GAME_OPENED_BY,
 	answerPrivately,
@@ -22,6 +23,7 @@ import {
 	refuse,
 	type Game,
 	type GameUpdate,
+	notDrawn,
 	otherMark,
 } from "../shared/game";
 import {
@@ -31,8 +33,8 @@ import {
 } from "../shared/declarative-board";
 import {
 	REMATCH,
+	forfeitPress,
 	joining,
-	notInGame,
 	over,
 	seatOf,
 	stagePress,
@@ -52,14 +54,16 @@ type InfiniteBoard = { [key: string]: Mark | undefined };
 
 export type InfiniteTicTacToeState =
 	| ({ kind: "joining" } & Joining)
-	| { kind: "canceled"; by?: string }
+	| { kind: "canceled"; by?: string; expired?: true }
 	| {
 			kind: "playing";
 			board: InfiniteBoard;
 			center: [number, number];
 			turn: Mark;
 			players: { X: string; O: string };
-			/** `gaveUp`: the other player gave up */
+			/** when the last move was made, or the game began (ms; unset in games stored before) */
+			moved?: number;
+			/** `gaveUp`: the other player gave up, or stopped playing */
 			over?: { winner: Mark | "Tie"; reason: string; gaveUp?: true };
 			/** a rematch was posted */
 			rematch?: true;
@@ -108,14 +112,16 @@ export const infiniteTicTacToeLobby: SharedLobby<InfiniteTicTacToeState> = {
 		kind: "joining",
 		...joining(seat),
 	}),
-	begin: (host, guest) => ({
+	begin: (host, guest, ctx) => ({
 		kind: "playing",
+		moved: ctx.now(),
 		board: {},
 		center: [0, 0],
 		turn: "X",
 		players: { X: host, O: guest },
 	}),
 	canceled: (_, by) => ({ kind: "canceled", by }),
+	expired: () => ({ kind: "canceled", expired: true }),
 };
 
 /** How the shown 11×11 area draws: the marks, the squares a move can go to (C), and the rest. */
@@ -163,8 +169,9 @@ function build(
 					{ mark: drawn("O"), id: O },
 				]),
 				hint: t.games.infiniteTicTacToe.hint,
+				...(state.moved !== undefined && { moved: state.moved }),
 			},
-			stageOf(state),
+			infiniteTicTacToeStage(state),
 		),
 		rows: [
 			...range(-2, 2, (y) =>
@@ -173,20 +180,24 @@ function build(
 					return {
 						label: fixedText(tile ?? "​"),
 						style: tile ? MARK_STYLE[tile] : "secondary",
+						// the outer ring only shows the board; a taken square can't be played
 						disabled:
 							Math.abs(x) === 2 ||
 							Math.abs(y) === 2 ||
+							tile !== undefined ||
 							state.over !== undefined,
 						name: buttonName("TILE", x, y),
-						press(ctx) {
+						async press(ctx) {
 							if (state.over) return over(ctx.t);
-							const notYours = turnOf<InfiniteTicTacToeState>(
-								ctx.t,
-								[state.players.X, state.players.O],
-								state.players[state.turn],
-								ctx.user.id,
-							);
+							const notYours =
+								await turnOf<InfiniteTicTacToeState>(
+									ctx,
+									turnsOf(state),
+									ctx.user.id,
+								);
 							if (notYours) return notYours;
+							state.moved = ctx.now();
+							// disabled; a message posted before that drew it enabled
 							if (markAt(state, x, y) != null)
 								return refuse(
 									ctx.t.games.infiniteTicTacToe.cantPlayThere,
@@ -205,8 +216,7 @@ function build(
 								name: "give_up",
 								label: t.games.shared.giveUp,
 								style: "deny",
-								press: (ctx) =>
-									giveUp(ctx.t, state, ctx.user.id),
+								press: (ctx) => giveUp(ctx, state, "give_up"),
 							} satisfies BoardButton<InfiniteTicTacToeState>,
 						],
 					]),
@@ -226,20 +236,33 @@ function build(
 	};
 }
 
-/** Give Up, by either player at any time: the other one wins. */
-function giveUp(
-	t: Catalog,
+/** The players and whose turn it is, for Give Up and claiming the win. */
+const turnsOf = (state: Playing) => ({
+	kind: GAME_KINDS.infinitetictactoe,
+	players: [state.players.X, state.players.O] as const,
+	turn: state.players[state.turn],
+	...(state.moved !== undefined && { moved: state.moved }),
+});
+
+/** Give Up (asked first) by either player at any time, or a claimed win: forfeitPress. */
+async function giveUp(
+	ctx: Ctx,
 	state: Playing,
-	by: string,
-): GameUpdate<InfiniteTicTacToeState> {
-	const mark = markOf(state.players, by);
-	if (!mark) return notInGame(t, [state.players.X, state.players.O]);
-	state.over = {
-		winner: otherMark(mark),
-		reason: GAVE_UP_REASON,
-		gaveUp: true,
-	};
-	return { state };
+	name: string,
+): Promise<GameUpdate<InfiniteTicTacToeState>> {
+	const forfeited = await forfeitPress<InfiniteTicTacToeState>(ctx, name, {
+		...turnsOf(state),
+		end(winner, reason) {
+			state.over = {
+				winner: markOf(state.players, winner)!,
+				reason,
+				gaveUp: true,
+			};
+			return state;
+		},
+	});
+	if (!forfeited) notDrawn(name);
+	return forfeited;
 }
 
 const playing = declarativeBoard(build);
@@ -262,7 +285,7 @@ export const infiniteTicTacToe: Game<InfiniteTicTacToeState> = element({
 			return stageView(
 				ctx.guildT,
 				infiniteTicTacToeLobby,
-				stageOf(state),
+				infiniteTicTacToeStage(state),
 			)!;
 		return playing.render(state, ctx);
 	},
@@ -278,18 +301,24 @@ export const infiniteTicTacToe: Game<InfiniteTicTacToeState> = element({
 			game: infiniteTicTacToe,
 			lobby: infiniteTicTacToeLobby,
 			state,
-			stage: stageOf(state),
+			stage: infiniteTicTacToeStage(state),
 			name,
 		});
 		if (shared) return shared;
 		if (state.kind !== "playing") return over(ctx.t);
+		// the confirmation's answers (forfeit.ts), which no button on the board draws
+		if (name === GIVE_UP.confirmed || name === GIVE_UP.claim)
+			return state.over ? over(ctx.t) : await giveUp(ctx, state, name);
 		return await playing.update(state, name, ctx);
 	},
 });
 
-function stageOf(state: InfiniteTicTacToeState): Stage<InfiniteTicTacToeState> {
+export function infiniteTicTacToeStage(
+	state: InfiniteTicTacToeState,
+): Stage<InfiniteTicTacToeState> {
 	if (state.kind === "joining") return { is: "joining", seat: seatOf(state) };
-	if (state.kind === "canceled") return { is: "canceled", by: state.by };
+	if (state.kind === "canceled")
+		return { is: "canceled", by: state.by, expired: state.expired };
 	if (!state.over) return { is: "playing" };
 	return overStage(state, [state.players.X, state.players.O]);
 }

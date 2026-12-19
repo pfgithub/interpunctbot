@@ -10,6 +10,7 @@ import {
 	literal,
 	object,
 	oneOf,
+	number,
 	string,
 	type Check,
 	type Infer,
@@ -19,12 +20,15 @@ import {
 	button,
 	container,
 	element,
+	fail,
 	joinText,
 	layout,
 	mention,
 	reply,
 	row,
+	slashMention,
 	textBlock,
+	timestamp,
 	type Catalog,
 	type Ctx,
 	type Element,
@@ -34,12 +38,15 @@ import {
 import { GAME_OPENED_BY, notDrawn, type GameUpdate } from "../shared/game";
 import { resultLine } from "../shared/game-over";
 import {
+	LOBBY_MS,
 	canceledView,
 	notInGame,
 	rematch,
 	rematchButton,
 	whoCanCancel,
 	type Lobby,
+	type Seat,
+	type Stage as SharedStage,
 } from "../shared/lobby";
 import { drawn } from "../shared/text";
 
@@ -51,8 +58,12 @@ export type RockPaperScissorsState = {
 	p2: Player | null;
 	/** the member player 1 challenged: only they can be player 2 */
 	invited?: string;
+	/** when the lobby opened (ms; unset in games stored before): it closes LOBBY_MS later */
+	opened?: number;
 	/** closed before player 2 came, by this member */
 	canceled?: string;
+	/** closed because nobody came in time */
+	expired?: true;
 	/** a rematch was posted */
 	rematch?: true;
 };
@@ -67,7 +78,14 @@ const SEATED = object(
 /** Waiting for player 2, or canceled before they came: no rematch (only a finished game has one). */
 const LOBBY = object(
 	{ p1: PLAYER },
-	{ invited: string, canceled: string, p2: absent, rematch: absent },
+	{
+		invited: string,
+		opened: number,
+		canceled: string,
+		expired: literal(true),
+		p2: absent,
+		rematch: absent,
+	},
 );
 const STORED = oneOf(SEATED, LOBBY);
 /** A stored player, as the game writes them: `choice` null until they pick. */
@@ -87,7 +105,9 @@ const STATE: Check<RockPaperScissorsState> = (v, path, problems) => {
 		p1: storedPlayer(s.p1),
 		p2: s.p2 ? storedPlayer(s.p2) : null,
 		...(s.invited !== undefined && { invited: s.invited }),
+		...("opened" in s && s.opened !== undefined && { opened: s.opened }),
 		...(s.canceled !== undefined && { canceled: s.canceled }),
+		...("expired" in s && s.expired && { expired: s.expired }),
 		...(s.rematch && { rematch: s.rematch }),
 	};
 };
@@ -99,20 +119,22 @@ type Picked = { id: string; choice: Choice };
 /** A stored game, as the stage it is at. */
 type Stage =
 	/** waiting for player 2 (player 1 may have picked already) */
-	| { stage: "lobby"; p1: Seated; invited?: string }
+	| { stage: "lobby"; p1: Seated; invited?: string; opened?: number }
 	| { stage: "playing"; p1: Seated; p2: Seated }
 	| { stage: "over"; p1: Picked; p2: Picked; rematchPosted: boolean }
-	| { stage: "canceled"; by: string };
+	| { stage: "canceled"; by?: string; expired?: true };
 
 /** The stage a stored state is at. */
 function stageOf(s: RockPaperScissorsState): Stage {
 	if (s.canceled !== undefined) return { stage: "canceled", by: s.canceled };
+	if (s.expired) return { stage: "canceled", expired: true };
 	const { p1, p2 } = s;
 	if (!p2)
 		return {
 			stage: "lobby",
 			p1,
 			...(s.invited !== undefined && { invited: s.invited }),
+			...(s.opened !== undefined && { opened: s.opened }),
 		};
 	if (p1.choice && p2.choice)
 		return {
@@ -143,6 +165,7 @@ export const rockPaperScissorsLobby: Lobby<RockPaperScissorsState> = {
 		p1: { id: seat.host, choice: null },
 		p2: null,
 		...(seat.invited !== undefined && { invited: seat.invited }),
+		...(seat.opened !== undefined && { opened: seat.opened }),
 	}),
 	begin: (host, guest) => ({
 		p1: { id: host, choice: null },
@@ -153,7 +176,45 @@ export const rockPaperScissorsLobby: Lobby<RockPaperScissorsState> = {
 		p2: null,
 		canceled: by,
 	}),
+	expired: (seat) => ({
+		p1: { id: seat.host, choice: null },
+		p2: null,
+		expired: true,
+	}),
 };
+
+/** The game as the shared lobby sees it (shared/lobby.ts Stage). */
+export function rockPaperScissorsStage(
+	state: RockPaperScissorsState,
+): SharedStage<RockPaperScissorsState> {
+	const game = stageOf(state);
+	switch (game.stage) {
+		case "canceled":
+			return {
+				is: "canceled",
+				...(game.by !== undefined && { by: game.by }),
+				...(game.expired && { expired: true }),
+			};
+		case "lobby":
+			return { is: "joining", seat: seatOfLobby(game) };
+		case "playing":
+			return { is: "playing" };
+		case "over":
+			return {
+				is: "over",
+				players: [game.p1.id, game.p2.id],
+				rematched: game.rematchPosted,
+				pressed: () => ({ ...state, rematch: true }),
+			};
+	}
+}
+
+/** The lobby's seat: player 1, whom they challenged, and when it opened. */
+const seatOfLobby = (game: Extract<Stage, { stage: "lobby" }>): Seat => ({
+	host: game.p1.id,
+	...(game.invited !== undefined && { invited: game.invited }),
+	...(game.opened !== undefined && { opened: game.opened }),
+});
 
 /** A finished game's pick: its emoji and who picked it. */
 const picked = (p: Picked): Text =>
@@ -175,7 +236,8 @@ function render(state: RockPaperScissorsState, ctx: Ctx) {
 	const r = t.games.rockPaperScissors;
 	const game = stageOf(state);
 	const l = rockPaperScissorsLobby;
-	if (game.stage === "canceled") return canceledView(t, l, game.by);
+	if (game.stage === "canceled")
+		return canceledView(t, l, game.by, game.expired);
 	const title = textBlock(t.games.shared.heading(l.title(t)));
 	if (game.stage === "over") {
 		const { p1, p2 } = game;
@@ -210,11 +272,24 @@ function render(state: RockPaperScissorsState, ctx: Ctx) {
 		game.stage === "lobby"
 			? waitingFor(t, game.invited)
 			: status(t, game.p2, 2);
+	const closes =
+		game.stage === "lobby" && game.opened !== undefined
+			? game.opened + LOBBY_MS
+			: undefined;
 	return layout<string>([
 		container({}, [
 			title,
 			textBlock(joinText([status(t, game.p1, 1), second], "\n")),
 			textBlock(r.hidden),
+			...(closes === undefined
+				? []
+				: [
+						textBlock(
+							t.games.lobby.closes(
+								timestamp(Math.floor(closes / 1000), "R"),
+							),
+						),
+					]),
 			row<string>(
 				...NAMES.map((c) =>
 					button<string>({
@@ -242,6 +317,16 @@ function render(state: RockPaperScissorsState, ctx: Ctx) {
 const privately = (text: TextLike): GameUpdate<RockPaperScissorsState> => ({
 	response: reply(text, { visibility: "private" }),
 });
+
+/** What the presser picked, for them alone: the game shows only that they picked. */
+const youPicked = (t: Catalog, choice: Choice) =>
+	reply(
+		t.games.rockPaperScissors.youPicked(
+			drawn(CHOICES[choice].emoji),
+			t.games.rockPaperScissors.choices[choice].label,
+		),
+		{ visibility: "private" },
+	);
 
 const isChoice = (name: string): name is Choice =>
 	NAMES.some((c) => c === name);
@@ -297,6 +382,19 @@ export const rockPaperScissors: Element<RockPaperScissorsState, string> =
 				};
 			}
 			if (!isChoice(name)) return {};
+			// the lobby closes by itself (lobby.ts lobbyExpiry); a pick that comes first
+			// closes it here
+			if (
+				game.stage === "lobby" &&
+				game.opened !== undefined &&
+				ctx.now() >= game.opened + LOBBY_MS
+			)
+				return {
+					state: rockPaperScissorsLobby.expired(seatOfLobby(game)),
+					response: fail(
+						ctx.t.games.lobby.tooLate(slashMention("play")),
+					),
+				};
 			const seated =
 				game.stage === "lobby" ? [game.p1] : [game.p1, game.p2];
 			const me = seated.find((p) => p.id === by);
@@ -309,6 +407,7 @@ export const rockPaperScissors: Element<RockPaperScissorsState, string> =
 				const mine = state.p1.id === by ? "p1" : "p2";
 				return {
 					state: { ...state, [mine]: { id: by, choice: name } },
+					response: youPicked(ctx.t, name),
 				};
 			}
 			if (game.stage === "playing")
@@ -320,6 +419,9 @@ export const rockPaperScissors: Element<RockPaperScissorsState, string> =
 						who(game.invited),
 					),
 				);
-			return { state: { ...state, p2: { id: by, choice: name } } };
+			return {
+				state: { ...state, p2: { id: by, choice: name } },
+				response: youPicked(ctx.t, name),
+			};
 		},
 	});

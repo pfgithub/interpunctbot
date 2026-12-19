@@ -2,8 +2,9 @@
 // places ships and fires from their own board, a message only they see. Nothing public,
 // and nothing on the other player's board, shows where the ships are.
 
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
+import { forfeitGame } from "../harness/conversation";
 import { buttonsOf, idNamed, textOf } from "../harness/layout";
 import {
 	type FakeChannel,
@@ -15,10 +16,14 @@ const EPHEMERAL = 1 << 6;
 const SHIP_COLORS = /[🟫🟩🟪]/u;
 /** the lobby (shared/lobby.ts) alice opens */
 const LOBBY =
-	"### Battleship\n<@<user:alice>> wants to play. Anyone can join.\n-# Sink the other player's ships before they sink yours.";
+	"### Battleship\n<@<user:alice>> wants to play. Anyone can join.\n-# Sink the other player's ships before they sink yours.\n-# Closes <t:…:R> if nobody joins.";
 
 describe("battleship", () => {
 	const t = useBot();
+	// times move with the clock: shown as <t:…:R>
+	beforeEach(() => {
+		t.discord.redactTimes = true;
+	});
 
 	function setup() {
 		const guild = t.discord.createGuild();
@@ -37,6 +42,10 @@ describe("battleship", () => {
 		);
 	}
 
+	/** `user` presses Give Up on the game's message, then Give up on its confirmation. */
+	const giveUp = (game: FakeMessage, user: FakeUser) =>
+		forfeitGame(t.discord, game, user, idNamed(game, "give_up"));
+
 	async function start(channel: FakeChannel, by: FakeUser) {
 		const mark = t.discord.mark();
 		t.discord.userSends(channel, by, "ip!battleship");
@@ -45,26 +54,40 @@ describe("battleship", () => {
 	}
 
 	/** Opens `user`'s board: a reply only they see, kept as a message to press on. */
-	async function openBoard(
-		channel: FakeChannel,
-		game: FakeMessage,
-		user: FakeUser,
-	) {
-		const r = await press(game, user, "board");
+	async function openBoard(game: FakeMessage, user: FakeUser) {
+		const ix = t.discord.clickButton(game, user, idNamed(game, "board"));
+		const r = await t.discord.waitForInteractionResponse(ix);
 		expect(r.type).toBe(4);
 		expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
-		const board = t.discord.existingMessage(channel, t.discord.botUser, "");
-		board.content = r.data.content ?? "";
-		board.components = r.data.components;
-		board.flags = r.data.flags & ~EPHEMERAL;
-		return board;
+		return t.discord.replyMessage(ix);
 	}
 
-	/** Ship n from (0, n - 1) to the right: the fleet in the top left corner. */
+	/**
+	 * `press`, for a move the other player's open board shows: it is edited in the
+	 * background, so the next press on it waits for that edit.
+	 */
+	async function pressWatched(
+		msg: FakeMessage,
+		user: FakeUser,
+		name: string,
+	) {
+		const mark = t.discord.mark();
+		const r = await press(msg, user, name);
+		await t.discord.waitForCall(
+			(c) => c.route === "PATCH /webhooks/:app/:token/messages/@original",
+			{ after: mark },
+		);
+		return r;
+	}
+
+	/**
+	 * Ship n from (0, n - 1) to the right: the fleet in the top left corner. `watched`: the
+	 * other player has their board open, so Ready edits it.
+	 */
 	async function placeFleet(
 		board: FakeMessage,
 		user: FakeUser,
-		{ ready = true } = {},
+		{ ready = true, watched = false } = {},
 	) {
 		for (const ship of [1, 2, 3, 4, 5]) {
 			await press(board, user, "num,x,0");
@@ -75,20 +98,22 @@ describe("battleship", () => {
 			expect(r.type).toBe(7);
 		}
 		if (!ready) return;
-		const r = await press(board, user, "ready");
+		const r = await (watched ? pressWatched : press)(board, user, "ready");
 		expect(r.type).toBe(7);
 		return r;
 	}
 
+	/** Fires at (x, y); `watched`: the shot edits the other player's open board. */
 	async function fireAt(
 		board: FakeMessage,
 		user: FakeUser,
 		x: number,
 		y: number,
+		{ watched = true } = {},
 	) {
 		await press(board, user, `num,x,${x}`);
 		await press(board, user, `num,y,${y}`);
-		return await press(board, user, "fire");
+		return await (watched ? pressWatched : press)(board, user, "fire");
 	}
 
 	it("a full game: join, place the fleets, fire until one is sunk", async () => {
@@ -109,7 +134,8 @@ describe("battleship", () => {
 			<@<user:alice>>: placing ships
 			<@<user:bob>>: placing ships
 			-# <@<user:alice>> vs <@<user:bob>>
-			-# Press Your board to place your ships. Only you see your board."
+			-# Press Your board to place your ships. Only you see your board.
+			-# Last move <t:…:R>"
 		`);
 
 		const outsider = await press(game, s.carol, "board");
@@ -117,7 +143,7 @@ describe("battleship", () => {
 			"<:error:0> Only <@<user:alice>> and <@<user:bob>> can play this game. To start a game of your own, use </play:<id>>.",
 		);
 
-		const aliceBoard = await openBoard(s.general, game, s.alice);
+		const aliceBoard = await openBoard(game, s.alice);
 		expect(t.discord.redact(textOf(aliceBoard))).toMatchInlineSnapshot(`
 			"**Your board**
 			Place your ships: pick a letter and a number, then Place Ship. Left: Carrier, Battleship, Cruiser, Submarine, Destroyer
@@ -144,27 +170,31 @@ describe("battleship", () => {
 			<@<user:alice>>: ready
 			<@<user:bob>>: placing ships
 			-# <@<user:alice>> vs <@<user:bob>>
-			-# Press Your board to place your ships. Only you see your board."
+			-# Press Your board to place your ships. Only you see your board.
+			-# Last move <t:…:R>"
 		`);
 		expect(textOf(game)).not.toMatch(SHIP_COLORS);
 
-		const bobBoard = await openBoard(s.general, game, s.bob);
+		const bobBoard = await openBoard(game, s.bob);
 		// bob's board doesn't show alice's ships anywhere
 		await press(bobBoard, s.bob, "view");
 		expect(textOf(bobBoard)).not.toMatch(SHIP_COLORS);
 		await press(bobBoard, s.bob, "view");
-		await placeFleet(bobBoard, s.bob);
+		await placeFleet(bobBoard, s.bob, { watched: true });
 		expect(t.discord.redact(textOf(game))).toMatchInlineSnapshot(`
 			"### Battleship
 			It's <@<user:alice>>'s turn.
 			Both players are ready.
 			Ships left: <@<user:alice>> 5, <@<user:bob>> 5
 			-# <@<user:alice>> vs <@<user:bob>>
-			-# Press Your board to fire. Only you see your board."
+			-# Press Your board to fire. Only you see your board.
+			-# Last move <t:…:R>"
 		`);
 
-		// alice's board is from before bob was ready: ↻ brings it up to date
-		await press(aliceBoard, s.alice, "refresh");
+		// alice's board, open since before bob was ready, shows it is her turn
+		expect(t.discord.redact(textOf(aliceBoard)).split("\n")[1]).toBe(
+			"Your turn: go to their board to fire.",
+		);
 		await press(aliceBoard, s.alice, "view");
 		expect(t.discord.redact(textOf(aliceBoard)).split("\n")[0]).toBe(
 			"**Their board**",
@@ -173,7 +203,7 @@ describe("battleship", () => {
 
 		// bob can't fire out of turn
 		await press(bobBoard, s.bob, "view");
-		const early = await fireAt(bobBoard, s.bob, 9, 9);
+		const early = await fireAt(bobBoard, s.bob, 9, 9, { watched: false });
 		expect(t.discord.redact(textOf(early.data))).toBe(
 			"<:error:0> It's <@<user:alice>>'s turn. Wait for them to move.",
 		);
@@ -241,8 +271,12 @@ describe("battleship", () => {
 			Hit every square of a ship to sink it. Sink all five ships to win."
 		`);
 		await press(game, s.bob, "join");
-		const r = await press(game, s.bob, "give_up");
-		expect(r.type).toBe(7);
+		const { offer, answer } = await giveUp(game, s.bob);
+		expect(textOf(offer.data)).toBe(
+			"**Give up this game?** The other player wins.",
+		);
+		expect(offer.data.flags & EPHEMERAL).toBe(EPHEMERAL);
+		expect(answer.type).toBe(7);
 		expect(t.discord.redact(textOf(game)).split("\n")[1]).toBe(
 			"🏆 <@<user:alice>> won: <@<user:bob>> gave up.",
 		);
@@ -252,7 +286,7 @@ describe("battleship", () => {
 		const s = setup();
 		const game = await start(s.general, s.alice);
 		await press(game, s.bob, "join");
-		const aliceBoard = await openBoard(s.general, game, s.alice);
+		const aliceBoard = await openBoard(game, s.alice);
 		// alice places a ship while editing the game's message fails (gone for a moment,
 		// as a 5xx Discord gives up on would leave it)
 		game.deleted = true;
@@ -271,13 +305,13 @@ describe("battleship", () => {
 			<@<user:alice>>: placing ships
 			<@<user:bob>>: placing ships
 			-# <@<user:alice>> vs <@<user:bob>>
-			-# Press Your board to place your ships. Only you see your board."
+			-# Press Your board to place your ships. Only you see your board.
+			-# Last move <t:…:R>"
 		`);
 		// and its buttons work again
 		const board = await press(game, s.bob, "board");
 		expect(board.type).toBe(4);
-		const gaveUp = await press(game, s.bob, "give_up");
-		expect(gaveUp.type).toBe(7);
+		await giveUp(game, s.bob);
 		expect(t.discord.redact(textOf(game)).split("\n")[1]).toBe(
 			"🏆 <@<user:alice>> won: <@<user:bob>> gave up.",
 		);
@@ -287,8 +321,8 @@ describe("battleship", () => {
 		const s = setup();
 		const game = await start(s.general, s.alice);
 		await press(game, s.bob, "join");
-		const aliceBoard = await openBoard(s.general, game, s.alice);
-		const bobBoard = await openBoard(s.general, game, s.bob);
+		const aliceBoard = await openBoard(game, s.alice);
+		const bobBoard = await openBoard(game, s.bob);
 		await placeFleet(aliceBoard, s.alice, { ready: false });
 		await placeFleet(bobBoard, s.bob, { ready: false });
 		const answers = await Promise.all([
@@ -324,7 +358,7 @@ describe("battleship", () => {
 		const boards: [FakeMessage, FakeUser][] = [];
 		for (let i = 0; i < 6; i++)
 			for (const user of [s.alice, s.bob]) {
-				const board = await openBoard(s.general, game, user);
+				const board = await openBoard(game, user);
 				for (const name of [
 					"num,x,0",
 					`num,y,${i}`,
@@ -376,27 +410,38 @@ describe("battleship", () => {
 	const statusOf = (board: FakeMessage) =>
 		t.discord.redact(textOf(board)).split("\n")[1];
 
-	it("a give-up ends the game on both boards, and a shot aimed before can't be fired", async () => {
+	it("a give-up shows on both open boards, and a shot aimed before is not fired", async () => {
 		const s = setup();
 		const game = await started(s);
-		const aliceBoard = await openBoard(s.general, game, s.alice);
-		const bobBoard = await openBoard(s.general, game, s.bob);
-		await placeFleet(aliceBoard, s.alice);
-		await placeFleet(bobBoard, s.bob);
+		const aliceBoard = await openBoard(game, s.alice);
+		const bobBoard = await openBoard(game, s.bob);
+		await placeFleet(aliceBoard, s.alice, { watched: true });
+		await placeFleet(bobBoard, s.bob, { watched: true });
 		// alice aims at bob's board on her turn
-		await press(aliceBoard, s.alice, "refresh");
 		await press(aliceBoard, s.alice, "view");
 		await press(aliceBoard, s.alice, "num,x,9");
 		await press(aliceBoard, s.alice, "num,y,9");
-		// bob gives up on the game's message before she fires
-		expect((await press(game, s.bob, "give_up")).type).toBe(7);
-		const fire = await press(aliceBoard, s.alice, "fire");
-		expect(t.discord.redact(textOf(fire.data))).toBe(
-			"<:error:0> You can't fire now.",
+		// her client still shows the board as it was when bob gives up
+		const aimed = t.discord.olderRender(aliceBoard);
+		const mark = t.discord.mark();
+		await giveUp(game, s.bob);
+		// both boards are open: the give-up shows on them without a press
+		await t.discord.waitForCall(
+			(c) => c.route === "PATCH /webhooks/:app/:token/messages/@original",
+			{ after: mark },
 		);
-		expect(fire.data.flags).toBe(EPHEMERAL);
-		await press(aliceBoard, s.alice, "refresh");
-		expect(statusOf(aliceBoard)).toBe("🏆 You won: <@<user:bob>> gave up.");
+		await vi.waitFor(() =>
+			expect(statusOf(aliceBoard)).toBe(
+				"🏆 You won: <@<user:bob>> gave up.",
+			),
+		);
+		// Fire on the board as it was shows the board as it is, and fires nothing
+		const fire = await press(aimed, s.alice, "fire");
+		expect(fire.type).toBe(7);
+		expect(t.discord.redact(textOf(fire.data)).split("\n")[1]).toBe(
+			"🏆 You won: <@<user:bob>> gave up.",
+		);
+		expect(textOf(game)).not.toContain("fired at");
 		await press(bobBoard, s.bob, "refresh");
 		expect(statusOf(bobBoard)).toBe("🏆 <@<user:alice>> won: you gave up.");
 	});
@@ -404,9 +449,9 @@ describe("battleship", () => {
 	it("a second board of the same player shows the game as it was: its presses are checked on the game", async () => {
 		const s = setup();
 		const game = await started(s);
-		const aliceBoard = await openBoard(s.general, game, s.alice);
+		const aliceBoard = await openBoard(game, s.alice);
 		// alice opens her board again, and picks a ship to place at A1 on it
-		const second = await openBoard(s.general, game, s.alice);
+		const second = await openBoard(game, s.alice);
 		for (const name of ["num,x,0", "num,y,0", "ships", "ship,2"])
 			await press(second, s.alice, name);
 		// meanwhile, on her first board, she places her fleet from A1
@@ -421,8 +466,8 @@ describe("battleship", () => {
 			"<:error:0> You can't move your ships now.",
 		);
 
-		const bobBoard = await openBoard(s.general, game, s.bob);
-		await placeFleet(bobBoard, s.bob);
+		const bobBoard = await openBoard(game, s.bob);
+		await placeFleet(bobBoard, s.bob, { watched: true });
 		// both of alice's boards go to bob's board on her turn
 		await press(second, s.alice, "back");
 		for (const board of [aliceBoard, second]) {
@@ -433,8 +478,8 @@ describe("battleship", () => {
 		await press(bobBoard, s.bob, "refresh");
 		await press(bobBoard, s.bob, "view");
 		expect((await fireAt(bobBoard, s.bob, 9, 9)).type).toBe(7);
-		// her second board doesn't show her shot at J10 yet
-		const again = await fireAt(second, s.alice, 9, 9);
+		// a shot is checked on the game, whatever the board shows
+		const again = await fireAt(second, s.alice, 9, 9, { watched: false });
 		expect(t.discord.redact(textOf(again.data))).toBe(
 			"<:error:0> You already fired there.",
 		);
@@ -444,14 +489,15 @@ describe("battleship", () => {
 			<@<user:bob>> fired at J10: miss.
 			Ships left: <@<user:alice>> 5, <@<user:bob>> 5
 			-# <@<user:alice>> vs <@<user:bob>>
-			-# Press Your board to fire. Only you see your board."
+			-# Press Your board to fire. Only you see your board.
+			-# Last move <t:…:R>"
 		`);
 	});
 
 	it("a board whose game was deleted after 90 days unused says so", async () => {
 		const s = setup();
 		const game = await started(s);
-		const board = await openBoard(s.general, game, s.alice);
+		const board = await openBoard(game, s.alice);
 		// alice keeps pressing her board, which doesn't touch the game: after 90 days
 		// without a press on the game, the next start deletes it
 		const [row] = await t.bot.query<{ id: number | string }>(
@@ -479,17 +525,13 @@ describe("battleship", () => {
 		);
 	});
 
-	it("/play battleship posts the game in the channel", async () => {
+	it("/play battleship answers with the game", async () => {
 		const s = setup();
-		const mark = t.discord.mark();
 		const ix = t.discord.slashCommand(s.general, s.alice, "play", [
 			{ type: 3, name: "game", value: "battleship" },
 		]);
 		const answer = await t.discord.waitForInteractionResponse(ix);
-		expect(textOf(answer.data)).toBe("✓");
-		const post = await t.discord.waitForBotMessage(s.general, {
-			after: mark,
-		});
-		expect(t.discord.redact(textOf(post.body))).toBe(LOBBY);
+		expect(answer.data.flags & EPHEMERAL).toBe(0);
+		expect(t.discord.redact(textOf(answer.data))).toBe(LOBBY);
 	});
 });

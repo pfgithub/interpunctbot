@@ -2,7 +2,7 @@
 // after the bot restarts (a deploy or a crash), from the stored state. (Battleship's old
 // setup-only boards, BTTL, are pressed after a restart in games-migration.test.ts.)
 
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 import { pressComponent } from "../harness/conversation";
 import { buttonsOf, idNamed, rowsOf, textOf } from "../harness/layout";
@@ -17,6 +17,10 @@ type Button = { custom_id?: string; label?: string; disabled?: boolean };
 
 describe("games after a restart", () => {
 	const t = useBot();
+	// times move with the clock: shown as <t:…:R>
+	beforeEach(() => {
+		t.discord.redactTimes = true;
+	});
 
 	function setup() {
 		const guild = t.discord.createGuild();
@@ -58,28 +62,21 @@ describe("games after a restart", () => {
 				name,
 			]);
 		}
-		// rock paper scissors is posted in the channel by /play
-		const rpsMark = t.discord.mark();
+		// rock paper scissors is /play's answer
 		const rps = t.discord.slashCommand(s.general, s.alice, "play", [
 			{ type: 3, name: "game", value: "rock_paper_scissors" },
 		]);
 		await t.discord.waitForInteractionResponse(rps);
-		await t.discord.waitForBotMessage(s.general, { after: rpsMark });
-		const rpsMsg = t.discord.botMessagesIn(s.general).at(-1)!;
+		const rpsMsg = t.discord.replyMessage(rps);
 		// a battleship player's own board: a reply only they see
 		const bsMark = t.discord.mark();
 		t.discord.userSends(s.general, s.alice, "ip!battleship");
 		await t.discord.waitForBotMessage(s.general, { after: bsMark });
 		const bs = t.discord.botMessagesIn(s.general).at(-1)!;
 		await click(bs, s.bob, idNamed(bs, "join"));
-		const opened = await click(bs, s.alice, idNamed(bs, "board"));
-		const bsBoard = t.discord.existingMessage(
-			s.general,
-			t.discord.botUser,
-			"",
-		);
-		bsBoard.components = opened.data.components;
-		bsBoard.flags = opened.data.flags;
+		const opened = t.discord.clickButton(bs, s.alice, idNamed(bs, "board"));
+		await t.discord.waitForInteractionResponse(opened);
+		const bsBoard = t.discord.replyMessage(opened);
 
 		await t.bot.restart();
 
@@ -158,6 +155,10 @@ describe("games after a restart", () => {
 
 describe("games with two bot processes", () => {
 	const t = useBot({ shards: 2, botProcesses: 2 });
+	// times move with the clock: shown as <t:…:R>
+	beforeEach(() => {
+		t.discord.redactTimes = true;
+	});
 
 	it("a game is played in the process that has its guild, either one", async () => {
 		for (const shard of [0, 1]) {

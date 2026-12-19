@@ -5,6 +5,7 @@ exports[`/play and the games' lobby > /play alone is a picker: a game, who to pl
   ### Tic Tac Toe
   @alice wants to play. Anyone can join.
   -# Get three in a row.
+  -# Closes <time> if nobody joins.
   [Join] [Cancel]"
 `;
 
@@ -21,28 +22,31 @@ exports[`/play and the games' lobby > Rematch posts a new challenge to the other
   ### Tic Tac Toe
   @bob challenges @alice.
   -# Get three in a row.
+  -# Closes <time> if nobody joins.
   [Join] [Cancel]"
 `;
 
 exports[`/play and the games' lobby > a challenge: only the member named can join; either of them can cancel > challenge 1`] = `
-"inter·punct:
+"inter·punct (alice used /play):
   ### Connect 4
   @alice challenges @bob.
   -# Get four in a row, in any direction.
+  -# Closes <time> if nobody joins.
   [Join] [Cancel] [:rules: Rules]"
 `;
 
 exports[`/play and the games' lobby > rock paper scissors: picking joins, a challenge and Rematch > rps challenge 1`] = `
-"inter·punct:
+"inter·punct (alice used /play):
   ### Rock Paper Scissors
   Player 1: @alice, has not picked yet
   Player 2: @bob, pick to join.
   -# Picks stay hidden until both players have picked.
+  -# Closes <time> if nobody joins.
   [🪨 Rock] [📄 Paper] [✂️ Scissors] [Cancel]"
 `;
 
 exports[`/play and the games' lobby > rock paper scissors: picking joins, a challenge and Rematch > rps over 1`] = `
-"inter·punct (edited):
+"inter·punct (edited, alice used /play):
   ### Rock Paper Scissors
   🏆 @bob won: paper beats rock.
   -# 🪨 @alice vs 📄 @bob
