@@ -18,7 +18,7 @@ function whatItPosts(t: Catalog, c: CustomCommand): Text {
 
 /**
  * Every custom command, a line each: how it's typed (`typed`) and what it posts.
- * `panel`: /command as the reader types it.
+ * `panel`: /savedreplies as the reader types it.
  */
 export function allCommands(
 	t: Catalog,

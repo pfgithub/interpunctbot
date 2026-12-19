@@ -1,0 +1,47 @@
+{
+	"name": "Example: reply",
+	"command": "reply",
+	"description": "The server has a saved reply named rules.",
+	"world": {
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "you"
+			}
+		],
+		"channels": [
+			{
+				"name": "general"
+			}
+		],
+		"setup": [
+			{
+				"as": "owner",
+				"in": "general",
+				"slash": "savedreplies"
+			},
+			{
+				"click": "Add a reply"
+			},
+			{
+				"submit": {
+					"Name": "rules",
+					"Reply": "Be nice, and keep it on topic."
+				}
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"slash": "reply",
+			"options": {
+				"name": "rules"
+			}
+		}
+	]
+}

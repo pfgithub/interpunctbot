@@ -60,14 +60,14 @@
 					"as": "admin",
 					"in": "roles",
 					"click": "👁 Preview",
-					"note": "Only for them: the editor moved to /panel, and how to change a message posted with it."
+					"note": "Only for them: the editor moved to /rolebuttons, and how to change a message posted with it."
 				},
 				{
 					"expect": {
 						"last": {
 							"from": "bot",
 							"ephemeral": true,
-							"contains": "These buttons have a new home. The panel editor is /panel now."
+							"contains": "These buttons have a new home. The panel editor is /rolebuttons now."
 						}
 					}
 				}
@@ -79,7 +79,7 @@
 				"nothing": "The old editor is where they left it."
 			},
 			"after": [
-				{ "as": "admin", "in": "general", "slash": "panel" },
+				{ "as": "admin", "in": "general", "slash": "rolebuttons" },
 				{
 					"expect": {
 						"last": { "from": "bot", "contains": "Write the text" }

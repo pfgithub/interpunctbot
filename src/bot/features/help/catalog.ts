@@ -86,10 +86,14 @@ export const HELP_CATEGORIES: readonly HelpCategory[] = [
 		topics: [
 			{
 				path: "/help/messages",
-				command: "msgs setup",
+				command: "welcome",
 				staff: "manage_server",
 			},
-			{ path: "/help/buttons", command: "panel", staff: "manage_server" },
+			{
+				path: "/help/buttons",
+				command: "rolebuttons",
+				staff: "manage_server",
+			},
 			{
 				path: "/help/quickrank",
 				command: "quickrank",
@@ -97,14 +101,14 @@ export const HELP_CATEGORIES: readonly HelpCategory[] = [
 			},
 			{
 				path: "/help/customcommands",
-				command: "command",
+				command: "savedreplies",
 				staff: "manage_server",
 			},
 			{
 				path: "/help/channels/pinbottom",
 				title: (t) => t.help.categories.pinbottom,
 				panel: "pinbottom",
-				command: "msgs pinbottom",
+				command: "pinbottom",
 				staff: "manage_server",
 			},
 		],
@@ -137,7 +141,7 @@ export const HELP_CATEGORIES: readonly HelpCategory[] = [
 		topics: [
 			{ path: "/help/games", command: "play" },
 			{ path: "/help/fun" },
-			{ path: "/help/speedrun", command: "wr" },
+			{ path: "/help/speedrun", command: "speedrun wr" },
 		],
 	},
 ];

@@ -1,5 +1,5 @@
 // `lists list`: anyone can see the server's custom commands. They're added, changed and
-// deleted in /command (panel.ts); the text commands that did that before say so
+// deleted in /savedreplies (panel.ts); the text commands that did that before say so
 // (removed.ts).
 
 import { callOf, code, command, reply, typedCommand } from "../../framework";

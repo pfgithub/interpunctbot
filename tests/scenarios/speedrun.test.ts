@@ -103,7 +103,7 @@ const WORLD: World = {
 
 /** Steps that set the server's game in /speedrun. */
 const SET_GAME: Step[] = [
-	{ as: "owner", in: "general", slash: "speedrun" },
+	{ as: "owner", in: "general", slash: "speedrun-setup" },
 	{ click: "Choose a game" },
 	{
 		submit: {
@@ -167,7 +167,7 @@ describe("speedrun", () => {
 	it("commands need a game to be chosen first", async () => {
 		const s = await play([]);
 		expect(await text(s, "member", "ip!wr")).toMatchInlineSnapshot(
-			`"<@<user:member>>, <:error:0> This server has no speedrun.com game yet. Someone with Manage Server can choose one in </speedrun:<id>>."`,
+			`"<@<user:member>>, <:error:0> This server has no speedrun.com game yet. Someone with Manage Server can choose one in </speedrun-setup:<id>>."`,
 		);
 	});
 
@@ -207,7 +207,7 @@ describe("speedrun", () => {
 		it("a game that can't be used is kept on the page and in the form; the game chosen before stays", async () => {
 			const page = "The game's speedrun.com page";
 			const s = await play([
-				{ as: "owner", in: "general", slash: "speedrun" },
+				{ as: "owner", in: "general", slash: "speedrun-setup" },
 				{ click: "Choose a game" },
 				{ submit: { [page]: "https://www.speedrun.com/nothing" } },
 			]);
@@ -217,9 +217,9 @@ describe("speedrun", () => {
 				  -# What you typed is kept: it's in the form when you open it again. Until then, the speedrun commands stay as they were."
 			`);
 			expect(panel(s)).toMatchInlineSnapshot(`
-				"inter·punct (only owner, edited, owner used /speedrun):
+				"inter·punct (only owner, edited, owner used /speedrun-setup):
 				  ## 🏁 Speedrun
-				  -# Members look up the world record with /wr, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.
+				  -# Members look up the world record with /speedrun wr, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.
 				  -# No game yet, so the speedrun commands are off. Choose one to turn them on.
 				  ⚠️ You typed \`https://www.speedrun.com/nothing\`. speedrun.com has no game called \`nothing\`. Check the address: the short name is the part after speedrun.com/.
 				  [‹ All settings]
@@ -249,11 +249,11 @@ describe("speedrun", () => {
 				  -# What you typed is kept: it's in the form when you open it again. Until then, the speedrun commands stay as they were."
 			`);
 			expect(panel(s)).toMatchInlineSnapshot(`
-				"inter·punct (only owner, edited, owner used /speedrun):
+				"inter·punct (only owner, edited, owner used /speedrun-setup):
 				  ## 🏁 Speedrun
-				  -# Members look up the world record with /wr, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.
+				  -# Members look up the world record with /speedrun wr, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.
 				  **Game:** [Celeste](https://www.speedrun.com/celeste)
-				  -# /wr shows its records.
+				  -# /speedrun wr shows its records.
 				  ⚠️ You typed \`nolevels\`. That game has no full-game categories, so there are no records to show. Choose another game.
 				  [‹ All settings]
 				  [Change game]
@@ -272,7 +272,7 @@ describe("speedrun", () => {
 			const s = await play(
 				[
 					...SET_GAME,
-					{ as: "owner", slash: "speedrun" },
+					{ as: "owner", slash: "speedrun-setup" },
 					{ expect: { last: { contains: "Celeste" } } },
 				],
 				{
@@ -288,20 +288,20 @@ describe("speedrun", () => {
 			);
 			expect(s.transcript("general", "owner").split("\n").slice(-6))
 				.toMatchInlineSnapshot(`
-				[
-				  "  **Game:** [Celeste](https://www.speedrun.com/celeste)",
-				  "  -# /wr shows its records.",
-				  "  -# This game has no full-game categories, so there are no records to show.",
-				  "  [‹ All settings]",
-				  "  [Change game]",
-				  "  [Turn off]",
-				]
-			`);
+					[
+					  "  **Game:** [Celeste](https://www.speedrun.com/celeste)",
+					  "  -# /speedrun wr shows its records.",
+					  "  -# This game has no full-game categories, so there are no records to show.",
+					  "  [‹ All settings]",
+					  "  [Change game]",
+					  "  [Turn off]",
+					]
+				`);
 		});
 
 		it("needs Manage Server, and is in /settings", async () => {
 			const s = await play([
-				{ as: "member", in: "general", slash: "speedrun" },
+				{ as: "member", in: "general", slash: "speedrun-setup" },
 				{ expect: { last: { contains: "Manage Server" } } },
 				{ as: "owner", slash: "settings" },
 				{ click: 9 },
@@ -322,9 +322,9 @@ describe("speedrun", () => {
 			replies.push(await text(s, "owner", cmd));
 		expect(replies).toMatchInlineSnapshot(`
 			[
-			  "<@<user:owner>>, \`ip!speedrun set\` has a new home. The speedrun.com game is chosen in one place now: </speedrun:<id>>, with **Choose a game**, the Default category menu and **Turn off**.",
-			  "<@<user:owner>>, \`ip!speedrun disable\` has a new home. The speedrun.com game is chosen in one place now: </speedrun:<id>>, with **Choose a game**, the Default category menu and **Turn off**.",
-			  "<@<user:owner>>, \`ip!speedrun rules\` has a new home. A category's rules are under </wr:<id>>: press **Rules** on its answer.",
+			  "<@<user:owner>>, \`ip!speedrun set\` has a new home. The speedrun.com game is chosen in one place now: </speedrun-setup:<id>>, with **Choose a game**, the Default category menu and **Turn off**.",
+			  "<@<user:owner>>, \`ip!speedrun disable\` has a new home. The speedrun.com game is chosen in one place now: </speedrun-setup:<id>>, with **Choose a game**, the Default category menu and **Turn off**.",
+			  "<@<user:owner>>, \`ip!speedrun rules\` has a new home. A category's rules are under </speedrun wr:<id>>: press **Rules** on its answer.",
 			]
 		`);
 		expect(await stored(s)).toEqual({
@@ -337,7 +337,7 @@ describe("speedrun", () => {
 		it("/wr: the record, then Leaderboard and Rules, only for whoever presses them", async () => {
 			const s = await play([
 				...SET_GAME,
-				{ as: "member", slash: "wr" },
+				{ as: "member", slash: "speedrun wr" },
 				{ click: "Leaderboard" },
 				{ click: "Rules" },
 			]);
@@ -351,7 +351,7 @@ describe("speedrun", () => {
 				...SET_GAME,
 				{
 					as: "member",
-					slash: "wr",
+					slash: "speedrun wr",
 					options: { category: "all red berries" },
 				},
 				{ expect: { last: { contains: "All Red Berries" } } },
@@ -382,6 +382,13 @@ describe("speedrun", () => {
 			expect(
 				await text(s, "member", "ip!leaderboard 2 all red berries"),
 			).toContain("Slower");
+			// a place as "#2" or "2nd" too, and by its /speedrun name
+			for (const typed of [
+				"ip!leaderboard #2",
+				"ip!leaderboard 2nd",
+				"ip!speedrun leaderboard #2 all red berries",
+			])
+				expect(await text(s, "member", typed)).toContain("Slower");
 			expect(
 				await text(s, "member", "ip!leaderboard 5"),
 			).toMatchInlineSnapshot(
@@ -391,8 +398,31 @@ describe("speedrun", () => {
 				expect(
 					await text(s, "member", "ip!leaderboard " + place),
 				).toMatchInlineSnapshot(
-					`"<@<user:member>>, <:error:0> A place is a whole number from 1, like \`ip!leaderboard 2\`."`,
+					`"<@<user:member>>, <:error:0> A place is a whole number from 1, like </speedrun leaderboard:<id>> \`place:2\`."`,
 				);
+		});
+
+		it("/speedrun leaderboard and /speedrun pb: a place, a runner", async () => {
+			const s = await play([
+				...SET_GAME,
+				{
+					as: "member",
+					slash: "speedrun leaderboard",
+					options: { place: 2 },
+				},
+				{ expect: { last: { contains: "Slower" } } },
+				{ as: "member", slash: "speedrun leaderboard" },
+				{ expect: { last: { contains: "## 🏆 Any%" } } },
+				{
+					as: "member",
+					slash: "speedrun pb",
+					options: { runner: "fast" },
+				},
+				{ expect: { last: { contains: "27m:05.500s" } } },
+			]);
+			expect(await text(s, "member", "ip!speedrun pb fast")).toContain(
+				"Fast",
+			);
 		});
 
 		it("pb: a runner's best, by their speedrun.com name in any case", async () => {
@@ -450,7 +480,7 @@ describe("speedrun", () => {
 			const s = await play(
 				[
 					...SET_GAME,
-					{ as: "member", slash: "wr" },
+					{ as: "member", slash: "speedrun wr" },
 					{ click: "Rules" },
 				],
 				{
@@ -515,7 +545,7 @@ describe("speedrun", () => {
 		expect(
 			await replyTo(t.discord, general, guild.owner, "sr speedrun set x"),
 		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, \`sr speedrun set\` has a new home. The speedrun.com game is chosen in one place now: </speedrun:<id>>, with **Choose a game**, the Default category menu and **Turn off**."`,
+			`"<@<user:owner>>, \`sr speedrun set\` has a new home. The speedrun.com game is chosen in one place now: </speedrun-setup:<id>>, with **Choose a game**, the Default category menu and **Turn off**."`,
 		);
 	});
 

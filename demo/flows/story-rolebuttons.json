@@ -62,7 +62,7 @@
 			"after": {
 				"as": "admin",
 				"in": "roles",
-				"slash": "panel",
+				"slash": "rolebuttons",
 				"note": "A private builder: the message as it will look, and a menu to add role buttons."
 			}
 		},

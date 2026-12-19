@@ -157,7 +157,7 @@ export async function saveTyped(
 	});
 }
 
-/** Why what was typed isn't a command, in a sentence. `editWith`: /command as the reader types it. */
+/** Why what was typed isn't a command, in a sentence. `editWith`: /savedreplies as the reader types it. */
 export function problemText(
 	t: Catalog,
 	problem: Problem,
@@ -185,7 +185,7 @@ export function problemText(
 
 /**
  * What a save that didn't make a command says; undefined when it did (or deleted one).
- * `editWith`: /command as the reader types it.
+ * `editWith`: /savedreplies as the reader types it.
  */
 export function whyNot(
 	t: Catalog,

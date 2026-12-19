@@ -82,7 +82,7 @@
 				{
 					"as": "admin",
 					"in": "help",
-					"slash": "command",
+					"slash": "savedreplies",
 					"note": "The saved replies."
 				},
 				{
@@ -230,7 +230,7 @@
 				{
 					"as": "admin",
 					"in": "roles",
-					"slash": "panel"
+					"slash": "rolebuttons"
 				},
 				{
 					"select": ["Minecraft", "Valorant"],

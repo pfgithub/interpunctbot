@@ -258,7 +258,7 @@ export const en = defineCatalog({
 	panel: {
 		/** the settings area */
 		area: {
-			name: "Ranks",
+			name: "Quickrank",
 		},
 		/** /settings' line for it */
 		summary: (n: number): Plain =>

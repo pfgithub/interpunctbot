@@ -82,7 +82,7 @@ describe("panels on the wire", () => {
 		pressComponent(t.discord, msg, user, customId);
 
 	describe("slash forms", () => {
-		it("/panel for the owner and for a member; /button and /give (gone)", async () => {
+		it("/rolebuttons for the owner and for a member; /button and /give (gone)", async () => {
 			const s = setup();
 			const mark = t.discord.mark();
 			const run = async (
@@ -99,8 +99,8 @@ describe("panels on the wire", () => {
 				await t.discord.waitForInteractionResponse(ix);
 				await settle();
 			};
-			await run(s.owner, "panel", []);
-			await run(s.alice, "panel", []);
+			await run(s.owner, "rolebuttons", []);
+			await run(s.alice, "rolebuttons", []);
 			await run(s.owner, "button", [
 				{
 					type: 1,

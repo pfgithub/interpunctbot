@@ -1,5 +1,5 @@
-// `/speedrun` (or `ip!speedrun`, and the /settings page): the server's speedrun.com game and
-// the category /wr shows by default. Choose a game (a form: its page or short name), a menu
+// `/speedrun-setup` (or `ip!speedrun setup`, and the /settings page): the server's
+// speedrun.com game and the category /speedrun wr shows by default. Choose a game (a form: its page or short name), a menu
 // of its categories, Turn off. The old `speedrun set` and `speedrun disable` say where they
 // went (commands.ts).
 //
@@ -106,7 +106,7 @@ function triedProblem(
 
 function render(state: State, ctx: Ctx) {
 	const { game, categories } = state;
-	const wr = slashMention("wr");
+	const wr = slashMention("speedrun wr");
 	const t = ctx.t.speedrun.panel;
 	const tried = state.tried && [
 		textBlock(
@@ -203,7 +203,7 @@ const form = (t: Catalog, typed: string | undefined) =>
 export const speedrunPanel = element<State, Msg, InServer>({
 	kind: "SPEEDRUN",
 	home: (ctx) => loadState(ctx.guild.id),
-	openedBy: { slash: "speedrun", text: "speedrun" },
+	openedBy: { slash: "speedrun-setup", text: "speedrun setup" },
 	requires,
 	// "c" for the category menu, "g" for Choose a game (a form's fields come after its tag)
 	encode: (msg) => [msg.t === "choose" ? "g" : msg.t[0]!],
@@ -285,8 +285,15 @@ async function chooseGame(
 	};
 }
 
+/**
+ * The settings panel. Discord shows a slash command to whoever may use it, for the whole
+ * command and its subcommands alike, so it isn't under /speedrun (for everyone): it's
+ * /speedrun-setup, for Manage Server. Its text form is `speedrun setup`, or `speedrun` alone.
+ */
 export const speedrunCommand: Command = command({
-	name: "speedrun",
+	name: "speedrun setup",
+	text: { aliases: ["speedrun"] },
+	slash: { name: "speedrun-setup" },
 	docs: {
 		path: "/help/speedrun/setup",
 		description: (t) => t.speedrun.panel.description,

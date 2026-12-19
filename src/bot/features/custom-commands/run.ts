@@ -9,7 +9,7 @@ import {
 	designLayout,
 	code,
 	fail,
-	nameCommand,
+	callOf,
 	reply,
 	userMarkdown,
 	type Response,
@@ -18,6 +18,7 @@ import {
 	typedCommand,
 } from "../../framework";
 import { answerView } from "./message-menu";
+import { savedRepliesCommand } from "./panel";
 import { sendPanel } from "../panels/send";
 import { runQuoteList } from "./quote-lists";
 import { commandsOf, loadCustomCommands, type CustomCommand } from "./storage";
@@ -32,6 +33,11 @@ const USAGE_KEY: Record<CustomCommand["type"], string> = {
 	panel: "sendpanel",
 };
 
+/** Counts a run of `c` by its type only: the name is user content. */
+export function countRun(ctx: Ctx, c: CustomCommand): void {
+	ctx.count("custom_command", USAGE_KEY[c.type]);
+}
+
 export const runCustomCommand: TextFallback = {
 	usageName: "custom_command",
 	async run(ctx, commandText) {
@@ -44,8 +50,7 @@ export const runCustomCommand: TextFallback = {
 		for (const [name, c] of byLength) {
 			const args = argsAfter(commandText, name);
 			if (args === undefined) continue;
-			// the type only: the name is user content
-			ctx.count("custom_command", USAGE_KEY[c.type]);
+			countRun(ctx, c);
 			switch (c.type) {
 				case "quotes":
 					return runQuoteList(
@@ -71,12 +76,12 @@ export const runCustomCommand: TextFallback = {
 };
 
 /**
- * A saved reply, typed: its text as the server wrote it, as a reply to the typed command
- * (no "@member," before it, no ping). Typed as a reply to someone's message, it answers that
+ * A saved reply, typed (or by /reply, reply.ts): its text as the server wrote it, as a reply
+ * to the typed command (no "@member," before it, no ping). Typed as a reply to someone's message, it answers that
  * message instead, as Answer with a saved reply does: a reply that notifies its author,
  * with who answered under it.
  */
-async function runReply(
+export async function runReply(
 	ctx: Ctx,
 	name: string,
 	c: Extract<CustomCommand, { type: "reply" }>,
@@ -91,7 +96,7 @@ async function runReply(
 	if (!design && !c.text.trim())
 		return fail(
 			ctx.t.customCommands.run.noText(
-				await nameCommand(ctx, { slash: "command" }),
+				await callOf(ctx, savedRepliesCommand),
 			),
 		);
 	const question = await questionOf(ctx);

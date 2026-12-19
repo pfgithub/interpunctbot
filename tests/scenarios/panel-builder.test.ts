@@ -24,7 +24,7 @@ const WORLD: World = {
 	emojis: ["cool", "wave"],
 };
 
-describe("/panel builder", () => {
+describe("/rolebuttons builder", () => {
 	const t = useBot();
 
 	it("a role button takes the emoji named like its role; its emoji menu lists the server's", async () => {
@@ -48,10 +48,10 @@ describe("/panel builder", () => {
 					session.names(),
 				),
 			);
-		await step({ slash: "panel" });
+		await step({ slash: "rolebuttons" });
 		await step({ select: ["Cool"], placeholder: "Add role buttons" });
 		expect(text()).toMatchInlineSnapshot(`
-			"inter·punct (only owner, edited, owner used /panel):
+			"inter·punct (only owner, edited, owner used /rolebuttons):
 			  ## 🔘 A message with buttons
 			  -# Members press a role's button to get it, and again to take it off. Press a button to change it.
 			  -# No text yet: **Write the text** puts a line above the buttons.
@@ -64,7 +64,7 @@ describe("/panel builder", () => {
 		`);
 		await step({ click: "Cool" });
 		expect(text()).toMatchInlineSnapshot(`
-			"inter·punct (only owner, edited, owner used /panel):
+			"inter·punct (only owner, edited, owner used /rolebuttons):
 			  ## Button 1 of 1
 			  Gives @Cool to whoever presses it, and takes it back when they press it again.
 			  [:cool: Cool]
@@ -144,12 +144,12 @@ describe("/panel builder", () => {
 	it("a role chosen again, Save and Post a copy: what happened shows under the preview", async () => {
 		const { session, builder } = await server();
 		await play(session, [
-			{ as: "owner", in: "general", slash: "panel" },
+			{ as: "owner", in: "general", slash: "rolebuttons" },
 			{ select: ["Cool"], placeholder: "Add role buttons" },
 			{ select: ["Cool"], placeholder: "Add role buttons" },
 		]);
 		expect(builder()).toMatchInlineSnapshot(`
-			"inter·punct (only owner, edited, owner used /panel):
+			"inter·punct (only owner, edited, owner used /rolebuttons):
 			  ## 🔘 A message with buttons
 			  -# Members press a role's button to get it, and again to take it off. Press a button to change it.
 			  -# No text yet: **Write the text** puts a line above the buttons.
@@ -163,7 +163,7 @@ describe("/panel builder", () => {
 		`);
 		await play(session, [{ click: "Post" }, { click: "Save" }]);
 		expect(builder()).toMatchInlineSnapshot(`
-			"inter·punct (only owner, edited, owner used /panel):
+			"inter·punct (only owner, edited, owner used /rolebuttons):
 			  ## 🔘 A message with buttons
 			  -# Posted in #general: **Save** changes it there. Press a button to change it.
 			  -# No text yet: **Write the text** puts a line above the buttons.
@@ -180,7 +180,7 @@ describe("/panel builder", () => {
 			{ click: "Post a copy" },
 		]);
 		expect(builder()).toMatchInlineSnapshot(`
-			"inter·punct (only owner, edited, owner used /panel):
+			"inter·punct (only owner, edited, owner used /rolebuttons):
 			  ## 🔘 A message with buttons
 			  -# Posted in #general: **Save** changes it there. Press a button to change it.
 			  -# No text yet: **Write the text** puts a line above the buttons.
@@ -226,7 +226,7 @@ describe("/panel builder", () => {
 		const { session, last, builder } = await server();
 		const broken = design(1).slice(0, 20);
 		await play(session, [
-			{ as: "owner", in: "general", slash: "panel" },
+			{ as: "owner", in: "general", slash: "rolebuttons" },
 			{ click: "Write the text" },
 			{ submit: { Text: broken } },
 		]);
@@ -236,7 +236,7 @@ describe("/panel builder", () => {
 			  -# The text stays as you typed it, and can't be posted until that's fixed."
 		`);
 		expect(builder()).toMatchInlineSnapshot(`
-			"inter·punct (only owner, edited, owner used /panel):
+			"inter·punct (only owner, edited, owner used /rolebuttons):
 			  ## 🔘 A message with buttons
 			  -# Members press a role's button to get it, and again to take it off.
 			  ipd1.i65WKqksSFWyMjT
@@ -269,7 +269,7 @@ describe("/panel builder", () => {
 	it("the text: too long, or a design whose link buttons join the buttons, as many as fit", async () => {
 		const { session, last, builder } = await server();
 		await play(session, [
-			{ as: "owner", in: "general", slash: "panel" },
+			{ as: "owner", in: "general", slash: "rolebuttons" },
 			{ click: "Write the text" },
 		]);
 		expect(form(session)).toMatchInlineSnapshot(`
@@ -294,7 +294,7 @@ describe("/panel builder", () => {
 			{ submit: { Text: design(1, 1) } },
 		]);
 		expect(builder()).toMatchInlineSnapshot(`
-			"inter·punct (only owner, edited, owner used /panel):
+			"inter·punct (only owner, edited, owner used /rolebuttons):
 			  ## 🔘 A message with buttons
 			  -# Members press a role's button to get it, and again to take it off. Press a button to change it.
 			  -# ✨ A design from the website: it shows in full once posted.
@@ -311,7 +311,7 @@ describe("/panel builder", () => {
 			{ submit: { Text: design(1, 4) } },
 		]);
 		expect(builder()).toMatchInlineSnapshot(`
-			"inter·punct (only owner, edited, owner used /panel):
+			"inter·punct (only owner, edited, owner used /rolebuttons):
 			  ## 🔘 A message with buttons
 			  -# Members press a role's button to get it, and again to take it off. Press a button to change it.
 			  -# ✨ A design from the website: it shows in full once posted.
@@ -330,7 +330,7 @@ describe("/panel builder", () => {
 	it("a design with too many parts for its buttons isn't posted", async () => {
 		const { session, last } = await server();
 		await play(session, [
-			{ as: "owner", in: "general", slash: "panel" },
+			{ as: "owner", in: "general", slash: "rolebuttons" },
 			{ click: "Write the text" },
 			{ submit: { Text: design(36) } },
 			{ select: ["Cool"], placeholder: "Add role buttons" },
@@ -358,7 +358,9 @@ describe("/panel builder", () => {
 
 	it("link buttons: a link that can't be opened is kept as typed and its button says what's wrong; a button needs text or an emoji", async () => {
 		const { session, last, builder } = await server();
-		await play(session, [{ as: "owner", in: "general", slash: "panel" }]);
+		await play(session, [
+			{ as: "owner", in: "general", slash: "rolebuttons" },
+		]);
 		const answers: string[] = [];
 		for (const [label, link] of [
 			["A", "not a link"],
@@ -385,7 +387,7 @@ describe("/panel builder", () => {
 			]
 		`);
 		expect(builder()).toMatchInlineSnapshot(`
-			"inter·punct (only owner, edited, owner used /panel):
+			"inter·punct (only owner, edited, owner used /rolebuttons):
 			  ## 🔘 A message with buttons
 			  -# Members press a role's button to get it, and again to take it off. Press a button to change it.
 			  -# No text yet: **Write the text** puts a line above the buttons.
@@ -397,7 +399,7 @@ describe("/panel builder", () => {
 		`);
 		await play(session, [{ click: "⚠️ A" }]);
 		expect(builder()).toMatchInlineSnapshot(`
-			"inter·punct (only owner, edited, owner used /panel):
+			"inter·punct (only owner, edited, owner used /rolebuttons):
 			  ## Button 1 of 3
 			  Opens not a link.
 			  -# ⚠️ Invalid URL. URL must start with \`http://\` or \`https://\`
@@ -418,7 +420,7 @@ describe("/panel builder", () => {
 			{ click: "🔗 A" },
 		]);
 		expect(builder()).toMatchInlineSnapshot(`
-			"inter·punct (only owner, edited, owner used /panel):
+			"inter·punct (only owner, edited, owner used /rolebuttons):
 			  ## Button 1 of 1
 			  Opens https://example.com.
 			  [🔗 A]
@@ -543,7 +545,7 @@ describe("/panel builder", () => {
 				guild.owner.id,
 			);
 			await play(session, [
-				{ as: "owner", in: "general", slash: "panel" },
+				{ as: "owner", in: "general", slash: "rolebuttons" },
 				{ select: ["long"], placeholder: "Or open a saved panel" },
 				{ click: "Post" },
 			]);
@@ -570,7 +572,7 @@ describe("/panel builder", () => {
 			const { guild, session, builder } = await server();
 			await saved(guild);
 			await play(session, [
-				{ as: "owner", in: "general", slash: "panel" },
+				{ as: "owner", in: "general", slash: "rolebuttons" },
 			]);
 			const menu = allComponents(
 				session
@@ -588,7 +590,7 @@ describe("/panel builder", () => {
 				{ select: ["rules"], placeholder: "Or open a saved panel" },
 			]);
 			expect(builder()).toMatchInlineSnapshot(`
-				"inter·punct (only owner, edited, owner used /panel):
+				"inter·punct (only owner, edited, owner used /rolebuttons):
 				  ## 🔘 A message with buttons
 				  -# Members press a role's button to get it, and again to take it off. Press a button to change it.
 				  Read the rules
@@ -619,7 +621,7 @@ describe("/panel builder", () => {
 			const { guild, session, last } = await server();
 			await saved(guild);
 			await play(session, [
-				{ as: "owner", in: "general", slash: "panel" },
+				{ as: "owner", in: "general", slash: "rolebuttons" },
 			]);
 			await t.bot.query("delete from panels where name = ?", ["rules"]);
 			await play(session, [
@@ -655,7 +657,7 @@ describe("/panel builder", () => {
 		/** `user` chooses the role `name` (or the one with id `id`) in a builder of their own. */
 		const choose = async (user: string, name: string, id = name) => {
 			await play(session, [
-				{ as: user, in: "general", slash: "panel" },
+				{ as: user, in: "general", slash: "rolebuttons" },
 				{ select: [id], placeholder: "Add role buttons" },
 			]);
 			answers.push(`${user}, ${name}: ${last(user)}`);
@@ -709,7 +711,7 @@ describe("/panel builder", () => {
 			await t.discord.eventsHandled();
 			const session = panelSession(t.discord, guild);
 			await play(session, [
-				{ as: "owner", in: "general", slash: "panel" },
+				{ as: "owner", in: "general", slash: "rolebuttons" },
 				{ select: ["Red", "Blue"], placeholder: "Add role buttons" },
 				{ select: options, placeholder: "Options" },
 				{ click: "Post" },
@@ -817,7 +819,7 @@ describe("/panel builder", () => {
 	it("Type an emoji…: a button takes a unicode emoji", async () => {
 		const { session, builder } = await server();
 		await play(session, [
-			{ as: "owner", in: "general", slash: "panel" },
+			{ as: "owner", in: "general", slash: "rolebuttons" },
 			{ select: ["Cool"], placeholder: "Add role buttons" },
 			{ click: "Cool" },
 			{ select: ["Type an emoji…"], placeholder: "No emoji" },
@@ -835,7 +837,7 @@ describe("/panel builder", () => {
 			await t.discord.eventsHandled();
 			session.users.set("mod", mod);
 			await play(session, [
-				{ as: "owner", in: "general", slash: "panel" },
+				{ as: "owner", in: "general", slash: "rolebuttons" },
 				{ select: ["Cool"], placeholder: "Add role buttons" },
 				{ click: "Post" },
 				{ as: "mod", menu: "interpunct", on: { contains: "[Cool]" } },
@@ -852,7 +854,7 @@ describe("/panel builder", () => {
 		it("a message whose buttons were taken off since the menu opened", async () => {
 			const { session, last } = await server();
 			await play(session, [
-				{ as: "owner", in: "general", slash: "panel" },
+				{ as: "owner", in: "general", slash: "rolebuttons" },
 				{ select: ["Cool"], placeholder: "Add role buttons" },
 				{ click: "Write the text" },
 				{ submit: { Text: "Pick a role" } },

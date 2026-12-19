@@ -30,7 +30,7 @@ const world = {
 	],
 };
 
-describe("saved replies: /command and the message menu", () => {
+describe("saved replies: /savedreplies and the message menu", () => {
 	const t = useBot();
 
 	/** Plays the steps; every one must succeed. */
@@ -56,14 +56,14 @@ describe("saved replies: /command and the message menu", () => {
 		const posted = t.discord.calls.find(
 			(c) =>
 				c.route === "POST /applications/:app/commands" &&
-				c.body.name === "command",
+				c.body.name === "savedreplies",
 		);
 		expect(posted?.body.options ?? []).toEqual([]);
 	});
 
 	it("the panel adds a reply, edits its text and name, and an empty text deletes it", async () => {
 		const s = await play([
-			{ as: "mod", in: "help", slash: "command" },
+			{ as: "mod", in: "help", slash: "savedreplies" },
 			{ expect: { last: { contains: "None yet" } } },
 			{ click: "Add a reply" },
 			{ submit: { Name: "Apply", Reply: "Fill in\nthe form" } },
@@ -112,7 +112,7 @@ describe("saved replies: /command and the message menu", () => {
 
 	it("a built-in name or one that's taken: the reply is kept as typed, doesn't run, and runs once fixed", async () => {
 		const s = await play([
-			{ as: "mod", in: "help", slash: "command" },
+			{ as: "mod", in: "help", slash: "savedreplies" },
 			{ click: "Add a reply" },
 			{ submit: { Name: "rules", Reply: "Be nice" } },
 			{ click: "Add a reply" },
@@ -120,8 +120,8 @@ describe("saved replies: /command and the message menu", () => {
 		]);
 		expect(lastMessage(s, "help", "mod")).toMatchInlineSnapshot(`
 			"inter·punct (only mod, mod used a component):
-			  :warning: There's already a command named \`rules\`: choose another name, or edit that one with /command.
-			  -# Kept as you typed it in /command: it doesn't run until that's fixed with its **Edit**."
+			  :warning: There's already a command named \`rules\`: choose another name, or edit that one with /savedreplies.
+			  -# Kept as you typed it in /savedreplies: it doesn't run until that's fixed with its **Edit**."
 		`);
 		await s.run({ click: "Add a reply" });
 		await s.run({ submit: { Name: "help", Reply: "x" } });
@@ -134,7 +134,7 @@ describe("saved replies: /command and the message menu", () => {
 			" 2": { type: "draft", of: "reply", name: "help", value: "x" },
 		});
 		expect(panelOf(s)).toMatchInlineSnapshot(`
-			"inter·punct (only mod, edited, mod used /command):
+			"inter·punct (only mod, edited, mod used /savedreplies):
 			  ## 💬 Saved replies
 			  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
 			  **\`ip!help\`** doesn't run yet
@@ -143,7 +143,7 @@ describe("saved replies: /command and the message menu", () => {
 			  **\`ip!rules\`**
 			  > Be nice
 			  **\`ip!rules\`** doesn't run yet
-			  -# ⚠️ There's already a command named \`rules\`: choose another name, or edit that one with /command.
+			  -# ⚠️ There's already a command named \`rules\`: choose another name, or edit that one with /savedreplies.
 			  > Other
 			  [‹ All settings]
 			  [Edit]
@@ -157,7 +157,7 @@ describe("saved replies: /command and the message menu", () => {
 		await s.run({ as: "member", in: "help", send: "ip!lists list" });
 		expect(lastMessage(s, "help", "member")).not.toContain("Other");
 		// its Edit opens the form as it was typed; another name makes it a reply
-		await s.run({ as: "mod", in: "help", slash: "command" });
+		await s.run({ as: "mod", in: "help", slash: "savedreplies" });
 		await s.run({ click: 4 });
 		expect(formValues(s)).toEqual({ name: "RULES", text: "Other" });
 		await s.run({ submit: { Name: "others" } });
@@ -176,12 +176,12 @@ describe("saved replies: /command and the message menu", () => {
 		const session = panelSession(t.discord, s.guild);
 		// rules is deleted: nothing is wrong with the kept one any more
 		await playOn(session, [
-			{ as: "owner", in: "help", slash: "command" },
+			{ as: "owner", in: "help", slash: "savedreplies" },
 			{ click: 2 },
 			{ submit: { Reply: "" } },
 		]);
 		expect(panelOf(session, "owner")).toMatchInlineSnapshot(`
-			"inter·punct (only owner, edited, owner used /command):
+			"inter·punct (only owner, edited, owner used /savedreplies):
 			  ## 💬 Saved replies
 			  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
 			  **\`ip!rules\`** doesn't run yet
@@ -210,9 +210,11 @@ describe("saved replies: /command and the message menu", () => {
 		);
 		t.discord.deliverGuild(guild);
 		const session = panelSession(t.discord, guild);
-		await playOn(session, [{ as: "owner", in: "help", slash: "command" }]);
+		await playOn(session, [
+			{ as: "owner", in: "help", slash: "savedreplies" },
+		]);
 		expect(lastMessage(session, "help", "owner")).toMatchInlineSnapshot(`
-			"inter·punct (only owner, owner used /command):
+			"inter·punct (only owner, owner used /savedreplies):
 			  ## 💬 Saved replies
 			  -# Anyone can type one after the prefix, like \`pls rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
 			  **\`pls rules\`**
@@ -248,7 +250,7 @@ describe("saved replies: /command and the message menu", () => {
 
 	it("with many long replies, /command shows the ones that fit and names some of the rest", async () => {
 		const s = await seeded(manyReplies(60));
-		const ix = t.discord.slashCommand(s.channel, s.owner, "command");
+		const ix = t.discord.slashCommand(s.channel, s.owner, "savedreplies");
 		const answer = await t.discord.waitForInteractionResponse(ix);
 		const text = textOf(answer.data);
 		// each reply shown has an Edit button; the others after "And", 20 by name
@@ -267,7 +269,7 @@ describe("saved replies: /command and the message menu", () => {
 			maths: { type: "quotes", pasteId: "AbCd1234" },
 			roles: { type: "panel", panelName: "rp" },
 		});
-		const ix = t.discord.slashCommand(s.channel, s.owner, "command");
+		const ix = t.discord.slashCommand(s.channel, s.owner, "savedreplies");
 		const answer = await t.discord.waitForInteractionResponse(ix);
 		expect(textOf(answer.data)).toContain(
 			"**`ip!maths`** 📜 a quote list\n-# A random quote from <https://pastebin.com/AbCd1234>",
@@ -279,7 +281,7 @@ describe("saved replies: /command and the message menu", () => {
 
 	it("Add a quote list stores the paste's id; Edit changes the link and the name; an empty link deletes it", async () => {
 		const s = await play([
-			{ as: "mod", in: "help", slash: "command" },
+			{ as: "mod", in: "help", slash: "savedreplies" },
 			{ click: "Add a quote list" },
 			{
 				submit: {
@@ -308,7 +310,9 @@ describe("saved replies: /command and the message menu", () => {
 	}, 60_000);
 
 	it("a quote list's link: a pastebin.com link or a bare id; anything else is kept as typed", async () => {
-		const s = await play([{ as: "mod", in: "help", slash: "command" }]);
+		const s = await play([
+			{ as: "mod", in: "help", slash: "savedreplies" },
+		]);
 		for (const [name, link] of [
 			["a", "https://pastebin.com/"],
 			["b", "https://pastebin.com/AbCd12345"],
@@ -352,7 +356,7 @@ describe("saved replies: /command and the message menu", () => {
 		const s = await seeded({ roles: { type: "panel", panelName: "rp" } });
 		const session = panelSession(t.discord, s.guild);
 		await playOn(session, [
-			{ as: "owner", in: "help", slash: "command" },
+			{ as: "owner", in: "help", slash: "savedreplies" },
 			{ click: "Edit" },
 			{ submit: { Name: "getroles" } },
 		]);
@@ -370,7 +374,7 @@ describe("saved replies: /command and the message menu", () => {
 		});
 		const session = panelSession(t.discord, s.guild);
 		await playOn(session, [
-			{ as: "owner", in: "help", slash: "command" },
+			{ as: "owner", in: "help", slash: "savedreplies" },
 			{ click: 2 },
 			{ submit: { Name: "Rules" } },
 		]);
@@ -395,7 +399,7 @@ describe("saved replies: /command and the message menu", () => {
 
 	it("/command needs Manage Server", async () => {
 		await play([
-			{ as: "member", in: "help", slash: "command" },
+			{ as: "member", in: "help", slash: "savedreplies" },
 			{ expect: { last: { contains: "Manage Server" } } },
 		]);
 	}, 60_000);
@@ -423,8 +427,8 @@ describe("saved replies: /command and the message menu", () => {
 		await s.run({ submit: { Name: "Lines" } });
 		expect(lastMessage(s, "help", "mod")).toMatchInlineSnapshot(`
 			"inter·punct (only mod, mod used a component):
-			  :warning: There's already a command named \`lines\`: choose another name, or edit that one with /command.
-			  -# Kept as you typed it in /command: it doesn't run until that's fixed with its **Edit**."
+			  :warning: There's already a command named \`lines\`: choose another name, or edit that one with /savedreplies.
+			  -# Kept as you typed it in /savedreplies: it doesn't run until that's fixed with its **Edit**."
 		`);
 		expect(await stored(s.guild.id)).toEqual({
 			lines: { type: "reply", text: "Line one\nLine two" },
@@ -439,7 +443,7 @@ describe("saved replies: /command and the message menu", () => {
 
 	it("Answer with a saved reply: a reply to the question that notifies who asked, and nothing else", async () => {
 		const s = await play([
-			{ as: "mod", in: "help", slash: "command" },
+			{ as: "mod", in: "help", slash: "savedreplies" },
 			{ click: "Add a reply" },
 			{
 				submit: {
@@ -479,7 +483,7 @@ describe("saved replies: /command and the message menu", () => {
 
 	it("Answer with a saved reply where the bot can't send: says so, and nothing is reported", async () => {
 		const s = await play([
-			{ as: "mod", in: "help", slash: "command" },
+			{ as: "mod", in: "help", slash: "savedreplies" },
 			{ click: "Add a reply" },
 			{ submit: { Name: "apply", Reply: "Fill in the form" } },
 			{
@@ -525,7 +529,7 @@ describe("saved replies: /command and the message menu", () => {
 			},
 		};
 		const added: Step[] = [
-			{ as: "mod", in: "help", slash: "command" },
+			{ as: "mod", in: "help", slash: "savedreplies" },
 			{ click: "Add a reply" },
 			{ submit: { Name: "apply", Reply: "Fill in the form" } },
 		];
@@ -564,7 +568,7 @@ describe("saved replies: /command and the message menu", () => {
 	it('a long saved reply is cut to keep its "Answered by" line', async () => {
 		const long = "y".repeat(1990);
 		await play([
-			{ as: "mod", in: "help", slash: "command" },
+			{ as: "mod", in: "help", slash: "savedreplies" },
 			{ click: "Add a reply" },
 			{ submit: { Name: "long", Reply: long } },
 			{
@@ -608,7 +612,7 @@ describe("saved replies: /command and the message menu", () => {
 		const answer = await t.discord.waitForInteractionResponse(ix);
 		const form = answer.data as { custom_id: string };
 		expect(JSON.stringify(form)).toContain(
-			"Its name, as typed after the prefix. This server has 30 saved replies; /command lists them.",
+			"Its name, as typed after the prefix. This server has 30 saved replies; /reply lists them.",
 		);
 		const mark = t.discord.mark();
 		t.discord.submitLabelledModal(s.channel, s.owner, form.custom_id, {
@@ -639,7 +643,7 @@ describe("saved replies: /command and the message menu", () => {
 	it("a name of only spaces and a reply longer than a message are kept as typed; an edit of a reply removed meanwhile saves it again", async () => {
 		const long = "y".repeat(2001);
 		const s = await play([
-			{ as: "mod", in: "help", slash: "command" },
+			{ as: "mod", in: "help", slash: "savedreplies" },
 			{ click: "Add a reply" },
 			{ submit: { Name: "   ", Reply: "Be nice" } },
 			{ expect: { last: { contains: "Give it a name" } } },
@@ -661,12 +665,12 @@ describe("saved replies: /command and the message menu", () => {
 		await s.run({ as: "member", in: "help", send: "ip!long" });
 		expect(lastMessage(s, "help", "member")).not.toContain("yyyy");
 		await play([
-			{ as: "mod", in: "help", slash: "command" },
+			{ as: "mod", in: "help", slash: "savedreplies" },
 			{ click: "Add a reply" },
 			{ submit: { Name: "apply", Reply: "Fill in the form" } },
 			// the mod opens its form; the owner deletes the reply meanwhile
 			{ click: "Edit" },
-			{ as: "owner", in: "help", slash: "command" },
+			{ as: "owner", in: "help", slash: "savedreplies" },
 			{ click: "Edit" },
 			{ submit: { Reply: "" } },
 			{ as: "mod", submit: { Reply: "New text" } },
@@ -678,11 +682,11 @@ describe("saved replies: /command and the message menu", () => {
 		]);
 		// deleting one removed meanwhile
 		await play([
-			{ as: "mod", in: "help", slash: "command" },
+			{ as: "mod", in: "help", slash: "savedreplies" },
 			{ click: "Add a reply" },
 			{ submit: { Name: "apply", Reply: "Fill in the form" } },
 			{ click: "Edit" },
-			{ as: "owner", in: "help", slash: "command" },
+			{ as: "owner", in: "help", slash: "savedreplies" },
 			{ click: "Edit" },
 			{ submit: { Reply: "" } },
 			{ as: "mod", submit: { Reply: "" } },
@@ -696,12 +700,12 @@ describe("saved replies: /command and the message menu", () => {
 
 	it("Answer with a saved reply after its reply was removed: the menu's button and the open form say so", async () => {
 		const added: Step[] = [
-			{ as: "mod", in: "help", slash: "command" },
+			{ as: "mod", in: "help", slash: "savedreplies" },
 			{ click: "Add a reply" },
 			{ submit: { Name: "apply", Reply: "Fill in the form" } },
 		];
 		const removed: Step[] = [
-			{ as: "owner", in: "help", slash: "command" },
+			{ as: "owner", in: "help", slash: "savedreplies" },
 			{ click: "Edit" },
 			{ submit: { Reply: "" } },
 		];

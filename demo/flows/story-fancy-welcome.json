@@ -52,7 +52,7 @@
 				{
 					"as": "admin",
 					"in": "general",
-					"slash": "msgs setup",
+					"slash": "welcome",
 					"note": "The panel: both messages, off."
 				},
 				{

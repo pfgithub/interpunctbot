@@ -47,16 +47,19 @@ describe("help", () => {
 		expect(await text(setup(), "ip!help purge")).toMatchInlineSnapshot(`
 			"<@<user:member>>,
 			### purge
-			Usage: \`ip!purge <message count>\`
+			Usage: \`ip!purge <message count> [member] [bots] [contains text]\`
 			Permissions: You need Manage Messages in the channel. inter·punct needs Manage Messages.
-			Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
-			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. <@<user:bot>> needs Manage Messages in the channel.
+			Delete the last messages in this channel, skipping pinned ones; filter by member, bots or text.
+			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Pinned messages count toward the number but are kept.
+			To delete only some of the last messages, add filters: a member, **bots** (messages from bots and webhooks), or **contains** and a text (in any case, at most 25 characters). Only messages that match every filter go; the question lists them. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. <@<user:bot>> needs Manage Messages in the channel.
 			To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → interpunct → Delete from here down.
 			### Common problems
 			- "inter·punct needs the Manage Messages permission in this channel to use purge." → Give <@<user:bot>> Manage Messages in the channel.
 			- "That message is more than 100 messages up" → Delete from a message further down, then again.
 			**you**: ip!purge 4
 			**you**: ip!purge 101
+			**you**: ip!purge 50 bots
+			**you**: ip!purge 20 @Alice contains discord.gg
 			[On the website](<https://interpunct.info/help/channels/purge?syntax=text>)
 			⟨select: Jump to a topic⟩
 			[‹ Back] [📣 Share]"
@@ -77,16 +80,19 @@ describe("help", () => {
 		expect(await text(s, "?help purge")).toMatchInlineSnapshot(`
 			"<@<user:member>>,
 			### purge
-			Usage: \`?purge <message count>\`
+			Usage: \`?purge <message count> [member] [bots] [contains text]\`
 			Permissions: You need Manage Messages in the channel. inter·punct needs Manage Messages.
-			Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
-			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. <@<user:bot>> needs Manage Messages in the channel.
+			Delete the last messages in this channel, skipping pinned ones; filter by member, bots or text.
+			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Pinned messages count toward the number but are kept.
+			To delete only some of the last messages, add filters: a member, **bots** (messages from bots and webhooks), or **contains** and a text (in any case, at most 25 characters). Only messages that match every filter go; the question lists them. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. <@<user:bot>> needs Manage Messages in the channel.
 			To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → interpunct → Delete from here down.
 			### Common problems
 			- "inter·punct needs the Manage Messages permission in this channel to use purge." → Give <@<user:bot>> Manage Messages in the channel.
 			- "That message is more than 100 messages up" → Delete from a message further down, then again.
 			**you**: ?purge 4
 			**you**: ?purge 101
+			**you**: ?purge 50 bots
+			**you**: ?purge 20 @Alice contains discord.gg
 			[On the website](<https://interpunct.info/help/channels/purge?syntax=text>)
 			⟨select: Jump to a topic⟩
 			[‹ Back] [📣 Share]"
@@ -96,16 +102,19 @@ describe("help", () => {
 	it("/help command:purge", async () => {
 		expect(await slash(setup(), "purge")).toMatchInlineSnapshot(`
 			"### purge
-			Usage: \`/purge count:<message count>\`
+			Usage: \`/purge count:<message count> user:[member] bots:[bots] contains:[contains text]\`
 			Permissions: You need Manage Messages in the channel. inter·punct needs Manage Messages.
-			Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
-			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. <@<user:bot>> needs Manage Messages in the channel.
+			Delete the last messages in this channel, skipping pinned ones; filter by member, bots or text.
+			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Pinned messages count toward the number but are kept.
+			To delete only some of the last messages, add filters: a member, **bots** (messages from bots and webhooks), or **contains** and a text (in any case, at most 25 characters). Only messages that match every filter go; the question lists them. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. <@<user:bot>> needs Manage Messages in the channel.
 			To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → interpunct → Delete from here down.
 			### Common problems
 			- "inter·punct needs the Manage Messages permission in this channel to use purge." → Give <@<user:bot>> Manage Messages in the channel.
 			- "That message is more than 100 messages up" → Delete from a message further down, then again.
 			**you**: \`/purge count:4\`
 			**you**: \`/purge count:101\`
+			**you**: \`/purge count:50 user:bots\`
+			**you**: \`/purge count:20 user:@Alice bots:contains contains:discord.gg\`
 			[On the website](<https://interpunct.info/help/channels/purge>)
 			⟨select: Jump to a topic⟩
 			[‹ Back] [📣 Share]"
@@ -298,13 +307,14 @@ describe("help", () => {
 	});
 
 	it("/help shows a subcommand's slash form", async () => {
-		expect(await slash(setup(), "msgs pinbottom")).toMatchInlineSnapshot(`
-			"### pinbottom
-			Usage: \`/msgs pinbottom\`
-			Permissions: You need Manage Server.
-			Keep a message at the bottom of a channel: inter·punct posts it again after each new message there. Opens the list of them, to add, edit or stop one.
-			After someone sends a message in the channel, <@<user:bot>> posts the message again and deletes its previous copy, at most once every 5 seconds. Each channel can have one. The message can be text or a design from the website. It's also in \`/settings\`.
-			[On the website](<https://interpunct.info/help/channels/pinbottom>)
+		expect(await slash(setup(), "speedrun wr")).toMatchInlineSnapshot(`
+			"### speedrun wr
+			Usage: \`/speedrun wr category:[category]\`
+			Show the world record in the server's speedrun.com game, with its leaderboard and rules.
+			Shows the run in first place: time, runner, category and the runner's comment, linked to speedrun.com. Without a category, it uses the server's default category; the slash form suggests the categories as you type. Press Leaderboard for the top runs, or Rules for the category's rules: they are shown only to you.
+			**you**: \`/speedrun wr\`
+			**you**: \`/speedrun wr category:chapter 1\`
+			[On the website](<https://interpunct.info/help/speedrun/wr>)
 			⟨select: Jump to a topic⟩
 			[‹ Back] [📣 Share]"
 		`);

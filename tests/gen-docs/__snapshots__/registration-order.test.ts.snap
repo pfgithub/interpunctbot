@@ -16,6 +16,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/channels/spoiler",
     "/help/customcommands/panel",
     "/help/customcommands/quotes/list",
+    "/help/customcommands/reply",
     "/help/diagnose",
     "/help/emoji/emoji",
     "/help/fun/accept-all",
@@ -136,6 +137,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/customcommands/panel",
     "/help/customcommands/quotes",
     "/help/customcommands/quotes/list",
+    "/help/customcommands/reply",
     "/help/diagnose",
     "/help/emoji",
     "/help/emoji/emoji",
@@ -366,32 +368,81 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       },
     ],
     [
-      "speedrun",
+      "speedrun-setup",
       {
         "contexts": [
           0,
         ],
         "default_member_permissions": "32",
-        "description": "Choose the speedrun.com game for /wr and its default category, or turn the speedrun commands off.",
+        "description": "Choose the speedrun.com game for /speedrun and its default category, or turn the commands off.",
         "options": [],
         "type": 1,
       },
     ],
     [
-      "wr",
+      "speedrun",
       {
         "contexts": [
           0,
         ],
         "default_member_permissions": null,
-        "description": "Show the world record in the server's speedrun.com game, with its leaderboard and rules.",
+        "description": "World records, leaderboard places and runners' best times from speedrun.com.",
         "options": [
           {
-            "autocomplete": true,
-            "description": "A full-game category, like Any% (leave empty for the default category)",
-            "name": "category",
-            "required": false,
-            "type": 3,
+            "description": "Show the world record in the server's speedrun.com game, with its leaderboard and rules.",
+            "name": "wr",
+            "options": [
+              {
+                "autocomplete": true,
+                "description": "A full-game category, like Any% (leave empty for the default category)",
+                "name": "category",
+                "required": false,
+                "type": 3,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "description": "Show the top runs on the server's speedrun leaderboard, or the run in one place.",
+            "name": "leaderboard",
+            "options": [
+              {
+                "description": "A place on the leaderboard, like 2 (leave empty for the top 10)",
+                "min_value": 1,
+                "name": "place",
+                "required": false,
+                "type": 4,
+              },
+              {
+                "autocomplete": true,
+                "description": "A full-game category, like Any% (leave empty for the default category)",
+                "name": "category",
+                "required": false,
+                "type": 3,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "description": "Show a runner's best time in the server's speedrun game, by their speedrun.com username.",
+            "name": "pb",
+            "options": [
+              {
+                "autocomplete": false,
+                "description": "The runner's speedrun.com username",
+                "name": "runner",
+                "required": true,
+                "type": 3,
+              },
+              {
+                "autocomplete": true,
+                "description": "A full-game category, like Any% (leave empty for the default category)",
+                "name": "category",
+                "required": false,
+                "type": 3,
+              },
+            ],
+            "type": 1,
           },
         ],
         "type": 1,
@@ -546,7 +597,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       },
     ],
     [
-      "command",
+      "savedreplies",
       {
         "contexts": [
           0,
@@ -554,6 +605,33 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         "default_member_permissions": "32",
         "description": "The server's saved replies and quote lists: add one, or edit or delete one.",
         "options": [],
+        "type": 1,
+      },
+    ],
+    [
+      "reply",
+      {
+        "contexts": [
+          0,
+        ],
+        "default_member_permissions": null,
+        "description": "Post one of the server's saved replies or quote lists in the channel, or see the list of them.",
+        "options": [
+          {
+            "autocomplete": true,
+            "description": "The saved reply or quote list. Leave it out for the list.",
+            "name": "name",
+            "required": false,
+            "type": 3,
+          },
+          {
+            "autocomplete": false,
+            "description": "For a quote list: a quote's number, or words it has.",
+            "name": "words",
+            "required": false,
+            "type": 3,
+          },
+        ],
         "type": 1,
       },
     ],
@@ -747,7 +825,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       },
     ],
     [
-      "panel",
+      "rolebuttons",
       {
         "contexts": [
           0,
@@ -759,27 +837,26 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       },
     ],
     [
-      "msgs",
+      "welcome",
       {
         "contexts": [
           0,
         ],
         "default_member_permissions": "32",
-        "description": "Welcome and goodbye messages, and sending, editing and pinning the bot's messages.",
-        "options": [
-          {
-            "description": "Set up the welcome and goodbye messages: a panel with a form for each and a preview.",
-            "name": "setup",
-            "options": [],
-            "type": 1,
-          },
-          {
-            "description": "Keep a message at the bottom of a channel: inter·punct posts it again after each new message there.",
-            "name": "pinbottom",
-            "options": [],
-            "type": 1,
-          },
+        "description": "Set up the welcome and goodbye messages: a panel with a form for each and a preview.",
+        "options": [],
+        "type": 1,
+      },
+    ],
+    [
+      "pinbottom",
+      {
+        "contexts": [
+          0,
         ],
+        "default_member_permissions": "32",
+        "description": "Keep a message at the bottom of a channel: inter·punct posts it again after each new message there.",
+        "options": [],
         "type": 1,
       },
     ],
@@ -844,12 +921,20 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       "/help",
     ],
     [
-      "speedrun",
-      "/speedrun",
+      "speedrun setup",
+      "/speedrun-setup",
     ],
     [
-      "wr",
-      "/wr",
+      "speedrun wr",
+      "/speedrun wr",
+    ],
+    [
+      "speedrun leaderboard",
+      "/speedrun leaderboard",
+    ],
+    [
+      "speedrun pb",
+      "/speedrun pb",
     ],
     [
       "purge",
@@ -876,8 +961,8 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       "/ticket",
     ],
     [
-      "command",
-      "/command",
+      "savedreplies",
+      "/savedreplies",
     ],
     [
       "ping",
@@ -904,16 +989,16 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       "/minesweeper",
     ],
     [
-      "panel",
-      "/panel",
+      "rolebuttons",
+      "/rolebuttons",
     ],
     [
-      "messages",
-      "/msgs setup",
+      "welcome",
+      "/welcome",
     ],
     [
       "pinbottom",
-      "/msgs pinbottom",
+      "/pinbottom",
     ],
     [
       "rank",
@@ -930,6 +1015,10 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     [
       "diagnose",
       "/diagnose",
+    ],
+    [
+      "reply",
+      "/reply",
     ],
   ],
 }

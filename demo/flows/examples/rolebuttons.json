@@ -1,6 +1,6 @@
 {
-	"name": "Example: panel",
-	"command": "panel",
+	"name": "Example: rolebuttons",
+	"command": "rolebuttons",
 	"form": "slash",
 	"world": {
 		"users": [
@@ -28,7 +28,7 @@
 		{
 			"as": "you",
 			"in": "roles",
-			"slash": "panel"
+			"slash": "rolebuttons"
 		},
 		{
 			"select": ["Minecraft", "Valorant"],

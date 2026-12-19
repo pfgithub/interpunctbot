@@ -59,7 +59,7 @@ exports[`panels on the wire > role buttons > old confirmation buttons have expir
     data: content="This confirmation is no longer valid" allowed_mentions={"parse":[]} components=[]
 `;
 
-exports[`panels on the wire > slash forms > /panel for the owner and for a member; /button and /give (gone) 1`] = `
+exports[`panels on the wire > slash forms > /rolebuttons for the owner and for a member; /button and /give (gone) 1`] = `
 - route="POST /interactions callback"
   body: type=4
     data: allowed_mentions={"parse":[]} flags=32832
@@ -80,7 +80,7 @@ exports[`panels on the wire > slash forms > /panel for the owner and for a membe
 - route="POST /interactions callback"
   body: type=4
     data:
-      content="<:error:0> You need the **Manage Server** permission to use </panel:<id>>."
+      content="<:error:0> You need the **Manage Server** permission to use </rolebuttons:<id>>."
       allowed_mentions={"parse":[]}
       flags=64
 - route="POST /interactions callback"

@@ -232,38 +232,6 @@ inter·punct:
   Red 255 · green 136 · blue 0"
 `;
 
-exports[`help as the website shows it > example command.json 1`] = `
-"inter·punct (only you, edited, you used /command):
-  ## 💬 Saved replies
-  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
-  **\`ip!rules\`**
-  > Be nice, and keep it on topic.
-  [‹ All settings]
-  [Edit]
-  [➕ Add a reply] [📜 Add a quote list]
-you:
-  ip!rules
-inter·punct:
-  Be nice, and keep it on topic."
-`;
-
-exports[`help as the website shows it > example command-text.json 1`] = `
-"you:
-  ip!command
-inter·punct (edited):
-  ## 💬 Saved replies
-  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
-  **\`ip!rules\`**
-  > Be nice, and keep it on topic.
-  [‹ All settings]
-  [Edit]
-  [➕ Add a reply] [📜 Add a quote list]
-you:
-  ip!rules
-inter·punct:
-  Be nice, and keep it on topic."
-`;
-
 exports[`help as the website shows it > example connect4.json 1`] = `
 "alice:
   ip!connect4
@@ -378,16 +346,19 @@ inter·punct (only bob, bob used a component):
 exports[`help as the website shows it > example help.json 1`] = `
 "inter·punct (only you, you used /help):
   ### purge
-  Usage: \`/purge count:<message count>\`
+  Usage: \`/purge count:<message count> user:[member] bots:[bots] contains:[contains text]\`
   Permissions: You need Manage Messages in the channel. inter·punct needs Manage Messages.
-  Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
-  In the text form, your command message is one of them. @inter·punct asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. @inter·punct needs Manage Messages in the channel.
+  Delete the last messages in this channel, skipping pinned ones; filter by member, bots or text.
+  In the text form, your command message is one of them. @inter·punct asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Pinned messages count toward the number but are kept.
+  To delete only some of the last messages, add filters: a member, **bots** (messages from bots and webhooks), or **contains** and a text (in any case, at most 25 characters). Only messages that match every filter go; the question lists them. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. @inter·punct needs Manage Messages in the channel.
   To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → interpunct → Delete from here down.
   ### Common problems
   - "inter·punct needs the Manage Messages permission in this channel to use purge." → Give @inter·punct Manage Messages in the channel.
   - "That message is more than 100 messages up" → Delete from a message further down, then again.
   **you**: \`/purge count:4\`
   **you**: \`/purge count:101\`
+  **you**: \`/purge count:50 user:bots\`
+  **you**: \`/purge count:20 user:@Alice bots:contains contains:discord.gg\`
   [On the website](<https://interpunct.info/help/channels/purge>)
   ⟨select: Jump to a topic⟩
   [‹ Back] [📣 Share]"
@@ -399,16 +370,19 @@ exports[`help as the website shows it > example help-text.json 1`] = `
 inter·punct:
   @you,
   ### purge
-  Usage: \`ip!purge <message count>\`
+  Usage: \`ip!purge <message count> [member] [bots] [contains text]\`
   Permissions: You need Manage Messages in the channel. inter·punct needs Manage Messages.
-  Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
-  In the text form, your command message is one of them. @inter·punct asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. @inter·punct needs Manage Messages in the channel.
+  Delete the last messages in this channel, skipping pinned ones; filter by member, bots or text.
+  In the text form, your command message is one of them. @inter·punct asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Pinned messages count toward the number but are kept.
+  To delete only some of the last messages, add filters: a member, **bots** (messages from bots and webhooks), or **contains** and a text (in any case, at most 25 characters). Only messages that match every filter go; the question lists them. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. @inter·punct needs Manage Messages in the channel.
   To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → interpunct → Delete from here down.
   ### Common problems
   - "inter·punct needs the Manage Messages permission in this channel to use purge." → Give @inter·punct Manage Messages in the channel.
   - "That message is more than 100 messages up" → Delete from a message further down, then again.
   **you**: ip!purge 4
   **you**: ip!purge 101
+  **you**: ip!purge 50 bots
+  **you**: ip!purge 20 @Alice contains discord.gg
   [On the website](<https://interpunct.info/help/channels/purge?syntax=text>)
   ⟨select: Jump to a topic⟩
   [‹ Back] [📣 Share]"
@@ -469,20 +443,8 @@ inter·punct:
   [Add inter·punct](<https://interpunct.info/invite>) [Support server](<https://interpunct.info/support>)"
 `;
 
-exports[`help as the website shows it > example leaderboard.json 1`] = `
-"you:
-  ip!leaderboard
-inter·punct:
-  @you,
-  ## 🏆 Any%
-  1. [26m:45.430s](https://www.speedrun.com/celeste/run/any1) [Lightning](https://www.speedrun.com/users/Lightning) 🇨🇦
-  2. [26m:52.900s](https://www.speedrun.com/celeste/run/any2) [Strawberry](https://www.speedrun.com/users/Strawberry) 🇸🇪
-  3. [27m:30.000s](https://www.speedrun.com/celeste/run/any3) [Madeline](https://www.speedrun.com/users/Madeline)
-  [All runs on speedrun.com](<https://www.speedrun.com/celeste#Any>)"
-`;
-
 exports[`help as the website shows it > example lists-list.json 1`] = `
-"inter·punct (only you, edited, you used /command):
+"inter·punct (only you, edited, you used /savedreplies):
   ## 💬 Saved replies
   -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
   **\`ip!maths\`** 📜 a quote list
@@ -496,10 +458,10 @@ exports[`help as the website shows it > example lists-list.json 1`] = `
 you:
   ip!lists list
 inter·punct:
-  @you, **This server's custom commands**
+  @you, **This server's saved replies**
   - \`ip!maths\`: a random quote from <https://pastebin.com/AbCd1234>
   - \`ip!rules\`: Be nice. No spam.
-  -# They're added and changed in /command."
+  -# They're added and changed in /savedreplies."
 `;
 
 exports[`help as the website shows it > example load.json 1`] = `
@@ -523,38 +485,6 @@ exports[`help as the website shows it > example members-slash.json 1`] = `
   This server has 5 members
 inter·punct (you used /members):
   This server has 1 member with the role @cool (20.0%)"
-`;
-
-exports[`help as the website shows it > example messages.json 1`] = `
-"inter·punct (only you, edited, you used /msgs):
-  👋 Welcome · #general
-  -# Welcome @inter·punct!
-  🚪 Goodbye · Off
-  -# Nothing is posted when someone leaves.
-  [‹ All settings]
-  [Edit]
-  [Turn off]
-  [Edit]
-  [Preview welcome] [Preview goodbye](off)
-inter·punct:
-  Welcome @newbie!"
-`;
-
-exports[`help as the website shows it > example messages-text.json 1`] = `
-"you:
-  ip!messages
-inter·punct (edited):
-  👋 Welcome · #general
-  -# Welcome @inter·punct!
-  🚪 Goodbye · Off
-  -# Nothing is posted when someone leaves.
-  [‹ All settings]
-  [Edit]
-  [Turn off]
-  [Edit]
-  [Preview welcome] [Preview goodbye](off)
-inter·punct:
-  Welcome @newbie!"
 `;
 
 exports[`help as the website shows it > example minesweeper.json 1`] = `
@@ -590,38 +520,6 @@ exports[`help as the website shows it > example notdev.json 1`] = `
   ip!notdev
 inter·punct:
   @you, :error: Command \`notdev\` not found, type \`ip!botdev\` for a list of commands."
-`;
-
-exports[`help as the website shows it > example panel.json 1`] = `
-"inter·punct (only you, edited, you used /panel):
-  ## 🔘 A message with buttons
-  -# Posted in #roles: **Save** changes it there. Press a button to change it.
-  Pick the games you play.
-  [Minecraft] [Valorant]
-  [✏️ Write the text] [🔗 Add a link]
-  ⟨select: Add role buttons⟩
-  ⟨select: Post a copy in⟩
-  [Save] [Post a copy]
-inter·punct:
-  Pick the games you play.
-  [Minecraft] [Valorant]"
-`;
-
-exports[`help as the website shows it > example panel-text.json 1`] = `
-"you:
-  ip!panel
-inter·punct (edited):
-  ## 🔘 A message with buttons
-  -# Posted in #roles: **Save** changes it there. Press a button to change it.
-  Pick the games you play.
-  [Minecraft] [Valorant]
-  [✏️ Write the text] [🔗 Add a link]
-  ⟨select: Add role buttons⟩
-  ⟨select: Post a copy in⟩
-  [Save] [Post a copy]
-inter·punct:
-  Pick the games you play.
-  [Minecraft] [Valorant]"
 `;
 
 exports[`help as the website shows it > example papersoccer.json 1`] = `
@@ -672,21 +570,10 @@ inter·punct (edited):
   [:rules: Rules] [Rematch]"
 `;
 
-exports[`help as the website shows it > example pb.json 1`] = `
-"you:
-  ip!pb Strawberry
-inter·punct:
-  @you,
-  -# 2nd place · [Any%](https://www.speedrun.com/celeste#Any)
-  ## [26m:52.900s](https://www.speedrun.com/celeste/run/any2)
-  by [Strawberry](https://www.speedrun.com/users/Strawberry) 🇸🇪
-  [🏆 Leaderboard] [📜 Rules]"
-`;
-
 exports[`help as the website shows it > example pinbottom.json 1`] = `
-"inter·punct (only you, edited, you used /msgs):
-  ## 📌 Kept at the bottom
-  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds).
+"inter·punct (only you, edited, you used /pinbottom):
+  ## 📌 Pinned at the bottom
+  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds, or the wait you choose).
   **#general**
   > New here? Read the rules in #rules.
   [‹ All settings]
@@ -700,8 +587,8 @@ exports[`help as the website shows it > example pinbottom-text.json 1`] = `
 "you:
   ip!pinbottom
 inter·punct (edited):
-  ## 📌 Kept at the bottom
-  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds).
+  ## 📌 Pinned at the bottom
+  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds, or the wait you choose).
   **#general**
   > New here? Read the rules in #rules.
   [‹ All settings]
@@ -773,11 +660,11 @@ inter·punct (edited):
 
 exports[`help as the website shows it > example quickrank.json 1`] = `
 "inter·punct (only you, edited, you used /quickrank):
-  ## ⭐ Ranks
+  ## ⭐ Quickrank
   -# 1 rank
   @Verified
   **Who can give ranks**
-  -# Members with Manage Roles, the ranks below their highest role. Members with this role, every rank:
+  -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
   -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.
   **Add many ranks at once**
   -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
@@ -792,11 +679,11 @@ exports[`help as the website shows it > example quickrank-text.json 1`] = `
 "you:
   ip!quickrank
 inter·punct (edited):
-  ## ⭐ Ranks
+  ## ⭐ Quickrank
   -# 1 rank
   @Verified
   **Who can give ranks**
-  -# Members with Manage Roles, the ranks below their highest role. Members with this role, every rank:
+  -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
   -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.
   **Add many ranks at once**
   -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
@@ -874,6 +761,11 @@ inter·punct:
   [Cancel reminder]"
 `;
 
+exports[`help as the website shows it > example reply.json 1`] = `
+"inter·punct (you used /reply):
+  Be nice, and keep it on topic."
+`;
+
 exports[`help as the website shows it > example rock-paper-scissors.json 1`] = `
 "alice:
   ip!rps
@@ -884,11 +776,78 @@ inter·punct (edited):
   [Rematch]"
 `;
 
+exports[`help as the website shows it > example rolebuttons.json 1`] = `
+"inter·punct (only you, edited, you used /rolebuttons):
+  ## 🔘 A message with buttons
+  -# Posted in #roles: **Save** changes it there. Press a button to change it.
+  Pick the games you play.
+  [Minecraft] [Valorant]
+  [✏️ Write the text] [🔗 Add a link]
+  ⟨select: Add role buttons⟩
+  ⟨select: Options⟩
+  ⟨select: Post a copy in⟩
+  [Save] [Post a copy] [Go to the message](<https://discord.com/channels/<guild:Demo server>/<channel:roles>/<id>>)
+inter·punct:
+  Pick the games you play.
+  [Minecraft] [Valorant]"
+`;
+
+exports[`help as the website shows it > example rolebuttons-text.json 1`] = `
+"you:
+  ip!rolebuttons
+inter·punct (edited):
+  ## 🔘 A message with buttons
+  -# Posted in #roles: **Save** changes it there. Press a button to change it.
+  Pick the games you play.
+  [Minecraft] [Valorant]
+  [✏️ Write the text] [🔗 Add a link]
+  ⟨select: Add role buttons⟩
+  ⟨select: Options⟩
+  ⟨select: Post a copy in⟩
+  [Save] [Post a copy] [Go to the message](<https://discord.com/channels/<guild:Demo server>/<channel:roles>/<id>>)
+inter·punct:
+  Pick the games you play.
+  [Minecraft] [Valorant]"
+`;
+
+exports[`help as the website shows it > example savedreplies.json 1`] = `
+"inter·punct (only you, edited, you used /savedreplies):
+  ## 💬 Saved replies
+  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
+  **\`ip!rules\`**
+  > Be nice, and keep it on topic.
+  [‹ All settings]
+  [Edit]
+  [➕ Add a reply] [📜 Add a quote list]
+you:
+  ip!rules
+inter·punct:
+  Be nice, and keep it on topic."
+`;
+
+exports[`help as the website shows it > example savedreplies-text.json 1`] = `
+"you:
+  ip!savedreplies
+inter·punct (edited):
+  ## 💬 Saved replies
+  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
+  **\`ip!rules\`**
+  > Be nice, and keep it on topic.
+  [‹ All settings]
+  [Edit]
+  [➕ Add a reply] [📜 Add a quote list]
+you:
+  ip!rules
+inter·punct:
+  Be nice, and keep it on topic."
+`;
+
 exports[`help as the website shows it > example send.json 1`] = `
 "inter·punct:
   Welcome to the server! Read the rules first.
 inter·punct (only you, you used a component):
-  :success: Sent in #general and #rules."
+  :success: Sent in #general and #rules.
+  [#general](<https://discord.com/channels/<guild:Demo server>/<channel:general>/<id>>) [#rules](<https://discord.com/channels/<guild:Demo server>/<channel:rules>/<id>>)"
 `;
 
 exports[`help as the website shows it > example send-text.json 1`] = `
@@ -898,7 +857,8 @@ exports[`help as the website shows it > example send-text.json 1`] = `
 inter·punct:
     Welcome to the server! Read the rules first.
 inter·punct:
-  @you, :success: Sent in #general and #rules."
+  @you, :success: Sent in #general and #rules.
+  [#general](<https://discord.com/channels/<guild:Demo server>/<channel:general>/<id>>) [#rules](<https://discord.com/channels/<guild:Demo server>/<channel:rules>/<id>>)"
 `;
 
 exports[`help as the website shows it > example settings.json 1`] = `
@@ -967,30 +927,90 @@ inter·punct:
   @you, :snakehead: :donotridesnake:"
 `;
 
-exports[`help as the website shows it > example speedrun.json 1`] = `
-"inter·punct (only you, edited, you used /speedrun):
+exports[`help as the website shows it > example speedrun-leaderboard.json 1`] = `
+"inter·punct (edited, you used /speedrun):
+  ## 🏆 Any%
+  1. [26m:45.430s](https://www.speedrun.com/celeste/run/any1) [Lightning](https://www.speedrun.com/users/Lightning) 🇨🇦
+  2. [26m:52.900s](https://www.speedrun.com/celeste/run/any2) [Strawberry](https://www.speedrun.com/users/Strawberry) 🇸🇪
+  3. [27m:30.000s](https://www.speedrun.com/celeste/run/any3) [Madeline](https://www.speedrun.com/users/Madeline)
+  [All runs on speedrun.com](<https://www.speedrun.com/celeste#Any>)"
+`;
+
+exports[`help as the website shows it > example speedrun-leaderboard-text.json 1`] = `
+"you:
+  ip!speedrun leaderboard #2
+inter·punct:
+  @you,
+  -# 2nd place · [Any%](https://www.speedrun.com/celeste#Any)
+  ## [26m:52.900s](https://www.speedrun.com/celeste/run/any2)
+  by [Strawberry](https://www.speedrun.com/users/Strawberry) 🇸🇪
+  [🏆 Leaderboard] [📜 Rules]"
+`;
+
+exports[`help as the website shows it > example speedrun-pb.json 1`] = `
+"inter·punct (edited, you used /speedrun):
+  -# 2nd place · [Any%](https://www.speedrun.com/celeste#Any)
+  ## [26m:52.900s](https://www.speedrun.com/celeste/run/any2)
+  by [Strawberry](https://www.speedrun.com/users/Strawberry) 🇸🇪
+  [🏆 Leaderboard] [📜 Rules]"
+`;
+
+exports[`help as the website shows it > example speedrun-pb-text.json 1`] = `
+"you:
+  ip!speedrun pb Strawberry
+inter·punct:
+  @you,
+  -# 2nd place · [Any%](https://www.speedrun.com/celeste#Any)
+  ## [26m:52.900s](https://www.speedrun.com/celeste/run/any2)
+  by [Strawberry](https://www.speedrun.com/users/Strawberry) 🇸🇪
+  [🏆 Leaderboard] [📜 Rules]"
+`;
+
+exports[`help as the website shows it > example speedrun-setup.json 1`] = `
+"inter·punct (only you, edited, you used /speedrun-setup):
   ## 🏁 Speedrun
-  -# Members look up the world record with /wr, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.
+  -# Members look up the world record with /speedrun wr, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.
   **Game:** [Celeste](https://www.speedrun.com/celeste)
-  -# /wr shows its records.
+  -# /speedrun wr shows its records.
   [‹ All settings]
   [Change game]
   ⟨select: Default category⟩
   [Turn off]"
 `;
 
-exports[`help as the website shows it > example speedrun-text.json 1`] = `
+exports[`help as the website shows it > example speedrun-setup-text.json 1`] = `
 "you:
-  ip!speedrun
+  ip!speedrun setup
 inter·punct (edited):
   ## 🏁 Speedrun
-  -# Members look up the world record with /wr, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.
+  -# Members look up the world record with /speedrun wr, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.
   **Game:** [Celeste](https://www.speedrun.com/celeste)
-  -# /wr shows its records.
+  -# /speedrun wr shows its records.
   [‹ All settings]
   [Change game]
   ⟨select: Default category⟩
   [Turn off]"
+`;
+
+exports[`help as the website shows it > example speedrun-wr.json 1`] = `
+"inter·punct (edited, you used /speedrun):
+  -# 1st place · [Any%](https://www.speedrun.com/celeste#Any)
+  ## [26m:45.430s](https://www.speedrun.com/celeste/run/any1)
+  by [Lightning](https://www.speedrun.com/users/Lightning) 🇨🇦
+  > Finally sub 27!
+  [🏆 Leaderboard] [📜 Rules]"
+`;
+
+exports[`help as the website shows it > example speedrun-wr-text.json 1`] = `
+"you:
+  ip!speedrun wr
+inter·punct:
+  @you,
+  -# 1st place · [Any%](https://www.speedrun.com/celeste#Any)
+  ## [26m:45.430s](https://www.speedrun.com/celeste/run/any1)
+  by [Lightning](https://www.speedrun.com/users/Lightning) 🇨🇦
+  > Finally sub 27!
+  [🏆 Leaderboard] [📜 Rules]"
 `;
 
 exports[`help as the website shows it > example spoiler.json 1`] = `
@@ -1223,23 +1243,34 @@ inter·punct:
   \`\`\`"
 `;
 
-exports[`help as the website shows it > example wr.json 1`] = `
-"inter·punct (edited, you used /wr):
-  -# 1st place · [Any%](https://www.speedrun.com/celeste#Any)
-  ## [26m:45.430s](https://www.speedrun.com/celeste/run/any1)
-  by [Lightning](https://www.speedrun.com/users/Lightning) 🇨🇦
-  > Finally sub 27!
-  [🏆 Leaderboard] [📜 Rules]"
+exports[`help as the website shows it > example welcome.json 1`] = `
+"inter·punct (only you, edited, you used /welcome):
+  👋 Welcome · #general
+  -# Welcome @inter·punct!
+  🚪 Goodbye · Off
+  -# Nothing is posted when someone leaves.
+  [‹ All settings]
+  [Edit]
+  [Turn off]
+  [Edit]
+  [Preview welcome] [Preview goodbye](off)
+inter·punct:
+  Welcome @newbie!"
 `;
 
-exports[`help as the website shows it > example wr-text.json 1`] = `
+exports[`help as the website shows it > example welcome-text.json 1`] = `
 "you:
-  ip!wr
+  ip!welcome
+inter·punct (edited):
+  👋 Welcome · #general
+  -# Welcome @inter·punct!
+  🚪 Goodbye · Off
+  -# Nothing is posted when someone leaves.
+  [‹ All settings]
+  [Edit]
+  [Turn off]
+  [Edit]
+  [Preview welcome] [Preview goodbye](off)
 inter·punct:
-  @you,
-  -# 1st place · [Any%](https://www.speedrun.com/celeste#Any)
-  ## [26m:45.430s](https://www.speedrun.com/celeste/run/any1)
-  by [Lightning](https://www.speedrun.com/users/Lightning) 🇨🇦
-  > Finally sub 27!
-  [🏆 Leaderboard] [📜 Rules]"
+  Welcome @newbie!"
 `;

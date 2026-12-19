@@ -2,7 +2,7 @@
 // message, and the welcome and goodbye messages, including ones posted in the server's system
 // channel. These run on the raw member events and the bot's own guild state
 // (src/transport/guilds.ts). The settings are stored in the guild's row the way the /autoban
-// and /msgs setup panels store them (src/bot/features/autoban/storage.ts,
+// and /welcome panels store them (src/bot/features/autoban/storage.ts,
 // src/bot/features/welcome/storage.ts); the panels, and who autoban bans, are tested in
 // autoban.test.ts and welcome-goodbye.test.ts.
 

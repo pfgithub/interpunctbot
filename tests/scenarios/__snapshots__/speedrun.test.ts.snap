@@ -1,11 +1,11 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`speedrun > /speedrun > Choose a game: the first full-game category is the default; the menu changes it; Turn off forgets it 1`] = `
-"inter·punct (only owner, edited, owner used /speedrun):
+"inter·punct (only owner, edited, owner used /speedrun-setup):
   ## 🏁 Speedrun
-  -# Members look up the world record with /wr, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.
+  -# Members look up the world record with /speedrun wr, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.
   **Game:** [Celeste](https://www.speedrun.com/celeste)
-  -# /wr shows its records.
+  -# /speedrun wr shows its records.
   [‹ All settings]
   [Change game]
   ⟨select: Default category⟩
@@ -13,7 +13,7 @@ exports[`speedrun > /speedrun > Choose a game: the first full-game category is t
 `;
 
 exports[`speedrun > records > /wr: the record, then Leaderboard and Rules, only for whoever presses them 1`] = `
-"inter·punct (edited, member used /wr):
+"inter·punct (edited, member used /speedrun):
   -# 1st place · [Any%](https://www.speedrun.com/celeste#Any)
   ## [27m:05.500s](https://www.speedrun.com/celeste/run/run1)
   by [Fast](https://www.speedrun.com/user/Fast) 🇨🇦

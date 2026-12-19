@@ -16,15 +16,15 @@ function andList(items: readonly Text[]): Text {
 export const en = defineCatalog({
 	/** the buttons guide page, /help/buttons (docs text) */
 	page: {
-		title: "Buttons",
+		title: "Role buttons",
 		summary: "Buttons that give members a role, and panels of buttons",
-		short: `## Buttons
+		short: `## Role buttons
 
 {Interpunct} posts messages with buttons that members press to get a role, or that open a link.
 
 ### Post one
 1. Check that {Interpunct} has Manage Roles and that its highest role is above the roles (Server Settings → Roles).
-2. Run {Command|panel}. A builder opens that only you see, showing the message as it will look.
+2. Run {Command|rolebuttons}. A builder opens that only you see, showing the message as it will look.
 3. Choose roles in **Add role buttons**: each becomes a button named after it, with the server emoji of the same name if there is one.
 4. Press **Write the text** for a line above the buttons, and **Add a link** for a link button. Press a button to change its text, emoji (any emoji: **Type an emoji…** takes one the menu doesn't list), color or role, move it, or remove it.
 5. In **Options**, choose whether members pick only one of the roles, and whether the message has a **Choose roles** button.
@@ -32,7 +32,7 @@ export const en = defineCatalog({
 
 To change it later, right-click the message (or long-press it), then Apps → interpunct → **Edit buttons**, and press **Save**. **Post a copy** posts it in another channel too.
 
-{CmdSummary|panel}
+{CmdSummary|rolebuttons}
 
 ### What members see
 Pressing a role button gives or removes the role, and only the member who pressed it sees the answer: "You have @role now. Press the button again to take it off." When members pick only one of the roles, pressing one takes off the message's other roles.
@@ -50,15 +50,18 @@ A role button keeps checking the member who posted it: it works only while they 
 - To take a message down, delete it.
 `,
 	},
-	/** what the old commands answer: "`what` in one place now: /panel`after`" */
+	/** what the old commands answer: "`what` in one place now: /rolebuttons`after`" */
 	removed: {
 		// prettier-ignore
 		what: md`Messages with buttons are made`,
 		// prettier-ignore
 		after: md`, then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **interpunct** → **Edit buttons**.`,
-		/** the old editor's buttons; `panel` is /panel */
+		/** the old editor's buttons; `panel` is /rolebuttons */
 		editor: (panel: Text) =>
 			md`The panel editor is ${panel} now. Its menu opens the panels you saved, and **Post** posts one. To change a message you posted, right-click it → **Apps** → **interpunct** → **Edit buttons**.`,
+		/** `ip!panel` and /panel; `now` is /rolebuttons */
+		renamed: (now: Text) =>
+			md`Messages with role buttons are made in ${now}.`,
 	},
 	/** a panel command (a custom command that posts a saved panel) */
 	send: {
@@ -150,7 +153,7 @@ A role button keeps checking the member who posted it: it works only while they 
 		notBelowMine: (role: Text) =>
 			md`inter·punct can't give ${role}: it isn't below inter·punct's highest role. Drag inter·punct's role above it in Server Settings → Roles.`,
 	},
-	/** /panel's builder */
+	/** /rolebuttons' builder */
 	builder: {
 		description:
 			"Post a message with buttons that give members roles or open links, or change one you posted.",

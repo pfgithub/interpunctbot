@@ -391,13 +391,13 @@ describe("dispatcher", () => {
 			expect(await run(s.general, s.owner, "ip!settings events"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, \`ip!settings events\` has a new home. Use </msgs setup:<id>>.",
+					  "<@<user:owner>>, \`ip!settings events\` has a new home. Use </welcome:<id>>.",
 					]
 				`);
 			expect(await run(s.general, s.owner, "ip!settings events welcome"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, \`ip!settings events welcome\` has a new home. The welcome and goodbye messages are set up in one place now: </msgs setup:<id>>, then **Edit** on the message.",
+					  "<@<user:owner>>, \`ip!settings events welcome\` has a new home. The welcome and goodbye messages are set up in one place now: </welcome:<id>>, then **Edit** on the message.",
 					]
 				`);
 		});
@@ -482,7 +482,7 @@ describe("dispatcher", () => {
 			await play(
 				s.guild,
 				{ owner: s.owner },
-				{ as: "owner", in: s.config.name, slash: "msgs pinbottom" },
+				{ as: "owner", in: s.config.name, slash: "pinbottom" },
 				{ click: "Keep a message at the bottom" },
 				{ submit: { Channel: [s.ticket.name], Message: text } },
 			);

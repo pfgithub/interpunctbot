@@ -38,10 +38,18 @@ export const en = defineCatalog({
 		leaderboard: "Leaderboard",
 		rulesButton: "Rules",
 	},
-	/** /wr, leaderboard and pb */
+	/** the /speedrun slash group's description */
+	slashGroup:
+		"World records, leaderboard places and runners' best times from speedrun.com.",
+	/** /speedrun wr, leaderboard and pb */
 	commands: {
 		categoryArg:
 			"A full-game category, like Any% (leave empty for the default category)",
+		placeArg:
+			"A place on the leaderboard, like 2 (leave empty for the top 10)",
+		runnerArg: "The runner's speedrun.com username",
+		/** /wr, and /speedrun from when it was the settings panel; `now` is the command now */
+		renamed: (now: Text) => md`That's ${now} now.`,
 		noGame: (speedrun: Text) =>
 			md`This server has no speedrun.com game yet. Someone with Manage Server can choose one in ${speedrun}.`,
 		/** a category name the game doesn't have, and the ones it has */
@@ -58,21 +66,21 @@ export const en = defineCatalog({
 				"Show the world record in the server's speedrun.com game, with its leaderboard and rules.",
 			extendedDescription:
 				"Shows the run in first place: time, runner, category and the runner's comment, linked to speedrun.com. Without a category, it uses the server's default category; the slash form suggests the categories as you type. Press Leaderboard for the top runs, or Rules for the category's rules: they are shown only to you.",
-			examples: ["wr", "wr chapter 1"],
+			examples: ["speedrun wr", "speedrun wr chapter 1"],
 		},
 		leaderboard: {
 			description:
 				"Show the top runs on the server's speedrun leaderboard, or the run in one place.",
 			extendedDescription:
-				'Without a place, it lists the top 10 runs. With a place, it shows that run: time, runner, category and comment. Without a category, it uses the server\'s default category. {Command|wr} has the leaderboard too: press Leaderboard on its answer.\n\n### Common problems\n- "The game has no category called #2" → Write the place as digits, without # or "nd": `leaderboard 2`, not `leaderboard #2`.',
-			examples: ["leaderboard", "leaderboard 2"],
+				"Without a place, it lists the top 10 runs. With a place, it shows that run: time, runner, category and comment; in text, `2`, `#2` and `2nd` all work. Without a category, it uses the server's default category. {Command|speedrun wr} has the leaderboard too: press Leaderboard on its answer.",
+			examples: ["speedrun leaderboard", "speedrun leaderboard 2"],
 		},
 		pb: {
 			description:
 				"Show a runner's best time in the server's speedrun game, by their speedrun.com username.",
 			extendedDescription:
 				"Give the runner's speedrun.com username (not their Discord name); case doesn't matter. Without a category, it uses the server's default category.",
-			examples: ["pb fast", "pb nobody"],
+			examples: ["speedrun pb fast", "speedrun pb nobody"],
 		},
 		/** what the old speedrun set and speedrun disable answer */
 		// prettier-ignore
@@ -83,7 +91,7 @@ export const en = defineCatalog({
 		rulesMoved: (wr: Text) =>
 			md`A category's rules are under ${wr}: press **Rules** on its answer.`,
 	},
-	/** /speedrun's page, in /settings too */
+	/** /speedrun-setup's page, in /settings too */
 	panel: {
 		name: "Speedrun",
 		on: "On",
@@ -120,7 +128,7 @@ export const en = defineCatalog({
 		noFullGame:
 			"That game has no full-game categories, so there are no records to show. Choose another game.",
 		description:
-			"Choose the speedrun.com game for /wr and its default category, or turn the speedrun commands off.",
+			"Choose the speedrun.com game for /speedrun and its default category, or turn the commands off.",
 		extendedDescription:
 			"It's also in {Command|settings}. You need Manage Server.",
 	},
@@ -134,18 +142,18 @@ export const en = defineCatalog({
 
 ### Set it up
 1. Find your game on speedrun.com and copy the address of its page, like https://www.speedrun.com/celeste.
-2. Open {Command|speedrun} (also in {Command|settings}), press Choose a game, and paste the address.
+2. Open {Command|speedrun setup} (also in {Command|settings}), press Choose a game, and paste the address.
 3. Pick the category members see first in the Default category menu.
-4. Try it with {Command|wr}.
+4. Try it with {Command|speedrun wr}.
 
 ### Look up records
-- {Command|wr} shows the world record. Press Leaderboard on it for the top 10 runs, or Rules for the category's rules; only you see those.
+- {Command|speedrun wr} shows the world record. Press Leaderboard on it for the top 10 runs, or Rules for the category's rules; only you see those.
 - The slash form suggests the game's categories as you type. Category names don't depend on case, and the % at the end is optional. Only full-game categories work; level categories don't.
 
-{CmdSummary|speedrun}
-{CmdSummary|wr}
-{CmdSummary|leaderboard}
-{CmdSummary|pb}
+{CmdSummary|speedrun setup}
+{CmdSummary|speedrun wr}
+{CmdSummary|speedrun leaderboard}
+{CmdSummary|speedrun pb}
 
 ### Common problems
 - "speedrun.com has no game called …" → Give the game's page address, or only the short name from the address, like \`celeste\`.

@@ -159,7 +159,7 @@
 				{
 					"as": "mod",
 					"in": "help",
-					"slash": "command",
+					"slash": "savedreplies",
 					"note": "The server's saved replies, each with its text. Its form also takes a design code from the website."
 				},
 				{

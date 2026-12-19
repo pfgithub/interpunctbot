@@ -37,7 +37,7 @@ export const en = defineCatalog({
 			about: "Games your members play with buttons, and small commands.",
 		},
 		diagnose: "Diagnose",
-		pinbottom: "Kept at the bottom",
+		pinbottom: "Pinned at the bottom",
 	},
 	/** the website's help page: the categories and their topics (docs text) */
 	home: {
@@ -333,7 +333,7 @@ Many new commands, and better versions of old ones. If something is confusing, a
 {CmdSummary|minesweeper}
 {CmdSummary|members}
 {CmdSummary|slowmode}
-{CmdSummary|wr}
+{CmdSummary|speedrun wr}
 {CmdSummary|stats}
 
 ### Other changes

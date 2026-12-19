@@ -310,7 +310,7 @@ describe("usage counters", () => {
 	});
 
 	it("welcome and goodbye messages sent, and guilds using any command", async () => {
-		// welcome and goodbye messages, as /msgs setup stores them
+		// welcome and goodbye messages, as /welcome stores them
 		const s = await setup(({ general }) => ({
 			member_messages: {
 				welcome: {

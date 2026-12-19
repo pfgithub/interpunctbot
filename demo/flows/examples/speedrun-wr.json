@@ -1,7 +1,7 @@
 {
-	"name": "Example: wr",
-	"command": "wr",
-	"form": "text",
+	"name": "Example: speedrun wr",
+	"command": "speedrun wr",
+	"form": "slash",
 	"description": "The server's game is Celeste on speedrun.com.",
 	"world": {
 		"users": [
@@ -239,7 +239,7 @@
 			{
 				"as": "owner",
 				"in": "general",
-				"slash": "speedrun"
+				"slash": "speedrun-setup"
 			},
 			{
 				"click": "Choose a game"
@@ -255,7 +255,7 @@
 		{
 			"as": "you",
 			"in": "general",
-			"send": "ip!wr"
+			"slash": "speedrun wr"
 		}
 	]
 }

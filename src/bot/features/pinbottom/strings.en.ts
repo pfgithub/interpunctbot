@@ -73,11 +73,14 @@ export const en = defineCatalog({
 		extendedDescription:
 			"After someone sends a message in the channel, {Interpunct} posts the message again and deletes its previous copy, at most once every 5 seconds; the form can make that wait longer, up to an hour, for busy channels. Each channel can have one. The message can be text or a design from the website. It's also in {Command|settings}.",
 		// prettier-ignore
-		oldIgnored: md`What you typed after \`pinbottom\` wasn't saved: messages kept at the bottom are set here now.`,
+		oldIgnored: md`What you typed after \`pinbottom\` wasn't saved: messages pinned at the bottom are set here now.`,
+		/** /msgs pinbottom; `now` is /pinbottom */
+		renamed: (now: Text) =>
+			md`Messages pinned at the bottom of a channel are set up in ${now}.`,
 	},
 	/** its part of /settings */
 	area: {
-		name: "Kept at the bottom",
+		name: "Pinned at the bottom",
 		summary: (n: number) =>
 			plural(n, {
 				one: plain`In ${n} channel`,

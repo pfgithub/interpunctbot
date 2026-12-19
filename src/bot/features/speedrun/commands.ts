@@ -1,7 +1,9 @@
-// Speedrun: one speedrun.com game per server (set up in /speedrun, panel.ts), and its world
-// record (/wr), a place on the leaderboard or its top runs (leaderboard), and a runner's
-// best time (pb). A run's card has Leaderboard and Rules, which answer whoever presses them
-// privately. The old speedrun set, speedrun disable and speedrun rules say where they went.
+// Speedrun: one speedrun.com game per server (set up in /speedrun-setup, panel.ts), and
+// /speedrun for everyone: its world record (wr), a place on the leaderboard or its top runs
+// (leaderboard), and a runner's best time (pb). In text they're typed on their own too
+// (`ip!wr`, `ip!leaderboard`, `ip!pb`), as before. A run's card has Leaderboard and Rules,
+// which answer whoever presses them privately. The old speedrun set, speedrun disable and
+// speedrun rules say where they went, and so does /wr.
 
 import { ownGet } from "../../../lib/safekeys";
 import {
@@ -14,6 +16,7 @@ import {
 	fail,
 	inOnePlace,
 	moved,
+	movedSlash,
 	reply,
 	route,
 	UserError,
@@ -24,6 +27,7 @@ import {
 	type Command,
 	type Ctx,
 	type GuildCtx,
+	type MovedSlash,
 	type Response,
 	userPlain,
 } from "../../framework";
@@ -36,7 +40,7 @@ import { speedrunCommand } from "./panel";
 /** How many runs the leaderboard lists. */
 const TOP = 10;
 
-/** /wr's category suggestions: the server's game's full-game categories. */
+/** The category suggestions: the server's game's full-game categories. */
 async function suggestCategories(typed: string, ctx: Ctx): Promise<Choice[]> {
 	if (!ctx.guild) return [];
 	const saved = await loadDefault(ctx.guild.id);
@@ -228,8 +232,9 @@ export const speedrunButtons = route({
 		}),
 });
 
-const wr = command({
-	name: "wr",
+const wr: Command = command({
+	name: "speedrun wr",
+	text: { aliases: ["wr"] },
 	docs: {
 		path: "/help/speedrun/wr",
 		description: (t) => t.speedrun.commands.wr.description,
@@ -242,9 +247,33 @@ const wr = command({
 		defer("public", () => showRun(ctx, { place: 1 }, category)),
 });
 
+/**
+ * A place on the leaderboard: a whole number from 1. In text it may be written as "#2" or
+ * "2nd" too; any other number is read so the command can say what a place is.
+ */
+const placeArg = () => {
+	const n = arg.number({
+		description: (t) => t.speedrun.commands.placeArg,
+		integer: true,
+		min: 1,
+	});
+	return arg.optionalFirst<number>({
+		...n,
+		fromText(text, scope) {
+			const match =
+				/^\s*#?(-?\d+(?:\.\d+)?)(?:st|nd|rd|th)?(?:\s+|$)([\S\s]*)$/i.exec(
+					text,
+				);
+			return match
+				? { value: +match[1]!, rest: match[2]! }
+				: n.fromText(text, scope);
+		},
+	});
+};
+
 const leaderboard: Command = command({
-	name: "leaderboard",
-	slash: false,
+	name: "speedrun leaderboard",
+	text: { aliases: ["leaderboard"] },
 	docs: {
 		args: { place: { optional: true } },
 		path: "/help/speedrun/leaderboard",
@@ -254,7 +283,7 @@ const leaderboard: Command = command({
 		examples: (t) => t.speedrun.commands.leaderboard.examples,
 	},
 	args: {
-		place: arg.optionalFirst(arg.number({})),
+		place: placeArg(),
 		category: categoryArg(),
 	},
 	requires: { guild: true },
@@ -278,9 +307,9 @@ const leaderboard: Command = command({
 		}),
 });
 
-const pb = command({
-	name: "pb",
-	slash: false,
+const pb: Command = command({
+	name: "speedrun pb",
+	text: { aliases: ["pb"] },
 	docs: {
 		path: "/help/speedrun/pb",
 		description: (t) => t.speedrun.commands.pb.description,
@@ -288,12 +317,14 @@ const pb = command({
 		examples: (t) => t.speedrun.commands.pb.examples,
 	},
 	args: {
-		username: arg.word({}),
+		runner: arg.word({
+			description: (t) => t.speedrun.commands.runnerArg,
+		}),
 		category: categoryArg(),
 	},
 	requires: { guild: true },
-	run: (ctx, { username, category = "" }) =>
-		defer("public", () => showRun(ctx, { runner: username }, category)),
+	run: (ctx, { runner, category = "" }) =>
+		defer("public", () => showRun(ctx, { runner }, category)),
 });
 
 const IN_THE_PANEL = inOnePlace(
@@ -302,7 +333,7 @@ const IN_THE_PANEL = inOnePlace(
 	(t) => t.speedrun.commands.inThePanelAfter,
 );
 
-/** The old commands that the panel and /wr's buttons replaced. */
+/** The old commands that the panel and the run card's buttons replaced. */
 const movedCommands: Command[] = [
 	moved("speedrun set", IN_THE_PANEL),
 	moved("speedrun disable", IN_THE_PANEL),
@@ -312,3 +343,13 @@ const movedCommands: Command[] = [
 ];
 
 export const commands: Command[] = [wr, leaderboard, pb, ...movedCommands];
+
+/** The old slash commands: /wr, and /speedrun when it was the settings panel. */
+export const movedSlashCommands: MovedSlash[] = [
+	movedSlash("wr", async (ctx) =>
+		ctx.t.speedrun.commands.renamed(await callOf(ctx, wr)),
+	),
+	movedSlash("speedrun", async (ctx) =>
+		ctx.t.speedrun.commands.renamed(await callOf(ctx, speedrunCommand)),
+	),
+];

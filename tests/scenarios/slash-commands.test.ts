@@ -97,6 +97,53 @@ describe("slash commands", () => {
 			);
 		});
 
+		it("a renamed command's old slash name, while Discord still offers it, says its new name privately", async () => {
+			const s = setup();
+			const said = [];
+			for (const [name, options] of [
+				["msgs", [subcommand("setup")]],
+				["msgs", [subcommand("pinbottom")]],
+				["panel", []],
+				["command", []],
+				["wr", []],
+				["speedrun", []],
+			] as const) {
+				const r = await run(s.general, s.owner, name, [...options]);
+				expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
+				said.push(t.discord.redact(r.data.content));
+			}
+			expect(said).toMatchInlineSnapshot(`
+				[
+				  "\`/msgs setup\` has a new home. The welcome and goodbye messages are set up in </welcome:<id>>.",
+				  "\`/msgs pinbottom\` has a new home. Messages pinned at the bottom of a channel are set up in </pinbottom:<id>>.",
+				  "\`/panel\` has a new home. Messages with role buttons are made in </rolebuttons:<id>>.",
+				  "\`/command\` has a new home. Saved replies and quote lists are added and changed in </savedreplies:<id>>.",
+				  "\`/wr\` has a new home. That's </speedrun wr:<id>> now.",
+				  "\`/speedrun\` has a new home. That's </speedrun-setup:<id>> now.",
+				]
+			`);
+		});
+
+		it("a renamed command's old text name says its new name", async () => {
+			const s = setup();
+			const said = [];
+			for (const typed of ["ip!messages", "ip!panel", "ip!command"]) {
+				const start = t.discord.mark();
+				t.discord.userSends(s.general, s.owner, typed);
+				const reply = await t.discord.waitForBotMessage(s.general, {
+					after: start,
+				});
+				said.push(t.discord.redact(reply.body.content));
+			}
+			expect(said).toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, \`ip!messages\` has a new home. The welcome and goodbye messages are set up in </welcome:<id>>.",
+				  "<@<user:owner>>, \`ip!panel\` has a new home. Messages with role buttons are made in </rolebuttons:<id>>.",
+				  "<@<user:owner>>, \`ip!command\` has a new home. Saved replies and quote lists are added and changed in </savedreplies:<id>>.",
+				]
+			`);
+		});
+
 		it("/help with no argument: one private panel of the categories", async () => {
 			const s = setup();
 			const r = await run(s.general, s.member, "help");

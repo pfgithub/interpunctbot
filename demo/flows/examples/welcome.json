@@ -1,7 +1,7 @@
 {
-	"name": "Example: messages (text)",
-	"command": "messages",
-	"form": "text",
+	"name": "Example: welcome",
+	"command": "welcome",
+	"form": "slash",
 	"world": {
 		"users": [
 			{
@@ -19,7 +19,7 @@
 		{
 			"as": "you",
 			"in": "general",
-			"send": "ip!messages"
+			"slash": "welcome"
 		},
 		{
 			"click": "Edit",

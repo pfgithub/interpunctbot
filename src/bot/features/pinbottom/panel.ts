@@ -1,4 +1,4 @@
-// The /settings page for messages kept at the bottom of a channel (and `/msgs pinbottom`,
+// The /settings page for messages pinned at the bottom of a channel (and `/pinbottom`,
 // `ip!pinbottom`): each channel's message with Edit and Stop, and Keep a message at the
 // bottom. The form takes the channel, the text or a design code from the website, and the
 // wait between copies.
@@ -271,7 +271,7 @@ async function stop(ctx: GuildCtx, channelId: ChannelId) {
 export const pinbottomPanel = element<State, Msg, InServer>({
 	kind: "PINBOTTOM",
 	home: (ctx) => load(ctx.guild.id),
-	openedBy: { slash: "msgs pinbottom", text: "pinbottom" },
+	openedBy: { slash: "pinbottom", text: "pinbottom" },
 	requires: manageServer,
 	encode: (msg) =>
 		msg.t === "edit" || msg.t === "stop"
@@ -360,7 +360,6 @@ export const pinbottomPanel = element<State, Msg, InServer>({
 
 export const pinbottomCommand: Command = command({
 	name: "pinbottom",
-	slash: { name: "msgs pinbottom" },
 	docs: {
 		args: { old: { hidden: true } },
 		path: "/help/channels/pinbottom",

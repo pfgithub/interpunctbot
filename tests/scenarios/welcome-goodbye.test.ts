@@ -1,4 +1,4 @@
-// Welcome and goodbye messages (src/bot/features/welcome): `ip!messages` (or /msgs setup)
+// Welcome and goodbye messages (src/bot/features/welcome): `ip!welcome` (or /welcome)
 // opens a panel with a card for each message; Edit opens a form with a channel picker and
 // the text. What's saved is posted when someone joins or leaves, with {Mention} and {Name}
 // filled in and only the mentions the setter could make.
@@ -42,10 +42,10 @@ describe("welcome / goodbye messages", () => {
 			.map((c) => c.custom_id as string);
 	}
 
-	/** `user` types `ip!messages` in #config: the panel, or the bot's answer. */
+	/** `user` types `ip!welcome` in #config: the panel, or the bot's answer. */
 	async function openPanel(s: S, user: FakeUser = s.owner) {
 		const start = t.discord.mark();
-		t.discord.userSends(s.config, user, "ip!messages");
+		t.discord.userSends(s.config, user, "ip!welcome");
 		await t.discord.waitForBotMessage(s.config, { after: start });
 		return t.discord.botMessagesIn(s.config).at(-1)!;
 	}
@@ -62,12 +62,7 @@ describe("welcome / goodbye messages", () => {
 		text: string,
 		user: FakeUser = s.owner,
 	) {
-		const panel = await Panel.open(
-			t.discord,
-			s.config,
-			user,
-			"ip!messages",
-		);
+		const panel = await Panel.open(t.discord, s.config, user, "ip!welcome");
 		await panel.press("Edit", { nth: which === "welcome" ? 0 : 1 });
 		const responses = await panel.submit({
 			Channel: channel ? [channel.id] : [],
@@ -304,7 +299,7 @@ describe("welcome / goodbye messages", () => {
 			t.discord,
 			s.config,
 			s.owner,
-			"ip!messages",
+			"ip!welcome",
 		);
 		await panel.press("Edit", { nth: 0 });
 		const responses = await panel.submit({
@@ -359,7 +354,7 @@ describe("welcome / goodbye messages", () => {
 			t.discord,
 			s.config,
 			s.owner,
-			"ip!messages",
+			"ip!welcome",
 		);
 		await panel.press("Edit", { nth: 0 });
 		expect(formValue(panel.form, "message")).toBe(typed);
@@ -386,7 +381,7 @@ describe("welcome / goodbye messages", () => {
 			t.discord,
 			s.config,
 			s.owner,
-			"ip!messages",
+			"ip!welcome",
 		);
 		await panel.press("Edit", { nth: 0 });
 		expect(formValue(panel.form, "message")).toBe(typed);
@@ -622,7 +617,7 @@ describe("welcome / goodbye messages", () => {
 		);
 		t.discord.deliverGuild(guild);
 		const start = t.discord.mark();
-		t.discord.userSends(config, guild.owner, "ip!messages");
+		t.discord.userSends(config, guild.owner, "ip!welcome");
 		const panel = await t.discord.waitForBotMessage(config, {
 			after: start,
 		});
@@ -660,7 +655,7 @@ describe("welcome / goodbye messages", () => {
 			t.discord,
 			s.config,
 			s.owner,
-			"ip!messages",
+			"ip!welcome",
 		);
 		await panel.press("Turn off");
 		expect(t.discord.redact(textOf(panel.message))).toMatchInlineSnapshot(`
@@ -683,7 +678,7 @@ describe("welcome / goodbye messages", () => {
 			t.discord,
 			s.config,
 			s.owner,
-			"ip!messages",
+			"ip!welcome",
 		);
 		await again.press("Turn on");
 		expect(t.discord.redact(textOf(again.message))).toContain(
@@ -872,7 +867,7 @@ describe("welcome / goodbye messages", () => {
 		s.guild.addMember(member);
 		const reply = await openPanel(s, member);
 		expect(t.discord.redact(textOf(reply))).toMatchInlineSnapshot(
-			`"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use \`ip!messages\`."`,
+			`"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use \`ip!welcome\`."`,
 		);
 	});
 
@@ -941,21 +936,19 @@ describe("welcome / goodbye messages", () => {
 		const s = setup();
 		const dm = t.discord.dmChannelFor(s.owner);
 		const start = t.discord.mark();
-		t.discord.userSends(dm, s.owner, "ip!messages");
+		t.discord.userSends(dm, s.owner, "ip!welcome");
 		const reply = await t.discord.waitForBotMessage(dm, { after: start });
 		expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:error:0> You can only use \`ip!messages\` in a server, not in DMs."`,
+			`"<@<user:owner>>, <:error:0> You can only use \`ip!welcome\` in a server, not in DMs."`,
 		);
 	});
 
-	it("/msgs setup opens the panel privately; it needs Manage Server", async () => {
+	it("/welcome opens the panel privately; it needs Manage Server", async () => {
 		const s = setup();
 		const member = t.discord.createUser("member");
 		s.guild.addMember(member);
 		const open = async (user: FakeUser) => {
-			const ix = t.discord.slashCommand(s.config, user, "msgs", [
-				{ type: 1, name: "setup", options: [] },
-			]);
+			const ix = t.discord.slashCommand(s.config, user, "welcome", []);
 			const r = await t.discord.waitForInteractionResponse(ix);
 			return {
 				type: r.type,
@@ -976,7 +969,7 @@ describe("welcome / goodbye messages", () => {
 		expect(await open(member)).toMatchInlineSnapshot(`
 			{
 			  "flags": 64,
-			  "text": "<:error:0> You need the **Manage Server** permission to use </msgs setup:<id>>.",
+			  "text": "<:error:0> You need the **Manage Server** permission to use </welcome:<id>>.",
 			  "type": 4,
 			}
 		`);
@@ -989,6 +982,7 @@ describe("welcome / goodbye messages", () => {
 			`ip!messages set welcome <#${s.welcome.id}> hi {Mention}`,
 			"ip!messages remove goodbye",
 			"ip!settings events welcome",
+			"ip!messages",
 		]) {
 			const start = t.discord.mark();
 			t.discord.userSends(s.config, s.owner, cmd);
@@ -999,9 +993,10 @@ describe("welcome / goodbye messages", () => {
 		}
 		expect(said).toMatchInlineSnapshot(`
 			[
-			  "<@<user:owner>>, \`ip!messages set welcome\` has a new home. The welcome and goodbye messages are set up in one place now: </msgs setup:<id>>, then **Edit** on the message.",
-			  "<@<user:owner>>, \`ip!messages remove goodbye\` has a new home. The welcome and goodbye messages are set up in one place now: </msgs setup:<id>>, then **Edit** on the message.",
-			  "<@<user:owner>>, \`ip!settings events welcome\` has a new home. The welcome and goodbye messages are set up in one place now: </msgs setup:<id>>, then **Edit** on the message.",
+			  "<@<user:owner>>, \`ip!messages set welcome\` has a new home. The welcome and goodbye messages are set up in one place now: </welcome:<id>>, then **Edit** on the message.",
+			  "<@<user:owner>>, \`ip!messages remove goodbye\` has a new home. The welcome and goodbye messages are set up in one place now: </welcome:<id>>, then **Edit** on the message.",
+			  "<@<user:owner>>, \`ip!settings events welcome\` has a new home. The welcome and goodbye messages are set up in one place now: </welcome:<id>>, then **Edit** on the message.",
+			  "<@<user:owner>>, \`ip!messages\` has a new home. The welcome and goodbye messages are set up in </welcome:<id>>.",
 			]
 		`);
 		// and nothing was saved

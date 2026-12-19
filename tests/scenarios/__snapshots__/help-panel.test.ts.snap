@@ -27,7 +27,7 @@ exports[`help panel > opens on the categories, and each category lists its topic
   -# Games members play in a channel with buttons, alone or against each other
   **Fun**
   -# Reminders, minesweeper and other small commands
-  **Speedrun** · /wr
+  **Speedrun** · /speedrun wr
   -# Show world records, runs and rules for one speedrun.com game.
   -# On this server: Off
   [On the website](<https://interpunct.info/help#games-and-fun>)
@@ -67,18 +67,18 @@ exports[`help panel > opens on the categories, and each category lists its topic
 "inter·punct (only owner, edited, owner used /help):
   ## 💬 Messages and roles
   -# Welcome messages, buttons that give roles, ranks, and replies of your own.
-  **Welcome and goodbye messages** · /msgs setup
+  **Welcome and goodbye** · /welcome
   -# Post a message when someone joins or leaves the server
   -# On this server: Welcome: off · Goodbye: off
-  **Buttons** · /panel
+  **Role buttons** · /rolebuttons
   -# Buttons that give members a role, and panels of buttons
   **Quickrank** · /quickrank
   -# Let moderators give ranks from a member's message, by name or by a reaction.
   -# On this server: No ranks yet.
-  **Custom commands** · /command
+  **Saved replies** · /savedreplies
   -# Add your own commands that reply with a text or a random quote.
   -# On this server: None yet.
-  **Kept at the bottom** · /msgs pinbottom
+  **Pinned at the bottom** · /pinbottom
   -# Keep a message at the bottom of a channel: inter·punct posts it again after each new message there. Opens the list of them, to add, edit or stop one.
   -# On this server: None yet.
   [On the website](<https://interpunct.info/help#messages-and-roles>)
@@ -87,7 +87,7 @@ exports[`help panel > opens on the categories, and each category lists its topic
   [Details]
   [Details]
   [Details]
-  [👋 Open Welcome and goodbye] [🔘 Open Role buttons] [⭐ Open Ranks] [💬 Open Saved replies] [📌 Open Kept at the bottom]
+  [👋 Open Welcome and goodbye] [🔘 Open Role buttons] [⭐ Open Quickrank] [💬 Open Saved replies] [📌 Open Pinned at the bottom]
   ⟨select: Jump to a topic⟩
   [‹ Back] [📣 Share]"
 `;
