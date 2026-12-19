@@ -91,7 +91,7 @@ export class Policy {
 
 	/**
 	 * Applies the mention rules to a message body (an interaction response's message, for
-	 * the interaction routes): the body to send, with pings off when it doesn't say and
+	 * the interaction routes; a new thread's first message, for thread routes): the body to send, with pings off when it doesn't say and
 	 * dropped past the channel's mention cap, or why it's refused. `body` isn't changed.
 	 */
 	checkMessage(
@@ -99,6 +99,12 @@ export class Policy {
 		body: unknown,
 		now = Date.now(),
 	): MessageVerdict {
+		if (m.info.message === "thread") {
+			// a forum post: its first message is the one that can ping
+			if (!isRecord(body)) return this.checkMentions(m, body, now);
+			const v = this.checkMentions(m, body.message, now);
+			return v.ok ? { ...v, body: { ...body, message: v.body } } : v;
+		}
 		if (m.info.message !== "interaction")
 			return this.checkMentions(m, body, now);
 		if (!isRecord(body) || !ANSWER_TYPES.has(body.type))

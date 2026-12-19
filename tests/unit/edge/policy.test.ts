@@ -241,6 +241,22 @@ describe("mentions", () => {
 			pingsDropped: false,
 		});
 	});
+	it("checks a forum post's first message", () => {
+		const p = new Policy();
+		const m = p.match("POST", "/channels/1/threads")!;
+		const body = { name: "member", message: { content: "@everyone" } };
+		const v = p.checkMessage(m, body);
+		expect(verdictOf(v)).toEqual({ ok: true, pingsDropped: false });
+		expect(v.ok && v.body).toEqual({
+			name: "member",
+			message: { content: "@everyone", allowed_mentions: { parse: [] } },
+		});
+		// the body given isn't changed
+		expect(body).toEqual({
+			name: "member",
+			message: { content: "@everyone" },
+		});
+	});
 	it("checks the message inside interaction responses", () => {
 		const p = new Policy();
 		const m = p.match("POST", "/interactions/1/tok/callback")!;

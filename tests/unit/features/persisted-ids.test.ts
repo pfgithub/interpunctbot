@@ -39,7 +39,7 @@ it("element kinds, route prefixes and timed-event kinds, by feature", () => {
 		  "settings": "element SETTINGS, element SETTINGSGEN, route SETTINGS_AREA",
 		  "speedrun": "element SPEEDRUN, route SPEEDRUN",
 		  "styles": "element STYLESPANEL, element STYLESERRORS, route STYLES",
-		  "tickets": "element TICKET_DISABLE, element TICKETS, route CREATETICKET, route TICKET_CLOSE, route TICKET_CLAIM, route TICKET_REOPEN, timer ticket_autoclose, timer ticket_autoclose_warn, timer ticket_delete",
+		  "tickets": "element TICKET_DISABLE, element TICKETS, route CREATETICKET, route TICKET_CLOSE, route TICKET_CLAIM, route TICKET_REOPEN, route TICKET_KEEPOPEN, timer ticket_autoclose, timer ticket_autoclose_warn, timer ticket_delete",
 		  "welcome": "element MEMBERMSGS, route MEMBERMSGEDIT",
 		}
 	`);

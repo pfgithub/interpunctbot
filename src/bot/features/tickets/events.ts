@@ -1,6 +1,6 @@
 // What tickets do with messages and reactions in the server:
-// - a message in a channel of the ticket category is copied to the transcripts channel
-//   (the bot's own too); the creator's first message marks the ticket written (channel.ts)
+// - a message in a channel of the ticket category is copied to the transcripts channel and
+//   the ticket's forum post (the bot's own too); the creator's first message marks the ticket written (channel.ts)
 //   and sends the staff ping;
 // - 🗑️ on a message in a ticket closes it, 📝 claims it (when claiming is on), like the
 //   Close and Claim buttons (controls.ts);
@@ -52,7 +52,7 @@ export function createTicketMessageHook(): (
 		if (!channel || channel.categoryId !== category) return;
 		// a transcripts channel in the ticket category would copy its own copies, forever
 		if (msg.channel_id === transcripts) return;
-		if (transcripts) await transcribe(ctx, msg, transcripts, channel.topic);
+		await transcribe(ctx, msg, config, channel.topic);
 		const topic = channel.topic ?? "";
 		if (
 			topicMark(topic) !== "unwritten" ||

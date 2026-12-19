@@ -1,7 +1,8 @@
 // Reopen, on the notice a closed ticket gets (close.ts): until the channel is deleted, anyone
 // in the ticket can bring it back. The channel loses its closing- name and its topic is
-// marked written (so the autoclose leaves it), and its pending delete is canceled (so closing
-// it again counts its time from then). The notice says who reopened it, and so does the logs
+// marked written (so the autoclose for unwritten tickets leaves it; the one for quiet tickets
+// starts its time again), and its pending delete is canceled (so closing it again counts its
+// time from then). The notice says who reopened it, and so does the logs
 // channel.
 
 import {
@@ -17,6 +18,7 @@ import { isClosingName, reopenedName, topicOwner, withMark } from "./channel";
 import { logNotice, whoseTicket } from "./logs";
 import { loadTicketConfig } from "./storage";
 import { deleteKey, REOPEN_ID } from "./close";
+import { restartAutoclose } from "./autoclose";
 
 export const reopenButton = route({
 	prefix: REOPEN_ID,
@@ -42,13 +44,21 @@ export const reopenButton = route({
 			}),
 		);
 		await ctx.cancelScheduled(deleteKey(ctx.channelId));
+		const config = await loadTicketConfig(ctx.guild.id);
+		// a quiet ticket closes again after the autoclose's time
+		const owner = topicOwner(channel.topic ?? "");
+		if (config.autocloseInactive && config.autoclose && owner)
+			await restartAutoclose(
+				ctx,
+				ctx.channelId,
+				owner,
+				config.autoclose,
+				ctx.now(),
+			);
 		await logNotice(
 			ctx,
-			await loadTicketConfig(ctx.guild.id),
-			t.tickets.logs.reopened(
-				whoseTicket(t, topicOwner(channel.topic ?? "")),
-				by,
-			),
+			config,
+			t.tickets.logs.reopened(whoseTicket(t, owner), by),
 		);
 		return update(
 			layout([

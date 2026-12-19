@@ -243,6 +243,7 @@ export function createDiscordFacade(
 			return list.map((m) => ({
 				id: m.id as MessageId,
 				pinned: m.pinned,
+				author: m.author.id as UserId,
 			}));
 		},
 		async deleteMessages(channelId, messageIds) {
@@ -276,6 +277,16 @@ export function createDiscordFacade(
 					parent_id: c.parentId,
 					...nameField("topic", c.topic),
 					permission_overwrites: c.overwrites?.map(wireOverwrite),
+				},
+			});
+			return { id: created.id as ChannelId };
+		},
+		async createForumPost(forumId, name, starter) {
+			const created = await rest.call("POST /channels/:channel/threads", {
+				params: { channel: forumId },
+				body: {
+					...nameField("name", name),
+					message: wireView(starter),
 				},
 			});
 			return { id: created.id as ChannelId };

@@ -33,8 +33,8 @@ Press **Open a test ticket**, then close it with its Close button.
 
 ### Optional settings
 All on the same panel:
-- **Transcripts**: a channel that gets a copy of every message sent in tickets, with its files (or press **Make one**). A file that Discord marks as sensitive is left out, and the copy says so.
-- **Close tickets nobody wrote in**: after how long.
+- **Transcripts**: a channel that gets a copy of every message sent in tickets, with its files (or press **Make one**). A file that Discord marks as sensitive is left out, and the copy says so. A forum channel works too, beside it or instead: each ticket gets its own post there, named after the member, and the ticket's topic links to it.
+- **Close tickets nobody writes in**: after how long, and whether that's only tickets the member never wrote in, or any ticket nobody wrote in for that long. A warning comes first, with a **Keep open** button.
 - **When a ticket closes**: how long its channel stays before it's deleted, whether members can close their own ticket, and whether they're told in a direct message.
 - **Welcome message**: what the ticket starts with.
 - **Question before it opens**: members answer it in a form, and the answer starts the ticket.
@@ -110,6 +110,9 @@ export const en = defineCatalog({
 	},
 	/** a ticket channel's topic, after its mark; `creator` is their mention */
 	topic: (creator: string): Plain => plain`${creator}'s ticket`,
+	/** the topic of a ticket with a post in the transcripts forum; `post` is its mention */
+	topicWithPost: (creator: string, post: string): Plain =>
+		plain`${creator}'s ticket · transcript: ${post}`,
 	/** the reasons the audit log shows ("Ticket closed by …") */
 	audit: {
 		closed: "Ticket closed",
@@ -138,7 +141,19 @@ export const en = defineCatalog({
 	},
 	/** posted in the ticket when nobody wrote in it and it closes soon; `when` is a countdown */
 	autocloseWarning: (creator: Text, when: Text) =>
-		md`${creator}, this ticket closes ${when} because nothing has been written in it yet. Write a message to keep it open.`,
+		md`${creator}, this ticket closes ${when} because nothing has been written in it yet. Write a message or press **Keep open** to keep it open.`,
+	/** the same when nobody wrote in it for `duration` (the autoclose for quiet tickets) */
+	autocloseQuietWarning: (
+		creator: Text,
+		when: Text,
+		duration: Plain | string,
+	) =>
+		md`${creator}, this ticket closes ${when} because nothing has been written in it for ${duration}. Write a message or press **Keep open** to keep it open.`,
+	/** the warning's button, and the warning once it's pressed */
+	keepOpen: {
+		button: "Keep open",
+		keptBy: (by: Text) => md`🔓 ${by} kept this ticket open.`,
+	},
 	/** closing a ticket (close.ts) */
 	close: {
 		/** `icon` is the error emoji */
@@ -211,6 +226,10 @@ export const en = defineCatalog({
 		failed: (file: Text) => md`-# ${file} couldn't be copied.`,
 		tooLarge: (file: Text, megabytes: number) =>
 			md`-# ${file} is too large to copy (over ${megabytes} MB).`,
+		/** a ticket's post in the transcripts forum: its title when the member's name isn't known, and its first message */
+		noName: "Ticket",
+		postStart: (creator: Text) =>
+			md`🎫 ${creator}'s ticket. Every message sent in it is copied here.`,
 	},
 	/** opening a ticket (create.ts) */
 	create: {
@@ -348,13 +367,25 @@ export const en = defineCatalog({
 		makeOne: "Make one",
 		fixIt: "Fix it",
 		// prettier-ignore
-		transcriptsHeading: md`**Transcripts**\n-# A copy of every message sent in tickets.`,
+		transcriptsHeading: md`**Transcripts**\n-# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both.`,
 		noTranscripts: "No transcripts",
+		/** more than one text channel or forum chosen for the transcripts */
+		// prettier-ignore
+		oneOfEach: md`Choose one channel for the transcripts, one forum, or one of each.`,
+		/** what keeps the bot from making posts in the transcripts forum */
+		forumProblem: (forum: Text) =>
+			md`⚠️ inter·punct can't make posts in ${forum}: give it **View Channel**, **Send Messages** and **Send Messages in Threads** there.`,
 		// prettier-ignore
 		makeTranscripts: md`-# Or make a new one that only your staff can see.`,
 		// prettier-ignore
-		autocloseHeading: md`**Close tickets nobody wrote in**`,
+		autocloseHeading: md`**Close tickets nobody writes in**`,
 		never: "Never",
+		/** under each time: only tickets the member never wrote in */
+		onlyUnwrittenAbout: "If the member never wrote in it",
+		/** the same times for any ticket nobody wrote in for that long */
+		quietAfter: (duration: Plain | string): Plain =>
+			plain`After ${duration} with no messages`,
+		quietAbout: "Any ticket: each message starts the time again",
 		after: (duration: Plain | string): Plain => plain`After ${duration}`,
 		// prettier-ignore
 		closingHeading: md`**When a ticket closes**`,

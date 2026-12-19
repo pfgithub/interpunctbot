@@ -70,6 +70,19 @@ export function transcriptsProblem(
 	return undefined;
 }
 
+/** What stops the bot making a post for each ticket in the transcripts forum. */
+export function forumProblem(ctx: GuildCtx, id: ChannelId): Text | undefined {
+	if (
+		botLacks(
+			ctx,
+			id,
+			P.ViewChannel | P.SendMessages | P.SendMessagesInThreads,
+		)
+	)
+		return ctx.t.tickets.panel.forumProblem(channelMention(id));
+	return undefined;
+}
+
 // ---------------------------------------------------------------- making channels
 
 const STAFF_SEES = P.ViewChannel | P.SendMessages | P.ReadMessageHistory;

@@ -2,9 +2,10 @@
 //
 // The panel says whether tickets work and what's missing, then has every setting on one
 // card: the category (a menu of categories, with what's wrong with its permissions in
-// plain words), the staff role pinged when a member first writes, the transcripts channel,
-// when to close tickets nobody wrote in, the welcome message and a question members
-// answer in a form before their ticket opens. "Post the button" asks, in a form, where to
+// plain words), the staff role pinged when a member first writes, the transcripts (a
+// channel, a forum with a post per ticket, or both: one menu), when to close tickets nobody
+// writes in (only unwritten ones, or any quiet one), the welcome message and a question
+// members answer in a form before their ticket opens. "Post the button" asks, in a form, where to
 // post it and what it says; "Open a test ticket" opens one for whoever pressed it.
 //
 // Nobody has a ticket category or a transcripts channel lying around before they set up
@@ -92,6 +93,7 @@ import {
 	botLacks,
 	categoryProblem,
 	createChannel,
+	forumProblem,
 	setStaffAccess,
 	staffRoles,
 	ticketOverwrites,
@@ -138,6 +140,8 @@ const CLOSE_AFTER = [HOUR, 6 * HOUR, DAY, 3 * DAY, 7 * DAY];
 const DELETE_AFTER = [DEFAULT_DELETE_AFTER_MS, 5 * MINUTE, HOUR, DAY];
 
 const NEVER = "never";
+/** before an autoclose time in its menu: any quiet ticket (without: only unwritten ones) */
+const QUIET = "q";
 const CREATOR_CLOSES = "creator";
 const DM_ON_CLOSE = "dm";
 
@@ -226,26 +230,46 @@ function categoryBlocks(
 	];
 }
 
-/** The transcripts menu, then what's wrong with the channel (`problem`) or an offer to make one. */
+/**
+ * The transcripts menu (a channel, a forum, or one of each), then what's wrong with either (`problem`,
+ * `forumTrouble`) or an offer to make a channel.
+ */
 function transcriptsBlocks(
 	t: Catalog,
 	config: State,
 	problem: Text | undefined,
+	forumTrouble: Text | undefined,
 ) {
 	const said = t.tickets.panel;
 	return [
 		textBlock(said.transcriptsHeading),
+		// a text channel, a forum, or one of each
 		row<Msg>(
 			channelSelect<Msg>({
 				placeholder: said.noTranscripts,
 				min: 0,
-				defaults: config.transcripts ? [config.transcripts] : [],
-				channelTypes: [ChannelType.GuildText],
+				max: 2,
+				defaults: [
+					...(config.transcripts ? [config.transcripts] : []),
+					...(config.transcriptsForum
+						? [config.transcriptsForum]
+						: []),
+				],
+				channelTypes: [ChannelType.GuildText, ChannelType.GuildForum],
 				on: { t: "set", part: "transcripts", values: [] },
 			}),
 		),
-		...(problem
-			? [textBlock(problem)]
+		...(problem || forumTrouble
+			? [
+					textBlock(
+						joinText(
+							[problem, forumTrouble].filter(
+								(p) => p !== undefined,
+							),
+							"\n",
+						),
+					),
+				]
 			: !config.transcripts && config.category
 				? [
 						section<Msg>(
@@ -285,10 +309,18 @@ function closingBlocks(t: Catalog, config: State) {
 						value: NEVER,
 						default: close === undefined,
 					},
+					// each time twice: for tickets never written in, and for any quiet one
 					...closeTimes.map((ms) => ({
 						label: said.after(duration(ms)),
 						value: String(ms),
-						default: ms === close,
+						description: said.onlyUnwrittenAbout,
+						default: ms === close && !config.autocloseInactive,
+					})),
+					...closeTimes.map((ms) => ({
+						label: said.quietAfter(duration(ms)),
+						value: QUIET + String(ms),
+						description: said.quietAbout,
+						default: ms === close && !!config.autocloseInactive,
 					})),
 				],
 				on: { t: "set", part: "autoclose", values: [] },
@@ -463,6 +495,9 @@ function render(config: State, ctx: GuildCtx) {
 	const transcriptsTrouble = config.transcripts
 		? transcriptsProblem(ctx, config.transcripts)
 		: undefined;
+	const forumTrouble = config.transcriptsForum
+		? forumProblem(ctx, config.transcriptsForum)
+		: undefined;
 	const welcomeTrouble = welcomeProblem(ctx.t, config, ctx.guildT);
 	const unposted = config.unposted
 		? unpostedLine(ctx, config.unposted)
@@ -479,6 +514,7 @@ function render(config: State, ctx: GuildCtx) {
 				accent:
 					categoryTrouble ||
 					transcriptsTrouble ||
+					forumTrouble ||
 					welcomeTrouble ||
 					unposted
 						? ACCENT.warning
@@ -498,7 +534,12 @@ function render(config: State, ctx: GuildCtx) {
 						on: { t: "set", part: "staff", values: [] },
 					}),
 				),
-				...transcriptsBlocks(ctx.t, config, transcriptsTrouble),
+				...transcriptsBlocks(
+					ctx.t,
+					config,
+					transcriptsTrouble,
+					forumTrouble,
+				),
 				...closingBlocks(ctx.t, config),
 				separator(),
 				...messageBlocks(ctx, config, welcomeTrouble),
@@ -562,14 +603,27 @@ async function setPart(
 			return await saveConfig(ctx, (m) => void (m.category = channel));
 		}
 		case "transcripts": {
-			const channel = ctx.input?.channels()[0];
+			// at most a text channel and a forum: the menu's types
+			const chosen = ctx.input?.channels() ?? [];
+			const isForum = (id: ChannelId) =>
+				ctx.guilds.channel(id)?.type === ChannelType.GuildForum;
+			const forums = chosen.filter(isForum);
+			const channels = chosen.filter((id) => !isForum(id));
+			if (forums.length > 1 || channels.length > 1)
+				return { response: warning(ctx.t.tickets.panel.oneOfEach) };
+			const [channel] = channels;
+			const [forum] = forums;
 			// every ticket's messages are copied there: only to a channel the presser
 			// could post in themselves
-			const notYours = channel && presserCantPostIn(ctx, channel);
-			if (notYours) return { response: refusal(ctx, notYours) };
+			for (const id of chosen) {
+				const notYours = presserCantPostIn(ctx, id);
+				if (notYours) return { response: refusal(ctx, notYours) };
+			}
 			return await saveConfig(ctx, (m) => {
 				if (channel) m.transcripts = channel;
 				else delete m.transcripts;
+				if (forum) m.transcriptsForum = forum;
+				else delete m.transcriptsForum;
 			});
 		}
 		case "staff": {
@@ -627,9 +681,13 @@ async function setPart(
 				m.dmOnClose = v.includes(DM_ON_CLOSE);
 			});
 		case "autoclose": {
-			const ms = Number(v[0]);
+			const chosen = v[0] ?? NEVER;
+			const quiet = chosen.startsWith(QUIET);
+			const ms = Number(quiet ? chosen.slice(QUIET.length) : chosen);
 			return await saveConfig(ctx, (m) => {
-				if (v[0] && v[0] !== NEVER && ms > 0) m.autoclose = ms;
+				if (quiet) m.autocloseInactive = true;
+				else delete m.autocloseInactive;
+				if (chosen !== NEVER && ms > 0) m.autoclose = ms;
 				else delete m.autoclose;
 			});
 		}

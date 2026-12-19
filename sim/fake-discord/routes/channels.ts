@@ -2,7 +2,9 @@
 
 import type { FakeDiscord } from "../../fake-discord.ts";
 import { channelToApi, Perm as P, pickChannelExtras } from "../world.ts";
+import { ChannelType } from "discord-api-types/v10";
 import { DiscordError, type SentJson } from "../protocol.ts";
+import { checkMessageBody } from "../checks.ts";
 import { memberUserOr404 } from "./users.ts";
 
 export function channelRoutes(fake: FakeDiscord): void {
@@ -69,6 +71,45 @@ export function channelRoutes(fake: FakeDiscord): void {
 				...channelToApi(channel),
 				...pickChannelExtras(channel),
 			},
+		};
+	});
+
+	// a post in a forum channel: a thread with its first message
+	fake.route("POST /channels/:channel/threads", ({ params, body }) => {
+		const forum = fake.channelOr404(params.channel);
+		if (forum.type !== ChannelType.GuildForum)
+			throw new DiscordError(
+				400,
+				50024,
+				"Cannot execute action on this channel type",
+			);
+		fake.requirePerm(forum, P.ViewChannel | P.SendMessages);
+		checkMessageBody(body?.message);
+		const guild = fake.guildOr404(forum.guild_id);
+		const thread = guild.addChannel(body.name, {
+			type: ChannelType.PublicThread,
+			parent_id: forum.id,
+		});
+		const starter = fake.createMessage(
+			thread,
+			fake.botUser,
+			body.message?.content ?? "",
+			{
+				embeds: body.message?.embeds ?? [],
+				components: body.message?.components ?? [],
+				attachments: [],
+				flags: (body.message?.flags ?? 0) & (1 << 15),
+			},
+		);
+		if (body.message?.allowed_mentions)
+			fake.allowedMentions.set(starter.id, body.message.allowed_mentions);
+		fake.dispatchSoon("MESSAGE_CREATE", {
+			...fake.messageToApi(starter),
+			channel_type: thread.type,
+		});
+		return {
+			status: 201,
+			body: { ...channelToApi(thread), ...pickChannelExtras(thread) },
 		};
 	});
 

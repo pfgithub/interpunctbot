@@ -253,7 +253,7 @@ export interface DiscordFacade {
 		channelId: ChannelId,
 		limit: number,
 		before?: MessageId,
-	): Promise<{ id: MessageId; pinned: boolean }[]>;
+	): Promise<{ id: MessageId; pinned: boolean; author: UserId }[]>;
 	/**
 	 * Several in one bulk delete (Discord refuses messages older than two weeks there),
 	 * one on its own, none without a call.
@@ -271,6 +271,12 @@ export interface DiscordFacade {
 	createChannel(
 		guildId: GuildId,
 		channel: NewChannel,
+	): Promise<{ id: ChannelId }>;
+	/** a post in the forum channel `forumId`: `name` its title, `starter` its first message */
+	createForumPost(
+		forumId: ChannelId,
+		name: Plain | string,
+		starter: View,
 	): Promise<{ id: ChannelId }>;
 	/** undefined if the channel doesn't exist (any more) */
 	fetchChannel(channelId: ChannelId): Promise<FetchedChannel | undefined>;

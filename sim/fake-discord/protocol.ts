@@ -133,6 +133,7 @@ export const LOADING: number = MessageFlags.Loading;
 export const MESSAGE_ROUTES = new Set<FakeRoute>([
 	"POST /channels/:channel/messages",
 	"PATCH /channels/:channel/messages/:message",
+	"POST /channels/:channel/threads",
 	"POST /interactions/:interaction/:token/callback",
 	"PATCH /webhooks/:app/:token/messages/@original",
 	"POST /webhooks/:app/:token",

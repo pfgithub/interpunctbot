@@ -266,6 +266,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "TICKET_CLOSE",
     "TICKET_CLAIM",
     "TICKET_REOPEN",
+    "TICKET_KEEPOPEN",
     "SAVEREPLY",
     "ANSWERREPLY",
     "REMINDCANCEL",

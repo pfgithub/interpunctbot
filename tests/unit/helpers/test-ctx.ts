@@ -25,7 +25,7 @@ import { Collectors } from "../../../src/bot/framework/events";
 import type { Feature } from "../../../src/bot/framework/feature";
 import type { Text } from "../../../src/bot/framework/markup";
 import type { View } from "../../../src/bot/framework/view";
-import { asChannelId, asMessageId, asRoleId } from "./ids";
+import { asChannelId, asMessageId, asRoleId, asUserId } from "./ids";
 import type { MessageId } from "../../../src/lib/snowflake";
 import { catalogFor } from "../../../src/bot/catalogs";
 import { plainOf } from "../../../src/bot/framework";
@@ -210,13 +210,18 @@ export function testCtx(
 				before === undefined
 					? 0
 					: all.findIndex((m) => m.id === before) + 1;
-			return all.slice(from, from + limit);
+			return all
+				.slice(from, from + limit)
+				.map((m) => ({ author: asUserId("1"), ...m }));
 		},
 		async deleteMessages(channelId, messageIds) {
 			calls.push(["deleteMessages", channelId, [...messageIds]]);
 		},
 		async setSlowmode(channelId, seconds, reason) {
 			calls.push(["setSlowmode", channelId, seconds, reason]);
+		},
+		async createForumPost() {
+			return { id: asChannelId("f" + createdChannels.length) };
 		},
 		async createChannel(inGuild, channel) {
 			createdChannels.push({ guildId: inGuild, channel });

@@ -139,7 +139,7 @@ export function welcomePost(
 	claimedBy?: string,
 ): View {
 	const usable = !welcomeProblem(t, config);
-	const { transcripts } = config;
+	const transcripts = config.transcripts ?? config.transcriptsForum;
 	const welcome = usable ? config.welcome : undefined;
 	const welcomeDesign = usable ? config.welcomeDesign : undefined;
 	const pings = withUsers(

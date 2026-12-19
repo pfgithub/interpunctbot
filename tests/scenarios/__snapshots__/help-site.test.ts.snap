@@ -993,9 +993,9 @@ exports[`help as the website shows it > example ticket.json 1`] = `
   **Staff**
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
-  -# A copy of every message sent in tickets.
+  -# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both.
   -# Or make a new one that only your staff can see.
-  **Close tickets nobody wrote in**
+  **Close tickets nobody writes in**
   **When a ticket closes**
   **Welcome message**
   -# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”
@@ -1028,9 +1028,9 @@ inter·punct (edited):
   **Staff**
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
-  -# A copy of every message sent in tickets.
+  -# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both.
   -# Or make a new one that only your staff can see.
-  **Close tickets nobody wrote in**
+  **Close tickets nobody writes in**
   **When a ticket closes**
   **Welcome message**
   -# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”
