@@ -15,6 +15,7 @@ import {
 	code,
 	command,
 	fail,
+	loadCommandPrefix,
 	type Command,
 	container,
 	docsUrl,
@@ -568,6 +569,24 @@ export async function openHelp(ctx: Ctx, at: string): Promise<Response> {
 
 const NOT_FOUND = "/errors/help-path-not-found";
 
+/**
+ * What was asked, as help looks it up: a command as it's typed, `/purge`, `ip!purge` or
+ * with the server's prefix (`!purge`, `pls purge`), is asked as `purge` when that names a
+ * page or an old command. A docs path (`/help/…`, as the help index suggests it) and
+ * anything else stay as they are.
+ */
+async function lookedUp(ctx: Ctx, typed: string): Promise<string> {
+	if (findPage(ctx, typed) !== undefined) return typed;
+	const prefix = await loadCommandPrefix(ctx);
+	const lower = typed.toLowerCase();
+	for (const p of [prefix, "ip!", "/"]) {
+		if (!p || !lower.startsWith(p.toLowerCase())) continue;
+		const rest = typed.slice(p.length).trimStart();
+		if (rest && (findPage(ctx, rest) ?? ctx.docs.notice(rest))) return rest;
+	}
+	return typed;
+}
+
 /** The docs page for what was asked; undefined if there is none. */
 function findPage(ctx: Ctx, asked: string): string | undefined {
 	const candidates = [
@@ -606,7 +625,8 @@ export const helpCommand: Command = command({
 			}),
 		),
 	},
-	async run(ctx, { command: asked = "" }) {
+	async run(ctx, { command: typed = "" }) {
+		const asked = await lookedUp(ctx, typed);
 		const path = findPage(ctx, asked);
 		if (path === "/help") return await openHelp(ctx, HOME);
 		if (path === undefined) {
