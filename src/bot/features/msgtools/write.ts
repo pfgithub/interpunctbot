@@ -3,9 +3,12 @@
 // Write button and submit (`SENDMSG`, which Write buttons posted before still carry).
 
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
-import type { ChannelId } from "../../../lib/snowflake";
+import type { ChannelId, MessageId } from "../../../lib/snowflake";
 import {
+	button,
 	cantPostIn,
+	message,
+	userPlain,
 	designHint,
 	designLayout,
 	fail,
@@ -51,7 +54,10 @@ export function writer(ctx: Ctx): Response {
 					key: "channels",
 					input: selectInput({
 						type: "channelSelect",
-						channelTypes: [ChannelType.GuildText],
+						channelTypes: [
+							ChannelType.GuildText,
+							ChannelType.GuildAnnouncement,
+						],
 						max: MAX_SELECT_OPTIONS,
 						defaults: [ctx.channelId],
 					}),
@@ -91,9 +97,36 @@ function cantSendIn(ctx: Ctx, channel: ChannelId): Text | undefined {
 	return cantPostIn(ctx, channel);
 }
 
+/** buttons in a row of a message */
+const ROW_BUTTONS = 5;
+
 /**
- * Posts `view` in each of `channels` it may go to; the answer says where it went, and why
- * not where it didn't. It never pings.
+ * Link buttons to messages the bot posted or edited, five to a row: "Go to message" for
+ * one, each one's channel name for more.
+ */
+export function goToButtons(
+	ctx: Ctx,
+	posted: readonly { channel: ChannelId; id: MessageId }[],
+) {
+	const buttons = posted.map((p) => {
+		const name = ctx.guilds.channel(p.channel)?.name;
+		return button({
+			label:
+				posted.length > 1 && name !== undefined
+					? ctx.t.msgtools.send.goToChannel(userPlain(name))
+					: ctx.t.msgtools.send.goTo,
+			url: `https://discord.com/channels/${ctx.guild?.id ?? "@me"}/${p.channel}/${p.id}`,
+		});
+	});
+	const rows = [];
+	for (let i = 0; i < buttons.length; i += ROW_BUTTONS)
+		rows.push(buttons.slice(i, i + ROW_BUTTONS));
+	return rows;
+}
+
+/**
+ * Posts `view` in each of `channels` it may go to; the answer says where it went, with a
+ * link to each, and why not where it didn't. It never pings.
  */
 export async function sendTo(
 	ctx: Ctx,
@@ -101,7 +134,7 @@ export async function sendTo(
 	view: View,
 	visibility: "public" | "private",
 ): Promise<Response> {
-	const sent: Text[] = [];
+	const sent: { channel: ChannelId; id: MessageId }[] = [];
 	const problems: Text[] = [];
 	for (const c of channels) {
 		const refused = cantSendIn(ctx, c);
@@ -110,21 +143,21 @@ export async function sendTo(
 			continue;
 		}
 		try {
-			await ctx.discord.send(c, view);
-			sent.push(channelMention(c));
+			const { id } = await ctx.discord.send(c, view);
+			sent.push({ channel: c, id });
 		} catch {
 			// most likely the channel's own permissions for me
 			problems.push(ctx.t.msgtools.send.couldNotPost(channelMention(c)));
 		}
 	}
-	const done = sent.length ? [ctx.t.msgtools.send.sentIn(sent)] : [];
-	if (!problems.length)
-		return reply(joinText(done, ""), { visibility, tone: "success" });
 	if (!sent.length) return fail(joinText(problems, "\n"));
-	return reply(joinText([...done, ...problems], "\n"), {
-		visibility,
-		tone: "warning",
-	});
+	const done = ctx.t.msgtools.send.sentIn(
+		sent.map((p) => channelMention(p.channel)),
+	);
+	return reply(
+		message(joinText([done, ...problems], "\n"), goToButtons(ctx, sent)),
+		{ visibility, tone: problems.length ? "warning" : "success" },
+	);
 }
 
 /**

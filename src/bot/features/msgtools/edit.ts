@@ -23,6 +23,7 @@ import {
 	textBlock,
 	channelMention,
 	mention,
+	message,
 	userMarkdown,
 	type Ctx,
 	type Design,
@@ -34,7 +35,7 @@ import {
 	runnerHasIn,
 	Plain,
 } from "../../framework";
-import { messageField } from "./write";
+import { goToButtons, messageField } from "./write";
 
 /** The message is the bot's and the user has Manage Messages in its channel. */
 export function canEdit(ctx: Ctx, m: FetchedMessage): boolean {
@@ -100,10 +101,13 @@ export const editRoute = route({
 			// a plain message keeps its buttons as they are
 			await ctx.discord.editText(m.channelId, m.id, userMarkdown(text));
 		}
-		return reply(ctx.t.msgtools.edit.edited, {
-			visibility: "private",
-			tone: "success",
-		});
+		return reply(
+			message(
+				ctx.t.msgtools.edit.edited,
+				goToButtons(ctx, [{ channel: m.channelId, id: m.id }]),
+			),
+			{ visibility: "private", tone: "success" },
+		);
 	},
 });
 

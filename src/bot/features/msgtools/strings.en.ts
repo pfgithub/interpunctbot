@@ -76,6 +76,10 @@ export const en = defineCatalog({
 			md`Couldn't post in ${channel}: check that inter·punct can View Channel and Send Messages there.`,
 		sentIn: (channels: readonly Text[]) =>
 			md`Sent in ${andList(channels)}.`,
+		/** the link button to the message posted or edited */
+		goTo: "Go to message",
+		/** a link button to the message posted in a channel, with others */
+		goToChannel: (channel: Plain) => plain`#${channel}`,
 		empty: "The message is empty.",
 		tooLong: (max: number, length: number) =>
 			plain`A message can have at most ${max} characters (that's ${length}).`,

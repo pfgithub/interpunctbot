@@ -200,7 +200,10 @@ function form(t: Catalog, msg: Msg, pin?: Pin) {
 				key: "channel",
 				input: selectInput({
 					type: "channelSelect",
-					channelTypes: [ChannelType.GuildText],
+					channelTypes: [
+						ChannelType.GuildText,
+						ChannelType.GuildAnnouncement,
+					],
 					defaults: pin ? [pin.channel] : [],
 				}),
 			}),

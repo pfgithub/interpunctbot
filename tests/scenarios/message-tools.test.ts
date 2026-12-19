@@ -14,7 +14,7 @@ import {
 } from "../../sim/fake-discord";
 import { postsAnswering } from "../harness/conversation";
 import { buttonsOf } from "../harness/layout";
-import type { Component } from "../../sim/flow/view";
+import { allComponents, type Component } from "../../sim/flow/view";
 import { ROUTES } from "../../sim/fake-discord/route-names";
 import { waitForBot } from "../../sim/fake-discord/waiting";
 import { designCode } from "../../src/bot/framework";
@@ -130,6 +130,23 @@ describe("message tools", () => {
 				"<:success:0> Sent in <#<channel:general>> and <#<channel:other>>.",
 			);
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
+			// a link to each message posted, named by its channel
+			const posted = (channel: FakeChannel) =>
+				t.discord.botMessagesIn(channel).at(-1)!.id;
+			expect(
+				allComponents(r.data.components)
+					.filter((c) => c.type === 2)
+					.map((c) => [c.label, c.url]),
+			).toEqual([
+				[
+					"#general",
+					`https://discord.com/channels/${s.guild.id}/${s.general.id}/${posted(s.general)}`,
+				],
+				[
+					"#other",
+					`https://discord.com/channels/${s.guild.id}/${other.id}/${posted(other)}`,
+				],
+			]);
 			expect(
 				sent.map((c) => [
 					t.discord.redact(c.params.channel),
@@ -533,6 +550,16 @@ describe("message tools", () => {
 			);
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
 			expect(msg.content).toBe("edited @everyone");
+			expect(
+				allComponents(r.data.components)
+					.filter((c) => c.type === 2)
+					.map((c) => [c.label, c.url]),
+			).toEqual([
+				[
+					"Go to message",
+					`https://discord.com/channels/${s.guild.id}/${s.general.id}/${msg.id}`,
+				],
+			]);
 			const edit = t.discord.callsSince(
 				start,
 				(c) =>
