@@ -765,18 +765,6 @@ inter·punct (edited):
   :success: Deleted 3 messages in this channel."
 `;
 
-exports[`help as the website shows it > example purge-too-many.json 1`] = `
-"you:
-  ip!purge 101
-inter·punct:
-  @you, :error: The count must be between 1 and 100."
-`;
-
-exports[`help as the website shows it > example purge-too-many-slash.json 1`] = `
-"inter·punct (only you, you used /purge):
-  :error: The count must be between 1 and 100."
-`;
-
 exports[`help as the website shows it > example quickrank.json 1`] = `
 "inter·punct (only you, edited, you used /quickrank):
   ## ⭐ Ranks

@@ -31,7 +31,8 @@ import {
 	moreSection,
 	commandName,
 	pageProblems,
-	firstExamples,
+	examplesHtml,
+	examplesNamed,
 	withTopicExample,
 	withoutSelfLinks,
 	scopedDiscordCss,
@@ -39,6 +40,7 @@ import {
 	type HelpSite,
 	type Page,
 } from "./pages";
+import { COMMAND_EXAMPLES, PAGE_EXAMPLES } from "./shown-examples";
 import { plainOf } from "../framework";
 import { docsSeq, docsTextOf } from "../framework/docs/text";
 import { env } from "../../env";
@@ -145,8 +147,9 @@ function sitePages(
 							site,
 							cmd,
 							cmd.page,
-							recordedSite.examples.filter(
-								(e) => e.command === cmd.name,
+							examplesNamed(
+								recordedSite.examples,
+								COMMAND_EXAMPLES.get(cmd.name) ?? [],
 							),
 						)
 					: // the text /help shows in Discord, as a web page, and the rest of it
@@ -155,7 +158,10 @@ function sitePages(
 									docs.t,
 									docs,
 									site.toSite(page.body),
-									recordedSite.examples,
+									examplesNamed(
+										recordedSite.examples,
+										PAGE_EXAMPLES.get(docsPath) ?? [],
+									),
 								)
 							: site.toSite(page.body)) +
 						moreSection(site, page.more);
@@ -354,7 +360,9 @@ function homePage(
 			`<a class="ip-card" href="${escapeHtml(siteUrl(p))}"><strong>${escapeHtml(site.plainTitle(page.summaries.title))}</strong><span>${escapeHtml(site.plainTitle(page.summaries.description))}</span></a>`,
 		];
 	});
-	const shown = firstExamples(examples, "autodelete");
+	const shown = examplesHtml(
+		examplesNamed(examples, PAGE_EXAMPLES.get("/index") ?? []),
+	);
 	return [
 		`<div class="ip-hero"><p class="ip-lede">${escapeHtml(plainOf(text.summary))}</p>${site.toSite(docsTextOf(text.intro))}<p class="ip-actions"><a class="ip-button ip-primary" href="/invite/">${escapeHtml(plainOf(words.add))}</a><a class="ip-button" href="/help/start/">${escapeHtml(plainOf(words.start))}</a></p></div>`,
 		"## " + plainOf(words.topics),

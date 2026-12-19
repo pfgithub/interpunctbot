@@ -66,6 +66,8 @@ export type HelpSite = {
 };
 
 type Example = {
+	/** its flow's file name, without .json (shown-examples.ts names it by this) */
+	file: string;
 	command: string;
 	description?: string;
 	/** of a command with a slash and a text form: the one it uses */
@@ -107,22 +109,22 @@ function exampleHtml(ex: Example): string {
 	return `${EXAMPLE_START}<div class="ip-example"${form}>${setup}<ol class="ip-frames">${frames.join("")}</ol></div>${EXAMPLE_END}`;
 }
 
-/** A command's first example in each form, drawn; undefined if it has none. */
-export function firstExamples(
+/** The examples named `files` (shown-examples.ts), in that order. */
+export function examplesNamed(
 	examples: readonly Example[],
-	command: string,
-): string | undefined {
-	const mine = examples.filter((e) => e.command === command);
-	const shown = [
-		mine.find((e) => e.form !== "text"),
-		mine.find((e) => e.form === "text"),
-	].filter((e) => e !== undefined);
-	return shown.length ? shown.map(exampleHtml).join("\n\n") : undefined;
+	files: readonly string[],
+): Example[] {
+	return files.flatMap((f) => examples.filter((e) => e.file === f));
+}
+
+/** Examples drawn; undefined for none. */
+export function examplesHtml(examples: readonly Example[]): string | undefined {
+	return examples.length ? examples.map(exampleHtml).join("\n\n") : undefined;
 }
 
 /**
- * A topic page with an example of the first command it links to that has one, both forms,
- * before its list of commands or its problems (where a reader has read how to set it up).
+ * A topic page with its examples (shown-examples.ts), headed with a link to their command's
+ * page, before its list of commands or its problems (where a reader has read how to set it up).
  */
 export function withTopicExample(
 	t: Catalog,
@@ -130,28 +132,29 @@ export function withTopicExample(
 	html: string,
 	examples: readonly Example[],
 ): string {
-	for (const m of html.matchAll(/href="(\/[^"#?]*)\/"/g)) {
-		const cmd = docs.commandAt(m[1]!);
-		if (!cmd?.page) continue;
-		const shown = firstExamples(examples, cmd.name);
-		if (!shown) continue;
-		const section =
-			plainOf(
-				t.framework.site.topicExample(
-					`<a href="${escapeHtml(siteUrl(cmd.page.path))}">${escapeHtml(commandName(cmd))}</a>`,
-				),
-			) +
-			"\n\n" +
-			shown;
-		const at = html.search(
-			/<h2 id="(commands|common-problems|related|what-members-see)">/,
-		);
-		// the docs text is one HTML block: the example goes between two of them
-		return at < 0
-			? html + "\n\n" + section
-			: `${html.slice(0, at)}</div>\n\n${section}\n\n<div class="ip-docs">${html.slice(at)}`;
-	}
-	return html;
+	const shown = examplesHtml(examples);
+	// a slash-only command without a page of its own is named, unlinked
+	const first = examples[0];
+	const cmd = first && docs.commands.find((c) => c.name === first.command);
+	if (!shown || !cmd) return html;
+	const title = escapeHtml(commandName(cmd));
+	const section =
+		plainOf(
+			t.framework.site.topicExample(
+				cmd.page
+					? `<a href="${escapeHtml(siteUrl(cmd.page.path))}">${title}</a>`
+					: title,
+			),
+		) +
+		"\n\n" +
+		shown;
+	const at = html.search(
+		/<h2 id="(commands|common-problems|related|what-members-see)">/,
+	);
+	// the docs text is one HTML block: the example goes between two of them
+	return at < 0
+		? html + "\n\n" + section
+		: `${html.slice(0, at)}</div>\n\n${section}\n\n<div class="ip-docs">${html.slice(at)}`;
 }
 
 /** Around each example on a page, so the checks can tell its drawn messages from the page's text. */

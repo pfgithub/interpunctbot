@@ -31,6 +31,8 @@ const TIMER_SCALE = 10;
 /** What sitegen reads (src/bot/site/pages.ts HelpSite). */
 type HelpSite = {
 	examples: {
+		/** the flow's file name without .json (src/bot/site/shown-examples.ts) */
+		file: string;
 		command: string;
 		description?: string;
 		form?: "slash" | "text";
@@ -151,6 +153,7 @@ describe("help as the website shows it", () => {
 					),
 			).toMatchSnapshot();
 			site.examples.push({
+				file: file.replace(/\.json$/, ""),
 				command: flow.command!,
 				...(flow.description && { description: flow.description }),
 				...(flow.form && { form: flow.form }),

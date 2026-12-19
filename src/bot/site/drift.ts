@@ -4,7 +4,8 @@
 // - every command, text or slash, has a help entry (a page, or a pageless one documented on one)
 // - every page's short part fits one help panel in Discord (SHORT_LIMIT)
 // - every settings area a page names exists
-// - every command has an example, and every example flow names a command that exists
+// - every command's page shows an example (src/bot/site/shown-examples.ts), every example
+//   is shown on some page, and every example flow names a command that exists
 // - /help's categories (src/bot/features/help/catalog.ts) list pages and commands that
 //   exist, fit help's jump menu (25 choices), and each fits a row of Open buttons
 // Links between pages and references to commands are checked when the docs are built
@@ -16,6 +17,7 @@ import { toDiscord, toPlain } from "../framework/docs/helpers";
 import { callsIn } from "../framework/docs/text";
 import { render } from "../framework/text-tree";
 import { isRecord } from "../../lib/is-record";
+import { COMMAND_EXAMPLES, PAGE_EXAMPLES } from "./shown-examples";
 import { exampleProblems } from "./example-check";
 import type { DocsRegistry } from "../framework/docs/registry";
 import type { SlashCommandList } from "../slash-commands";
@@ -149,6 +151,12 @@ export function helpDrift(
 					...(textNames.length ? (["text"] as const) : []),
 				],
 				noExamples: page?.docs.noExamples,
+				shown: COMMAND_EXAMPLES.get(name) ?? [],
+			})),
+			pageExamples: [...PAGE_EXAMPLES].map(([at, files]) => ({
+				path: at,
+				shown: files,
+				exists: docs.page(at) !== undefined,
 			})),
 			pageless,
 			pages: [...docs.pages()]
