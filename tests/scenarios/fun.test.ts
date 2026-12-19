@@ -534,10 +534,10 @@ describe("fun commands", () => {
 	describe("reminders", () => {
 		const pendingKeys = async (prefix: string) =>
 			(
-				(await t.bot.query(
+				await t.bot.query<{ key: string }>(
 					"select key from timed_events where key like ? and completed = 0 order by due_at",
 					[prefix + "%"],
-				)) as { key: string }[]
+				)
 			).map((r) => r.key);
 
 		it("/reminders lists the member's waiting reminders here, soonest first; Cancel takes one off", async () => {

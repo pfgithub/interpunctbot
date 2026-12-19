@@ -115,9 +115,7 @@ describe("interaction responses", () => {
 		expect(responses.map((r) => [r.kind, r.type])).toEqual([
 			["callback", 4],
 		]);
-		expect(t.discord.redact(responses[0]!.data.content)).toBe(
-			"Pong!",
-		);
+		expect(t.discord.redact(responses[0]!.data.content)).toBe("Pong!");
 	});
 
 	it("a button handler slower than 3 s is deferred in time, then answered with a followup", async () => {

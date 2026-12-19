@@ -39,7 +39,7 @@ export function presserOf(i: d.APIInteraction): Presser {
  * A slash command whose `install` offers it in DMs or by user install (it has no guild
  * requirements): it runs without a guild there.
  */
-export function offeredOutsideBotGuilds(target: Target): boolean {
+function offeredOutsideBotGuilds(target: Target): boolean {
 	const install =
 		target.kind === "slash" ? target.command.install : undefined;
 	return install !== undefined && runsOutsideBotGuilds(install);
