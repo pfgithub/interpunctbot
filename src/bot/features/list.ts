@@ -55,7 +55,6 @@ export function featureList({
 		styles,
 		games(),
 		panels,
-		// /msgs is welcome's, pinbottom's and msgtools' commands, in this order
 		welcome,
 		// message hooks run in this order: tickets (transcripts), then pinbottom; reaction
 		// hooks: tickets, then quickrank

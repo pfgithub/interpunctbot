@@ -87,19 +87,20 @@ export const en = defineCatalog({
 			"One panel for everything inter·punct is set up with on your server.",
 		short: `## Configuration
 {Command|settings} opens a private panel with everything {Interpunct} is set up with on your server. Each part shows where it stands, and its → button opens it:
-- Welcome and goodbye messages
+- Welcome and goodbye
 - Tickets
-- Ranks
+- Quickrank
 - Autodelete
-- Messages kept at the bottom
+- Pinned at the bottom
 - Autoban
 - Saved replies
 - Role buttons
+- Speedrun
 - General
 
 Changing them needs Manage Server.
 
-Each part's own command opens its page directly too: {Command|messages}, {Command|ticket}, {Command|quickrank}, {Command|autodelete}, {Command|pinbottom}, {Command|autoban}, {Command|command}, {Command|panel}.
+Each part's own command opens its page directly too: {Command|welcome}, {Command|ticket}, {Command|quickrank}, {Command|autodelete}, {Command|pinbottom}, {Command|autoban}, {Command|savedreplies}, {Command|rolebuttons}, {Command|speedrun setup}.
 
 ### General
 The General page has the settings for the whole bot:

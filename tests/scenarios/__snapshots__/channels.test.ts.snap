@@ -24,7 +24,7 @@ exports[`channel management > purge: more > the count must be a whole number > i
 
 exports[`channel management > purge: more > the count must be a whole number > ip!purge 3 4 1`] = `
 [
-  "<@<user:owner>>, <:error:0> Expected contains, got 4.
+  "<@<user:owner>>, <:error:0> "4" isn't understood here. If it's meant for contains, write contains before it.
 Usage: \`ip!purge <message count> [member] [bots] [contains text]\`
 For example: \`ip!purge 4\`
 [Help: purge](<https://interpunct.info/help/channels/purge>)",
@@ -167,7 +167,7 @@ exports[`channel management > removed and renamed commands > each notice > ip!se
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings events 1`] = `
 [
-  "<@<user:member>>, \`ip!settings events\` has a new home. Use </msgs setup:<id>>.",
+  "<@<user:member>>, \`ip!settings events\` has a new home. Use </welcome:<id>>.",
 ]
 `;
 
@@ -179,7 +179,7 @@ exports[`channel management > removed and renamed commands > each notice > ip!se
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings lists 1`] = `
 [
-  "<@<user:member>>, \`ip!settings lists\` has a new home. Use </command:<id>>, then **Add a quote list**, to make a quote list.",
+  "<@<user:member>>, \`ip!settings lists\` has a new home. Use </savedreplies:<id>>, then **Add a quote list**, to make a quote list.",
 ]
 `;
 
@@ -209,7 +209,7 @@ exports[`channel management > removed and renamed commands > each notice > ip!se
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings speedrun 1`] = `
 [
-  "<@<user:member>>, \`ip!settings speedrun\` has a new home. Use </speedrun:<id>>, then **Choose a game**.",
+  "<@<user:member>>, \`ip!settings speedrun\` has a new home. Use </speedrun-setup:<id>>, then **Choose a game**.",
 ]
 `;
 

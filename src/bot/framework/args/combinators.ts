@@ -44,7 +44,8 @@ export function before<T>(
 
 /**
  * `inner`, written after `keyword` in text (`contains hello`: the keyword in any case);
- * text without the keyword is an argument error that names it. On slash it is `inner`, the
+ * text without the keyword is an argument error that names the word it didn't understand
+ * and the keyword. On slash it is `inner`, the
  * option's name saying what the keyword says.
  */
 export function afterKeyword<T>(keyword: string, inner: Arg<T>): Arg<T> {
@@ -55,9 +56,9 @@ export function afterKeyword<T>(keyword: string, inner: Arg<T>): Arg<T> {
 			if (!match || match[0].toLowerCase() !== keyword.toLowerCase())
 				return new ArgError({
 					message: (t) =>
-						t.framework.args.expectedOneOfGot(
-							escapeNoPings(keyword),
+						t.framework.args.notUnderstood(
 							escapeNoPings(match?.[0] ?? ""),
+							escapeNoPings(keyword),
 						),
 				});
 			return inner.fromText(match[1], scope);

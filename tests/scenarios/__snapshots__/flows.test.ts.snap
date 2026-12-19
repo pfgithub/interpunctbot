@@ -87,11 +87,11 @@ inter·punct (only admin, admin used /settings):
   -# Welcome: off · Goodbye: off
   🎫 **Tickets**
   -# Off
-  ⭐ **Ranks**
+  ⭐ **Quickrank**
   -# No ranks yet.
   🗑️ **Autodelete**
   -# 1 rule · ⚠️ 1 needs fixing
-  📌 **Kept at the bottom**
+  📌 **Pinned at the bottom**
   -# None yet.
   🚫 **Autoban**
   -# Off
@@ -223,7 +223,7 @@ admin:
 inter·punct:
   @admin, :error: The message count is missing.
   This needs a number, written with digits, like 25.
-  Usage: \`ip!purge <message count>\`
+  Usage: \`ip!purge <message count> [member] [bots] [contains text]\`
   For example: \`ip!purge 4\`
   [Help: purge](<https://interpunct.info/help/channels/purge>)
 admin:
@@ -274,7 +274,7 @@ inter·punct:
 exports[`demo flows > story-fancy-everywhere.json (after) 1`] = `
 "#general
 inter·punct (only owner, edited, owner used /quickrank):
-  ## ⭐ Ranks
+  ## ⭐ Quickrank
   -# 1 rank
   @Verified · \`verified\`
   **Who can give ranks**
@@ -323,9 +323,10 @@ inter·punct:
   Voice opens at 8 PM. Bring a friend!
 inter·punct (only admin, admin used a component):
   :success: Sent in #general.
+  [Go to message](<https://discord.com/channels/<guild:Gaming>/<channel:general>/<id>>)
 
 #help
-inter·punct (only admin, edited, admin used /command):
+inter·punct (only admin, edited, admin used /savedreplies):
   ## 💬 Saved replies
   -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
   **\`ip!rules\`** ✨
@@ -356,7 +357,7 @@ inter·punct (only member, edited, member used a component):
   Your ticket is open: #ticket-<user:member>.
 
 #roles
-inter·punct (only admin, edited, admin used /panel):
+inter·punct (only admin, edited, admin used /rolebuttons):
   ## 🔘 A message with buttons
   -# Posted in #roles: **Save** changes it there. Press a button to change it.
   -# ✨ A design from the website: it shows in full once posted.
@@ -377,6 +378,7 @@ inter·punct (only admin, admin used /interpunct):
   [Save as a saved reply] [Edit buttons] [Edit] [View source] [Delete from here down]
 inter·punct (only admin, admin used a component):
   :success: Edited!
+  [Go to message](<https://discord.com/channels/<guild:Gaming>/<channel:roles>/<id>>)
 inter·punct (only member, member used a component):
   You have @Minecraft now. Press the button again to take it off.
 
@@ -393,12 +395,13 @@ inter·punct (only admin, admin used /interpunct):
   What do you want to do with https://discord.com/channels/<guild:Gaming>/<channel:ticket-user:member>/<id>?
   [Save as a saved reply] [Edit] [View source] [Delete from here down]
 inter·punct (only admin, admin used a component):
-  :success: Edited!"
+  :success: Edited!
+  [Go to message](<https://discord.com/channels/<guild:Gaming>/<channel:ticket-user:member>/<id>>)"
 `;
 
 exports[`demo flows > story-fancy-welcome.json (after) 1`] = `
 "#general
-inter·punct (only admin, edited, admin used /msgs):
+inter·punct (only admin, edited, admin used /welcome):
   👋 Welcome · #welcome
   -# ✨ Welcome to Gaming, @inter·punct! …
   🚪 Goodbye · Off
@@ -669,11 +672,13 @@ inter·punct (edited):
   Tournament on Sunday at 8pm: sign up in #general by Friday!
 inter·punct (only mod, mod used a component):
   :success: Sent in #announcements and #general.
+  [#announcements](<https://discord.com/channels/<guild:Gaming>/<channel:announcements>/<id>>) [#general](<https://discord.com/channels/<guild:Gaming>/<channel:general>/<id>>)
 inter·punct (only mod, mod used /interpunct):
   What do you want to do with https://discord.com/channels/<guild:Gaming>/<channel:announcements>/<id>?
   [Edit] [View source] [Delete from here down]
 inter·punct (only mod, mod used a component):
   :success: Edited!
+  [Go to message](<https://discord.com/channels/<guild:Gaming>/<channel:announcements>/<id>>)
 
 #general
 inter·punct:
@@ -684,7 +689,7 @@ inter·punct (only mod, edited, mod used /slowmode):
 
 exports[`demo flows > story-messages.json (after) 1`] = `
 "#general
-inter·punct (only admin, edited, admin used /msgs):
+inter·punct (only admin, edited, admin used /welcome):
   👋 Welcome · #welcome
   -# Welcome @inter·punct! 👋 …
   🚪 Goodbye · #general
@@ -701,7 +706,7 @@ inter·punct (only admin, admin used a component):
   - Then say hi in here
 inter·punct:
   Goodbye **newbie**, thanks for stopping by.
-inter·punct (only admin, admin used /msgs):
+inter·punct (only admin, admin used /welcome):
   👋 Welcome · #welcome
   -# Welcome @inter·punct! 👋 …
   🚪 Goodbye · #general
@@ -739,11 +744,11 @@ inter·punct (only owner, owner used a component):
   -# Welcome: off · Goodbye: off
   🎫 **Tickets**
   -# Off
-  ⭐ **Ranks**
+  ⭐ **Quickrank**
   -# No ranks yet.
   🗑️ **Autodelete**
   -# No rules yet.
-  📌 **Kept at the bottom**
+  📌 **Pinned at the bottom**
   -# None yet.
   🚫 **Autoban**
   -# Off
@@ -785,7 +790,7 @@ inter·punct:
 
 exports[`demo flows > story-panels-legacy.json (after) 1`] = `
 "#general
-inter·punct (only admin, admin used /panel):
+inter·punct (only admin, admin used /rolebuttons):
   ## 🔘 A message with buttons
   -# Members press a role's button to get it, and again to take it off.
   -# No text yet: **Write the text** puts a line above the buttons.
@@ -801,9 +806,9 @@ inter·punct:
 admin:
   ip!newpanel
 inter·punct:
-  @admin, \`ip!newpanel\` has a new home. Messages with buttons are made in one place now: /panel, then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **interpunct** → **Edit buttons**.
+  @admin, \`ip!newpanel\` has a new home. Messages with buttons are made in one place now: /rolebuttons, then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **interpunct** → **Edit buttons**.
 inter·punct (only admin, admin used a component):
-  These buttons have a new home. The panel editor is /panel now. Its menu opens the panels you saved, and **Post** posts one. To change a message you posted, right-click it → **Apps** → **interpunct** → **Edit buttons**."
+  These buttons have a new home. The panel editor is /rolebuttons now. Its menu opens the panels you saved, and **Post** posts one. To change a message you posted, right-click it → **Apps** → **interpunct** → **Edit buttons**."
 `;
 
 exports[`demo flows > story-picture.json (after) 1`] = `
@@ -811,7 +816,7 @@ exports[`demo flows > story-picture.json (after) 1`] = `
 admin:
   our new banner!
   [attachment banner.png]
-inter·punct (only admin, edited, admin used /msgs):
+inter·punct (only admin, edited, admin used /welcome):
   👋 Welcome · #welcome
   -# ✨ Welcome @inter·punct! …
   🚪 Goodbye · Off
@@ -835,9 +840,9 @@ member:
   anyone up for a game?
 
 #mods
-inter·punct (only mod, edited, mod used /msgs):
-  ## 📌 Kept at the bottom
-  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds).
+inter·punct (only mod, edited, mod used /pinbottom):
+  ## 📌 Pinned at the bottom
+  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds, or the wait you choose).
   -# None yet. Rules or a how-to that should never scroll away go well here.
   [‹ All settings]
   [📌 Keep a message at the bottom]"
@@ -857,7 +862,7 @@ inter·punct (only mod, edited, mod used a component):
 exports[`demo flows > story-quickrank.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /quickrank):
-  ## ⭐ Ranks
+  ## ⭐ Quickrank
   -# 3 ranks
   @SUB-10 · :sub10: · \`sub-10\` · under 10 minutes
   -# Also gives @SUB-15
@@ -896,7 +901,7 @@ inter·punct:
 exports[`demo flows > story-quickrank-giving.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /quickrank):
-  ## ⭐ Ranks
+  ## ⭐ Quickrank
   -# 2 ranks
   @SUB-10 · :sub10: · \`SUB-10\`
   @SUB-15 · :sub15: · \`SUB-15\`
@@ -930,7 +935,7 @@ inter·punct:
 
 exports[`demo flows > story-quote-lists.json (after) 1`] = `
 "#general
-inter·punct (only admin, edited, admin used /command):
+inter·punct (only admin, edited, admin used /savedreplies):
   ## 💬 Saved replies
   -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
   -# None yet. Add one here, or save a good answer from its message: Apps → interpunct → Save as a saved reply.
@@ -987,7 +992,7 @@ inter·punct (only mod, mod used /interpunct):
   What do you want to do with https://discord.com/channels/<guild:Demo server>/<channel:help>/<id>?
   [Save as a saved reply] [View source]
 inter·punct (only mod, mod used a component):
-  :success: Saved \`ip!builder\`. Anyone can type it; to answer someone with it, open the menu on their message: Apps → interpunct → **Answer with a saved reply**. Change it with /command.
+  :success: Saved \`ip!builder\`. Anyone can type it; to answer someone with it, open the menu on their message: Apps → interpunct → **Answer with a saved reply**. Change it with /savedreplies.
 newbie:
   hey how do I get the builder role?
 inter·punct (only mod, mod used /interpunct):
@@ -1001,7 +1006,7 @@ inter·punct:
   -# Answered by @mod with \`ip!builder\`
 inter·punct (only mod, mod used a component):
   Answered.
-inter·punct (only mod, edited, mod used /command):
+inter·punct (only mod, edited, mod used /savedreplies):
   ## 💬 Saved replies
   -# Anyone can type one after the prefix, like \`ip!builder\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
   **\`ip!builder\`**
@@ -1029,7 +1034,7 @@ exports[`demo flows > story-rolebuttons.json (after) 1`] = `
 (empty)
 
 #roles
-inter·punct (only admin, edited, admin used /panel):
+inter·punct (only admin, edited, admin used /rolebuttons):
   ## 🔘 A message with buttons
   -# Posted in #roles: **Save** changes it there. Press a button to change it.
   Pick the games you play to see their channels.
@@ -1066,7 +1071,7 @@ inter·punct (only admin, edited, admin used a component):
 
 exports[`demo flows > story-saved-reply-run.json (after) 1`] = `
 "#general
-inter·punct (only mod, edited, mod used /command):
+inter·punct (only mod, edited, mod used /savedreplies):
   ## 💬 Saved replies
   -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or open the menu on their message: Apps → interpunct → Answer with a saved reply.
   **\`ip!rules\`**
@@ -1102,11 +1107,11 @@ inter·punct (only admin, edited, admin used /settings):
   -# Welcome: off · Goodbye: off
   🎫 **Tickets**
   -# Off
-  ⭐ **Ranks**
+  ⭐ **Quickrank**
   -# No ranks yet.
   🗑️ **Autodelete**
   -# No rules yet.
-  📌 **Kept at the bottom**
+  📌 **Pinned at the bottom**
   -# None yet.
   🚫 **Autoban**
   -# Off
@@ -1136,16 +1141,16 @@ inter·punct:
 
 exports[`demo flows > story-speedrun.json (after) 1`] = `
 "#general
-inter·punct (only owner, edited, owner used /speedrun):
+inter·punct (only owner, edited, owner used /speedrun-setup):
   ## 🏁 Speedrun
-  -# Members look up the world record with /wr, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.
+  -# Members look up the world record with /speedrun wr, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.
   **Game:** [Celeste](https://www.speedrun.com/celeste)
-  -# /wr shows its records.
+  -# /speedrun wr shows its records.
   [‹ All settings]
   [Change game]
   ⟨select: Default category⟩
   [Turn off]
-inter·punct (edited, member used /wr):
+inter·punct (edited, member used /speedrun):
   -# 1st place · [All Red Berries](https://www.speedrun.com/celeste#All_Red_Berries)
   ## [47m:21.600s](https://www.speedrun.com/celeste/run/red1)
   by [Strawberry](https://www.speedrun.com/users/Strawberry) 🇸🇪
@@ -1160,15 +1165,15 @@ inter·punct (only member, edited, member used a component):
   ## 📜 All Red Berries rules
   Collect every red berry in chapters 1 to 7. Timing as for Any%.
   [Rules on speedrun.com](<https://www.speedrun.com/celeste#All_Red_Berries>)
-inter·punct (edited, member used /wr):
+inter·punct (edited, member used /speedrun):
   -# 1st place · [Any%](https://www.speedrun.com/celeste#Any)
   ## [26m:45.430s](https://www.speedrun.com/celeste/run/any1)
   by [Lightning](https://www.speedrun.com/users/Lightning) 🇨🇦
   > Finally sub 27!
   [🏆 Leaderboard] [📜 Rules]
-inter·punct (only owner, edited, owner used /speedrun):
+inter·punct (only owner, edited, owner used /speedrun-setup):
   ## 🏁 Speedrun
-  -# Members look up the world record with /wr, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.
+  -# Members look up the world record with /speedrun wr, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.
   -# No game yet, so the speedrun commands are off. Choose one to turn them on.
   [‹ All settings]
   [🏁 Choose a game]"
@@ -1177,7 +1182,7 @@ inter·punct (only owner, edited, owner used /speedrun):
 exports[`demo flows > story-tickets.json (after) 1`] = `
 "#general
 inter·punct (only owner, edited, owner used /quickrank):
-  ## ⭐ Ranks
+  ## ⭐ Quickrank
   -# 1 rank
   @Verified · \`verified\`
   **Who can give ranks**
@@ -1397,7 +1402,7 @@ inter·punct (edited):
 
 exports[`demo flows > story-welcome-events.json (after) 1`] = `
 "#general
-inter·punct (only admin, edited, admin used /msgs):
+inter·punct (only admin, edited, admin used /welcome):
   👋 Welcome · #welcome
   -# Welcome @inter·punct! Say hi 👋
   🚪 Goodbye · Off
@@ -1418,7 +1423,7 @@ inter·punct (only admin, edited, admin used /settings):
   [Turn off]
   [Edit]
   [Preview welcome] [Preview goodbye](off)
-inter·punct (only admin, admin used /msgs):
+inter·punct (only admin, admin used /welcome):
   👋 Welcome · #welcome
   -# Welcome @inter·punct! Say hi 👋
   🚪 Goodbye · Off

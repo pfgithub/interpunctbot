@@ -1,6 +1,6 @@
 {
 	"name": "Story: a quote list",
-	"description": "An admin keeps motivational quotes in a paste on pastebin.com and makes ip!motivation reply with one of them. Members use it; later the admin moves the quotes to another paste, checks the server's custom commands and finally deletes the list. Before, each of these was its own text command with its own syntax; now they're all in /command, next to the saved replies.",
+	"description": "An admin keeps motivational quotes in a paste on pastebin.com and makes ip!motivation reply with one of them. Members use it; later the admin moves the quotes to another paste, checks the server's custom commands and finally deletes the list. Before, each of these was its own text command with its own syntax; now they're all in /savedreplies, next to the saved replies.",
 	"world": {
 		"guild": "Demo server",
 		"roles": [
@@ -48,7 +48,7 @@
 				{
 					"as": "admin",
 					"in": "general",
-					"slash": "command",
+					"slash": "savedreplies",
 					"note": "The panel of the server's custom commands, where saved replies are added too."
 				},
 				{

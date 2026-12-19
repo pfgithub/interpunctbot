@@ -824,21 +824,13 @@ describe("message tools", () => {
 		`);
 	});
 
-	it("/msgs has no send, edit or source", async () => {
+	it("/msgs is gone: /send is its own command", async () => {
 		await t.bot.waitForEvent({ event: "slashCommandsSynced" });
-		const posted = t.discord.calls.find(
-			(c) =>
-				c.route === "POST /applications/:app/commands" &&
-				c.body.name === "msgs",
-		);
-		expect(
-			(posted?.body.options as { name: string }[]).map((o) => o.name),
-		).not.toEqual(expect.arrayContaining(["send"]));
-		expect(
-			(posted?.body.options as { name: string }[]).filter((o) =>
-				["send", "edit", "source"].includes(o.name),
-			),
-		).toEqual([]);
+		const names = t.discord.calls
+			.filter((c) => c.route === "POST /applications/:app/commands")
+			.map((c) => c.body.name);
+		expect(names).toContain("send");
+		expect(names).not.toContain("msgs");
 	});
 
 	describe("View source", () => {

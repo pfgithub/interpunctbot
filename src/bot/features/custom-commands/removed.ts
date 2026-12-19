@@ -1,27 +1,47 @@
-// The text commands that added, changed and removed custom commands before /command
-// (panel.ts) did it all: typing one says where it moved.
+// The text commands that added, changed and removed custom commands before /savedreplies
+// (panel.ts) did it all, and the panel's old name (`ip!command`, /command): typing one says
+// where it moved.
 
-import { inOnePlace, moved, type Command } from "../../framework";
+import {
+	callOf,
+	inOnePlace,
+	moved,
+	movedSlash,
+	type Command,
+	type MovedSlash,
+	type MovedTo,
+} from "../../framework";
+import { savedRepliesCommand } from "./panel";
 
 const REPLIES_IN_THE_PANEL = inOnePlace(
 	(t) => t.customCommands.removed.repliesWhat,
-	{ slash: "command" },
+	savedRepliesCommand,
 	(t) => t.customCommands.removed.repliesAfter,
 );
 
 const LISTS_IN_THE_PANEL = inOnePlace(
 	(t) => t.customCommands.removed.listsWhat,
-	{ slash: "command" },
+	savedRepliesCommand,
 	(t) => t.customCommands.removed.listsAfter,
 );
 
 const REMOVED_IN_THE_PANEL = inOnePlace(
 	(t) => t.customCommands.removed.removedWhat,
-	{ slash: "command" },
+	savedRepliesCommand,
 	(t) => t.customCommands.removed.removedAfter,
 );
 
+const RENAMED: MovedTo = async (ctx) =>
+	ctx.t.customCommands.removed.renamed(
+		await callOf(ctx, savedRepliesCommand),
+	);
+
+export const movedSlashCommands: MovedSlash[] = [
+	movedSlash("command", RENAMED),
+];
+
 export const removedCommands: Command[] = [
+	moved("command", RENAMED),
 	moved("command add", REPLIES_IN_THE_PANEL),
 	moved("lists add", LISTS_IN_THE_PANEL),
 	moved("lists edit", LISTS_IN_THE_PANEL),

@@ -1,21 +1,21 @@
 // Welcome and goodbye messages: the panel that sets them up, and posting them when someone
 // joins or leaves.
 
-import { slashGroup, type Feature } from "../../framework";
-import { removedCommands } from "./removed";
+import { type Feature } from "../../framework";
+import { movedSlashCommands, removedCommands } from "./removed";
 import { docsPages } from "./docs";
 import { goodbyeOnLeave, welcomeOnJoin } from "./events";
-import { messagesPanel, messagesCommand, welcomeArea } from "./panel";
+import { messagesPanel, welcomeCommand, welcomeArea } from "./panel";
 import { memberMessageEditor, memberMessageEditRoute } from "./message-editor";
 import { memberMessagesSetup } from "./storage";
 
 export const welcome: Feature = {
 	name: "welcome",
 	settingsArea: welcomeArea,
-	commands: [...removedCommands, messagesCommand],
+	commands: [...removedCommands, welcomeCommand],
+	movedSlash: movedSlashCommands,
 	elements: [messagesPanel],
 	routes: [memberMessageEditRoute],
-	slashGroups: [slashGroup("msgs", (t) => t.welcome.slashGroup)],
 	events: { memberAdd: welcomeOnJoin, memberRemove: goodbyeOnLeave },
 	docsPages,
 	setupCounts: [memberMessagesSetup],

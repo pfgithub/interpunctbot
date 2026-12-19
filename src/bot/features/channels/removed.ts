@@ -51,7 +51,9 @@ export const removedCommands: Command[] = [
 	retired("settings listroles", ROLE_IDS),
 	moved(
 		"settings lists",
-		use({ slash: "command", text: "command" }, (r, c) => r.useForLists(c)),
+		use({ slash: "savedreplies", text: "savedreplies" }, (r, c) =>
+			r.useForLists(c),
+		),
 	),
 	moved(
 		"settings discmoji",
@@ -69,11 +71,11 @@ export const removedCommands: Command[] = [
 	),
 	moved(
 		"settings speedrun",
-		use({ slash: "speedrun", text: "speedrun" }, (r, c) =>
+		use({ slash: "speedrun-setup", text: "speedrun setup" }, (r, c) =>
 			r.useForSpeedrun(c),
 		),
 	),
 	moved("settings nameScreening", use({ slash: "autoban", text: "autoban" })),
-	moved("settings events", use({ slash: "msgs setup", text: "messages" })),
+	moved("settings events", use({ slash: "welcome", text: "welcome" })),
 	retired("settings autospaceChannels", NO_CHANNEL_SPACES),
 ];

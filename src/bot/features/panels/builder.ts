@@ -1,4 +1,4 @@
-// `/panel`: a private builder for a message with buttons that give roles or open links.
+// `/rolebuttons`: a private builder for a message with buttons that give roles or open links.
 // It shows the message as it will look. One role menu adds a button per role, named after
 // it and with the server emoji of the same name, so twenty roles take one menu. "Write the
 // text" sets the text on top, "Add a link" a link button; pressing a button in the preview
@@ -399,7 +399,7 @@ function addLink(ctx: GuildCtx, s: State): Update<State, BuilderMsg> {
 export const panelBuilder = element<State, BuilderMsg, InServer>({
 	kind: "PANEL_BUILD",
 	home: (ctx) => stateOf(ctx),
-	openedBy: { slash: "panel" },
+	openedBy: { slash: "rolebuttons", text: "rolebuttons" },
 	requires: manageServer,
 	encode(msg) {
 		switch (msg.t) {
@@ -503,8 +503,8 @@ const WITH_VALUES: ReadonlySet<string> = new Set([
 	"options",
 ]);
 
-export const panelCommand: Command = command({
-	name: "panel",
+export const roleButtonsCommand: Command = command({
+	name: "rolebuttons",
 	docs: {
 		path: "/help/buttons/panel",
 		description: (t) => t.panels.builder.description,

@@ -107,7 +107,7 @@ describe("custom commands and quote lists", () => {
 		return rows[0]?.v == null ? undefined : dbJson(rows[0].v);
 	}
 
-	describe("saved replies, and the commands that moved to /command", () => {
+	describe("saved replies, and the commands that moved to /savedreplies", () => {
 		it("lists add, lists edit and command remove (and its aliases) say where they moved, and change nothing", async () => {
 			const s = await setup({ maths: MATHS });
 			const replies: string[] = [];
@@ -121,11 +121,11 @@ describe("custom commands and quote lists", () => {
 				replies.push(...(await run(s.general, s.owner, "ip!" + c)));
 			expect(replies).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, \`ip!lists add\` has a new home. Quote lists are added and changed in one place now: </command:<id>>, then **Add a quote list**, or **Edit** on a list (an empty link deletes it).",
-				  "<@<user:owner>>, \`ip!lists edit\` has a new home. Quote lists are added and changed in one place now: </command:<id>>, then **Add a quote list**, or **Edit** on a list (an empty link deletes it).",
-				  "<@<user:owner>>, \`ip!command remove\` has a new home. Custom commands are deleted in one place now: </command:<id>>: press **Edit** on one, and empty its text, link or name.",
-				  "<@<user:owner>>, \`ip!lists remove\` has a new home. Custom commands are deleted in one place now: </command:<id>>: press **Edit** on one, and empty its text, link or name.",
-				  "<@<user:owner>>, \`ip!list remove\` has a new home. Custom commands are deleted in one place now: </command:<id>>: press **Edit** on one, and empty its text, link or name.",
+				  "<@<user:owner>>, \`ip!lists add\` has a new home. Quote lists are added and changed in one place now: </savedreplies:<id>>, then **Add a quote list**, or **Edit** on a list (an empty link deletes it).",
+				  "<@<user:owner>>, \`ip!lists edit\` has a new home. Quote lists are added and changed in one place now: </savedreplies:<id>>, then **Add a quote list**, or **Edit** on a list (an empty link deletes it).",
+				  "<@<user:owner>>, \`ip!command remove\` has a new home. Custom commands are deleted in one place now: </savedreplies:<id>>: press **Edit** on one, and empty its text, link or name.",
+				  "<@<user:owner>>, \`ip!lists remove\` has a new home. Custom commands are deleted in one place now: </savedreplies:<id>>: press **Edit** on one, and empty its text, link or name.",
+				  "<@<user:owner>>, \`ip!list remove\` has a new home. Custom commands are deleted in one place now: </savedreplies:<id>>: press **Edit** on one, and empty its text, link or name.",
 				]
 			`);
 			expect(await stored(s.guild.id)).toEqual({ maths: MATHS });
@@ -141,7 +141,7 @@ describe("custom commands and quote lists", () => {
 				`);
 		});
 
-		it("command add says saved replies moved to /command, for anyone, and adds nothing", async () => {
+		it("command add says saved replies moved to /savedreplies, for anyone, and adds nothing", async () => {
 			const s = await setup();
 			expect(
 				await run(
@@ -151,7 +151,7 @@ describe("custom commands and quote lists", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, \`ip!command add\` has a new home. Saved replies are added and changed in one place now: </command:<id>>, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).",
+				  "<@<user:owner>>, \`ip!command add\` has a new home. Saved replies are added and changed in one place now: </savedreplies:<id>>, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).",
 				]
 			`);
 			expect(
@@ -183,7 +183,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.owner, "ip!command remove faq"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, \`ip!command remove\` has a new home. Custom commands are deleted in one place now: </command:<id>>: press **Edit** on one, and empty its text, link or name.",
+					  "<@<user:owner>>, \`ip!command remove\` has a new home. Custom commands are deleted in one place now: </savedreplies:<id>>: press **Edit** on one, and empty its text, link or name.",
 					]
 				`);
 			expect(await stored(s.guild.id)).toEqual({
@@ -365,7 +365,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!empty"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> This saved reply has no text. Give it one with **Edit** in </command:<id>>.",
+					  "<@<user:member>>, <:error:0> This saved reply has no text. Give it one with **Edit** in </savedreplies:<id>>.",
 					]
 				`);
 		});
@@ -376,7 +376,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(dm, s.member, "command add x y"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, \`command add\` has a new home. Saved replies are added and changed in one place now: </command:<id>>, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).",
+					  "<@<user:member>>, \`command add\` has a new home. Saved replies are added and changed in one place now: </savedreplies:<id>>, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).",
 					]
 				`);
 			expect(await run(dm, s.member, "lists list"))
@@ -391,6 +391,111 @@ describe("custom commands and quote lists", () => {
 		});
 	});
 
+	describe("/reply", () => {
+		/** `user` runs /reply with `options`: the answer's text, and whether only they see it. */
+		async function reply(
+			s: { general: FakeChannel },
+			user: FakeUser,
+			options: { name?: string; words?: string } = {},
+		) {
+			const ix = t.discord.slashCommand(
+				s.general,
+				user,
+				"reply",
+				Object.entries(options).map(([name, value]) => ({
+					type: 3,
+					name,
+					value,
+				})),
+			);
+			const r = await t.discord.waitForInteractionResponse(ix);
+			const later =
+				r.type === 5
+					? (
+							await t.discord.waitForCall(
+								(c) =>
+									c.route ===
+									"PATCH /webhooks/:app/:token/messages/@original",
+							)
+						).body
+					: r.data;
+			return {
+				text: t.discord.redact(layoutText(later)),
+				private: ((r.data?.flags ?? 0) & 64) !== 0,
+			};
+		}
+
+		it("with a name, posts the saved reply for everyone, as typing it does", async () => {
+			const s = await setup({ rules: "Be **nice**." });
+			expect(await reply(s, s.member, { name: "Rules" })).toEqual({
+				text: "Be **nice**.",
+				private: false,
+			});
+			expect(await reply(s, s.member, { name: "rules", words: "extra" }))
+				.toMatchInlineSnapshot(`
+				{
+				  "private": true,
+				  "text": "<:error:0> \`ip!rules\` takes nothing after its name. To answer someone with it, reply to their message with \`ip!rules\`.",
+				}
+			`);
+		});
+
+		it("a quote list takes the words after its name in text", async () => {
+			const s = await setup({ maths: MATHS });
+			t.discord.external.set("pastebin.com/raw/AbCd1234", {
+				status: 200,
+				body: QUOTES,
+			});
+			const r = await reply(s, s.member, { name: "maths", words: "2" });
+			expect(r.private).toBe(false);
+			expect(r.text).toContain("Paul Halmos");
+			expect(r.text).toContain("2/3");
+		});
+
+		it("without a name, lists them privately; a name it doesn't have says so", async () => {
+			const s = await setup({ maths: MATHS, rules: "Be nice." });
+			expect(await reply(s, s.member)).toMatchInlineSnapshot(`
+				{
+				  "private": true,
+				  "text": "**This server's saved replies**
+				- \`ip!maths\`: a random quote from <https://pastebin.com/AbCd1234>
+				- \`ip!rules\`: Be nice.
+				-# They're added and changed in </savedreplies:<id>>.",
+				}
+			`);
+			expect(await reply(s, s.member, { name: "nope" }))
+				.toMatchInlineSnapshot(`
+				{
+				  "private": true,
+				  "text": "<:error:0> There's no saved reply or quote list named \`nope\`. </reply:<id>> lists them.",
+				}
+			`);
+		});
+
+		it("suggests the names as they're typed, those starting with it first", async () => {
+			const s = await setup({
+				maths: MATHS,
+				rules: "Be nice.",
+				"server rules": "Read #rules.",
+			});
+			const start = t.discord.mark();
+			t.discord.autocomplete(s.general, s.member, "reply", [
+				{ type: 3, name: "name", value: "ru", focused: true },
+			]);
+			const call = await t.discord.waitForCall(
+				(c) =>
+					c.route ===
+					"POST /interactions/:interaction/:token/callback",
+				{ after: start },
+			);
+			expect(
+				(call.body.data.choices as { value: string }[]).map(
+					(c) => c.value,
+				),
+			).toEqual(["rules", "server rules"]);
+		});
+	});
+
 	describe("lists list", () => {
 		it("anyone sees every custom command: a reply's text (cut to 40 characters, newlines as spaces), a list's paste; aliases", async () => {
 			const s = await setup({
@@ -401,11 +506,11 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!list lists"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, **This server's custom commands**
+					  "<@<user:member>>, **This server's saved replies**
 					- \`ip!long\`: a text that is longer than twenty-five …
 					- \`ip!maths\`: a random quote from <https://pastebin.com/AbCd1234>
 					- \`ip!short\`: hi
-					-# They're added and changed in </command:<id>>.",
+					-# They're added and changed in </savedreplies:<id>>.",
 					]
 				`);
 			expect(await run(s.general, s.member, "ip!command list")).toEqual(
@@ -418,9 +523,9 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!lists list"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, **This server's custom commands**
+					  "<@<user:member>>, **This server's saved replies**
 					-# None yet.
-					-# They're added and changed in </command:<id>>.",
+					-# They're added and changed in </savedreplies:<id>>.",
 					]
 				`);
 		});
@@ -668,10 +773,10 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.guild.owner, "ip!lists list"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, **This server's custom commands**
+					  "<@<user:owner>>, **This server's saved replies**
 					- \`ip!gone\`: the role buttons saved as \`nope\`
 					- \`ip!roles\`: the role buttons saved as \`rp\`
-					-# They're added and changed in </command:<id>>.",
+					-# They're added and changed in </savedreplies:<id>>.",
 					]
 				`);
 		});

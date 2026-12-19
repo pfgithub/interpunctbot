@@ -5,7 +5,8 @@
 // holds the prefix, who sees errors and unknown commands, and fun.
 //
 // Each area's own command stays as a shortcut to its page (/ticket, /quickrank,
-// /autodelete, /msgs pinbottom, /autoban, /command, /msgs setup, /panel): typing the name
+// /autodelete, /pinbottom, /autoban, /savedreplies, /welcome, /rolebuttons,
+// /speedrun-setup): typing the name
 // you remember opens it in one step, and /settings is where you find them all.
 
 import { keysOf } from "../../../lib/safekeys";

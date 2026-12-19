@@ -20,7 +20,7 @@
 					"send": "ip!command add rules Be nice. No spam. Ask in #help."
 				},
 				"after": [
-					{ "as": "mod", "in": "general", "slash": "command" },
+					{ "as": "mod", "in": "general", "slash": "savedreplies" },
 					{ "click": "Add a reply" },
 					{
 						"submit": {

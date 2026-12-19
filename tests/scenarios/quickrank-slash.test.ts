@@ -167,7 +167,7 @@ describe("/quickrank and /rank", () => {
 		await step("owner", { click: "Add the rank" });
 		expect(text("owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, edited, owner used /quickrank):
-			  ## ⭐ Ranks
+			  ## ⭐ Quickrank
 			  -# 1 rank
 			  @SUB-10 · :sub10: · \`sub-10\` · \`Gold Pot\` · under 10 minutes
 			  -# Also gives @SUB-15 and @SUB-20
@@ -461,7 +461,7 @@ describe("/quickrank and /rank", () => {
 		await addRank(step, "SUB-10", "sub-10");
 		expect(text("owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, edited, owner used /quickrank):
-			  ## ⭐ Ranks
+			  ## ⭐ Quickrank
 			  -# 1 rank
 			  @SUB-10 · \`sub-10\`
 			  ⚠️ inter·punct can't give @SUB-10: it isn't below inter·punct's highest role. Drag inter·punct's role above it in Server Settings → Roles.

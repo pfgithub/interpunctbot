@@ -45,6 +45,8 @@ export {
 	callMarkdown,
 	inOnePlace,
 	moved,
+	movedSlash,
+	type MovedSlash,
 	retired,
 	type MovedTo,
 } from "./notices";

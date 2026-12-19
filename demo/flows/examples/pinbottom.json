@@ -20,7 +20,7 @@
 		{
 			"as": "you",
 			"in": "general",
-			"slash": "msgs pinbottom"
+			"slash": "pinbottom"
 		},
 		{
 			"click": "Keep a message at the bottom"

@@ -1,5 +1,5 @@
 // pinbottom: a message the bot keeps at the bottom of a channel by posting it again after
-// new messages. It's set in a panel (`/msgs pinbottom`, `ip!pinbottom`, or /settings): each
+// new messages. It's set in a panel (`/pinbottom`, `ip!pinbottom`, or /settings): each
 // channel's message with Edit and Stop, and Keep a message at the bottom (a form: the channel
 // and the text). Who may put pings in it is also in security.test.ts. Story:
 // demo/flows/story-pinbottom.json.
@@ -47,7 +47,7 @@ describe("pinbottom", () => {
 	}
 	/** Open the panel as `as` in #general and keep `text` at the bottom of `channel`. */
 	const keep = (channel: string, text: string, as = "owner"): Step[] => [
-		{ as, in: "general", slash: "msgs pinbottom" },
+		{ as, in: "general", slash: "pinbottom" },
 		{ click: "Keep a message at the bottom" },
 		{ submit: { Channel: [channel], Message: text } },
 	];
@@ -85,8 +85,8 @@ describe("pinbottom", () => {
 		await play(s, ...keep("other", "rules"));
 		expect(botActivity(start, other)).toEqual(["post: rules"]);
 		expect(seen(s, "owner")).toMatchInlineSnapshot(`
-			"inter·punct (only owner, edited, owner used /msgs):
-			  ## 📌 Kept at the bottom
+			"inter·punct (only owner, edited, owner used /pinbottom):
+			  ## 📌 Pinned at the bottom
 			  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds, or the wait you choose).
 			  **#other**
 			  > rules
@@ -163,8 +163,8 @@ describe("pinbottom", () => {
 		});
 		await play(s, ...keep("hidden", "rules", "mod"));
 		expect(seen(s, "mod")).toMatchInlineSnapshot(`
-			"inter·punct (only mod, edited, mod used /msgs):
-			  ## 📌 Kept at the bottom
+			"inter·punct (only mod, edited, mod used /pinbottom):
+			  ## 📌 Pinned at the bottom
 			  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds, or the wait you choose).
 			  **#hidden**
 			  > rules
@@ -181,7 +181,7 @@ describe("pinbottom", () => {
 		// the owner can send there: saved by them, it's posted
 		await play(
 			s,
-			{ as: "owner", in: "general", slash: "msgs pinbottom" },
+			{ as: "owner", in: "general", slash: "pinbottom" },
 			{ click: "Edit" },
 			{ submit: {} },
 		);
@@ -221,7 +221,7 @@ describe("pinbottom", () => {
 		const other = s.channel("other");
 		await play(
 			s,
-			{ as: "owner", in: "general", slash: "msgs pinbottom" },
+			{ as: "owner", in: "general", slash: "pinbottom" },
 			{ click: "Keep a message at the bottom" },
 			{
 				submit: {
@@ -516,10 +516,10 @@ describe("pinbottom", () => {
 			"owner:
 			  ip!pinbottom #other rules
 			inter·punct:
-			  @owner, :warning: What you typed after \`pinbottom\` wasn't saved: messages kept at the bottom are set here now.
+			  @owner, :warning: What you typed after \`pinbottom\` wasn't saved: messages pinned at the bottom are set here now.
 			inter·punct:
 			  @owner,
-			  ## 📌 Kept at the bottom
+			  ## 📌 Pinned at the bottom
 			  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds, or the wait you choose).
 			  -# None yet. Rules or a how-to that should never scroll away go well here.
 			  [‹ All settings]
@@ -556,12 +556,12 @@ describe("pinbottom", () => {
 
 	it("needs Manage Server", async () => {
 		const s = await setup(
-			{ as: "member", in: "general", slash: "msgs pinbottom" },
+			{ as: "member", in: "general", slash: "pinbottom" },
 			{ expect: { last: { contains: "Manage Server" } } },
 		);
 		expect(seen(s, "member")).toMatchInlineSnapshot(`
-			"inter·punct (only member, member used /msgs):
-			  :error: You need the **Manage Server** permission to use /msgs pinbottom."
+			"inter·punct (only member, member used /pinbottom):
+			  :error: You need the **Manage Server** permission to use /pinbottom."
 		`);
 	}, 30_000);
 

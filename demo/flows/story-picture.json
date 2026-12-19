@@ -54,7 +54,7 @@
 			],
 			"after": [
 				{
-					"slash": "msgs setup",
+					"slash": "welcome",
 					"note": "In the editor: the banner's Copy Media Link (on a phone: hold it, Share, Copy Link) pasted as a picture, then Copy design code. Back in Discord, the welcome form."
 				},
 				{

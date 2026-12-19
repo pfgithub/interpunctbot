@@ -13,24 +13,25 @@ export const en = defineCatalog({
 	/** the help pages that aren't a command's (docs text) */
 	pages: {
 		customCommands: {
-			title: "Custom commands",
+			title: "Saved replies",
 			summary:
 				"Add your own commands that reply with a text or a random quote.",
-			short: `## Custom commands
+			short: `## Saved replies
 
-Saved replies are your own text commands, like \`rules\` or \`faq\`, that reply with a text you write. Quote lists are custom commands that reply with a random quote from a list on pastebin.com.
+Saved replies are your own commands, like \`rules\` or \`faq\`, that reply with a text you write. Quote lists are saved replies that reply with a random quote from a list on pastebin.com.
 
 ### Set it up
-1. Open {Command|command} and press **Add a reply**: give it a name, like rules, and its text, several lines if you like. Or save a good answer you already wrote: right-click it, then Apps → interpunct → Save as a saved reply.
-2. Anyone can now use it as a text command: your server's prefix, then \`rules\`. Saved replies have no slash form.
+1. Open {Command|savedreplies} and press **Add a reply**: give it a name, like rules, and its text, several lines if you like. Or save a good answer you already wrote: right-click it, then Apps → interpunct → Save as a saved reply.
+2. Anyone can now use it: your server's prefix, then \`rules\`, or {Command|reply rules}. {Command|reply} on its own lists them.
 3. To answer someone with it, reply to their message with it (Discord's Reply, then \`rules\`), or right-click their message, then Apps → interpunct → Answer with a saved reply. Either way the answer is a reply to their message, so they're notified.
-4. To change or delete one, press **Edit** on it in {Command|command}.
+4. To change or delete one, press **Edit** on it in {Command|savedreplies}.
 
 ### What members see
 {Interpunct} posts the text as you wrote it, as a reply to the message that typed the command. It doesn't ping anyone.
 
 ### Commands
-{CmdSummary|command}
+{CmdSummary|savedreplies}
+{CmdSummary|reply}
 {CmdSummary|lists list}
 {LinkSummary|/help/customcommands/quotes}
 
@@ -46,14 +47,14 @@ Saved replies are your own text commands, like \`rules\` or \`faq\`, that reply 
 				"Make a command that replies with a random quote from a pastebin list.",
 			short: `## Quote lists
 
-A quote list is a custom command that replies with a random quote from a paste on pastebin.com, for example a list of motivational quotes.
+A quote list is a saved reply that replies with a random quote from a paste on pastebin.com, for example a list of motivational quotes.
 
 ### Set it up
 1. Create a paste on pastebin.com with one quote per paragraph (a blank line between quotes). To credit a quote, end it with " - " and the author: \`Mathematics is written for mathematicians. - Nicolaus Copernicus\`. Example: [pastebin.com/NFuKYjUN](https://pastebin.com/NFuKYjUN)
-2. Open {Command|command}, press **Add a quote list**, and give it a name, like motivation, and the paste's link.
-3. Use it as a text command: your server's prefix, then \`motivation\`.
+2. Open {Command|savedreplies}, press **Add a quote list**, and give it a name, like motivation, and the paste's link.
+3. Use it: your server's prefix, then \`motivation\`, or {Command|reply motivation}.
 
-To point a list at another paste, rename it or delete it, press **Edit** on it in {Command|command} (an empty link deletes it).
+To point a list at another paste, rename it or delete it, press **Edit** on it in {Command|savedreplies} (an empty link deletes it).
 
 ### Using a quote list
 - \`motivation\` — a random quote
@@ -64,12 +65,13 @@ To point a list at another paste, rename it or delete it, press **Edit** on it i
 {Interpunct} shows the quote, its author and its number (like 2/3). Edits to the paste show up the next time the command is used.
 
 ### Commands
-{CmdSummary|command}
+{CmdSummary|savedreplies}
+{CmdSummary|reply}
 {CmdSummary|lists list}
 `,
 		},
 	},
-	/** what the old commands answer: "`what` in one place now: /command`after`" */
+	/** what the old commands answer: "`what` in one place now: /savedreplies`after`" */
 	removed: {
 		// prettier-ignore
 		repliesWhat: md`Saved replies are added and changed`,
@@ -83,19 +85,21 @@ To point a list at another paste, rename it or delete it, press **Edit** on it i
 		removedWhat: md`Custom commands are deleted`,
 		// prettier-ignore
 		removedAfter: md`: press **Edit** on one, and empty its text, link or name.`,
+		/** `ip!command` and /command; `now` is /savedreplies */
+		renamed: (now: Text) =>
+			md`Saved replies and quote lists are added and changed in ${now}.`,
 	},
 	/** `lists list` */
 	list: {
-		description:
-			"Show the server's custom commands: saved replies and quote lists.",
+		description: "Show the server's saved replies and quote lists.",
 		extendedDescription:
-			"Anyone can use it. They're added and changed in {Command|command}.",
+			"Anyone can use it. They're added and changed in {Command|savedreplies}.",
 		examples: ["lists list"],
-		/** every custom command, a line each; `panel` is /command */
+		/** every custom command, a line each; `panel` is /savedreplies */
 		all: (lines: readonly Text[], panel: Text) =>
 			lines.length
-				? md`**This server's custom commands**\n${joinText(lines, "\n")}\n-# They're added and changed in ${panel}.`
-				: md`**This server's custom commands**\n-# None yet.\n-# They're added and changed in ${panel}.`,
+				? md`**This server's saved replies**\n${joinText(lines, "\n")}\n-# They're added and changed in ${panel}.`
+				: md`**This server's saved replies**\n-# None yet.\n-# They're added and changed in ${panel}.`,
 		/** a line: how it's typed, and what it posts */
 		line: (typed: Text, posts: Text) => md`- ${typed}: ${posts}`,
 		postsQuote: (pasteId: string) =>
@@ -113,6 +117,21 @@ To point a list at another paste, rename it or delete it, press **Edit** on it i
 		/** shown as the quote when none has the words */
 		noResults: (search: string) => plain`No results for ${search}.`,
 	},
+	/** /reply */
+	reply: {
+		description:
+			"Post one of the server's saved replies or quote lists in the channel, or see the list of them.",
+		extendedDescription:
+			"Without a name, it shows you the server's saved replies and quote lists; only you see the list. With a name, it posts that reply in the channel, as typing it after the prefix does. The name is suggested as you type it. For a quote list, **words** picks the quote: a number, words it has, `single` or `quickread`, as after the list's name in text.",
+		examples: ["reply", "reply rules"],
+		nameArg: "The saved reply or quote list. Leave it out for the list.",
+		wordsArg: "For a quote list: a quote's number, or words it has.",
+		noSuch: (name: Text, list: Text) =>
+			md`There's no saved reply or quote list named ${name}. ${list} lists them.`,
+		/** a panel command: it posts role buttons, and is only typed */
+		typedOnly: (typed: Text) =>
+			md`That one posts role buttons: type ${typed} to post them.`,
+	},
 	/** a saved reply typed */
 	run: {
 		takesNothing: (typed: Text) =>
@@ -122,7 +141,7 @@ To point a list at another paste, rename it or delete it, press **Edit** on it i
 	},
 	/** why what a form was submitted with isn't a command (save-reply.ts) */
 	whyNot: {
-		/** what was typed is kept as a draft; `editWith` is /command */
+		/** what was typed is kept as a draft; `editWith` is /savedreplies */
 		kept: (why: Text, editWith: Text) =>
 			md`${why}\n-# Kept as you typed it in ${editWith}: it doesn't run until that's fixed with its **Edit**.`,
 		exists: (name: Text, editWith: Text) =>
@@ -140,7 +159,7 @@ To point a list at another paste, rename it or delete it, press **Edit** on it i
 		tooLong: (max: number) =>
 			md`A reply's text can have at most ${max} characters. For a longer one, make it a design on the website.`,
 	},
-	/** /command */
+	/** /savedreplies */
 	panel: {
 		description:
 			"The server's saved replies and quote lists: add one, or edit or delete one.",
@@ -211,9 +230,9 @@ To point a list at another paste, rename it or delete it, press **Edit** on it i
 		editPanel: "Edit the panel's command",
 		panelAbout: (panelName: Text | undefined) =>
 			panelName
-				? md`-# It posts the role buttons saved as ${panelName}. To make a new message of role buttons, use /panel.`
+				? md`-# It posts the role buttons saved as ${panelName}. To make a new message of role buttons, use /rolebuttons.`
 				: // prettier-ignore
-					md`-# It posts the role buttons saved. To make a new message of role buttons, use /panel.`,
+					md`-# It posts the role buttons saved. To make a new message of role buttons, use /rolebuttons.`,
 		/** /settings */
 		areaName: "Saved replies",
 		/** the /settings summary: "2 replies, 1 quote list" */
@@ -265,7 +284,7 @@ To point a list at another paste, rename it or delete it, press **Edit** on it i
 		postedAsReply: "Posted as a reply to their message.",
 		chooseReply: "Choose a reply",
 		byName: (count: number) =>
-			plain`Its name, as typed after the prefix. This server has ${count} saved replies; /command lists them.`,
+			plain`Its name, as typed after the prefix. This server has ${count} saved replies; /reply lists them.`,
 		/** under the answer */
 		answeredBy: (member: Text, typed: Text) =>
 			md`-# Answered by ${member} with ${typed}`,

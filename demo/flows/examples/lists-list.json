@@ -6,7 +6,7 @@
 		{
 			"as": "you",
 			"in": "general",
-			"slash": "command"
+			"slash": "savedreplies"
 		},
 		{
 			"click": "Add a reply"

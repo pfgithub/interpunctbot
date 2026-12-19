@@ -22,7 +22,7 @@
 					}
 				},
 				"after": [
-					{ "as": "admin", "in": "general", "slash": "msgs setup" },
+					{ "as": "admin", "in": "general", "slash": "welcome" },
 					{ "click": "Edit", "on": { "contains": "All settings" } },
 					{
 						"submit": {
@@ -122,7 +122,7 @@
 			"note": "The note is gone once a welcome is posted.",
 			"before": { "nothing": "There was no note." },
 			"after": [
-				{ "as": "admin", "in": "general", "slash": "msgs setup" },
+				{ "as": "admin", "in": "general", "slash": "welcome" },
 				{
 					"expect": {
 						"last": {

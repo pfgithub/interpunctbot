@@ -55,7 +55,7 @@
 				{
 					"as": "admin",
 					"in": "general",
-					"slash": "msgs setup",
+					"slash": "welcome",
 					"note": "A panel: both messages, off."
 				},
 				{
@@ -205,7 +205,7 @@
 			},
 			"after": {
 				"in": "general",
-				"slash": "msgs setup",
+				"slash": "welcome",
 				"note": "The panel shows both, with the start of each; Preview shows the rest."
 			}
 		}

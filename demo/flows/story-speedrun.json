@@ -1,6 +1,6 @@
 {
 	"name": "Story: speedrun",
-	"description": "A Celeste community's admin sets the server's speedrun.com game, and members look up records. Before, the game and category are one typed command with the game's address, a typo means typing it again, and each lookup (the record, a place, the rules) is its own text command. After, /speedrun (also in /settings) has Choose a game (a form for the address) and a menu of the game's categories; /wr is a slash command that suggests the categories, and its answer has Leaderboard and Rules buttons that answer only whoever presses them.",
+	"description": "A Celeste community's admin sets the server's speedrun.com game, and members look up records. Before, the game and category are one typed command with the game's address, a typo means typing it again, and each lookup (the record, a place, the rules) is its own text command. After, /speedrun-setup (also in /settings) has Choose a game (a form for the address) and a menu of the game's categories; /speedrun wr is a slash command that suggests the categories, and its answer has Leaderboard and Rules buttons that answer only whoever presses them.",
 	"world": {
 		"guild": "Celeste runners",
 		"channels": [
@@ -358,7 +358,7 @@
 				{
 					"as": "owner",
 					"in": "general",
-					"slash": "speedrun",
+					"slash": "speedrun-setup",
 					"note": "The speedrun page, only for the admin."
 				},
 				{
@@ -399,7 +399,7 @@
 			"after": {
 				"as": "member",
 				"in": "general",
-				"slash": "wr",
+				"slash": "speedrun wr",
 				"note": "In the slash command list; the card has Leaderboard and Rules."
 			}
 		},
@@ -452,7 +452,7 @@
 			"after": {
 				"as": "member",
 				"in": "general",
-				"slash": "wr",
+				"slash": "speedrun wr",
 				"options": {
 					"category": "Any%"
 				},
@@ -478,7 +478,7 @@
 				{
 					"as": "owner",
 					"in": "general",
-					"slash": "speedrun"
+					"slash": "speedrun-setup"
 				},
 				{
 					"click": "Turn off"

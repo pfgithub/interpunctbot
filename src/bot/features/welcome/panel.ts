@@ -1,4 +1,4 @@
-// `/msgs setup` (or `ip!messages`): a small private panel for the welcome and goodbye
+// `/welcome` (or `ip!welcome`): a small private panel for the welcome and goodbye
 // messages.
 //
 // The panel is two lines, one per message: on or off, the channel, the start of the text,
@@ -219,7 +219,7 @@ const warn = (text: Text) => ({ response: warning(text) });
 export const messagesPanel = element<State, WelcomeMsg, InServer>({
 	kind: "MEMBERMSGS",
 	home: (ctx) => sides(ctx),
-	openedBy: { slash: "msgs setup" },
+	openedBy: { slash: "welcome", text: "welcome" },
 	requires: manageServer,
 	encode: (msg) =>
 		msg.t === "settings" ? [TAG.settings] : [TAG[msg.t], msg.w],
@@ -294,9 +294,8 @@ export const messagesPanel = element<State, WelcomeMsg, InServer>({
 	},
 });
 
-export const messagesCommand: Command = command({
-	name: "messages",
-	slash: { name: "msgs setup" },
+export const welcomeCommand: Command = command({
+	name: "welcome",
 	docs: {
 		path: "/help/messages/setup",
 		description: (t) => t.welcome.command.description,

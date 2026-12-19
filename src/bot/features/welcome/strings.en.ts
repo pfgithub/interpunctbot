@@ -9,13 +9,13 @@ type Redone = "changed" | "kept" | "none";
 export const en = defineCatalog({
 	/** the guide, /help/messages (docs text) */
 	guide: {
-		title: "Welcome and goodbye messages",
+		title: "Welcome and goodbye",
 		summary: "Post a message when someone joins or leaves the server",
-		short: `## Welcome and goodbye messages
+		short: `## Welcome and goodbye
 {Interpunct} can post a message in a channel when someone joins your server, and another when someone leaves (or is kicked or banned).
 
 ### Set it up
-1. Use {Command|messages}: a panel shows both messages, on or off.
+1. Use {Command|welcome}: a panel shows both messages, on or off.
 2. Press **Edit** next to one: choose the channel and write the message. Put \`{Mention}\` where the member should be mentioned and \`{Name}\` where their name should go. It can be several lines.
 3. **Preview** shows the whole message, with you as the member.
 
@@ -25,7 +25,7 @@ A message is on when it has a channel and text. **Turn off** stops one and keeps
 A new member sees, for example, "Welcome {Mention|@newbie} (newbie)!" in {Mention|#welcome}, and only they are pinged. The message is exactly what you wrote: {Interpunct} adds nothing to it. A goodbye message mentions the member too, but they've left, so they aren't notified.
 
 ### Commands
-{CmdSummary|messages}
+{CmdSummary|welcome}
 
 ### Common problems
 - "inter·punct can't send messages in #channel" or "inter·punct can't see #channel" under a message in the panel: give {Interpunct} View Channel and Send Messages in that channel, or choose another one.
@@ -33,15 +33,15 @@ A new member sees, for example, "Welcome {Mention|@newbie} (newbie)!" in {Mentio
 - Your @everyone, role or other mentions disappeared: only people with the Mention Everyone permission can put mentions in these messages.
 - To put a mention or a custom emoji in a message: send it in any channel, right-click the message (long-press on mobile), Copy Text, and paste it into the form.`,
 	},
-	/** the /msgs slash group's description */
-	slashGroup:
-		"Welcome and goodbye messages, and sending, editing and pinning the bot's messages.",
 	/** what the old commands say */
 	removed: {
 		// prettier-ignore
 		what: md`The welcome and goodbye messages are set up`,
 		// prettier-ignore
 		after: md`, then **Edit** on the message.`,
+		/** `ip!messages` and /msgs setup; `now` is /welcome */
+		renamed: (now: Text) =>
+			md`The welcome and goodbye messages are set up in ${now}.`,
 	},
 	/** each message's own words */
 	which: {

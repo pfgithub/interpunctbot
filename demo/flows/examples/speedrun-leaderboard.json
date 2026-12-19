@@ -1,6 +1,7 @@
 {
-	"name": "Example: leaderboard",
-	"command": "leaderboard",
+	"name": "Example: speedrun leaderboard",
+	"command": "speedrun leaderboard",
+	"form": "slash",
 	"description": "The server's game is Celeste on speedrun.com.",
 	"world": {
 		"users": [
@@ -238,7 +239,7 @@
 			{
 				"as": "owner",
 				"in": "general",
-				"slash": "speedrun"
+				"slash": "speedrun-setup"
 			},
 			{
 				"click": "Choose a game"
@@ -254,7 +255,7 @@
 		{
 			"as": "you",
 			"in": "general",
-			"send": "ip!leaderboard"
+			"slash": "speedrun leaderboard"
 		}
 	]
 }

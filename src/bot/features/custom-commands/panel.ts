@@ -1,4 +1,4 @@
-// `/command`: a private panel of the server's custom commands, each with an Edit button:
+// `/savedreplies`: a private panel of the server's custom commands, each with an Edit button:
 // - a saved reply shows the start of its text; Edit opens a form with its name and its text
 //   (several lines, or a design code), and an empty text deletes it;
 // - a quote list shows its paste on pastebin.com; Edit opens a form with its name and the
@@ -433,7 +433,7 @@ async function saveForm(
 export const repliesPanel = element<State, Msg, InServer>({
 	kind: "CUSTOMCMDS",
 	home: (ctx) => load(ctx),
-	openedBy: { slash: "command" },
+	openedBy: { slash: "savedreplies", text: "savedreplies" },
 	requires: manageServer,
 	encode: (msg) =>
 		msg.t === "edit"
@@ -469,7 +469,7 @@ export const repliesPanel = element<State, Msg, InServer>({
 });
 
 export const savedRepliesCommand: Command = command({
-	name: "command",
+	name: "savedreplies",
 	docs: {
 		path: "/help/customcommands/panel",
 		description: (t) => t.customCommands.panel.description,

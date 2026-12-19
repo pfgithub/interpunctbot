@@ -1,7 +1,7 @@
 {
-	"name": "Example: command (text)",
-	"command": "command",
-	"form": "text",
+	"name": "Example: savedreplies",
+	"command": "savedreplies",
+	"form": "slash",
 	"world": {
 		"users": [
 			{
@@ -19,7 +19,7 @@
 		{
 			"as": "you",
 			"in": "general",
-			"send": "ip!command"
+			"slash": "savedreplies"
 		},
 		{
 			"click": "Add a reply"

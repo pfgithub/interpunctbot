@@ -146,7 +146,7 @@ describe("demo flows", () => {
 				{
 					as: "owner",
 					in: "general",
-					slash: "command add",
+					slash: "savedreplies add",
 					options: { name: "x" },
 					draft: true,
 				},

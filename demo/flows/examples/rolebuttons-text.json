@@ -1,6 +1,6 @@
 {
-	"name": "Example: panel (text)",
-	"command": "panel",
+	"name": "Example: rolebuttons (text)",
+	"command": "rolebuttons",
 	"form": "text",
 	"world": {
 		"users": [
@@ -28,7 +28,7 @@
 		{
 			"as": "you",
 			"in": "roles",
-			"send": "ip!panel"
+			"send": "ip!rolebuttons"
 		},
 		{
 			"select": ["Minecraft", "Valorant"],

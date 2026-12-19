@@ -214,7 +214,7 @@ export const memberMessageEditRoute = route({
 								redone ? "changed" : posted ? "kept" : "none",
 							)
 						: paused && canSwitch(s)
-							? words.savedTurnedOff(slashMention("msgs setup"))
+							? words.savedTurnedOff(slashMention("welcome"))
 							: words.savedOff(!!s.channel),
 				];
 		return reply(joinText([...said, ...read.notes], "\n"), {

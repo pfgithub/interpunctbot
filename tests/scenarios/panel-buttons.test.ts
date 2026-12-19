@@ -187,7 +187,7 @@ describe("panel buttons", () => {
 
 	// ---------------------------------------------------------------- the old panel commands
 
-	it("grantrolebtn and the panel editor's commands say they moved to /panel", async () => {
+	it("grantrolebtn and the panel editor's commands say they moved to /rolebuttons", async () => {
 		const s = setup();
 		t.discord.deliverGuild(s.guild);
 		for (const cmd of [
@@ -198,12 +198,12 @@ describe("panel buttons", () => {
 		]) {
 			const { call } = await command(s.general, s.owner, cmd);
 			expect(textOf(call.body), cmd).toMatch(
-				/Messages with buttons are made in one place now: <\/panel:\d+>/,
+				/Messages with buttons are made in one place now: <\/rolebuttons:\d+>/,
 			);
 		}
 	});
 
-	it("the old panel editor's buttons, on messages posted before /panel, say where it moved", async () => {
+	it("the old panel editor's buttons, on messages posted before /rolebuttons, say where it moved", async () => {
 		const s = setup();
 		t.discord.deliverGuild(s.guild);
 		// the old editor's Edit button (element PANL), on its public message
@@ -212,7 +212,7 @@ describe("panel buttons", () => {
 		const start = t.discord.mark();
 		const { r } = await click(msg, s.alice, id);
 		expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
-			`"These buttons have a new home. The panel editor is </panel:<id>> now. Its menu opens the panels you saved, and **Post** posts one. To change a message you posted, right-click it → **Apps** → **interpunct** → **Edit buttons**."`,
+			`"These buttons have a new home. The panel editor is </rolebuttons:<id>> now. Its menu opens the panels you saved, and **Post** posts one. To change a message you posted, right-click it → **Apps** → **interpunct** → **Edit buttons**."`,
 		);
 		expect(r.data.flags).toBe(64);
 		// the message stays as it was

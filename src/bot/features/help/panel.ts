@@ -633,7 +633,7 @@ export const helpCommand: Command = command({
 			// an old command's name: what typing it answers, where it went or why it's gone
 			const notice = ctx.docs.notice(asked);
 			if (notice) return await notice(ctx);
-			// a slash subcommand (msgs pinbottom): the page the help index has under its name
+			// a slash subcommand (speedrun wr): the page the help index has under its name
 			const words = asked.toLowerCase().split(" ");
 			const found =
 				words.length > 1
