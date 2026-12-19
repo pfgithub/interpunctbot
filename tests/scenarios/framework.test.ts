@@ -530,7 +530,7 @@ describe("command framework", () => {
 		);
 		t.discord.deliverGuild(guild);
 		const start = t.discord.mark();
-		t.discord.userSends(general, member, "ip!fwtest fail");
+		const failed = t.discord.userSends(general, member, "ip!fwtest fail");
 		t.discord.userSends(general, member, "ip!fwtest echo after");
 		const reply = await t.discord.waitForBotMessage(general, {
 			after: start,
@@ -538,6 +538,14 @@ describe("command framework", () => {
 		expect(t.discord.redact(reply.body.content)).toBe(
 			"<@<user:member>>, after, said text",
 		);
+		// the hidden error's only sign: ❌ on the member's message
+		await t.discord.waitForCall(
+			(c) =>
+				c.route.endsWith("/reactions/:emoji/@me") &&
+				c.params.message === failed.id,
+			{ after: start },
+		);
+		expect(failed.reactions.map((r) => r.emoji)).toEqual(["❌"]);
 	});
 
 	it("a success tone looks like Info.success on both surfaces", async () => {

@@ -478,7 +478,7 @@ class TextReplies {
 
 	/**
 	 * An error: honours the guild's `commandErrors` setting (`always`: an internal error,
-	 * shown anyway); ❌ on the message when alerting. A hidden error is counted, so the
+	 * shown anyway); ❌ on the message when alerting, and in place of a hidden error. A hidden error is counted, so the
 	 * owner can see how often the setting hides one.
 	 */
 	async error(text: Text, opts: { always?: true } = {}): Promise<void> {
@@ -495,6 +495,10 @@ class TextReplies {
 				})) !== undefined);
 		if (hidden) {
 			this.runtime.usage.event("error_hidden", setting, guild?.id);
+			// the member still sees that it didn't work, without a message for everyone
+			await this.runtime.discord
+				.react(this.msg.channelId, this.msg.id, MARKERS.error[1])
+				.catch((e: unknown) => log.warn("reacting failed", { err: e }));
 			return;
 		}
 		await this.marked("error", { text });
