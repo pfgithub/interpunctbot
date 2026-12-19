@@ -106,8 +106,12 @@ export const en = defineCatalog({
 			more: "more",
 		},
 	},
-	/** the bot's status: "Playing …" */
-	activity: (servers: number): Plain => plain`ip!help on ${servers} servers`,
+	/** the bot's status: "Watching /help · 1,234 servers" */
+	activity: (servers: number): Plain =>
+		plural(servers, {
+			one: plain`/help · 1 server`,
+			other: plain`/help · ${servers.toLocaleString("en-US")} servers`,
+		}),
 	/** errors (errors.ts): the error marker goes before them */
 	errors: {
 		/** an error the bot didn't expect, with the report's code */

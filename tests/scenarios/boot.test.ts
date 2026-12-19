@@ -48,7 +48,7 @@ describe("boot", () => {
 		expect(t.discord.presence).toMatchObject({
 			activities: [
 				{
-					name: expect.stringMatching(/^ip!help on \d+ servers$/),
+					name: expect.stringMatching(/^\/help · [\d,]+ servers?$/),
 					type: 3,
 				},
 			],
