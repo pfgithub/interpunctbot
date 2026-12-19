@@ -411,8 +411,14 @@ export interface Ctx {
 	readonly textMessage?: TextCommandMessage;
 	/** what a select press or modal submit carries; undefined on other surfaces */
 	readonly input?: Input;
-	/** the message whose button or select was pressed (or whose modal was submitted) */
-	readonly message?: { readonly id: MessageId };
+	/**
+	 * the message whose button or select was pressed (or whose modal was submitted), with
+	 * its buttons as Discord sent them with the press
+	 */
+	readonly message?: {
+		readonly id: MessageId;
+		readonly buttons: readonly FetchedButton[][];
+	};
 	/** the stored element whose button was pressed: its row and the stage it was at */
 	readonly element?: { readonly id: number; readonly stage: number };
 	/** Runs `event` later with `payload` (timers.ts); only in a guild. */
@@ -561,6 +567,8 @@ export function createCtx(
 		textMessage?: TextCommandMessage;
 		input?: Input;
 		messageId?: string;
+		/** the buttons of the message `messageId` */
+		messageButtons?: FetchedButton[][];
 		userName?: string;
 		displayName?: string;
 		/** the user's Discord locale (interactions); a text command uses the server's */
@@ -592,7 +600,10 @@ export function createCtx(
 		textMessage: at.textMessage,
 		...(at.input && { input: at.input }),
 		...(at.messageId !== undefined && {
-			message: { id: at.messageId as MessageId },
+			message: {
+				id: at.messageId as MessageId,
+				buttons: at.messageButtons ?? [],
+			},
 		}),
 		docs: runtime.docs,
 		collect: collectFor(

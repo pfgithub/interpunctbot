@@ -16,6 +16,7 @@ import {
 import { readInput } from "./input";
 import { answerKept, keepForm, reopenForm, splitForm } from "./elements/forms";
 import { stripPosition } from "./message";
+import { fetchedButtons } from "./discord-facade";
 import type { Response } from "./response";
 import type { UsageResult } from "../../observability/command-usage";
 import { logger } from "../../observability/log";
@@ -130,6 +131,10 @@ export async function handleInteraction(
 				input: read?.input,
 				messageId:
 					"message" in i && i.message ? i.message.id : undefined,
+				messageButtons:
+					"message" in i && i.message
+						? fetchedButtons(i.message.components ?? [])
+						: undefined,
 				locale: "locale" in i ? i.locale : undefined,
 				guildLocale: i.guild_locale,
 			});

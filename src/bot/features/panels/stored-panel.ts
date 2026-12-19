@@ -5,11 +5,13 @@
 import { ButtonStyle } from "discord-api-types/v10";
 import {
 	grantRole,
+	ONE_ROLE,
 	roleError,
 	roleProblemText,
 	unsupported,
 	type RoleProblem,
 } from "./buttons";
+import { pickRoles } from "./role-picker";
 import {
 	docsUrl,
 	canManageRole,
@@ -51,6 +53,8 @@ export type ButtonAction =
 	| { kind: "nothing" }
 	| { kind: "role"; role_id?: RoleId; role_name?: string }
 	| { kind: "link"; url?: string }
+	/** "Choose roles": a private menu of the message's role buttons' roles */
+	| { kind: "choose" }
 	// planned, never offered by the editor: shown, and say they aren't supported
 	| { kind: "show_panel"; panel?: { owner: string; name: string } }
 	| { kind: "open_ticket" }
@@ -59,14 +63,21 @@ export type ButtonAction =
 export type PanelButton = {
 	color: ButtonColor;
 	label: string;
-	/** a custom emoji's id */
+	/** a custom emoji's id, or a unicode emoji */
 	emoji?: string;
 	action: ButtonAction;
 	disabled?: true;
 };
 
-/** A panel as saved in the `panels` table and in the editor's state. */
-export type SavedPanel = { rows: PanelButton[][]; content?: string };
+/**
+ * A panel as saved in the `panels` table and in the editor's state. `one`: members pick one
+ * of its roles (a role button takes off the others).
+ */
+export type SavedPanel = {
+	rows: PanelButton[][];
+	content?: string;
+	one?: true;
+};
 
 /** Whether the ctx's user manages the bot here (Manage Server). */
 export async function managesServer(ctx: Ctx): Promise<boolean> {
@@ -168,7 +179,7 @@ export function panelMessage(
 				panelButton(
 					ctx.guildT,
 					btn,
-					ctx.user.id,
+					{ sender: ctx.user.id, one: !!panel.one },
 					problem && {
 						problem,
 						role:
@@ -186,13 +197,14 @@ export function panelMessage(
 }
 
 /**
- * `sender`: who sends the panel, whom its role buttons check on every press; `problem`:
- * why its role can't be given (a preview's button then says so), and the role if it has one
+ * `sender`: who sends the panel, whom its role buttons check on every press; `one`: members
+ * pick one of its roles; `problem`: why its role can't be given (a preview's button then
+ * says so), and the role if it has one
  */
 function panelButton(
 	t: Catalog,
 	btn: PanelButton,
-	sender: string,
+	panel: { sender: string; one: boolean },
 	problem: { problem: RoleProblem; role: RoleId | undefined } | undefined,
 ): Button<never> {
 	const action = btn.action;
@@ -221,7 +233,7 @@ function panelButton(
 	return {
 		...common,
 		style: buttonStyle(btn.color),
-		customId: problem ? refusalId(problem) : actionId(action, sender),
+		customId: problem ? refusalId(problem) : actionId(action, panel),
 	};
 }
 
@@ -237,11 +249,17 @@ function refusalId(problem: {
 }
 
 /** The custom_id of a button that isn't a link, for a role the sender can give. */
-function actionId(action: ButtonAction, sender: string): string {
+function actionId(
+	action: ButtonAction,
+	{ sender, one }: { sender: string; one: boolean },
+): string {
+	const mode = one ? [ONE_ROLE] : [];
 	switch (action.kind) {
 		case "role":
 			// roleProblem found it: a role of this server
-			return grantRole.id(action.role_id!, sender);
+			return grantRole.id(action.role_id!, sender, ...mode);
+		case "choose":
+			return pickRoles.id(sender, ...mode);
 		case "nothing":
 			return inertButton.id();
 		default:

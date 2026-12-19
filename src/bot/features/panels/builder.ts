@@ -2,8 +2,11 @@
 // It shows the message as it will look. One role menu adds a button per role, named after
 // it and with the server emoji of the same name, so twenty roles take one menu. "Write the
 // text" sets the text on top, "Add a link" a link button; pressing a button in the preview
-// opens its page (text, emoji, color, role or link, order, Remove). "Post in" picks the
-// channel and Post posts it. Saved panels open from a menu in the builder.
+// opens its page (text, emoji, color, role or link, order, Remove). An options menu makes
+// members pick one of the roles (a role button takes off the others) and adds a "Choose
+// roles" button (a private menu of the roles: role-picker.ts). "Post in" picks the channel
+// and Post posts it; the builder then links to the posted message. Saved panels open from
+// a menu in the builder.
 //
 // Apps → interpunct → Edit buttons on a posted message (posted-message.ts) opens the same
 // builder, and Save changes the message in place; "Post a copy" posts it elsewhere too.
@@ -15,7 +18,9 @@ import { logger } from "../../../observability/log";
 import { openSettings } from "../settings";
 import {
 	bareName,
+	plainOf,
 	serverEmojis,
+	unlistedEmojis,
 	type SettingsArea,
 	command,
 	type Command,
@@ -60,6 +65,8 @@ import {
 	MEMBER_PANEL,
 	SERVER_PANEL,
 	readSavedPanelValue,
+	CHOOSER_OPTION,
+	ONE_OPTION,
 } from "./builder-state";
 import { render, textForm, linkForm } from "./builder-view";
 import { cantUse, editPicked } from "./builder-edits";
@@ -73,7 +80,11 @@ const saved = (s: State): SavedPanel => {
 	const rows: PanelButton[][] = [];
 	for (let i = 0; i < s.buttons.length; i += MAX_ROW_BUTTONS)
 		rows.push(s.buttons.slice(i, i + MAX_ROW_BUTTONS));
-	return { rows, ...(s.text && !s.design ? { content: s.text } : {}) };
+	return {
+		rows,
+		...(s.text && !s.design ? { content: s.text } : {}),
+		...(s.one ? { one: true as const } : {}),
+	};
 };
 
 /** The message to post, or why it can't be; `replacesFancy`: it edits a fancy message. */
@@ -113,6 +124,7 @@ export async function stateOf(
 	more: Partial<State> = {},
 ): Promise<State> {
 	const guildId = ctx.guild.id;
+	const unlisted = unlistedEmojis(ctx);
 	// the builder opens without the saved panels' menu if they can't be read
 	const listed = async (owner: SavedPanelRef["owner"], id: string) =>
 		(
@@ -129,6 +141,7 @@ export async function stateOf(
 		buttons: [],
 		channel: ctx.channelId,
 		emojis: emojisOf(ctx),
+		...(unlisted ? { unlisted } : {}),
 		saved: [
 			...(await listed(SERVER_PANEL, guildId)),
 			...(await listed(MEMBER_PANEL, ctx.user.id)),
@@ -152,9 +165,11 @@ function addRoles(ctx: GuildCtx, s: State, ids: RoleId[]) {
 		),
 	);
 	const fresh = ids.filter((id) => !has.has(id));
+	// every emoji of the server, not only the ones the emoji menu lists
+	const emojis = ctx.guilds.emojis(guildId);
 	const added: PanelButton[] = fresh.map((id) => {
 		const name = ctx.guilds.role(guildId, id)?.name ?? "";
-		const emoji = s.emojis.find((e) => bareName(e.name) === bareName(name));
+		const emoji = emojis.find((e) => bareName(e.name) === bareName(name));
 		return {
 			color: "secondary",
 			label: name.slice(0, MAX_LABEL),
@@ -254,6 +269,49 @@ async function openSaved(
 			text: found.panel.content ?? "",
 			design: undefined,
 			buttons: found.panel.rows.flat().slice(0, MAX_BUTTONS),
+		},
+	};
+}
+
+/**
+ * The options menu: members pick one of the roles, and a Choose roles button (added at the
+ * end, or taken off).
+ */
+function setOptions(
+	ctx: GuildCtx,
+	s: State,
+	values: readonly string[],
+): Update<State, BuilderMsg> {
+	const chooser = values.includes(CHOOSER_OPTION);
+	const has = s.buttons.some((b) => b.action.kind === "choose");
+	const buttons =
+		chooser && !has
+			? [
+					...s.buttons,
+					{
+						color: "primary",
+						// posted for everyone: in the server's words
+						label: plainOf(
+							ctx.guildT.panels.view.chooseRolesButton,
+						),
+						action: { kind: "choose" },
+					} satisfies PanelButton,
+				]
+			: !chooser && has
+				? s.buttons.filter((b) => b.action.kind !== "choose")
+				: s.buttons;
+	if (buttons.length > MAX_BUTTONS)
+		return {
+			response: warning(
+				ctx.t.panels.builder.noRoomForChooser(MAX_BUTTONS),
+			),
+		};
+	const { one: _, ...rest } = s;
+	return {
+		state: {
+			...rest,
+			...(values.includes(ONE_OPTION) ? { one: true as const } : {}),
+			buttons,
 		},
 	};
 }
@@ -384,6 +442,7 @@ export const panelBuilder = element<State, BuilderMsg, InServer>({
 			case "label":
 			case "url":
 			case "emoji":
+			case "typedEmoji":
 			case "color":
 			case "role":
 			case "move":
@@ -399,6 +458,8 @@ export const panelBuilder = element<State, BuilderMsg, InServer>({
 			}
 			case "open":
 				return await openSaved(ctx, s, msg.values[0]);
+			case "options":
+				return setOptions(ctx, plain, msg.values);
 			case "post":
 			case "copy":
 				return await post(
@@ -429,6 +490,8 @@ const TAG = {
 	copy: "y",
 	open: "w",
 	settings: "g",
+	options: "z",
+	typedEmoji: "k",
 } as const;
 const WITH_VALUES: ReadonlySet<string> = new Set([
 	"roles",
@@ -437,6 +500,7 @@ const WITH_VALUES: ReadonlySet<string> = new Set([
 	"role",
 	"channel",
 	"open",
+	"options",
 ]);
 
 export const panelCommand: Command = command({
