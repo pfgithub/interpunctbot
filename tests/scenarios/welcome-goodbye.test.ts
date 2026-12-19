@@ -27,21 +27,6 @@ describe("welcome / goodbye messages", () => {
 	}
 	type S = ReturnType<typeof setup>;
 
-	/** The custom_ids of the buttons labelled `label` on `message`, in order. */
-	function buttonIds(message: FakeMessage, label: string): string[] {
-		const all = (list: any[]): any[] =>
-			list.flatMap((c) => [
-				c,
-				...all([
-					...(c.components ?? []),
-					...(c.accessory ? [c.accessory] : []),
-				]),
-			]);
-		return all(message.components as any[])
-			.filter((c) => c.label === label && c.custom_id)
-			.map((c) => c.custom_id as string);
-	}
-
 	/** `user` types `ip!welcome` in #config: the panel, or the bot's answer. */
 	async function openPanel(s: S, user: FakeUser = s.owner) {
 		const start = t.discord.mark();

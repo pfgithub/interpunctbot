@@ -198,54 +198,29 @@ export class FeatureRegistry {
 		}
 	}
 
-	constructor(features: readonly Feature[]) {
-		for (const f of features) {
-			for (const c of f.commands ?? []) {
-				for (const name of c.textNames)
-					add(this.text, name, c, "text commands");
-				if (c.slashPath)
-					add(this.slash, c.slashPath.join(" "), c, "slash commands");
-			}
-			for (const m of f.movedSlash ?? [])
-				add(this.movedSlash, m.path, m.now, "moved slash commands");
-			for (const g of f.slashGroups ?? [])
-				add(
-					this.slashGroups,
-					g.slashGroup,
-					g.description,
-					"slash groups",
-				);
-			this.addElements(f);
-			for (const r of f.routes ?? []) {
-				if (
-					r.prefix === ELEMENT_PREFIX ||
-					r.prefix === MESSAGE_ACTION_PREFIX ||
-					r.prefix === FORM_PREFIX
-				)
-					throw new Error(`the route prefix ${r.prefix} is taken`);
-				add(this.routes, r.prefix, r, "routes");
-			}
-			for (const e of f.timedEvents ?? [])
-				add(this.timedEvents, e.kind, e, "timed events");
-			this.setupCounts.push(...(f.setupCounts ?? []));
-			for (const c of f.messageCommands ?? []) {
-				add(this.messageCommands, c.name, c, "message commands");
-				if (c.oldId !== undefined)
-					add(this.oldMenuButtons, c.oldId, c, "old menu buttons");
-			}
-			for (const c of f.userCommands ?? [])
-				add(this.userCommands, c.name, c, "user commands");
-			if (f.textFallback) this.textFallbacks.push(f.textFallback);
-			for (const p of f.docsPages ?? [])
-				add(this.docsPages, p.path, p, "docs pages");
+	/** `f`'s commands: text, slash (and the moved ones and groups), message and user. */
+	private addCommands(f: Feature): void {
+		for (const c of f.commands ?? []) {
+			for (const name of c.textNames)
+				add(this.text, name, c, "text commands");
+			if (c.slashPath)
+				add(this.slash, c.slashPath.join(" "), c, "slash commands");
 		}
-		this.settingsAreas = settingsAreasOf(features);
-		const areaIds = new Map<string, SettingsArea>();
-		const areaTags = new Map<string, SettingsArea>();
-		for (const a of this.settingsAreas) {
-			add(areaIds, a.id, a, "settings areas");
-			add(areaTags, a.tag, a, "settings area tags");
+		for (const m of f.movedSlash ?? [])
+			add(this.movedSlash, m.path, m.now, "moved slash commands");
+		for (const g of f.slashGroups ?? [])
+			add(this.slashGroups, g.slashGroup, g.description, "slash groups");
+		for (const c of f.messageCommands ?? []) {
+			add(this.messageCommands, c.name, c, "message commands");
+			if (c.oldId !== undefined)
+				add(this.oldMenuButtons, c.oldId, c, "old menu buttons");
 		}
+		for (const c of f.userCommands ?? [])
+			add(this.userCommands, c.name, c, "user commands");
+	}
+
+	/** Every slash command's groups are described, and none is also a command, moved or not. */
+	private checkSlashTree(): void {
 		for (const path of this.movedSlash.keys())
 			if (this.slash.has(path))
 				throw new Error(`/${path} is a command and a moved one`);
@@ -259,5 +234,35 @@ export class FeatureRegistry {
 					throw new Error(`/${group} needs a slashGroup description`);
 			}
 		}
+	}
+
+	constructor(features: readonly Feature[]) {
+		for (const f of features) {
+			this.addCommands(f);
+			this.addElements(f);
+			for (const r of f.routes ?? []) {
+				if (
+					r.prefix === ELEMENT_PREFIX ||
+					r.prefix === MESSAGE_ACTION_PREFIX ||
+					r.prefix === FORM_PREFIX
+				)
+					throw new Error(`the route prefix ${r.prefix} is taken`);
+				add(this.routes, r.prefix, r, "routes");
+			}
+			for (const e of f.timedEvents ?? [])
+				add(this.timedEvents, e.kind, e, "timed events");
+			this.setupCounts.push(...(f.setupCounts ?? []));
+			if (f.textFallback) this.textFallbacks.push(f.textFallback);
+			for (const p of f.docsPages ?? [])
+				add(this.docsPages, p.path, p, "docs pages");
+		}
+		this.settingsAreas = settingsAreasOf(features);
+		const areaIds = new Map<string, SettingsArea>();
+		const areaTags = new Map<string, SettingsArea>();
+		for (const a of this.settingsAreas) {
+			add(areaIds, a.id, a, "settings areas");
+			add(areaTags, a.tag, a, "settings area tags");
+		}
+		this.checkSlashTree();
 	}
 }
