@@ -113,8 +113,8 @@ describe("help", () => {
 			- "That message is more than 100 messages up" → Delete from a message further down, then again.
 			**you**: \`/purge count:4\`
 			**you**: \`/purge count:101\`
-			**you**: \`/purge count:50 user:bots\`
-			**you**: \`/purge count:20 user:@Alice bots:contains contains:discord.gg\`
+			**you**: \`/purge count:50 bots:True\`
+			**you**: \`/purge count:20 user:@Alice contains:discord.gg\`
 			[On the website](<https://interpunct.info/help/channels/purge>)
 			⟨select: Jump to a topic⟩
 			[‹ Back] [📣 Share]"

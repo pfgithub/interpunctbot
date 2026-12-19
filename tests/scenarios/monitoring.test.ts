@@ -14,6 +14,7 @@ import { dashboards } from "../../nix/monitoring/dashboards.mts";
 import { storedDeleteRule } from "../harness/features/autodelete";
 import { freePort, useBot } from "../harness/bot";
 import { idNamed } from "../harness/layout";
+import { forfeitGame } from "../harness/conversation";
 
 const ROOT = path.resolve(__dirname, "../..");
 const MONITORING = path.join(ROOT, "nix/monitoring");
@@ -132,7 +133,14 @@ describe("monitoring", () => {
 			);
 		};
 		await press("join", member);
-		await press("give_up", guild.owner);
+		// giving up asks first: its confirmation's button ends the game
+		const game = t.discord.botMessagesIn(general).at(-1)!;
+		await forfeitGame(
+			t.discord,
+			game,
+			guild.owner,
+			idNamed(game, "give_up"),
+		);
 		const start = t.discord.mark();
 		guild.addMember(t.discord.createUser("joiner"));
 		await t.discord.waitForBotMessage(general, { after: start });

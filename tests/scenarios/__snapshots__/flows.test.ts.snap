@@ -491,6 +491,8 @@ inter·punct (edited):
   [:rules: Rules]
 inter·punct (only cara, cara used a component):
   :error: @alice challenged @bob, so only they can join.
+inter·punct (only alice, edited, alice used a component):
+  You gave up.
 inter·punct (edited):
   ### Connect 4
   It's @bob's turn (:e_r:).
@@ -503,6 +505,7 @@ inter·punct (edited):
   :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
   -# :e_r: @bob vs :e_y: @alice
   -# Press a column's number to drop your piece into it.
+  -# Last move <time>
   [1] [2] [3] [4]
   [5] [6] [7]
   [:rules: Rules] [Give Up]"
@@ -510,7 +513,7 @@ inter·punct (edited):
 
 exports[`demo flows > story-games-play.json (after) 1`] = `
 "#games
-inter·punct (edited):
+inter·punct (edited, alice used /play):
   ### Tic Tac Toe
   🏆 @alice won: three in a row.
   -# X @alice vs O @bob
@@ -518,10 +521,8 @@ inter·punct (edited):
   [O](off) [O](off) [X](off)
   [​](off) [X](off) [​](off)
   [X](off) [​](off) [​](off)
-inter·punct (only alice, alice used /play):
-  ✓
 inter·punct (only bob, bob used a component):
-  :error: It's @alice's turn. Wait for them to move.
+  :error: It's @alice's turn. Wait for them to move. If they haven't moved <time>, you can claim the win.
 inter·punct (only cara, cara used a component):
   :error: Only @alice and @bob can play this game. To start a game of your own, use /play.
 inter·punct (edited):
@@ -529,6 +530,7 @@ inter·punct (edited):
   It's @bob's turn (X).
   -# X @bob vs O @alice
   -# Press an empty square to put your mark there.
+  -# Last move <time>
   [​] [​] [​]
   [​] [​] [​]
   [​] [​] [​]
@@ -537,9 +539,7 @@ inter·punct (edited):
 
 exports[`demo flows > story-games-solo.json (after) 1`] = `
 "#games
-inter·punct (only alice, alice used /play):
-  ✓
-inter·punct (edited):
+inter·punct (edited, alice used /play):
   ### Trivia
   -# Science & Nature · easy · from <https://opentdb.com/>
   **Which planet is closest to the Sun?**

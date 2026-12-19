@@ -16,6 +16,11 @@
 		{
 			"as": "alice",
 			"click": "Give Up"
+		},
+		{
+			"as": "alice",
+			"click": "Give up",
+			"note": "Giving up asks first, privately."
 		}
 	]
 }

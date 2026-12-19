@@ -101,6 +101,11 @@
 					"click": "Give Up"
 				},
 				{
+					"as": "alice",
+					"click": "Give up",
+					"note": "Giving up asks first, privately."
+				},
+				{
 					"as": "bob",
 					"click": "Rematch",
 					"note": "A new game challenging Alice, posted under the old one."
