@@ -8,7 +8,8 @@ exports[`channel management > purge: more > the count must be a whole number > i
 
 exports[`channel management > purge: more > the count must be a whole number > ip!purge 1`] = `
 [
-  "<@<user:owner>>, <:error:0> This needs a number, written with digits, like 25.
+  "<@<user:owner>>, <:error:0> The message count is missing.
+This needs a number, written with digits, like 25.
 Usage: \`ip!purge <message count> [member] [bots] [contains text]\`
 For example: \`ip!purge 4\`
 [Help: purge](<https://interpunct.info/help/channels/purge>)",

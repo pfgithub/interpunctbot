@@ -287,10 +287,10 @@ describe("message tools", () => {
 			// a member without Manage Messages: the command, the button and the submit
 			expect(await run(s.general, s.member, "ip!send"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:error:0> You need the **Manage Messages** permission to use </send:<id>>.",
-				]
-			`);
+					[
+					  "<@<user:member>>, <:error:0> You need the **Manage Messages** permission to use \`ip!send\`.",
+					]
+				`);
 			const pressed = await t.discord.waitForInteractionResponse(
 				t.discord.clickButton(msg, s.member, button.custom_id!),
 			);

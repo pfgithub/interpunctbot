@@ -78,12 +78,29 @@ export class Interactions {
 		channel: FakeChannel,
 		user: FakeUser,
 	) {
-		const guild = this.fake.guilds.get(channel.guild_id)!;
+		const guild = this.fake.guilds.get(channel.guild_id);
 		const id = snowflake();
 		const token = "itoken-" + id;
 		this.fake.interactionResponses.set(id, []);
 		this.fake.interactionCreatedAt.set(id, Date.now());
 		this.interactionSources.set(id, { channel, user, type });
+		// a DM with the bot (a DM message's buttons): the user, no guild or member
+		if (!guild)
+			return {
+				id,
+				token,
+				type,
+				version: 1,
+				application_id: this.fake.applicationId,
+				channel_id: channel.id,
+				channel: channelToApi(channel),
+				user,
+				app_permissions: ALL_PERMISSIONS.toString(),
+				locale: "en-US",
+				entitlements: [],
+				authorizing_integration_owners: {},
+				context: 1,
+			};
 		return {
 			id,
 			token,

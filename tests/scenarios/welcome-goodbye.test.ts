@@ -872,7 +872,7 @@ describe("welcome / goodbye messages", () => {
 		s.guild.addMember(member);
 		const reply = await openPanel(s, member);
 		expect(t.discord.redact(textOf(reply))).toMatchInlineSnapshot(
-			`"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use </msgs setup:<id>>."`,
+			`"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use \`ip!messages\`."`,
 		);
 	});
 
@@ -944,7 +944,7 @@ describe("welcome / goodbye messages", () => {
 		t.discord.userSends(dm, s.owner, "ip!messages");
 		const reply = await t.discord.waitForBotMessage(dm, { after: start });
 		expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:error:0> You can only use </msgs setup:<id>> in a server, not in DMs."`,
+			`"<@<user:owner>>, <:error:0> You can only use \`ip!messages\` in a server, not in DMs."`,
 		);
 	});
 

@@ -215,13 +215,14 @@ inter·punct (only admin, edited, admin used /ticket):
 member:
   ip!purge 5
 inter·punct:
-  @member, :error: You need the **Manage Messages** permission in this channel to use /purge.
+  @member, :error: You need the **Manage Messages** permission in this channel to use \`ip!purge\`.
 inter·punct (only member, member used /purge):
   :error: You need the **Manage Messages** permission in this channel to use /purge.
 admin:
   ip!purge
 inter·punct:
-  @admin, :error: This needs a number, written with digits, like 25.
+  @admin, :error: The message count is missing.
+  This needs a number, written with digits, like 25.
   Usage: \`ip!purge <message count>\`
   For example: \`ip!purge 4\`
   [Help: purge](<https://interpunct.info/help/channels/purge>)
@@ -267,7 +268,7 @@ inter·punct (only admin, edited, admin used a component):
 admin:
   ip!purge 5
 inter·punct:
-  @admin, :error: inter·punct needs the **Manage Messages** permission in this channel to use /purge. Give it to inter·punct's role in the channel's permissions, then try again."
+  @admin, :error: inter·punct needs the **Manage Messages** permission in this channel to use \`ip!purge\`. Give it to inter·punct's role in the channel's permissions, then try again."
 `;
 
 exports[`demo flows > story-fancy-everywhere.json (after) 1`] = `
@@ -766,11 +767,15 @@ inter·punct (only owner, owner used a component):
   [→]
 inter·punct (only member, member used a component):
   :error: You need the **Manage Server** permission to do that.
-inter·punct (owner used /test):
-  :warning: inter·punct is online and can reply here.
+inter·punct (owner used /diagnose):
+  ## Diagnostics
+  Server ID: \`<guild:Book club>\` (shard id 0)
+  ### This channel
   In this channel inter·punct doesn't have:
   - **Manage Messages**, for autodelete and purge
   -# Give them to inter·punct's role in Server Settings → Roles, or in this channel's permissions.
+  ### Support server
+  If you need help with the bot, ask on [the support server](<https://interpunct.info/support>).
 member:
   ip!invite
 inter·punct:

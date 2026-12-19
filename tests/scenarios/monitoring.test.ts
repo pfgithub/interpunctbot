@@ -136,7 +136,7 @@ describe("monitoring", () => {
 		const start = t.discord.mark();
 		guild.addMember(t.discord.createUser("joiner"));
 		await t.discord.waitForBotMessage(general, { after: start });
-		const ix = t.discord.slashCommand(general, member, "test");
+		const ix = t.discord.slashCommand(general, member, "ping");
 		await t.discord.waitForInteractionResponse(ix, { timeout: 8_000 });
 		const other = t.discord.createGuild();
 		other.addChannel("general");

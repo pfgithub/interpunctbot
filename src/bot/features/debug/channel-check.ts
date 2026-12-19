@@ -1,4 +1,4 @@
-// What /test and /diagnose say about the channel they're used in: the permissions
+// What test and /diagnose say about the channel they're used in: the permissions
 // inter·punct has there that its commands need, and the ones it lacks.
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";

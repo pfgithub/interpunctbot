@@ -207,7 +207,7 @@ describe("/diagnose", () => {
 describe("what the bot lacks in the channel", () => {
 	const t = useBot();
 
-	it("/test and /diagnose list the permissions it doesn't have there", async () => {
+	it("test and /diagnose list the permissions it doesn't have there", async () => {
 		const guild = t.discord.createGuild({
 			botPermissions:
 				Perm.ViewChannel |
@@ -219,11 +219,12 @@ describe("what the bot lacks in the channel", () => {
 		const member = guild.addUser("member");
 		t.discord.deliverGuild(guild);
 		await t.bot.waitForEvent({ event: "slashIdsRead" });
-		const test = await t.discord.waitForInteractionResponse(
-			t.discord.slashCommand(general, member, "test"),
-		);
-		expect(t.discord.redact(textOf(test.data))).toMatchInlineSnapshot(`
-			"<:warning:0> inter·punct is online and can reply here.
+		const start = t.discord.mark();
+		t.discord.userSends(general, member, "ip!test");
+		await t.discord.waitForBotMessage(general, { after: start });
+		const test = t.discord.botMessagesIn(general).at(-1)!;
+		expect(t.discord.redact(textOf(test))).toMatchInlineSnapshot(`
+			"<@<user:member>>, <:warning:0> inter·punct is online and can reply here.
 			In this channel inter·punct doesn't have:
 			- **Manage Messages**, for autodelete and purge
 			-# Give them to inter·punct's role in Server Settings → Roles, or in this channel's permissions."

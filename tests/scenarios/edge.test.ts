@@ -481,11 +481,11 @@ describe("edge", () => {
 		const outputFrom = t.bot.output().length;
 
 		// an interaction answered in time, and one answered after Discord's 3 s limit
-		const ix = t.discord.slashCommand(channel, member, "test");
+		const ix = t.discord.slashCommand(channel, member, "ping");
 		await t.discord.waitForInteractionResponse(ix, { timeout: 8_000 });
 		t.discord.interactionDeadlineMs = 0;
 		try {
-			t.discord.slashCommand(channel, member, "test");
+			t.discord.slashCommand(channel, member, "ping");
 			await vi.waitFor(
 				() =>
 					expect(

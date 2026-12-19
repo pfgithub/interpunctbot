@@ -382,7 +382,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(dm, s.member, "lists list"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> You can only use \`lists list\` in a server, not in DMs.",
+					  "<@<user:member>>, <:error:0> You can only use \`ip!lists list\` in a server, not in DMs.",
 					]
 				`);
 			expect(await run(dm, s.member, "command remove x")).toEqual([

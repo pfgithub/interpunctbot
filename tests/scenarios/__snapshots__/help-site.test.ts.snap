@@ -833,6 +833,33 @@ inter·punct (only you, you used /rank):
   [↩️ Undo]"
 `;
 
+exports[`help as the website shows it > example reminders.json 1`] = `
+"inter·punct (only you, you used /remindme):
+  ⏰ You'll get a DM <time>, on <time>.
+  [Cancel reminder]
+inter·punct (only you, you used /reminders):
+  ## ⏰ Your reminders here
+  <time>, on <time>
+  > stretch
+  [Cancel]"
+`;
+
+exports[`help as the website shows it > example reminders-text.json 1`] = `
+"you:
+  ip!remindme 1d stretch
+inter·punct:
+  @you, ⏰ You'll get a DM <time>, on <time>.
+  [Cancel reminder]
+you:
+  ip!reminders
+inter·punct:
+  @you,
+  ## ⏰ Your reminders here
+  <time>, on <time>
+  > stretch
+  [Cancel]"
+`;
+
 exports[`help as the website shows it > example remindme.json 1`] = `
 "inter·punct (only you, you used /remindme):
   ⏰ You'll get a DM <time>, on <time>.
@@ -970,11 +997,6 @@ exports[`help as the website shows it > example spoiler.json 1`] = `
 "inter·punct:
   @you sent a spoiler: ||the ending||
   [attachment SPOILER_ending.png]"
-`;
-
-exports[`help as the website shows it > example test.json 1`] = `
-"inter·punct (you used /test):
-  :success: inter·punct is online and can reply."
 `;
 
 exports[`help as the website shows it > example test-text.json 1`] = `

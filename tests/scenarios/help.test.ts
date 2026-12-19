@@ -112,6 +112,27 @@ describe("help", () => {
 		`);
 	});
 
+	it("/help takes a command as it's typed: /purge, ip!purge, and the server's prefix", async () => {
+		const guild = t.discord.createGuild();
+		const general = guild.addChannel("general");
+		const member = guild.addUser("member");
+		await t.bot.query("insert into guilds (id, prefix) values (?, ?)", [
+			guild.id,
+			"pls ",
+		]);
+		t.discord.deliverGuild(guild);
+		const s = { guild, general, member };
+		const purge = await slash(s, "purge");
+		expect(purge.split("\n")[0]).toBe("### purge");
+		expect(await slash(s, "/purge")).toBe(purge);
+		expect(await slash(s, "ip!purge")).toBe(purge);
+		expect(await slash(s, "IP!Purge")).toBe(purge);
+		expect(await slash(s, "pls purge")).toBe(purge);
+		expect((await text(s, "pls help /purge")).split("\n")[1]).toBe(
+			"### purge",
+		);
+	});
+
 	it("/help on a moved command (ticket welcome) says where it went, as typing it does", async () => {
 		// the answer mentions /ticket once the slash commands' ids are read
 		await t.bot.waitForEvent({ event: "slashIdsRead" });

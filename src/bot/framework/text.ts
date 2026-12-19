@@ -20,7 +20,7 @@ import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { ArgError } from "./args/core";
 import { runCommand, type Command } from "./command";
 import { createCtx, type Attachment, type Ctx, type Runtime } from "./context";
-import { usageErrorText } from "./docs/command-docs";
+import { missingArgument, usageErrorText } from "./docs/command-docs";
 import { MARKERS, createErrorCode, thrownErrorText } from "./errors";
 import { logger } from "../../observability/log";
 import { Text, concatText, raw, splitText } from "./markup";
@@ -184,8 +184,13 @@ export async function runTextCommand(
 			let rest = argText;
 			for (const [name, a] of Object.entries(cmd.args)) {
 				const parsed = a.fromText(rest, scope);
+				// nothing left for it: it's missing, not wrong
 				if (parsed instanceof ArgError)
-					return { error: parsed } as const;
+					return {
+						error: rest.trim()
+							? parsed
+							: missingArgument(cmd, name, parsed),
+					} as const;
 				args[name] = parsed.value;
 				rest = parsed.rest;
 			}
@@ -473,7 +478,7 @@ class TextReplies {
 
 	/**
 	 * An error: honours the guild's `commandErrors` setting (`always`: an internal error,
-	 * shown anyway); ❌ on the message when alerting. A hidden error is counted, so the
+	 * shown anyway); ❌ on the message when alerting, and in place of a hidden error. A hidden error is counted, so the
 	 * owner can see how often the setting hides one.
 	 */
 	async error(text: Text, opts: { always?: true } = {}): Promise<void> {
@@ -490,6 +495,10 @@ class TextReplies {
 				})) !== undefined);
 		if (hidden) {
 			this.runtime.usage.event("error_hidden", setting, guild?.id);
+			// the member still sees that it didn't work, without a message for everyone
+			await this.runtime.discord
+				.react(this.msg.channelId, this.msg.id, MARKERS.error[1])
+				.catch((e: unknown) => log.warn("reacting failed", { err: e }));
 			return;
 		}
 		await this.marked("error", { text });

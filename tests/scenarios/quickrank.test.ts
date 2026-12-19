@@ -1052,7 +1052,7 @@ describe("quickrank / rank", () => {
 				after: start,
 			});
 			expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-				`"<@<user:dmuser>>, <:error:0> You can only use </rank:<id>> in a server, not in DMs."`,
+				`"<@<user:dmuser>>, <:error:0> You can only use \`ip!rank\` in a server, not in DMs."`,
 			);
 		});
 	});

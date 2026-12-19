@@ -106,8 +106,12 @@ export const en = defineCatalog({
 			more: "more",
 		},
 	},
-	/** the bot's status: "Playing …" */
-	activity: (servers: number): Plain => plain`ip!help on ${servers} servers`,
+	/** the bot's status: "Watching /help · 1,234 servers" */
+	activity: (servers: number): Plain =>
+		plural(servers, {
+			one: plain`/help · 1 server`,
+			other: plain`/help · ${servers.toLocaleString("en-US")} servers`,
+		}),
 	/** errors (errors.ts): the error marker goes before them */
 	errors: {
 		/** an error the bot didn't expect, with the report's code */
@@ -176,6 +180,16 @@ export const en = defineCatalog({
 			md`inter·punct can't see ${channel}: give it **View Channel** and **Send Messages** there, or choose another channel`,
 		cantSend: (channel: Text) =>
 			md`inter·punct can't send messages in ${channel}: give it **Send Messages** there, or choose another channel`,
+		/**
+		 * a command that posts or reads messages in its channel itself (not its answer, which
+		 * needs no permission), where the bot can't see the channel
+		 */
+		// a template without values: prettier would format it as Markdown
+		// prettier-ignore
+		cantSeeThisChannel: md`This needs inter·punct to see this channel, and it can't. Give inter·punct's role the **View Channel** permission in this channel's permissions, then try again.`,
+		/** as cantSeeThisChannel, for a command that posts its own messages in the channel */
+		// prettier-ignore
+		cantSendThisChannel: md`This needs inter·punct to send messages in this channel, and it can't. Give inter·punct's role the **View Channel** and **Send Messages** permissions in this channel's permissions, then try again.`,
 		/** why the member may not have the bot post or change a channel: without a full stop */
 		youCantSend: (channel: Text) =>
 			md`You can't send messages in ${channel}, so inter·punct won't post there for you: choose another channel`,
@@ -184,6 +198,9 @@ export const en = defineCatalog({
 	},
 	/** what an argument error shows: before its docs page's summary, or without a page (args/) */
 	args: {
+		/** a required argument the message stops before: "The message count is missing." */
+		missing: (label: Plain | string): Plain =>
+			plain`The ${label} is missing.`,
 		/** "no attachment given": a kind with no docs page */
 		noneGiven: (kind: string): Plain => plain`no ${kind} given`,
 		/** one of a few words: what was typed */
@@ -215,10 +232,6 @@ export const en = defineCatalog({
 		/** a slash command that was removed */
 		goneCommand: (help: Text) =>
 			md`This command no longer exists. To see the commands, use ${help}.`,
-		/** a command in a channel the bot can't see */
-		// a template without values: prettier would format it as Markdown
-		// prettier-ignore
-		cantSeeChannel: md`inter·punct can't see this channel, so it can't answer here. Give inter·punct's role the **View Channel** permission in this channel's permissions, then try again.`,
 		/** a command or press in DMs that only works in a server */
 		serverOnly:
 			"This only works in a server. Use it in a server channel inter·punct is in.",

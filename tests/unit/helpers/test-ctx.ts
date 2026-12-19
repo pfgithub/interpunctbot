@@ -38,6 +38,7 @@ export function fakeDocs(overrides: Partial<DocsLookup> = {}): DocsLookup {
 		page: () => undefined,
 		body: () => undefined,
 		commandPath: () => undefined,
+		closestCommand: () => undefined,
 		search: () => [],
 		toPlain: (text) => render(text),
 		notice: () => undefined,
@@ -306,6 +307,15 @@ export function testCtx(
 			scheduled.push({ kind, payload, ...o });
 		},
 		isScheduled: async (key) => scheduled.some((e) => e.key === key),
+		findScheduled: async (_guildId, prefix) =>
+			scheduled
+				.filter((e) => e.key.startsWith(prefix))
+				.map((e) => ({
+					key: e.key,
+					due: (opts.now ?? 0) + e.in,
+					kind: e.kind,
+					data: e.payload,
+				})),
 		cancelScheduled: async (key) => {
 			for (let i = scheduled.length - 1; i >= 0; i--)
 				if (scheduled[i]!.key === key) scheduled.splice(i, 1);

@@ -42,6 +42,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/fun/play",
     "/help/fun/pong",
     "/help/fun/randomword",
+    "/help/fun/reminders",
     "/help/fun/remindme",
     "/help/fun/rock_paper_scissors",
     "/help/fun/small",
@@ -163,6 +164,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/fun/play",
     "/help/fun/pong",
     "/help/fun/randomword",
+    "/help/fun/reminders",
     "/help/fun/remindme",
     "/help/fun/rock_paper_scissors",
     "/help/fun/small",
@@ -271,6 +273,8 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "SAVEREPLY",
     "ANSWERREPLY",
     "REMINDCANCEL",
+    "REMINDDROP",
+    "REMINDSNOOZE",
     "STYLES",
     "GAME",
     "fancylib",
@@ -308,15 +312,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         ],
         "default_member_permissions": "8224",
         "description": "Publish every new message in announcement channels to the servers that follow them.",
-        "options": [],
-        "type": 1,
-      },
-    ],
-    [
-      "test",
-      {
-        "default_member_permissions": null,
-        "description": "Check that inter·punct is online, and which permissions it lacks in this channel.",
         "options": [],
         "type": 1,
       },
@@ -589,12 +584,24 @@ exports[`registration order > registers commands, docs and slash payloads in a f
           },
           {
             "autocomplete": false,
-            "description": "What to remind you about (required in the slash form)",
+            "description": "What to remind you about",
             "name": "message",
             "required": true,
             "type": 3,
           },
         ],
+        "type": 1,
+      },
+    ],
+    [
+      "reminders",
+      {
+        "contexts": [
+          0,
+        ],
+        "default_member_permissions": null,
+        "description": "See your reminders in this server, and cancel them.",
+        "options": [],
         "type": 1,
       },
     ],
@@ -829,10 +836,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       "/autodelete",
     ],
     [
-      "test",
-      "/test",
-    ],
-    [
       "emoji",
       "/emoji",
     ],
@@ -883,6 +886,10 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     [
       "remindme",
       "/remindme",
+    ],
+    [
+      "reminders",
+      "/reminders",
     ],
     [
       "members",

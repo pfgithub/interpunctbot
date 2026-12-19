@@ -4,7 +4,7 @@ import { defineCatalog, type Plain, md } from "../../framework/i18n";
 import type { Text } from "../../framework/markup";
 
 export const en = defineCatalog({
-	/** the permissions /test and /diagnose look for in a channel (channel-check.ts) */
+	/** the permissions test and /diagnose look for in a channel (channel-check.ts) */
 	channelCheck: {
 		/** the lines of what the bot lacks, then how to give it */
 		lacking: (lines: Text) =>

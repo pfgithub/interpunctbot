@@ -2,6 +2,7 @@
 // the elements table, the timed events, the docs registry (src/bot/framework/docs/registry.ts) and the usage
 // counters. The bot (src/bot/app.ts) builds it once; features never import this file.
 
+import { closestName } from "../../lib/closest";
 import type { DiscordRest } from "../../transport/discord-rest";
 import type { GuildState } from "../../transport/guilds";
 import type { TimedEvents } from "../../jobs/timed-events";
@@ -89,6 +90,16 @@ export function createFramework({
 		},
 	);
 
+	// the text names a "Did you mean" may suggest: those of commands with a help page
+	// help shows (not a hidden one, nor a notice of an old command)
+	let textNames: string[] | undefined;
+	const shownTextNames = () =>
+		(textNames ??= [...registry.text.keys()].filter((name) => {
+			const path = docs.commandPath(name);
+			const page = path === undefined ? undefined : docs.page(path);
+			return page !== undefined && !page.hidden;
+		}));
+
 	const random = testRandom();
 	const runtime: Runtime = {
 		...(random && { random }),
@@ -112,6 +123,7 @@ export function createFramework({
 			},
 			body: (path) => docs.page(path)?.body,
 			commandPath: (name) => docs.commandPath(name),
+			closestCommand: (typed) => closestName(typed, shownTextNames()),
 			notice(name) {
 				const cmd = registry.text.get(name.toLowerCase());
 				return cmd && "notice" in cmd.docs
@@ -146,6 +158,14 @@ export function createFramework({
 				opts.in,
 			),
 		isScheduled: (key) => timedEvents.isScheduled(key),
+		async findScheduled(guildId, keyPrefix) {
+			const found = await timedEvents.pendingWithKey(guildId, keyPrefix);
+			return found.flatMap(({ key, due, content }) =>
+				content.kind === "feature"
+					? [{ key, due, kind: content.event, data: content.data }]
+					: [],
+			);
+		},
 		cancelScheduled: (key) => timedEvents.cancelByKey(key),
 		now: () => Date.now(),
 		features,

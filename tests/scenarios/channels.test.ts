@@ -164,7 +164,7 @@ describe("channel management", () => {
 			expect(await run(s.general, s.member, "ip!purge 2"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> You need the **Manage Messages** permission in this channel to use </purge:<id>>.",
+					  "<@<user:member>>, <:error:0> You need the **Manage Messages** permission in this channel to use \`ip!purge\`.",
 					]
 				`);
 		});
@@ -538,7 +538,7 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:0> You need the **Manage Channels** permission to use </slowmode:<id>>.",
+				  "<@<user:member>>, <:error:0> You need the **Manage Channels** permission to use \`ip!slowmode\`.",
 				]
 			`);
 		});
@@ -911,7 +911,7 @@ describe("channel management", () => {
 				match: /permissions/,
 			});
 			expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:0> inter·punct needs the **Manage Messages** permission in this channel to use </purge:<id>>. Give it to inter·punct's role in the channel's permissions, then try again."`,
+				`"<@<user:owner>>, <:error:0> inter·punct needs the **Manage Messages** permission in this channel to use \`ip!purge\`. Give it to inter·punct's role in the channel's permissions, then try again."`,
 			);
 			expect(t.discord.botMessagesIn(general)).toHaveLength(1);
 			expect(
@@ -1439,14 +1439,14 @@ describe("channel management", () => {
 				await run(s.general, s.member, `ip!send <#${s.other.id}> hi`),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:0> You need the **Manage Messages** permission to use </send:<id>>.",
+				  "<@<user:member>>, <:error:0> You need the **Manage Messages** permission to use \`ip!send\`.",
 				]
 			`);
 			const dm = t.discord.dmChannelFor(s.member);
 			expect(await run(dm, s.member, `ip!send <#${s.other.id}> hi`))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> You can only use </send:<id>> in a server, not in DMs.",
+					  "<@<user:member>>, <:error:0> You can only use \`ip!send\` in a server, not in DMs.",
 					]
 				`);
 		});

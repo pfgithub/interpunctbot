@@ -26,6 +26,7 @@ export type BackgroundCtx = Pick<
 	| "schedule"
 	| "isScheduled"
 	| "cancelScheduled"
+	| "findScheduled"
 	| "count"
 	| "now"
 	| "t"
@@ -53,9 +54,17 @@ export type AnyTimedEvent = TimedEvent<any>;
 export type ScheduleOpts = {
 	/** milliseconds from now */
 	in: number;
+	/**
+	 * the guild it belongs to, when it isn't the ctx's: a button in a DM about a server's
+	 * event (an id from the bot's own custom_id or stored data, never from user text)
+	 */
+	guildId?: GuildId;
 	/** what finds it again to cancel it or check it waits (at most 100 characters), e.g. "TICKET_AUTOCLOSE:<channel>" */
 	key: string;
 };
+
+/** An event waiting to run (ctx.findScheduled): its key, when it's due (ms) and its payload. */
+export type Scheduled<P> = { key: string; due: number; payload: P };
 
 export function timedEvent<P>(def: TimedEvent<P>): TimedEvent<P> {
 	if (!/^\w+$/.test(def.kind))
@@ -106,9 +115,19 @@ export function ctxWithoutGuild(
 		guilds: runtime.guilds,
 		discord: runtime.discord,
 		schedule: (event, payload, opts) =>
-			schedule(runtime, guildId, event, payload, opts),
+			schedule(runtime, opts.guildId ?? guildId, event, payload, opts),
 		isScheduled: (key) => runtime.isScheduled(key),
 		cancelScheduled: (key) => runtime.cancelScheduled(key),
+		async findScheduled(event, keyPrefix, opts) {
+			const guild = opts?.guildId ?? guildId;
+			if (guild === undefined) return [];
+			const found = await runtime.findScheduled(guild, keyPrefix);
+			return found.flatMap(({ key, due, kind, data }) => {
+				if (kind !== event.kind) return [];
+				const payload = event.parse(data);
+				return payload === undefined ? [] : [{ key, due, payload }];
+			});
+		},
 		count: (metric, key) => runtime.usage.event(metric, key, guildId),
 		now: () => runtime.now(),
 	};

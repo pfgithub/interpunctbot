@@ -97,8 +97,8 @@
 				{
 					"as": "owner",
 					"in": "general",
-					"slash": "test",
-					"note": "It's online, and lacks Manage Messages here: autodelete and purge won't work."
+					"slash": "diagnose",
+					"note": "It lists what it lacks here: Manage Messages, so autodelete and purge won't work."
 				},
 				{
 					"expect": {

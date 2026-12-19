@@ -179,7 +179,7 @@ describe("misc commands", () => {
 		`);
 		expect(await run(dm, s.member, "ip!purge 5")).toMatchInlineSnapshot(`
 			[
-			  "<@<user:member>>, <:error:0> You can only use </purge:<id>> in a server, not in DMs.",
+			  "<@<user:member>>, <:error:0> You can only use \`ip!purge\` in a server, not in DMs.",
 			]
 		`);
 	});

@@ -1,0 +1,22 @@
+{
+	"name": "Example: reminders",
+	"command": "reminders",
+	"form": "slash",
+	"world": "you",
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"slash": "remindme",
+			"options": {
+				"when": "1d",
+				"message": "stretch"
+			}
+		},
+		{
+			"as": "you",
+			"in": "general",
+			"slash": "reminders"
+		}
+	]
+}
