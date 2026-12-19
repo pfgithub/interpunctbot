@@ -215,7 +215,7 @@ const FILE_ICON = [
 	"</svg>",
 ].join("");
 
-function fileCard(name: string, size?: number, text?: string): string {
+export function fileCard(name: string, size?: number, text?: string): string {
 	const card = `<div class="file">${FILE_ICON}<div class="file-inner"><div class="file-name">${escapeHtml(name)}</div>${size === undefined ? "" : `<div class="file-size">${size} bytes</div>`}</div></div>`;
 	// Discord shows a text file's start above its name
 	return text === undefined
@@ -462,7 +462,13 @@ export function renderMessage(
 		// a components v2 message shows its files only through its file components
 		...(m.flags & FLAG.V2
 			? []
-			: m.attachments.map((a) => fileCard(a.filename, a.size, a.text))),
+			: // Discord hides a file named SPOILER_… behind its spoiler cover
+				m.attachments.map((a) =>
+					spoiler(
+						fileCard(a.filename, a.size, a.text),
+						a.filename.startsWith("SPOILER_"),
+					),
+				)),
 		m.poll ? renderPoll(m.poll, ctx) : "",
 		m.reactions.length
 			? `<div class="reactions">${m.reactions

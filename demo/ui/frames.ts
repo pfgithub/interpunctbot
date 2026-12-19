@@ -22,6 +22,7 @@ import { ownGet } from "../../src/lib/safekeys.ts";
 import { escapeHtml } from "./markdown.ts";
 import { slashHtml, slashOptions } from "./chat-box.ts";
 import {
+	fileCard,
 	renderMessages,
 	renderModal,
 	type Entities,
@@ -108,7 +109,12 @@ function chatBox(
 						(slash, option) => optionSigil(session, slash, option),
 					),
 				);
-	return `<div class="frame-chat"><div class="fake-input typing" data-placeholder="Message #${escapeHtml(channel)}">${text}</div></div>`;
+	// a picture sent with the message waits above the box, as Discord shows an upload
+	const upload =
+		"send" in step && step.picture
+			? `<div class="frame-upload">${fileCard(step.picture)}</div>`
+			: "";
+	return `<div class="frame-chat">${upload}<div class="fake-input typing" data-placeholder="Message #${escapeHtml(channel)}">${text}</div></div>`;
 }
 
 /** "#" before a channel option's value, "@" before a user's or role's. */

@@ -1133,6 +1133,9 @@ img.broken {
 .frame-chat .fake-input {
 	margin: 0 16px;
 }
+.frame-upload {
+	margin: 0 16px 8px;
+}
 [data-pointed] {
 	position: relative;
 	filter: brightness(1.15);

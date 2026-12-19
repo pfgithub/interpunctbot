@@ -1,13 +1,13 @@
 {
 	"name": "Example: spoiler",
 	"command": "spoiler",
-	"description": "Without an image.",
 	"world": "you",
 	"steps": [
 		{
 			"as": "you",
 			"in": "general",
-			"send": "ip!spoiler secret"
+			"send": "ip!spoiler the ending",
+			"picture": "ending.png"
 		}
 	]
 }

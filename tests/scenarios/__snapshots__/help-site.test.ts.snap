@@ -960,11 +960,10 @@ inter·punct (edited):
   [Turn off]"
 `;
 
-exports[`help as the website shows it > example spoiler-no-image.json 1`] = `
-"you:
-  ip!spoiler secret
-inter·punct:
-  @you, :error: Attach an image."
+exports[`help as the website shows it > example spoiler.json 1`] = `
+"inter·punct:
+  @you sent a spoiler: ||the ending||
+  [attachment SPOILER_ending.png]"
 `;
 
 exports[`help as the website shows it > example test.json 1`] = `
@@ -1061,11 +1060,11 @@ inter·punct (edited):
   [Give Up]"
 `;
 
-exports[`help as the website shows it > example time-zone.json 1`] = `
+exports[`help as the website shows it > example time.json 1`] = `
 "you:
-  ip!time ET
+  ip!time
 inter·punct:
-  @you, :error: Time zones aren't supported yet: send it without one."
+  @you, <time>"
 `;
 
 exports[`help as the website shows it > example tiny.json 1`] = `
