@@ -72,6 +72,14 @@ describe("settings", () => {
 			.filter((c) => c.method !== "GET");
 	}
 
+	/** only ❌ on the member's message: a hidden error's one sign */
+	const onlyCross = (
+		calls: { route: string; params: { emoji?: string } }[],
+	) => calls.map((c) => [c.route, c.params.emoji]);
+	const CROSS = [
+		["PUT /channels/:channel/messages/:message/reactions/:emoji/@me", "❌"],
+	];
+
 	describe("prefix", () => {
 		it("the old prefix commands say it's in /settings → General, and change nothing", async () => {
 			const s = setup();
@@ -168,7 +176,7 @@ describe("settings", () => {
 			t.discord.deliverGuild(guild);
 			const s = { channel };
 			expect(await cmd(s, manager, "ip!settings")).toMatchInlineSnapshot(
-				`"<@<user:manager>>, <:error:0> You need the **Manage Server** permission to use </settings:<id>>. The @bot managers role doesn't count anymore, because inter·punct no longer has a bot manager role. A server admin can give Manage Server to a role in Server Settings → Roles."`,
+				`"<@<user:manager>>, <:error:0> You need the **Manage Server** permission to use \`ip!settings\`. The @bot managers role doesn't count anymore, because inter·punct no longer has a bot manager role. A server admin can give Manage Server to a role in Server Settings → Roles."`,
 			);
 		});
 	});
@@ -210,14 +218,18 @@ describe("settings", () => {
 			expect(await cmd(s, s.owner, ownerError)).toMatch(/error/);
 		});
 
-		it("errors to nobody: command errors are not shown to anyone", async () => {
+		it("errors to nobody: command errors are not shown to anyone, only ❌ on the message", async () => {
 			const s = await play([
 				...openGeneral,
 				{ select: ["never"], placeholder: "Errors" },
 			]);
 			expect(await column(s.guild.id, "command_errors")).toBe("never");
-			expect(await callsFor(s, s.member, memberError)).toEqual([]);
-			expect(await callsFor(s, s.owner, ownerError)).toEqual([]);
+			expect(onlyCross(await callsFor(s, s.member, memberError))).toEqual(
+				CROSS,
+			);
+			expect(onlyCross(await callsFor(s, s.owner, ownerError))).toEqual(
+				CROSS,
+			);
 		}, 60_000);
 
 		it("errors to admins: shown to people with Manage Server only", async () => {
@@ -226,7 +238,9 @@ describe("settings", () => {
 				{ select: ["admins"], placeholder: "Errors" },
 			]);
 			expect(await column(s.guild.id, "command_errors")).toBe("admins");
-			expect(await callsFor(s, s.member, memberError)).toEqual([]);
+			expect(onlyCross(await callsFor(s, s.member, memberError))).toEqual(
+				CROSS,
+			);
 			expect(await cmd(s, s.owner, ownerError)).toMatch(/error/);
 		}, 60_000);
 
@@ -289,8 +303,8 @@ describe("settings", () => {
 				  "<@<user:member>>, \`autoban add\` has a new home. Autoban words are in one place now: </autoban:<id>> lists them, adds some and removes some.",
 				  "<@<user:member>>, \`autoban list\` has a new home. Autoban words are in one place now: </autoban:<id>> lists them, adds some and removes some.",
 				  "<@<user:member>>, \`autoban clear\` has a new home. Autoban words are in one place now: </autoban:<id>> lists them, adds some and removes some.",
-				  "<@<user:member>>, <:error:0> You can only use </settings:<id>> in a server, not in DMs.",
-				  "<@<user:member>>, <:error:0> You can only use </autoban:<id>> in a server, not in DMs.",
+				  "<@<user:member>>, <:error:0> You can only use \`ip!settings\` in a server, not in DMs.",
+				  "<@<user:member>>, <:error:0> You can only use \`ip!autoban\` in a server, not in DMs.",
 				]
 			`);
 		});

@@ -137,7 +137,7 @@ describe("autodelete (text)", () => {
 			expect(
 				await say(s.config, s.admin, "ip!autodelete"),
 			).toMatchInlineSnapshot(
-				`"<@<user:admin>>, <:error:0> You need the **Manage Messages** permission to use </autodelete:<id>>."`,
+				`"<@<user:admin>>, <:error:0> You need the **Manage Messages** permission to use \`ip!autodelete\`."`,
 			);
 			expect(
 				await say(s.config, s.channelMod, "ip!autodelete list"),

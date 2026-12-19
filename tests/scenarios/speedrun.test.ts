@@ -525,7 +525,7 @@ describe("speedrun", () => {
 		expect(
 			await replyTo(t.discord, dm, s.user("member"), "ip!wr"),
 		).toMatchInlineSnapshot(
-			`"<@<user:member>>, <:error:0> You can only use </wr:<id>> in a server, not in DMs."`,
+			`"<@<user:member>>, <:error:0> You can only use \`ip!wr\` in a server, not in DMs."`,
 		);
 	});
 });

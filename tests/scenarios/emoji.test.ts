@@ -193,7 +193,7 @@ describe("emoji", () => {
 			Usage: \`ip!emoji <emoji>\`
 			For example: \`ip!emoji :pog:\`
 			[Help: emoji](<https://interpunct.info/help/emoji/emoji>)",
-			  "<@<user:member>>, <:error:0> You can only use </emoji:<id>> in a server, not in DMs.",
+			  "<@<user:member>>, <:error:0> You can only use \`ip!emoji\` in a server, not in DMs.",
 			]
 		`);
 	});

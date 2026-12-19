@@ -15,7 +15,8 @@ import type { Command } from "./command";
 import { channelMention, slashMention, Text } from "./markup";
 import type { Catalog, PlainLike } from "./i18n";
 import { roleText } from "./role-display";
-import { callOf } from "./naming";
+import { callOf, code, loadCommandPrefix, typedCommand } from "./naming";
+import { DEFAULT_PREFIX } from "../../db/guild-row";
 import { textOf, Plain } from "./i18n";
 
 export type RunnerPerm =
@@ -151,7 +152,7 @@ export async function checkRequires(
 		textOf(
 			opts.action ??
 				(opts.command
-					? t.use(await callOf(ctx, opts.command))
+					? t.use(await usedAs(ctx, opts.command))
 					: t.doThat),
 		);
 	const guild = ctx.guild;
@@ -175,6 +176,18 @@ export async function checkRequires(
 	}
 
 	return await botDenial(req.bot ?? [], ctx, opts.args, action, serverOnly);
+}
+
+/**
+ * The command as the member used it: on a text command, as they typed it (`ip!purge`, with
+ * the server's prefix, or the default one in DMs); elsewhere as replies name it (callOf).
+ */
+async function usedAs(ctx: Ctx, cmd: Command): Promise<Text> {
+	const typed = ctx.textMessage?.typedName ?? cmd.textNames[0];
+	if (ctx.surface !== "text" || typed === undefined)
+		return await callOf(ctx, cmd);
+	const prefix = ctx.guild ? await loadCommandPrefix(ctx) : DEFAULT_PREFIX;
+	return code(typedCommand(prefix, typed));
 }
 
 /**

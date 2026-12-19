@@ -463,7 +463,7 @@ The reminder is a DM with your message, when and where you set it, and a link ba
 exports[`fun commands > in DMs 1`] = `
 {
   "award <@<user:owner>> best": [
-    "<@<user:member>>, <:error:0> You can only use \`award\` in a server, not in DMs.",
+    "<@<user:member>>, <:error:0> You can only use \`ip!award\` in a server, not in DMs.",
   ],
   "botdev": [
     "<@<user:member>>, <:error:0> Command \`botdev\` not found, type \`notdev\` for a list of commands.",
@@ -474,7 +474,7 @@ exports[`fun commands > in DMs 1`] = `
 > For more info on making cubes, tutorial cube",
   ],
   "members": [
-    "<@<user:member>>, <:error:0> You can only use </members:<id>> in a server, not in DMs.",
+    "<@<user:member>>, <:error:0> You can only use \`ip!members\` in a server, not in DMs.",
   ],
   "minesweeper 2x2": [
     "## 💣 Minesweeper
@@ -489,10 +489,10 @@ exports[`fun commands > in DMs 1`] = `
     "<@<user:member>>, (the answer or a miss)",
   ],
   "remindme": [
-    "<@<user:member>>, <:error:0> You can only use </remindme:<id>> in a server, not in DMs.",
+    "<@<user:member>>, <:error:0> You can only use \`ip!remindme\` in a server, not in DMs.",
   ],
   "remindme 1h x": [
-    "<@<user:member>>, <:error:0> You can only use </remindme:<id>> in a server, not in DMs.",
+    "<@<user:member>>, <:error:0> You can only use \`ip!remindme\` in a server, not in DMs.",
   ],
   "time": [
     "<@<user:member>>, <t:TIME:F>",
@@ -501,7 +501,7 @@ exports[`fun commands > in DMs 1`] = `
     "<@<user:member>>, ᵃ",
   ],
   "userinfo <@<user:owner>>": [
-    "<@<user:member>>, <:error:0> You can only use </userinfo:<id>> in a server, not in DMs.",
+    "<@<user:member>>, <:error:0> You can only use \`ip!userinfo\` in a server, not in DMs.",
   ],
 }
 `;

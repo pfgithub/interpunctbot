@@ -464,7 +464,7 @@ describe("pinbottom", () => {
 		);
 		const reply = await t.discord.waitForBotMessage(dm, { after: start });
 		expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:error:0> You can only use </msgs pinbottom:<id>> in a server, not in DMs."`,
+			`"<@<user:owner>>, <:error:0> You can only use \`ip!pinbottom\` in a server, not in DMs."`,
 		);
 	}, 30_000);
 
@@ -536,7 +536,7 @@ describe("pinbottom", () => {
 			"member:
 			  ip!pinbottom #other hi
 			inter·punct:
-			  @member, :error: You need the **Manage Server** permission to use /msgs pinbottom."
+			  @member, :error: You need the **Manage Server** permission to use \`ip!pinbottom\`."
 		`);
 	}, 30_000);
 });

@@ -227,7 +227,7 @@ describe("command framework", () => {
 		const s = setup();
 		const cmd = `ip!fwtest channel <#${s.other.id}> 1h`;
 		expect(await text(s.general, s.member, cmd)).toBe(
-			"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use </fwtest perms channel:<id>>.",
+			"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use `ip!fwtest channel`.",
 		);
 		expect(await text(s.general, s.owner, cmd)).toBe(
 			"<@<user:owner>>, <#<channel:other>> 3600000ms",
@@ -251,7 +251,7 @@ describe("command framework", () => {
 			})),
 		});
 		expect(await text(s.general, s.owner, cmd)).toBe(
-			"<@<user:owner>>, <:error:0> inter·punct needs the **Manage Messages** permission in <#<channel:other>> to use </fwtest perms channel:<id>>. Give it to inter·punct's role in the channel's permissions, then try again.",
+			"<@<user:owner>>, <:error:0> inter·punct needs the **Manage Messages** permission in <#<channel:other>> to use `ip!fwtest channel`. Give it to inter·punct's role in the channel's permissions, then try again.",
 		);
 		const { option, resolved } = channelOption(s.other);
 		const res = await slash(

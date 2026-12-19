@@ -210,7 +210,7 @@ inter·punct (only admin, edited, admin used /ticket):
 member:
   ip!purge 5
 inter·punct:
-  @member, :error: You need the **Manage Messages** permission in this channel to use /purge.
+  @member, :error: You need the **Manage Messages** permission in this channel to use \`ip!purge\`.
 inter·punct (only member, member used /purge):
   :error: You need the **Manage Messages** permission in this channel to use /purge.
 admin:
@@ -263,7 +263,7 @@ inter·punct (only admin, edited, admin used a component):
 admin:
   ip!purge 5
 inter·punct:
-  @admin, :error: inter·punct needs the **Manage Messages** permission in this channel to use /purge. Give it to inter·punct's role in the channel's permissions, then try again."
+  @admin, :error: inter·punct needs the **Manage Messages** permission in this channel to use \`ip!purge\`. Give it to inter·punct's role in the channel's permissions, then try again."
 `;
 
 exports[`demo flows > story-fancy-everywhere.json (after) 1`] = `
