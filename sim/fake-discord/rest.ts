@@ -304,6 +304,8 @@ const MESSAGE_CALLBACKS: readonly unknown[] = [
 
 /** The message a message route's body sends: an interaction callback's `data`, if any. */
 function messageOf(route: FakeRoute, body: SentJson): SentJson {
+	// a forum post's first message
+	if (route === "POST /channels/:channel/threads") return body?.message;
 	if (!route.endsWith("/callback")) return body;
 	return MESSAGE_CALLBACKS.includes(body?.type) ? body.data : undefined;
 }

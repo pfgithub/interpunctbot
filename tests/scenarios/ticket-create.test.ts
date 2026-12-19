@@ -817,7 +817,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 			after: start,
 		});
 		expect(t.discord.redact(untimed(warning.body.content))).toBe(
-			"<@<user:member>>, this ticket closes <t:…:R> because nothing has been written in it yet. Write a message to keep it open.",
+			"<@<user:member>>, this ticket closes <t:…:R> because nothing has been written in it yet. Write a message or press **Keep open** to keep it open.",
 		);
 		expect(warning.body.allowed_mentions).toEqual({
 			parse: [],

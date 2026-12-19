@@ -25,7 +25,11 @@ import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { logger } from "../../../observability/log";
 import { loadAutoban } from "./storage";
 import { shownName } from "../../../lib/shown-name";
-import type { GuildId, UserId } from "../../../lib/snowflake";
+import {
+	snowflakeTime,
+	type GuildId,
+	type UserId,
+} from "../../../lib/snowflake";
 
 const log = logger("autoban");
 
@@ -95,10 +99,15 @@ export async function autobanOnJoin(
 				},
 			);
 	if (!channel) return;
+	// a new account is a likelier spam account: the moderators see its age
+	const age = textBlock(
+		t.autoban.join.accountAge(Math.floor(snowflakeTime(userId) / 1000)),
+	);
 	const notice = banned
 		? layout([
 				container({ accent: ACCENT.danger }, [
 					textBlock(t.autoban.join.banned(who, quoted(t, found))),
+					age,
 					row(
 						button({
 							label: t.autoban.join.unban,
@@ -117,6 +126,7 @@ export async function autobanOnJoin(
 							why ?? t.autoban.join.refused,
 						),
 					),
+					age,
 				]),
 			]);
 	// the ban happened all the same: a channel the bot can't post in only loses the notice

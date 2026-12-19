@@ -288,8 +288,8 @@ async function runnerDenial(
 }
 
 /**
- * Why the bot can't post a feature's messages in `channelId` (a server's text channel it can
- * send in), as a sentence without its full stop (format.sentence ends it) for a card or a
+ * Why the bot can't post a feature's messages in `channelId` (a server's text or announcement
+ * channel it can send in), as a sentence without its full stop (format.sentence ends it) for a card or a
  * warning; undefined if it can. The bot's permissions come from guild state; unknown ones count as allowed.
  */
 export function cantPostIn(
@@ -300,7 +300,11 @@ export function cantPostIn(
 	const channel = channelMention(channelId);
 	const c = ctx.guilds.channel(channelId);
 	if (!c || c.guildId !== ctx.guild?.id) return t.channelGone;
-	if (c.type !== ChannelType.GuildText) return t.notTextChannel(channel);
+	if (
+		c.type !== ChannelType.GuildText &&
+		c.type !== ChannelType.GuildAnnouncement
+	)
+		return t.notTextChannel(channel);
 	const perms = ctx.guilds.botPermissionsFor(channelId);
 	if (hasPermissions(perms, P.ViewChannel) === false)
 		return t.cantSee(channel);

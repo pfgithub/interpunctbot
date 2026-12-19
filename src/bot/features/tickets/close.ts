@@ -47,6 +47,7 @@ export type TicketCtx = Pick<
 	| "discord"
 	| "schedule"
 	| "isScheduled"
+	| "cancelScheduled"
 	| "count"
 	| "now"
 	| "guildT"

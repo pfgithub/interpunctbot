@@ -225,6 +225,9 @@ export function testCtx(
 		async setSlowmode(channelId, seconds, reason) {
 			calls.push(["setSlowmode", channelId, seconds, reason]);
 		},
+		async createForumPost() {
+			return { id: asChannelId("f" + createdChannels.length) };
+		},
 		async createChannel(inGuild, channel) {
 			createdChannels.push({ guildId: inGuild, channel });
 			return { id: asChannelId("c" + createdChannels.length) };

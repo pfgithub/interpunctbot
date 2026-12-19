@@ -4,7 +4,7 @@
 // deleted; messages in tickets are copied to the transcripts channel.
 
 import { callOf, type Feature } from "../../framework";
-import { autoclose, autocloseWarning } from "./autoclose";
+import { autoclose, autocloseWarning, keepOpenButton } from "./autoclose";
 import { removedCommands } from "./removed";
 import { ticketDelete } from "./close";
 import { claimButton, closeButton } from "./controls";
@@ -24,7 +24,13 @@ export const tickets: Feature = {
 	// /ticket is the panel; the setup commands it replaces say where they went
 	commands: [ticketCommand, ...removedCommands],
 	elements: [disableConfirmation, ticketPanel],
-	routes: [createTicketButton, closeButton, claimButton, reopenButton],
+	routes: [
+		createTicketButton,
+		closeButton,
+		claimButton,
+		reopenButton,
+		keepOpenButton,
+	],
 	timedEvents: [autoclose, autocloseWarning, ticketDelete],
 	docsPages,
 	events: {

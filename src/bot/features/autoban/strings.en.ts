@@ -53,6 +53,9 @@ Choose a channel on the {Command|autoban} page, like a channel for moderators, a
 			md`🚫 Banned ${who} when they joined: their name has ${words}.`,
 		couldNotBan: (who: Text, words: Text, why: Text | Plain | string) =>
 			md`⚠️ ${who} joined with ${words} in their name, but inter·punct couldn't ban them: ${why}. A moderator can ban them from their profile.`,
+		/** under the notice: when the account was made, `seconds` since 1970 */
+		accountAge: (seconds: number) =>
+			md`-# Account created <t:${seconds}:R>`,
 		unban: "Unban",
 		/** the unban's audit log reason, before "by <name>" */
 		unbanned: "Unbanned",
@@ -86,6 +89,15 @@ Choose a channel on the {Command|autoban} page, like a channel for moderators, a
 		// prettier-ignore
 		noChannel: md`-# Bans aren't announced anywhere yet. Choose a channel, like a channel for moderators, and inter·punct says who it banned there, with **Unban**.`,
 		channelPlaceholder: "Channel where bans are announced",
+	},
+	/** what Add words did, only for the one who added them */
+	added: {
+		/** the words added, as a list in code style */
+		added: (words: Text) => md`Added ${words}.`,
+		/** typed words that were on the list already */
+		already: (words: Text) => md`Already listed: ${words}.`,
+		/** both lines */
+		both: (added: Text, already: Text) => md`${added}\n${already}`,
 	},
 	form: {
 		title: "Add autoban words",

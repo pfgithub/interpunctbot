@@ -1,5 +1,7 @@
 // Transcripts: each message sent in a ticket (the bot's own too) is copied to the server's
-// transcripts channel as it's sent, so the record stays after the ticket is deleted. A copy is
+// transcripts channel as it's sent, so the record stays after the ticket is deleted, and to
+// the ticket's post in the transcripts forum, if it has one (create.ts makes it; the topic
+// names it), or both. A copy is
 // one message: a small line saying whose ticket and who wrote, then the text (a card of the
 // bot's as its text), its embeds and its files, uploaded again (Discord's links to the
 // originals stop working).
@@ -33,7 +35,8 @@ import {
 } from "../../framework";
 import { logger } from "../../../observability/log";
 import { isRecord } from "../../../lib/is-record";
-import { topicOwner } from "./channel";
+import { topicOwner, topicPost } from "./channel";
+import type { TicketConfig } from "./storage";
 import { whoseTicket } from "./logs";
 import type { ChannelId } from "../../../lib/snowflake";
 
@@ -199,21 +202,55 @@ async function copyOf(
 	};
 }
 
-/** Copies a message sent in a ticket into the transcripts channel (best effort). */
+/**
+ * Where a ticket's messages are copied: the transcripts channel, a text channel of this
+ * server; and the ticket's post, a thread of this server's transcripts forum. Whatever the
+ * setting and the topic hold.
+ */
+async function targetsOf(
+	ctx: BackgroundCtx,
+	config: TicketConfig,
+	topic: string | undefined,
+): Promise<ChannelId[]> {
+	const guildId = ctx.guild.id;
+	const out: ChannelId[] = [];
+	const channel =
+		config.transcripts && ctx.guilds.channel(config.transcripts);
+	if (
+		channel &&
+		channel.guildId === guildId &&
+		channel.type === ChannelType.GuildText
+	)
+		out.push(channel.id);
+	const post = topicPost(topic);
+	const forum = config.transcriptsForum;
+	if (post && forum) {
+		// an archived post isn't in guild state: then over REST
+		const known = ctx.guilds.channel(post);
+		const found = known
+			? { guildId: known.guildId, parent: known.parentId }
+			: await ctx.discord.fetchChannel(post).then(
+					(c) => c && { guildId: c.guildId, parent: c.categoryId },
+					() => undefined,
+				);
+		if (found?.parent === forum && found.guildId === guildId)
+			out.push(post);
+	}
+	return out;
+}
+
+/**
+ * Copies a message sent in a ticket into the transcripts channel and the ticket's forum
+ * post (best effort).
+ */
 export async function transcribe(
 	ctx: BackgroundCtx,
 	msg: MessagePayload,
-	transcriptsId: ChannelId,
+	config: TicketConfig,
 	topic: string | undefined,
 ): Promise<void> {
-	const target = ctx.guilds.channel(transcriptsId);
-	// a channel of this server only, whatever the setting holds
-	if (
-		!target ||
-		target.guildId !== msg.guild_id ||
-		target.type !== ChannelType.GuildText
-	)
-		return;
+	const targets = await targetsOf(ctx, config, topic);
+	if (!targets.length) return;
 	// each message is copied with its text (Message Content intent)
 	ctx.count("message_content", "ticket_transcript");
 	// the copies are the server's: in its words
@@ -222,32 +259,45 @@ export async function transcribe(
 		whoseTicket(t, topicOwner(topic)),
 		mention({ user: msg.author.id, ping: false }),
 	);
+	let copy: Copy;
 	try {
-		const copy = await copyOf(t, msg, label);
-		const parts = splitText(copy.text, MAX_CONTENT);
-		const groups = inGroups(copy.files);
-		// the text, its last part with the embeds and the first files
-		for (const [n, part] of parts.entries()) {
-			const last = n === parts.length - 1;
-			await send(ctx, transcriptsId, {
-				text: part,
-				embeds: last ? copy.embeds : [],
-				files: last ? (groups[0] ?? []) : [],
+		copy = await copyOf(t, msg, label);
+	} catch (e) {
+		log.warn("copying a message to the transcript failed", { err: e });
+		return;
+	}
+	for (const target of targets)
+		try {
+			await sendCopy(ctx, target, copy, label);
+		} catch (e) {
+			// a transcript the bot can't post in must not stop the other, or the staff ping
+			log.warn("copying a message to the transcript failed", {
+				err: e,
 			});
 		}
-		// files that didn't fit, under the same line
-		for (const group of groups.slice(1))
-			await send(ctx, transcriptsId, {
-				text: label,
-				embeds: [],
-				files: group,
-			});
-	} catch (e) {
-		// a transcripts channel the bot can't post in must not stop the staff ping
-		log.warn("copying a message to the transcript failed", {
-			err: e,
+}
+
+/** One message's copy in one transcript: its text in parts, then the files that didn't fit. */
+async function sendCopy(
+	ctx: BackgroundCtx,
+	target: ChannelId,
+	copy: Copy,
+	label: Text,
+): Promise<void> {
+	const parts = splitText(copy.text, MAX_CONTENT);
+	const groups = inGroups(copy.files);
+	// the text, its last part with the embeds and the first files
+	for (const [n, part] of parts.entries()) {
+		const last = n === parts.length - 1;
+		await send(ctx, target, {
+			text: part,
+			embeds: last ? copy.embeds : [],
+			files: last ? (groups[0] ?? []) : [],
 		});
 	}
+	// files that didn't fit, under the same line
+	for (const group of groups.slice(1))
+		await send(ctx, target, { text: label, embeds: [], files: group });
 }
 
 /** One copy; with files, watched for Discord marking them (they're then taken off). */

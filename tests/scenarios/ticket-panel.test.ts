@@ -674,9 +674,9 @@ describe("tickets", () => {
 			**Staff**
 			-# Pinged when the member first writes in their ticket.
 			**Transcripts**
-			-# A copy of every message sent in tickets.
+			-# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both.
 			-# Or make a new one that only your staff can see.
-			**Close tickets nobody wrote in**
+			**Close tickets nobody writes in**
 			**When a ticket closes**
 			**Welcome message**
 			> Please describe your request.

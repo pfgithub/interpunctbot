@@ -19,7 +19,7 @@ export const en = defineCatalog({
 2. Press **Edit** next to one: choose the channel and write the message. Put \`{Mention}\` where the member should be mentioned and \`{Name}\` where their name should go. It can be several lines.
 3. **Preview** shows the whole message, with you as the member.
 
-A message is on when it has a channel and text. To turn one off, clear its channel or its text: the other is kept for later. Whatever you save is kept, even unfinished; the panel says what's missing.
+A message is on when it has a channel and text. **Turn off** stops one and keeps its channel and text; **Turn on** starts it again. Whatever you save is kept, even unfinished; the panel says what's missing.
 
 ### What members see
 A new member sees, for example, "Welcome {Mention|@newbie} (newbie)!" in {Mention|#welcome}, and only they are pinged. The message is exactly what you wrote: {Interpunct} adds nothing to it. A goodbye message mentions the member too, but they've left, so they aren't notified.
@@ -73,6 +73,9 @@ A new member sees, for example, "Welcome {Mention|@newbie} (newbie)!" in {Mentio
 				hasChannel
 					? md`Saved: the welcome message is off (it has no text).`
 					: md`Saved: the welcome message is off (it has no channel).`,
+			/** after the form from Edit message, on a message turned off on the panel */
+			savedTurnedOff: (panel: Text) =>
+				md`Saved. The welcome message is turned off: **Turn on** in ${panel} posts it again when someone joins.`,
 		},
 		goodbye: {
 			title: "Goodbye",
@@ -98,6 +101,9 @@ A new member sees, for example, "Welcome {Mention|@newbie} (newbie)!" in {Mentio
 				hasChannel
 					? md`Saved: the goodbye message is off (it has no text).`
 					: md`Saved: the goodbye message is off (it has no channel).`,
+			/** after the form from Edit message, on a message turned off on the panel */
+			savedTurnedOff: (panel: Text) =>
+				md`Saved. The goodbye message is turned off: **Turn on** in ${panel} posts it again when someone leaves.`,
 		},
 	},
 	form: {
@@ -118,6 +124,11 @@ A new member sees, for example, "Welcome {Mention|@newbie} (newbie)!" in {Mentio
 			md`${icon} ${title} · ${status}\n-# ${line}`,
 		// prettier-ignore
 		off: md`Off`,
+		/** the status of a message turned off with its channel and text kept */
+		// prettier-ignore
+		turnedOff: md`Turned off`,
+		turnOff: "Turn off",
+		turnOn: "Turn on",
 		/** the start of a designed message */
 		designed: (gist: Text) => md`✨ ${gist}`,
 		edit: "Edit",

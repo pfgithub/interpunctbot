@@ -272,6 +272,12 @@ export interface DiscordFacade {
 		guildId: GuildId,
 		channel: NewChannel,
 	): Promise<{ id: ChannelId }>;
+	/** a post in the forum channel `forumId`: `name` its title, `starter` its first message */
+	createForumPost(
+		forumId: ChannelId,
+		name: Plain | string,
+		starter: View,
+	): Promise<{ id: ChannelId }>;
 	/** undefined if the channel doesn't exist (any more) */
 	fetchChannel(channelId: ChannelId): Promise<FetchedChannel | undefined>;
 	/** `reason` goes to the server's audit log */

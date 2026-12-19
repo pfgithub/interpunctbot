@@ -20,8 +20,11 @@ import type * as d from "discord-api-types/v10";
 type RouteInfo = {
 	/** what calls it, and why */
 	for: string;
-	/** the message body is checked for mentions (src/edge/policy.ts checkMessage) */
-	message?: "body" | "interaction";
+	/**
+	 * the message body is checked for mentions (src/edge/policy.ts checkMessage): the body,
+	 * an interaction response's message, or a new thread's first message (`message`)
+	 */
+	message?: "body" | "interaction" | "thread";
 	/** rate cap: at most `limit` calls per `windowMs`, per value of the `per` param (or globally) */
 	cap?: { per?: string; limit: number; windowMs: number };
 	/** sent without the bot's Authorization header (interaction tokens) */
@@ -147,6 +150,14 @@ export const DISCORD_ROUTES = {
 	}>({
 		for: "discord.deleteChannel (closing a ticket)",
 		cap: { limit: 60, windowMs: MINUTE },
+	}),
+	"POST /channels/:channel/threads": route<{
+		body: d.RESTPostAPIGuildForumThreadsJSONBody;
+		result: d.RESTPostAPIGuildForumThreadsResult;
+	}>({
+		for: "discord.createForumPost (a ticket's post in the transcripts forum)",
+		message: "thread",
+		cap: { per: "channel", limit: 30, windowMs: MINUTE },
 	}),
 	"POST /guilds/:guild/channels": route<{
 		body: d.RESTPostAPIGuildChannelJSONBody;

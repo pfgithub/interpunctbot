@@ -54,8 +54,18 @@ export const TICKET_CONFIG = object(
 		logsStopped: boolean,
 		/** the channel every ticket message is copied to */
 		transcripts: snowflake.channel,
+		/**
+		 * a forum channel where each ticket opened while it's set gets a post its messages
+		 * are copied to (alongside `transcripts`, if set); the post is in the ticket's topic
+		 */
+		transcriptsForum: snowflake.channel,
 		/** ms after which a ticket nobody wrote in closes */
 		autoclose: number,
+		/**
+		 * the autoclose also closes a ticket nobody wrote in for `autoclose` ms, whoever
+		 * wrote before (any message but the bot's starts the time again)
+		 */
+		autocloseInactive: boolean,
 		/** ms a closed ticket's channel stays before it's deleted */
 		deleteAfter: number,
 		/** the staff roles: they see the category, and are pinged when the member first writes */

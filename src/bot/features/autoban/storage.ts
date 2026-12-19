@@ -34,20 +34,29 @@ export const loadAutoban = (guildId: string): Promise<Autoban> =>
 
 /**
  * Adds the words it doesn't have yet in any letter case (matching ignores case), in one
- * locked change; returns the whole list.
+ * locked change; returns the whole list, the words it added, and the typed words that
+ * were listed already (each once).
  */
 export function addAutobanWords(
 	guildId: string,
-	added: string[],
-): Promise<string[]> {
+	typed: string[],
+): Promise<{ words: string[]; added: string[]; already: string[] }> {
 	return setting.update(guildId, (a) => {
-		const have = new Set(a.words.map((w) => w.toLowerCase()));
-		for (const word of added) {
-			if (have.has(word.toLowerCase())) continue;
-			have.add(word.toLowerCase());
-			a.words.push(word);
+		const listed = new Set(a.words.map((w) => w.toLowerCase()));
+		const seen = new Set<string>();
+		const added: string[] = [];
+		const already: string[] = [];
+		for (const word of typed) {
+			const key = word.toLowerCase();
+			if (seen.has(key)) continue;
+			seen.add(key);
+			if (listed.has(key)) already.push(word);
+			else {
+				added.push(word);
+				a.words.push(word);
+			}
 		}
-		return [...a.words];
+		return { words: [...a.words], added, already };
 	});
 }
 

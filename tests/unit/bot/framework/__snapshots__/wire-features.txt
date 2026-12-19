@@ -78,19 +78,44 @@
         TextDisplay content="**Staff**\n-# Pinged when the member first writes in their ticket."
         ActionRow
           RoleSelect custom_id="#3#E|TICKETS|zik0zm|0|v,staff" placeholder="Nobody is pinged" min_values=0 max_values=5 default_values=[]
-        TextDisplay content="**Transcripts**\n-# A copy of every message sent in tickets."
+        TextDisplay content="**Transcripts**\n-# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both."
         ActionRow
-          ChannelSelect custom_id="#4#E|TICKETS|zik0zm|0|v,transcripts" placeholder="No transcripts" min_values=0 default_values=[] channel_types=[0]
-        TextDisplay content="**Close tickets nobody wrote in**"
+          ChannelSelect custom_id="#4#E|TICKETS|zik0zm|0|v,transcripts" placeholder="No transcripts" min_values=0 max_values=2 default_values=[] channel_types=[0,15]
+        TextDisplay content="**Close tickets nobody writes in**"
         ActionRow
           SelectMenu custom_id="#5#E|TICKETS|zik0zm|0|v,autoclose" placeholder="Never"
             options:
               - label="Never" value="never" default=true
-              - label="After 1 hour" value="3600000" default=false
-              - label="After 6 hours" value="21600000" default=false
-              - label="After 1 day" value="86400000" default=false
-              - label="After 3 days" value="259200000" default=false
-              - label="After 1 week" value="604800000" default=false
+              - label="After 1 hour" value="3600000" description="If the member never wrote in it" default=false
+              - label="After 6 hours" value="21600000" description="If the member never wrote in it" default=false
+              - label="After 1 day" value="86400000" description="If the member never wrote in it" default=false
+              - label="After 3 days" value="259200000" description="If the member never wrote in it" default=false
+              - label="After 1 week" value="604800000" description="If the member never wrote in it" default=false
+              -
+                label="After 1 hour with no messages"
+                value="q3600000"
+                description="Any ticket: each message starts the time again"
+                default=false
+              -
+                label="After 6 hours with no messages"
+                value="q21600000"
+                description="Any ticket: each message starts the time again"
+                default=false
+              -
+                label="After 1 day with no messages"
+                value="q86400000"
+                description="Any ticket: each message starts the time again"
+                default=false
+              -
+                label="After 3 days with no messages"
+                value="q259200000"
+                description="Any ticket: each message starts the time again"
+                default=false
+              -
+                label="After 1 week with no messages"
+                value="q604800000"
+                description="Any ticket: each message starts the time again"
+                default=false
         TextDisplay content="**When a ticket closes**"
         ActionRow
           SelectMenu custom_id="#6#E|TICKETS|zik0zm|0|v,deletetime" placeholder="Delete it after a minute"
@@ -456,19 +481,44 @@
       TextDisplay content="**Staff**\n-# Pinged when the member first writes in their ticket."
       ActionRow
         RoleSelect custom_id="#3#E|TICKETS|zik0zr|0|v,staff" placeholder="Nobody is pinged" min_values=0 max_values=5 default_values=[]
-      TextDisplay content="**Transcripts**\n-# A copy of every message sent in tickets."
+      TextDisplay content="**Transcripts**\n-# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both."
       ActionRow
-        ChannelSelect custom_id="#4#E|TICKETS|zik0zr|0|v,transcripts" placeholder="No transcripts" min_values=0 default_values=[] channel_types=[0]
-      TextDisplay content="**Close tickets nobody wrote in**"
+        ChannelSelect custom_id="#4#E|TICKETS|zik0zr|0|v,transcripts" placeholder="No transcripts" min_values=0 max_values=2 default_values=[] channel_types=[0,15]
+      TextDisplay content="**Close tickets nobody writes in**"
       ActionRow
         SelectMenu custom_id="#5#E|TICKETS|zik0zr|0|v,autoclose" placeholder="Never"
           options:
             - label="Never" value="never" default=true
-            - label="After 1 hour" value="3600000" default=false
-            - label="After 6 hours" value="21600000" default=false
-            - label="After 1 day" value="86400000" default=false
-            - label="After 3 days" value="259200000" default=false
-            - label="After 1 week" value="604800000" default=false
+            - label="After 1 hour" value="3600000" description="If the member never wrote in it" default=false
+            - label="After 6 hours" value="21600000" description="If the member never wrote in it" default=false
+            - label="After 1 day" value="86400000" description="If the member never wrote in it" default=false
+            - label="After 3 days" value="259200000" description="If the member never wrote in it" default=false
+            - label="After 1 week" value="604800000" description="If the member never wrote in it" default=false
+            -
+              label="After 1 hour with no messages"
+              value="q3600000"
+              description="Any ticket: each message starts the time again"
+              default=false
+            -
+              label="After 6 hours with no messages"
+              value="q21600000"
+              description="Any ticket: each message starts the time again"
+              default=false
+            -
+              label="After 1 day with no messages"
+              value="q86400000"
+              description="Any ticket: each message starts the time again"
+              default=false
+            -
+              label="After 3 days with no messages"
+              value="q259200000"
+              description="Any ticket: each message starts the time again"
+              default=false
+            -
+              label="After 1 week with no messages"
+              value="q604800000"
+              description="Any ticket: each message starts the time again"
+              default=false
       TextDisplay content="**When a ticket closes**"
       ActionRow
         SelectMenu custom_id="#6#E|TICKETS|zik0zr|0|v,deletetime" placeholder="Delete it after a minute"
@@ -508,19 +558,44 @@
       TextDisplay content="**Staff**\n-# Pinged when the member first writes in their ticket."
       ActionRow
         RoleSelect custom_id="#3#E|TICKETS|zik0zs|0|v,staff" placeholder="Nobody is pinged" min_values=0 max_values=5 default_values=[]
-      TextDisplay content="**Transcripts**\n-# A copy of every message sent in tickets."
+      TextDisplay content="**Transcripts**\n-# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both."
       ActionRow
-        ChannelSelect custom_id="#4#E|TICKETS|zik0zs|0|v,transcripts" placeholder="No transcripts" min_values=0 default_values=[] channel_types=[0]
-      TextDisplay content="**Close tickets nobody wrote in**"
+        ChannelSelect custom_id="#4#E|TICKETS|zik0zs|0|v,transcripts" placeholder="No transcripts" min_values=0 max_values=2 default_values=[] channel_types=[0,15]
+      TextDisplay content="**Close tickets nobody writes in**"
       ActionRow
         SelectMenu custom_id="#5#E|TICKETS|zik0zs|0|v,autoclose" placeholder="Never"
           options:
             - label="Never" value="never" default=true
-            - label="After 1 hour" value="3600000" default=false
-            - label="After 6 hours" value="21600000" default=false
-            - label="After 1 day" value="86400000" default=false
-            - label="After 3 days" value="259200000" default=false
-            - label="After 1 week" value="604800000" default=false
+            - label="After 1 hour" value="3600000" description="If the member never wrote in it" default=false
+            - label="After 6 hours" value="21600000" description="If the member never wrote in it" default=false
+            - label="After 1 day" value="86400000" description="If the member never wrote in it" default=false
+            - label="After 3 days" value="259200000" description="If the member never wrote in it" default=false
+            - label="After 1 week" value="604800000" description="If the member never wrote in it" default=false
+            -
+              label="After 1 hour with no messages"
+              value="q3600000"
+              description="Any ticket: each message starts the time again"
+              default=false
+            -
+              label="After 6 hours with no messages"
+              value="q21600000"
+              description="Any ticket: each message starts the time again"
+              default=false
+            -
+              label="After 1 day with no messages"
+              value="q86400000"
+              description="Any ticket: each message starts the time again"
+              default=false
+            -
+              label="After 3 days with no messages"
+              value="q259200000"
+              description="Any ticket: each message starts the time again"
+              default=false
+            -
+              label="After 1 week with no messages"
+              value="q604800000"
+              description="Any ticket: each message starts the time again"
+              default=false
       TextDisplay content="**When a ticket closes**"
       ActionRow
         SelectMenu custom_id="#6#E|TICKETS|zik0zs|0|v,deletetime" placeholder="Delete it after a minute"
@@ -845,7 +920,7 @@
   schedule:
     - "10"
     - "ticket_autoclose"
-    - channel="998" creator="30" after=60000
+    - channel="998" creator="30" after=60000 from=0
     - in=60000 key="TICKET_AUTOCLOSE:998"
 - send="21"
   body: content="🎫 <@30> opened a ticket: <#998>." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]

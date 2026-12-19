@@ -35,7 +35,9 @@ exports[`help as the website shows it > example autoban.json 1`] = `
   [‹ All settings]
   ⟨select: Remove words⟩
   [➕ Add words]
-  ⟨select: Channel where bans are announced⟩"
+  ⟨select: Channel where bans are announced⟩
+inter·punct (only you, you used a component):
+  Added \`discord.gg\` and \`free nitro\`."
 `;
 
 exports[`help as the website shows it > example autoban-text.json 1`] = `
@@ -49,7 +51,9 @@ inter·punct (edited):
   [‹ All settings]
   ⟨select: Remove words⟩
   [➕ Add words]
-  ⟨select: Channel where bans are announced⟩"
+  ⟨select: Channel where bans are announced⟩
+inter·punct (only you, you used a component):
+  Added \`discord.gg\` and \`free nitro\`."
 `;
 
 exports[`help as the website shows it > example autodelete.json 1`] = `
@@ -529,6 +533,7 @@ exports[`help as the website shows it > example messages.json 1`] = `
   -# Nothing is posted when someone leaves.
   [‹ All settings]
   [Edit]
+  [Turn off]
   [Edit]
   [Preview welcome] [Preview goodbye](off)
 inter·punct:
@@ -545,6 +550,7 @@ inter·punct (edited):
   -# Nothing is posted when someone leaves.
   [‹ All settings]
   [Edit]
+  [Turn off]
   [Edit]
   [Preview welcome] [Preview goodbye](off)
 inter·punct:
@@ -987,9 +993,9 @@ exports[`help as the website shows it > example ticket.json 1`] = `
   **Staff**
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
-  -# A copy of every message sent in tickets.
+  -# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both.
   -# Or make a new one that only your staff can see.
-  **Close tickets nobody wrote in**
+  **Close tickets nobody writes in**
   **When a ticket closes**
   **Welcome message**
   -# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”
@@ -1022,9 +1028,9 @@ inter·punct (edited):
   **Staff**
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
-  -# A copy of every message sent in tickets.
+  -# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both.
   -# Or make a new one that only your staff can see.
-  **Close tickets nobody wrote in**
+  **Close tickets nobody writes in**
   **When a ticket closes**
   **Welcome message**
   -# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”

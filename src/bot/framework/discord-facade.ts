@@ -286,6 +286,16 @@ export function createDiscordFacade(
 			});
 			return { id: created.id as ChannelId };
 		},
+		async createForumPost(forumId, name, starter) {
+			const created = await rest.call("POST /channels/:channel/threads", {
+				params: { channel: forumId },
+				body: {
+					...nameField("name", name),
+					message: wireView(starter),
+				},
+			});
+			return { id: created.id as ChannelId };
+		},
 		async fetchChannel(channelId) {
 			try {
 				const c = await rest.call("GET /channels/:channel", {

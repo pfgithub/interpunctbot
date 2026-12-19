@@ -26,12 +26,14 @@ import {
 	type Catalog,
 	type Modal,
 	nameCommand,
+	plainOf,
 } from "../../framework";
 import { TICKET_COMMAND } from "./name";
 import { scheduleAutoclose } from "./autoclose";
 import type { TicketCtx } from "./close";
 import { ticketRankMenu } from "../quickrank/ticket-menu";
-import { ticketName, ticketTopic } from "./channel";
+import { ticketName, ticketTopic, withMark } from "./channel";
+import { logger } from "../../../observability/log";
 import { controlsRow } from "./controls";
 import { logNotice } from "./logs";
 import {
@@ -43,6 +45,51 @@ import {
 } from "./messages";
 import { loadTicketConfig, type TicketConfig } from "./storage";
 import type { ChannelId, UserId } from "../../../lib/snowflake";
+
+const log = logger("tickets");
+
+/**
+ * The ticket's post in the transcripts forum, when the server has one: named after the
+ * member, its first message says whose ticket it is. Best effort: undefined if there's no
+ * forum or Discord refused (the ticket opens all the same).
+ */
+async function forumPost(
+	ctx: TicketCtx,
+	config: TicketConfig,
+	creator: { id: UserId; name?: string },
+): Promise<ChannelId | undefined> {
+	const forumId = config.transcriptsForum;
+	const forum = forumId && ctx.guilds.channel(forumId);
+	// a forum of this server only, whatever the setting holds
+	if (
+		!forumId ||
+		!forum ||
+		forum.guildId !== ctx.guild.id ||
+		forum.type !== ChannelType.GuildForum
+	)
+		return undefined;
+	const t = ctx.guildT;
+	try {
+		const post = await ctx.discord.createForumPost(
+			forumId,
+			creator.name
+				? userPlain(creator.name.slice(0, MAX_POST_NAME))
+				: t.tickets.transcripts.noName,
+			message(
+				t.tickets.transcripts.postStart(
+					mention({ user: creator.id, ping: false }),
+				),
+			),
+		);
+		return post.id;
+	} catch (e) {
+		log.warn("making the ticket's forum post failed", { err: e });
+		return undefined;
+	}
+}
+
+/** Discord's longest thread name. */
+const MAX_POST_NAME = 100;
 
 /** How a ticket was asked for. */
 type Asked = {
@@ -160,21 +207,36 @@ async function openTicketNow(
 		.filter((c) => c.categoryId === category.id).length;
 	if (inCategory >= CATEGORY_MAX) return { problem: "full" };
 
-	const channel = await ctx.discord.createChannel(guildId, {
-		name,
-		type: ChannelType.GuildText,
-		parentId: category.id,
-		topic: ticketTopic(ctx.guildT, creator.id, "unwritten"),
-		overwrites: [
-			...(ctx.guilds.overwrites(category.id) ?? []),
-			{
-				id: creator.id,
-				type: OverwriteType.Member,
-				allow: PermissionFlagsBits.ViewChannel,
-				deny: 0n,
-			},
-		],
-	});
+	// the post first, so the topic links to it from the start: a topic edit later would
+	// spend one of the channel's few renames (closing renames it)
+	const post = await forumPost(ctx, config, creator);
+	const topic = ticketTopic(ctx.guildT, creator.id, "unwritten", post);
+	const channel = await ctx.discord
+		.createChannel(guildId, {
+			name,
+			type: ChannelType.GuildText,
+			parentId: category.id,
+			topic,
+			overwrites: [
+				...(ctx.guilds.overwrites(category.id) ?? []),
+				{
+					id: creator.id,
+					type: OverwriteType.Member,
+					allow: PermissionFlagsBits.ViewChannel,
+					deny: 0n,
+				},
+			],
+		})
+		.catch(async (e: unknown) => {
+			// a post for a ticket that didn't open
+			if (post)
+				await ctx.discord.deleteChannel(post).catch((err: unknown) =>
+					log.warn("deleting an unused forum post failed", {
+						err,
+					}),
+				);
+			throw e;
+		});
 	created.set(key, channel.id);
 	setTimeout(() => {
 		if (created.get(key) === channel.id) created.delete(key);
@@ -200,10 +262,17 @@ async function openTicketNow(
 			creator,
 			answer,
 			isNew: true,
+			topic: plainOf(topic),
 		});
 	const autocloseMs = config.autoclose;
 	if (autocloseMs)
-		await scheduleAutoclose(ctx, channel.id, creator.id, autocloseMs);
+		await scheduleAutoclose(
+			ctx,
+			channel.id,
+			creator.id,
+			autocloseMs,
+			ctx.now(),
+		);
 	await logNotice(
 		ctx,
 		config,
@@ -229,9 +298,11 @@ async function postAnswer(
 		answer: string;
 		/** in a ticket just opened (else one the member had open already) */
 		isNew: boolean;
+		/** a new ticket's topic */
+		topic?: string;
 	},
 ): Promise<void> {
-	const { channelId, creator, answer, isNew } = posted;
+	const { channelId, creator, answer, isNew, topic } = posted;
 	const t = ctx.guildT;
 	await ctx.discord.send(
 		channelId,
@@ -246,10 +317,10 @@ async function postAnswer(
 			),
 		),
 	);
-	if (!isNew) return;
+	if (!isNew || topic === undefined) return;
 	await ctx.discord.editChannel(
 		channelId,
-		{ topic: ticketTopic(t, creator.id, "written") },
+		{ topic: withMark(topic, "written") },
 		t.framework.format.auditReason(t.tickets.audit.answered, creator),
 	);
 	const ping = staffPing(t, config, creator.id, olderMentions(ctx));
