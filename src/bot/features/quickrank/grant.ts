@@ -4,11 +4,18 @@
 
 import { highestFirst } from "../../../lib/role-order";
 import { hasPermissions } from "../../../lib/permissions";
-import { PermissionFlagsBits as P } from "discord-api-types/v10";
+import {
+	PermissionFlagsBits as P,
+	RESTJSONErrorCodes,
+} from "discord-api-types/v10";
+import { discordErrorCode } from "../../../lib/discord-errors";
+import { logger } from "../../../observability/log";
 import {
 	canManageRole,
 	cantGiveRole,
+	joinText,
 	mention,
+	refusedForPermission,
 	type Catalog,
 	type Text,
 	type Ctx,
@@ -19,6 +26,8 @@ import {
 import { roleList, withAlsoGiven } from "./ranks";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 import type { GuildId, RoleId, UserId } from "../../../lib/snowflake";
+
+const log = logger("quickrank");
 
 /** Whether the member has one of the quickrank roles (`managerRoles`). */
 function hasQuickrankRole(
@@ -120,9 +129,18 @@ export function giverOf(ctx: Pick<Ctx, "user">): { id: UserId; name: string } {
 }
 
 /**
- * Gives the roles, one request each, so a role change made meanwhile isn't lost (if one
- * fails, the ones before it stay given). The audit log says who gave them, in the server's
- * words.
+ * Why a role of the rank wasn't given: Discord refused (a permission, or the role is above
+ * inter·punct's), the role was deleted meanwhile, or something else went wrong.
+ */
+type NotGivenWhy = "refused" | "deleted" | "error";
+export type NotGiven = { role: RoleId; why: NotGivenWhy };
+
+/**
+ * Gives the roles, one request each, so a role change made meanwhile isn't lost. Discord
+ * can't give several roles as one change, so when one fails the others are still given and
+ * the member keeps them: `failed` says which weren't, and why. The audit log says who gave
+ * them, in the server's words. When none was given and one failed for a reason other than
+ * a refusal or a deleted role, that error is thrown, for the usual error report.
  */
 export async function giveRoles(
 	ctx: Pick<Ctx, "discord" | "guildT">,
@@ -130,13 +148,73 @@ export async function giveRoles(
 	member: GuildMember,
 	give: readonly PositionedRole[],
 	giver: { id: string; name: string },
-): Promise<void> {
+): Promise<{ given: PositionedRole[]; failed: NotGiven[] }> {
 	const reason = ctx.guildT.framework.format.auditReason(
 		ctx.guildT.quickrank.grant.given,
 		giver,
 	);
-	for (const role of give)
-		await ctx.discord.addRole(guildId, member.user.id, role.id, reason);
+	const given: PositionedRole[] = [];
+	const failed: NotGiven[] = [];
+	let unexpected: { e: unknown } | undefined;
+	for (const role of give) {
+		try {
+			await ctx.discord.addRole(guildId, member.user.id, role.id, reason);
+			given.push(role);
+		} catch (e) {
+			const why: NotGivenWhy = refusedForPermission(e)
+				? "refused"
+				: discordErrorCode(e) === RESTJSONErrorCodes.UnknownRole
+					? "deleted"
+					: "error";
+			if (why === "error") {
+				unexpected ??= { e };
+				log.error("giving a role failed", {
+					guild: guildId,
+					role: role.id,
+					err: e,
+				});
+			} else
+				log.warn("discord didn't give a role", {
+					guild: guildId,
+					role: role.id,
+					why,
+				});
+			failed.push({ role: role.id, why });
+		}
+	}
+	if (!given.length && unexpected) throw unexpected.e;
+	return { given, failed };
+}
+
+/**
+ * Why roles weren't given (giveRoles' `failed`), a sentence for each reason, in `t`'s
+ * words; undefined when every role was given.
+ */
+export function notGivenText(
+	t: Catalog,
+	failed: readonly NotGiven[],
+): Text | undefined {
+	const said = t.quickrank.grant.notGiven;
+	const sentence = (why: NotGivenWhy, roles: RoleId[]): Text => {
+		const list = roleList(t, roles);
+		switch (why) {
+			case "refused":
+				return said.refused(list, roles.length);
+			case "deleted":
+				return said.deleted(list, roles.length);
+			case "error":
+				return said.error(list);
+		}
+	};
+	const sentences = (["refused", "deleted", "error"] as const).flatMap(
+		(why) => {
+			const roles = failed
+				.filter((f) => f.why === why)
+				.map((f) => f.role);
+			return roles.length ? [sentence(why, roles)] : [];
+		},
+	);
+	return sentences.length ? joinText(sentences, " ") : undefined;
 }
 
 /**

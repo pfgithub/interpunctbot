@@ -80,8 +80,42 @@ describe("requires", () => {
 		);
 		// someone with it is told why it stopped working
 		expect(await check(req, { roles: ["16"], settings })).toBe(
-			"You need the **Manage Server** permission to do that. The @mentionable role doesn't count anymore, because inter·punct no longer has a bot manager role. A server admin can give Manage Server to a role in Server Settings → Roles.",
+			"inter·punct's bot manager role was removed, so @mentionable no longer lets you do that. You need **Manage Server** now: a server admin gives permissions to roles in Server Settings → Roles.",
 		);
+	});
+
+	it("the old bot manager role: every permission the requirement needs is named, whichever is checked first", async () => {
+		const settings = { loadManageBotRole: async () => asRoleId("16") };
+		const tickets: Requires = {
+			runner: ["manage_server", "manage_channels", "manage_roles"],
+		};
+		expect(await check(tickets, { roles: ["16"], settings })).toBe(
+			"inter·punct's bot manager role was removed, so @mentionable no longer lets you do that. You need **Manage Server**, **Manage Channels**, and **Manage Roles** now: a server admin gives permissions to roles in Server Settings → Roles.",
+		);
+		// only what they lack
+		expect(await check(tickets, { roles: ["16", "11"], settings })).toBe(
+			"inter·punct's bot manager role was removed, so @mentionable no longer lets you do that. You need **Manage Server** and **Manage Roles** now: a server admin gives permissions to roles in Server Settings → Roles.",
+		);
+		// Manage Server declared after another permission
+		expect(
+			await check(
+				{ runner: ["ban_members", "manage_server"] },
+				{ roles: ["16"], settings },
+			),
+		).toBe(
+			"inter·punct's bot manager role was removed, so @mentionable no longer lets you do that. You need **Ban Members** and **Manage Server** now: a server admin gives permissions to roles in Server Settings → Roles.",
+		);
+		// with Manage Server, the role isn't why: the plain denial
+		expect(await check(tickets, { roles: ["16", "10"], settings })).toBe(
+			"You need the **Manage Channels** permission to do that.",
+		);
+		// a permission the role never stood in for
+		expect(
+			await check(
+				{ runner: ["manage_channels"] },
+				{ roles: ["16"], settings },
+			),
+		).toBe("You need the **Manage Channels** permission to do that.");
 	});
 
 	it("manage_messages_here is checked in the channel; the others guild-wide", async () => {

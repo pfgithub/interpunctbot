@@ -7,11 +7,13 @@ import {
 	type Ctx,
 	docsError,
 	docsUsage,
+	fail,
 	noAnswer,
 	type Response,
 	userPlain,
 } from "../../framework";
 import { give, giveFromCommand } from "./give";
+import { notGivenText } from "./grant";
 import { ownGet } from "../../../lib/safekeys";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 import type { RoleId } from "../../../lib/snowflake";
@@ -111,6 +113,9 @@ export const rankCommand = command({
 			{ channel: ctx.channelId, member: who.id },
 			picked,
 		);
-		return "response" in result ? result.response : noAnswer;
+		if ("response" in result) return result.response;
+		// the roles Discord didn't give: the announcement names only the given ones
+		const notGiven = notGivenText(ctx.t, result.given.failed ?? []);
+		return notGiven ? fail(notGiven) : noAnswer;
 	},
 });

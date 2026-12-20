@@ -171,8 +171,11 @@ export async function checkRequires(
 			continue;
 		}
 		if (!guild) return await serverOnly();
-		const denied = await runnerDenial(perm, ctx, guild, action);
-		if (denied) return denied;
+		if (runnerHas(perm, ctx, guild)) continue;
+		return (
+			(await retiredRoleDenial(req, ctx, guild, action)) ??
+			(await runnerDenial(perm, ctx, action))
+		);
 	}
 
 	return await botDenial(req.bot ?? [], ctx, opts.args, action, serverOnly);
@@ -270,32 +273,55 @@ function channelArg(
 	return value.id as ChannelId;
 }
 
+/** Whether the ctx's member has `perm` (in the channel, for `inChannel` ones); unknown is no. */
+function runnerHas(
+	perm: Exclude<RunnerPerm, "bot_owner">,
+	ctx: Ctx,
+	guild: NonNullable<Ctx["guild"]>,
+): boolean {
+	const { id, roles } = ctx.user;
+	const { bit, inChannel } = PERMISSIONS[perm];
+	const have = inChannel
+		? ctx.guilds.permissionsFor(guild.id, ctx.channelId, id, roles)
+		: ctx.guilds.guildPermissions(guild.id, id, roles);
+	return have !== undefined && (have & bit) === bit;
+}
+
 async function runnerDenial(
 	perm: Exclude<RunnerPerm, "bot_owner">,
+	ctx: Ctx,
+	action: () => Promise<Text>,
+): Promise<Text> {
+	const t = ctx.t.framework.requires;
+	const name = permissionName(ctx.t, perm);
+	return PERMISSIONS[perm].inChannel
+		? t.youNeedHere(name, await action())
+		: t.youNeed(name, await action());
+}
+
+/**
+ * For a member with the server's stored bot manager role, refused something that needs
+ * Manage Server: the role used to stand in for Manage Server and no longer does, so they are
+ * told so, with every permission of `req` they lack. undefined for anyone else.
+ */
+async function retiredRoleDenial(
+	req: Requires,
 	ctx: Ctx,
 	guild: NonNullable<Ctx["guild"]>,
 	action: () => Promise<Text>,
 ): Promise<Text | undefined> {
-	const { id, roles } = ctx.user;
-	const has = (bits: bigint | undefined, bit: bigint) =>
-		bits !== undefined && (bits & bit) === bit;
-	const { bit, inChannel } = PERMISSIONS[perm];
-	const name = permissionName(ctx.t, perm);
-	const t = ctx.t.framework.requires;
-	const have = inChannel
-		? ctx.guilds.permissionsFor(guild.id, ctx.channelId, id, roles)
-		: ctx.guilds.guildPermissions(guild.id, id, roles);
-	if (has(have, bit)) return undefined;
-	const need = async () =>
-		inChannel
-			? t.youNeedHere(name, await action())
-			: t.youNeed(name, await action());
-	if (perm !== "manage_server") return await need();
-	// a member with the stored bot manager role, which doesn't count, is told why
+	const theirs = (req.runner ?? []).filter((p) => p !== "bot_owner");
+	if (!theirs.includes("manage_server")) return undefined;
+	if (runnerHas("manage_server", ctx, guild)) return undefined;
 	const role = await guild.settings.loadManageBotRole();
-	if (!role || !roles.includes(role)) return await need();
+	if (!role || !ctx.user.roles.includes(role)) return undefined;
+	const t = ctx.t.framework.requires;
+	const missing = theirs
+		.filter((p) => !runnerHas(p, ctx, guild))
+		.map((p) => t.permissionBold(permissionName(ctx.t, p)));
 	return t.botManagerRole(
 		roleText(ctx.guilds, guild.id, role),
+		ctx.t.framework.format.listText(missing, "and"),
 		await action(),
 	);
 }

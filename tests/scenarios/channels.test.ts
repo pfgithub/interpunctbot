@@ -391,6 +391,71 @@ describe("channel management", () => {
 			expect(asked.confirm.button("Delete 1 message")).toBeDefined();
 		});
 
+		it("/purge: Don't ask again is kept, so /purge, the text command and Delete from here down all delete at once", async () => {
+			const s = setup();
+			const msgs = [1, 2, 3].map((i) =>
+				t.discord.userSends(s.general, s.member, "m" + i),
+			);
+			await t.discord.barrier(s.general);
+			/** waits for the delete after `start` */
+			const deletedAfter = (start: number) =>
+				t.discord.waitForCall(
+					(c) =>
+						c.route === ROUTES.bulkDelete ||
+						c.route === ROUTES.deleteMessage,
+					{ after: start },
+				);
+			t.discord.storeInteractionReplies = true;
+			try {
+				const slash = async () => {
+					const ix = t.discord.slashCommand(
+						s.general,
+						s.owner,
+						"purge",
+						[{ type: 4, name: "count", value: 1 }],
+					);
+					await t.discord.waitForInteractionResponse(ix);
+					return new Panel(
+						t.discord,
+						t.discord.botMessagesIn(s.general).at(-1)!,
+						s.owner,
+					);
+				};
+				let start = t.discord.mark();
+				const confirm = await slash();
+				await confirm.press("Don't ask again");
+				expect(deleted(start)).toEqual([msgs[2]!.id]);
+				expect(
+					await t.bot.query(
+						"select user_id, ask from skipped_asks where guild_id = ?",
+						[s.guild.id],
+					),
+				).toEqual([{ user_id: s.owner.id, ask: "purge" }]);
+				// /purge again: no question
+				start = t.discord.mark();
+				const second = await slash();
+				expect(second.button("Delete 1 message")).toBeUndefined();
+				await deletedAfter(start);
+				expect(deleted(start)).toEqual([msgs[1]!.id]);
+				// Delete from here down: no question either
+				start = t.discord.mark();
+				const ix = t.discord.messageCommand(
+					msgs[0]!,
+					s.owner,
+					"Delete from here down",
+				);
+				await t.discord.waitForInteractionResponse(ix);
+				await deletedAfter(start);
+				expect(deleted(start)).toEqual([msgs[0]!.id]);
+			} finally {
+				t.discord.storeInteractionReplies = false;
+			}
+			// nor the text command
+			expect((await purgeDone(s, "ip!purge 1")).done).toBe(
+				"<@<user:owner>>, \n<:success:0> Deleted 1 message in this channel.",
+			);
+		});
+
 		it("Delete pressed after 5 minutes: the question expired, and nothing is deleted", async () => {
 			const s = setup();
 			const start = t.discord.mark();
