@@ -167,8 +167,7 @@ describe("quickrank / rank", () => {
 		]);
 	});
 
-	it("KNOWN BUG: a rank whose second role fails is left half given", async () => {
-		t.bot.allowErrorLogs();
+	it("a rank whose second role Discord refuses: the first stays given, and the ranker is told which wasn't and why", async () => {
 		const s = setup();
 		await deliver(s, {
 			named: [["sub-10", s.sub10]],
@@ -177,23 +176,43 @@ describe("quickrank / rank", () => {
 		// Discord has SUB-15 above the bot; the bot's cache hasn't heard, so its checks pass
 		s.sub15.position = 200;
 		const start = t.discord.mark();
-		const answer = await cmd(
-			s,
-			s.owner,
-			`ip!rank <@${s.member.id}> sub-10`,
-		);
+		await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`);
+		await t.discord.barrier(s.channel);
+		// the channel is told what was given; the ranker, what wasn't and why
 		expect(
-			answer.replace(/`[a-z0-9]{1,10}`/g, "`<code>`"),
-		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:error:0> Discord refused inter·punct a permission it needed for that. Check inter·punct's role permissions in this channel and the channel's own permissions, then try again. If it happens again, tell the support server this code: \`<code>\`. [Support server](<https://interpunct.info/support>)"`,
-		);
+			t.discord
+				.callsSince(
+					start,
+					(c) =>
+						c.route === ROUTES.postMessage &&
+						c.params.channel === s.channel.id,
+				)
+				.map((c) => t.discord.redact(c.body.content)),
+		).toMatchInlineSnapshot(`
+			[
+			  "<@<user:member>> got <@&<role:SUB-10>>, from <@<user:owner>>.",
+			  "<@<user:owner>>, <:error:0> Discord didn't let inter·punct give <@&<role:SUB-15>>: move inter·punct's role above it and check it has the **Manage Roles** permission, then give the rank again.",
+			]
+		`);
 		expect(
 			t.discord
 				.callsSince(start, (c) => c.route === ROUTES.putRole)
 				.map((c) => t.discord.redact(c.params.role)),
 		).toEqual(["<role:SUB-10>", "<role:SUB-15>"]);
-		// the first role stays; nothing says so
+		// Discord can't give roles as one change: the role it gave stays
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
+	});
+
+	it("a rank whose only role Discord refuses: nothing is announced, and the ranker is told why", async () => {
+		const s = setup();
+		await deliver(s, { named: [["sub-10", s.sub10]] });
+		s.sub10.position = 200;
+		expect(
+			await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`),
+		).toMatchInlineSnapshot(
+			`"<@<user:owner>>, <:error:0> Discord didn't let inter·punct give <@&<role:SUB-10>>: move inter·punct's role above it and check it has the **Manage Roles** permission, then give the rank again."`,
+		);
+		expect(rolesOf(s.guild, s.member)).toEqual([]);
 	});
 
 	it("rank by time: sub-N gives every '<' time role at or above N", async () => {
@@ -1103,6 +1122,37 @@ describe("quickrank / rank", () => {
 				`"<@<user:mod>>, <:error:0> @SUB-20 is above your highest role, so you can't give it. | pings {"parse":[],"users":["<user:mod>"],"roles":[]}"`,
 			);
 			expect(rolesOf(s.guild, s.member)).toEqual([]);
+		});
+
+		it("a provided role Discord refuses: the rank's other role is announced, and the ranker told which wasn't given", async () => {
+			const s = setup();
+			const emoji = rankEmoji(s);
+			await deliver(s, {
+				emojis: [[emoji, s.sub10]],
+				provides: [[s.sub10, s.sub15]],
+			});
+			// Discord has SUB-15 above the bot; the bot's cache hasn't heard, so its checks pass
+			s.sub15.position = 200;
+			const target = t.discord.userSends(s.channel, s.member, "my run");
+			const start = t.discord.mark();
+			await rankByReaction(s, target, s.owner, emoji);
+			await t.discord.barrier(s.channel);
+			expect(
+				t.discord
+					.callsSince(
+						start,
+						(c) =>
+							c.route === ROUTES.postMessage &&
+							c.params.channel === s.channel.id,
+					)
+					.map((c) => t.discord.redact(c.body.content)),
+			).toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>> got <@&<role:SUB-10>> for this, from <@<user:owner>>.",
+				  "<@<user:owner>>, <:error:0> Discord didn't let inter·punct give <@&<role:SUB-15>>: move inter·punct's role above it and check it has the **Manage Roles** permission, then give the rank again.",
+				]
+			`);
+			expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
 		});
 
 		it("a moderator who lost Manage Roles before their ✅: told they need it", async () => {

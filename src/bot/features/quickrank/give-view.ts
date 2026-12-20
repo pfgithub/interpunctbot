@@ -25,6 +25,7 @@ import {
 } from "../../framework";
 
 import { roleList } from "./ranks";
+import { notGivenText, type NotGiven } from "./grant";
 import type {
 	ChannelId,
 	MessageId,
@@ -77,7 +78,12 @@ export type State = Target & {
 	/** with `given`: Undo took them back (stageOf reads the two) */
 	undone?: boolean;
 };
-export type Given = { roles: RoleId[]; announcement?: MessageId };
+export type Given = {
+	roles: RoleId[];
+	announcement?: MessageId;
+	/** the rank's roles Discord didn't give (`roles` are the ones it did) */
+	failed?: NotGiven[];
+};
 
 /** Where the panel is: picking a rank, given (with Undo), or taken back. */
 export type Stage = { t: "picking" } | { t: "given" | "undone"; given: Given };
@@ -101,6 +107,10 @@ export function renderGive(s: State, ctx: Pick<Ctx, "t">) {
 	const stage = stageOf(s);
 	if (stage.t !== "picking") {
 		const given = roleList(ctx.t, stage.given.roles);
+		const notGiven =
+			stage.t === "given"
+				? notGivenText(ctx.t, stage.given.failed ?? [])
+				: undefined;
 		return layout<Msg>([
 			container<Msg>({}, [
 				textBlock(
@@ -116,6 +126,7 @@ export function renderGive(s: State, ctx: Pick<Ctx, "t">) {
 									: t.couldNotPost,
 							),
 				),
+				...(notGiven ? [textBlock(notGiven)] : []),
 			]),
 			...(stage.t === "undone"
 				? []

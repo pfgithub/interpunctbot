@@ -763,6 +763,30 @@ describe("/quickrank and /rank", () => {
 			]);
 		}, 60_000);
 
+		it("/rank: a role Discord refuses is named, with why, beside the ones given", async () => {
+			const { session, step } = await open();
+			await step("owner", { slash: "quickrank" });
+			await addRank(step, "SUB-10", "gold");
+			await addRank(step, "SUB-15", "silver");
+			// Discord has SUB-15 above the bot; the bot's cache hasn't heard, so its checks pass
+			session.role("SUB-15").position = 200;
+			const member = session.user("member");
+			expect(
+				await run(session, session.user("owner"), [
+					userOpt("who", member.id),
+					stringOption("ranks", "gold, silver"),
+				]),
+			).toMatchInlineSnapshot(`
+				"[4 flags 32832] Gave <@<user:member>> <@&<role:SUB-10>>.
+				-# Posted it in the channel.
+				Discord didn't let inter·punct give <@&<role:SUB-15>>: move inter·punct's role above it and check it has the **Manage Roles** permission, then give the rank again.
+				[↩️ Undo] | pings {"parse":[],"users":[],"roles":[]}"
+			`);
+			expect(session.guild.members.get(member.id)!.roles).toEqual([
+				session.role("SUB-10").id,
+			]);
+		}, 60_000);
+
 		it("/rank: someone without Manage Roles, and a name that isn't a rank", async () => {
 			const { session, step } = await open();
 			await step("owner", { slash: "quickrank" });

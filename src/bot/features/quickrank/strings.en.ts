@@ -158,6 +158,24 @@ export const en = defineCatalog({
 				: md`~~${member} got ${roles}.~~ Taken back by ${taker}.`,
 		/** the member has every role already */
 		has: (member: Text, roles: Text) => md`${member} has ${roles} already.`,
+		/**
+		 * roles of a rank Discord didn't give (the others are given and stay): one sentence
+		 * per reason, `n` roles
+		 */
+		notGiven: {
+			refused: (roles: Text, n: number) =>
+				plural(n, {
+					one: md`Discord didn't let inter·punct give ${roles}: move inter·punct's role above it and check it has the **Manage Roles** permission, then give the rank again.`,
+					other: md`Discord didn't let inter·punct give ${roles}: move inter·punct's role above them and check it has the **Manage Roles** permission, then give the rank again.`,
+				}),
+			deleted: (roles: Text, n: number) =>
+				plural(n, {
+					one: md`${roles} was deleted, so it wasn't given.`,
+					other: md`${roles} were deleted, so they weren't given.`,
+				}),
+			error: (roles: Text) =>
+				md`Something went wrong giving ${roles}: give the rank again to try once more.`,
+		},
 	},
 	/** Give a rank: the menu on a member's message, and its panel (give.ts, give-view.ts) */
 	give: {
@@ -243,6 +261,8 @@ export const en = defineCatalog({
 			md`${icon} inter·punct needs the **Manage Roles** permission to give ${role}.`,
 		aboveMine: (icon: Text, role: Text) =>
 			md`${icon} ${role} is above inter·punct's highest role: move inter·punct's role above it so it can give the role.`,
+		/** some roles of the rank weren't given: `reasons` is grant.notGiven's sentences */
+		notGiven: (icon: Text, reasons: Text) => md`${icon} ${reasons}`,
 		/** the ranker took their ✅ off but may no longer give ranks */
 		cantTakeBack: (icon: Text) =>
 			md`${icon} You need the **Manage Roles** permission or a quickrank role to take ranks back.`,

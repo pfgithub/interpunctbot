@@ -20,6 +20,7 @@ import { ticketOwner } from "../tickets";
 import {
 	giveRoles,
 	gotRanks,
+	notGivenText,
 	hadAlready,
 	hasRanks,
 	highestIds,
@@ -260,7 +261,8 @@ async function targetOf(
 
 /**
  * Gives the roles once the ranker confirmed, and tells the channel as the other ways do (a
- * reply to the member's message); what to tell the ranker in the channel when it can't.
+ * reply to the member's message); what to tell the ranker in the channel when it can't,
+ * or which roles Discord didn't give.
  * `remember` gets what was given as soon as it is (its announcement is added once posted),
  * so the ✅ coming off can take it back.
  */
@@ -311,7 +313,7 @@ async function giveConfirmed(
 		return toRanker(
 			hasRanks(t, target.member, hadAlready(roles.has, opts.roleIds)),
 		);
-	await giveRoles(ctx, guildId, member, roles.give, {
+	const done = await giveRoles(ctx, guildId, member, roles.give, {
 		id: ranker.id,
 		// the name the server shows
 		name: shownName({
@@ -320,7 +322,10 @@ async function giveConfirmed(
 			username: ranker.member.user.username,
 		}),
 	});
-	const given: Given = { roles: highestIds(roles.give) };
+	const notGiven = notGivenText(t, done.failed);
+	if (!done.given.length && notGiven)
+		return toRanker(said.notGiven(errorIcon, notGiven));
+	const given: Given = { roles: highestIds(done.given) };
 	opts.remember(given);
 	const announcement = await announce(
 		ctx,
@@ -333,7 +338,7 @@ async function giveConfirmed(
 		}),
 	);
 	if (announcement) given.announcement = announcement;
-	return undefined;
+	return notGiven && toRanker(said.notGiven(errorIcon, notGiven));
 }
 
 /**

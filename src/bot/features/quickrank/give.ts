@@ -45,6 +45,7 @@ import {
 	giveRoles,
 	giverOf,
 	gotRanks,
+	notGivenText,
 	hadAlready,
 	hasRanks,
 	highestIds,
@@ -244,7 +245,8 @@ export const giveToMember = userCommand({
 
 /**
  * Gives the picked ranks (and what they give) to `s.member`, and tells the channel; the
- * roles given, or why not. Every way of giving a rank by a command or a button comes here
+ * roles given (with those Discord didn't give, which the member goes without), or why none
+ * was. Every way of giving a rank by a command or a button comes here
  * (the menu, Give a rank, /rank, a ticket's rank menu), so they answer alike.
  */
 export async function give(
@@ -295,8 +297,16 @@ export async function give(
 				{ visibility: "private" },
 			),
 		};
-	await giveRoles(ctx, r.guildId, member, roles.give, giverOf(ctx));
-	const given = highestIds(roles.give);
+	const done = await giveRoles(
+		ctx,
+		r.guildId,
+		member,
+		roles.give,
+		giverOf(ctx),
+	);
+	if (!done.given.length)
+		return { response: fail(notGivenText(ctx.t, done.failed)!) };
+	const given = highestIds(done.given);
 	const announcement = await announce(
 		ctx,
 		s,
@@ -308,7 +318,11 @@ export async function give(
 		}),
 	);
 	return {
-		given: { roles: given, ...optional("announcement", announcement) },
+		given: {
+			roles: given,
+			...optional("announcement", announcement),
+			...(done.failed.length && { failed: done.failed }),
+		},
 	};
 }
 
