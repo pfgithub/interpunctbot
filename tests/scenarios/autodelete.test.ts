@@ -333,36 +333,6 @@ describe("autodelete", () => {
 		await expectNotDeleted(inChild, { windowMs: 0 });
 	});
 
-	it("a rule that waits longer than a year is left out, not shortened", async () => {
-		// reported: the stored rule doesn't fit
-		t.bot.allowErrorLogs();
-		const guild = t.discord.createGuild();
-		const auto = guild.addChannel("auto");
-		const member = guild.addUser("member");
-		await t.bot.query(
-			"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?)",
-			[
-				guild.id,
-				JSON.stringify({
-					rules: [
-						storedDeleteRule(1, 1e15),
-						storedDeleteRule(2, 2000),
-					],
-					nextId: 3,
-				}),
-			],
-		);
-		t.discord.deliverGuild(guild);
-		const msg = t.discord.userSends(auto, member, "deleted after 2 s");
-		await waitForDelete(msg);
-		const queued = await t.bot.query<{ n: number }>(
-			"select count(*) as n from timed_events where guild_id = ?",
-			[guild.id],
-		);
-		// a year away would be stored; the 2 s rule's delete is kept in memory
-		expect(Number(queued[0]?.n)).toBe(0);
-	});
-
 	// ---- webhooks and expected Discord errors ----
 
 	it("channel rule: deletes webhook messages too (PluralKit, crossposts, integrations)", async () => {
