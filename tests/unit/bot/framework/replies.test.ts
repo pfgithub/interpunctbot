@@ -62,7 +62,7 @@ describe("onSent and replyTo", () => {
 					content: "<@30>, hi",
 					message_reference: {
 						message_id: "50",
-						fail_if_not_exists: true,
+						fail_if_not_exists: false,
 					},
 				},
 			},

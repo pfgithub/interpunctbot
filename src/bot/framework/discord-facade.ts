@@ -133,10 +133,25 @@ export function createDiscordFacade(
 ): DiscordFacade {
 	const facade: DiscordFacade = {
 		async send(channelId, msg, opts) {
-			const sent = await rest.call("POST /channels/:channel/messages", {
-				params: { channel: channelId },
-				body: wireView(msg),
-				files: wireFiles(msg),
+			const body = wireView(msg);
+			const post = () =>
+				rest.call("POST /channels/:channel/messages", {
+					params: { channel: channelId },
+					body,
+					files: wireFiles(msg),
+				});
+			const sent = await post().catch((e: unknown) => {
+				// replying needs Read Message History, which posting a message doesn't
+				if (
+					!body.message_reference ||
+					discordErrorCode(e) !==
+						d.RESTJSONErrorCodes
+							.CannotReplyWithoutPermissionToReadMessageHistory
+				)
+					throw e;
+				delete body.message_reference;
+				delete body.allowed_mentions.replied_user;
+				return post();
 			});
 			await sensitivePictures.sent(channelId, sent, opts?.ifMarked);
 			return { id: sent.id as MessageId };
