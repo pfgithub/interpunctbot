@@ -432,10 +432,12 @@ describe("security audit", () => {
 			  },
 			}
 		`);
-		// nothing above was a crash
+		// nothing above was a crash in this server (the scenario files share the database, so
+		// the reports without a server ('0') may be other files'; this bot's own are failed by
+		// the harness, which fails a test whose bot logged an error)
 		expect(
 			await t.bot.query(
-				"select source, message from error_reports where guild_id in (?, '0')",
+				"select source, message from error_reports where guild_id = ?",
 				[s.guild.id],
 			),
 		).toEqual([]);
