@@ -1,14 +1,21 @@
 // Running the migrations (src/db/migrations.ts): a new database gets the baseline and what
-// follows it; a database that ran every migration squashed into the baseline (production)
-// records the baseline in their place and runs only what follows it, keeping its data; one
-// that ran only some of them is refused. Runs on SQLite, or on Postgres with TEST_PG_URL.
+// follows it; a database that ran every migration squashed into the baseline records the
+// baseline in their place and runs only what follows it, keeping its data; one that ran them
+// up to the pre-baseline ones (production) runs those first; one missing an earlier one is
+// refused. Runs on SQLite, or on Postgres with TEST_PG_URL.
 
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import type { Knex as KnexT } from "knex";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
-import { BASELINE, SQUASHED, migrateLatest } from "../../../src/db/migrations";
+import {
+	BASELINE,
+	PRE_BASELINE,
+	SQUASHED,
+	migrateLatest,
+} from "../../../src/db/migrations";
 import {
 	createTestDb,
 	dropTestDb,
@@ -17,6 +24,7 @@ import {
 	type TestDb,
 } from "../../../sim/test-db";
 
+const require_ = createRequire(import.meta.url);
 const MIGRATIONS = path.join(__dirname, "../../../migrations");
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ipbot-migrations-"));
 const open: { knex: KnexT; db: TestDb }[] = [];
@@ -45,6 +53,16 @@ const recorded = async (knex: KnexT) =>
 			.orderBy("id")
 			.select("name", "batch")
 	).map((r) => `${r.name} (batch ${r.batch})`);
+
+/** A JSON column's value: SQLite returns the text, Postgres the parsed value. */
+const parsed = (v: unknown): unknown =>
+	typeof v === "string" ? JSON.parse(v) : v;
+
+/** A migration kept in migrations/pre-baseline/. */
+const preBaseline = (name: string) =>
+	require_(path.join(MIGRATIONS, "pre-baseline", name)) as {
+		down(knex: KnexT): Promise<void>;
+	};
 
 /** The migration files after the baseline. */
 const later = fs
@@ -100,11 +118,80 @@ describe("migrations", () => {
 		]);
 	});
 
-	it("a database that ran only some of them is refused, and nothing changes", async () => {
-		const knex = await oldDb(SQUASHED.slice(0, -1));
+	it("a database that ran the squashed migrations up to the pre-baseline ones (production) runs those, then records the baseline and runs what follows it", async () => {
+		// the schema before the pre-baseline migrations: the baseline's, with theirs undone
+		const knex = await freshDb();
+		await knex.migrate.up({ directory: MIGRATIONS, name: BASELINE });
+		for (const name of [...PRE_BASELINE].reverse())
+			await preBaseline(name).down(knex);
+		const before = SQUASHED.filter((n) => !PRE_BASELINE.includes(n));
+		await knex("knex_migrations").delete();
+		await knex("knex_migrations").insert(
+			before.map((name, i) => ({
+				name,
+				batch: 1 + Math.floor(i / 10),
+				migration_time: new Date(),
+			})),
+		);
+		const lastBatch = 1 + Math.floor((before.length - 1) / 10);
+		await knex("guilds").insert({
+			id: "1",
+			prefix: "q!",
+			welcome: "hi @s",
+		});
+		await knex("games").insert({
+			id: 7,
+			data: JSON.stringify({ kind: "TTT", stage: 3, state: { x: 1 } }),
+			last_used: 5,
+		});
+		await knex("timed_events_at2").insert({
+			for_guild: "1",
+			time: 10,
+			completed: false,
+			event: JSON.stringify({
+				kind: "send_pm",
+				user_id: "2",
+				message: "tea",
+			}),
+		});
+
+		const [, ran] = await migrateLatest(knex, MIGRATIONS);
+		expect(ran).toEqual(later);
+		expect(await recorded(knex)).toEqual([
+			`${BASELINE} (batch ${lastBatch + 1})`,
+			...later.map((name) => `${name} (batch ${lastBatch + 2})`),
+		]);
+		// the pre-baseline migrations converted what they convert
+		expect(
+			await knex("elements").where({ id: 7 }).select("kind", "stage"),
+		).toEqual([{ kind: "TTT", stage: 3 }]);
+		const [event] = await knex("timed_events").select("event");
+		expect(parsed(event.event)).toEqual({
+			kind: "feature",
+			event: "send_pm",
+			guild: "1",
+			data: { user_id: "2", message: "tea" },
+		});
+		const [guild] = await knex("guilds").select(
+			"prefix",
+			"member_messages",
+		);
+		expect(guild.prefix).toBe("q!");
+		expect(parsed(guild.member_messages)).toMatchObject({
+			welcome: { message: expect.stringContaining("hi") as unknown },
+		});
+		expect(await knex.schema.hasTable("games")).toBe(false);
+		expect(await migrateLatest(knex, MIGRATIONS)).toEqual([
+			lastBatch + 2,
+			[],
+		]);
+	});
+
+	it("a database that ran only some of them, missing one before the pre-baseline ones, is refused, and nothing changes", async () => {
+		const knex = await oldDb(SQUASHED.filter((_, i) => i !== 3));
 		const before = await recorded(knex);
 		await expect(migrateLatest(knex, MIGRATIONS)).rejects.toThrow(
-			`The database ran ${SQUASHED.length - 1} of the ${SQUASHED.length} migrations squashed into ${BASELINE}.`,
+			`The database ran ${SQUASHED.length - 1} of the ${SQUASHED.length} migrations squashed into ${BASELINE}. Run the migrations of a version of the bot from before the squash first (the first missing one is ${SQUASHED[3]}).`,
 		);
 		expect(await recorded(knex)).toEqual(before);
 	});
@@ -200,6 +287,11 @@ describe("migrations", () => {
 		expect(new Set(SQUASHED).size).toBe(SQUASHED.length);
 		expect([...SQUASHED].sort()).toEqual(SQUASHED);
 		expect(SQUASHED.every((n) => n < BASELINE)).toBe(true);
+		// the pre-baseline ones: the last of them, each kept as a file
+		expect(SQUASHED.slice(-PRE_BASELINE.length)).toEqual(PRE_BASELINE);
+		expect(
+			fs.readdirSync(path.join(MIGRATIONS, "pre-baseline")).sort(),
+		).toEqual(PRE_BASELINE);
 		// two of them share a timestamp; knex orders them by name
 		expect(SQUASHED).toContain("20261211120000_elements.js");
 		expect(SQUASHED).toContain("20261211120000_stats_daily.js");
@@ -209,10 +301,6 @@ describe("migrations", () => {
 // ---------------------------------------------------------------- stored settings' forms
 
 const TYPED_SETTINGS = "20261215100000_typed_settings_and_names.js";
-
-/** A JSON column's value: SQLite returns the text, Postgres the parsed value. */
-const parsed = (v: unknown): unknown =>
-	typeof v === "string" ? JSON.parse(v) : v;
 
 describe(TYPED_SETTINGS, () => {
 	/**

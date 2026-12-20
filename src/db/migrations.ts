@@ -3,10 +3,15 @@
 // The 52 migrations from 2018 to 2026-12-14 were squashed into one, the baseline: the schema
 // they left. A database that ran them all has them recorded in knex_migrations, so before
 // knex runs, those rows become one row for the baseline, which knex then counts as done
-// (knex refuses to run with recorded migrations whose files are missing). A database that
-// ran only some of them must first be brought up to date by a version of the bot from
-// before the squash.
+// (knex refuses to run with recorded migrations whose files are missing).
+//
+// The last of them (PRE_BASELINE) are kept as they were in migrations/pre-baseline/, where
+// knex doesn't look: a database that ran every squashed migration up to them but not all of
+// them (production ran up to 20261211100100_guild_deletions.js) runs the missing ones from
+// there first, each recorded as knex would, and is then adopted like the others. A database
+// missing an earlier one is refused.
 
+import path from "node:path";
 import type { Knex } from "knex";
 
 export const BASELINE = "20261215000000_baseline.js";
@@ -67,11 +72,50 @@ export const SQUASHED: readonly string[] = [
 	"20261214000000_settings_cleanup.js",
 ];
 
+/** The squashed migrations kept in migrations/pre-baseline/, in the order they run. */
+export const PRE_BASELINE: readonly string[] = SQUASHED.slice(
+	SQUASHED.indexOf("20261211120000_elements.js"),
+);
+
+type Migration = { up(knex: Knex): Promise<void> };
+
 /**
- * A database that ran every squashed migration: record the baseline in their place, in one
- * transaction. Does nothing to a new database or one that has the baseline already.
+ * A database that ran every squashed migration before PRE_BASELINE: runs the ones of
+ * PRE_BASELINE it hasn't, in order, each in its own transaction with its row in
+ * knex_migrations, in a new batch (as `knex migrate:latest` would have).
  */
-async function adoptBaseline(knex: Knex): Promise<void> {
+async function runPreBaseline(
+	knex: Knex,
+	names: ReadonlySet<string>,
+	directory: string,
+): Promise<void> {
+	const missing = PRE_BASELINE.filter((n) => !names.has(n));
+	if (missing.length === 0) return;
+	const { batch } = (await knex("knex_migrations")
+		.max("batch as batch")
+		.first()) as { batch: number };
+	for (const name of missing) {
+		// eslint-disable-next-line @typescript-eslint/no-require-imports -- the migrations are CommonJS files outside the build, loaded as knex loads them
+		const migration = require(
+			path.join(directory, "pre-baseline", name),
+		) as Migration;
+		await knex.transaction(async (trx) => {
+			await migration.up(trx);
+			await trx("knex_migrations").insert({
+				name,
+				batch: batch + 1,
+				migration_time: new Date(),
+			});
+		});
+	}
+}
+
+/**
+ * A database that ran every squashed migration (after runPreBaseline, if it needed it):
+ * record the baseline in their place, in one transaction. Does nothing to a new database or
+ * one that has the baseline already.
+ */
+async function adoptBaseline(knex: Knex, directory: string): Promise<void> {
 	if (!(await knex.schema.hasTable("knex_migrations"))) return;
 	const recorded = await knex<{ name: string }>("knex_migrations").select(
 		"name",
@@ -79,10 +123,14 @@ async function adoptBaseline(knex: Knex): Promise<void> {
 	const names = new Set(recorded.map((r) => r.name));
 	const ran = SQUASHED.filter((n) => names.has(n));
 	if (ran.length === 0) return;
-	if (ran.length < SQUASHED.length)
-		throw new Error(
-			`The database ran ${ran.length} of the ${SQUASHED.length} migrations squashed into ${BASELINE}. Run the migrations of a version of the bot from before the squash first (the first missing one is ${SQUASHED.find((n) => !names.has(n))}).`,
-		);
+	const firstMissing = SQUASHED.find((n) => !names.has(n));
+	if (firstMissing !== undefined) {
+		if (!PRE_BASELINE.includes(firstMissing))
+			throw new Error(
+				`The database ran ${ran.length} of the ${SQUASHED.length} migrations squashed into ${BASELINE}. Run the migrations of a version of the bot from before the squash first (the first missing one is ${firstMissing}).`,
+			);
+		await runPreBaseline(knex, names, directory);
+	}
 	await knex.transaction(async (trx) => {
 		const { batch } = (await trx("knex_migrations")
 			.max("batch as batch")
@@ -101,6 +149,6 @@ export async function migrateLatest(
 	knex: Knex,
 	directory: string,
 ): Promise<[number, string[]]> {
-	await adoptBaseline(knex);
+	await adoptBaseline(knex, directory);
 	return (await knex.migrate.latest({ directory })) as [number, string[]];
 }

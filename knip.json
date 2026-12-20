@@ -5,6 +5,7 @@
 		"src/migrate.ts",
 		"src/edge/main.ts",
 		"migrations/*.js",
+		"migrations/pre-baseline/*.js",
 		"demo/ui/app.ts",
 		"demo/ui/editor/page.ts",
 		"demo/ui/review/page.ts",

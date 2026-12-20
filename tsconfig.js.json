@@ -21,6 +21,7 @@
 	},
 	"include": [
 		"migrations/*.js",
+		"migrations/pre-baseline/*.js",
 		"eslint-rules/*.mjs",
 		"scripts/**/*.mjs",
 		"tests/harness/**/*.cjs",

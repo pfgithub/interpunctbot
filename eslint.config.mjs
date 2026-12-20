@@ -248,7 +248,7 @@ export default tseslint.config(
 	},
 	{
 		// CommonJS: the preloads (.cjs) and the knex migrations
-		files: ["**/*.cjs", "migrations/*.js"],
+		files: ["**/*.cjs", "migrations/*.js", "migrations/pre-baseline/*.js"],
 		languageOptions: { sourceType: "commonjs" },
 		rules: { "@typescript-eslint/no-require-imports": "off" },
 	},
