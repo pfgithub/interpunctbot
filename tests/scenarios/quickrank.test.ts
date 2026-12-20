@@ -1136,7 +1136,14 @@ describe("quickrank / rank", () => {
 			const target = t.discord.userSends(s.channel, s.member, "my run");
 			const start = t.discord.mark();
 			await rankByReaction(s, target, s.owner, emoji);
-			await t.discord.barrier(s.channel);
+			// the ranker is told after the announcement
+			await t.discord.waitForCall(
+				(c) =>
+					c.route === ROUTES.postMessage &&
+					c.params.channel === s.channel.id &&
+					String(c.body.content).includes("didn't let"),
+				{ after: start },
+			);
 			expect(
 				t.discord
 					.callsSince(
