@@ -51,6 +51,7 @@ export const [paperSoccer, paperSoccerLobby, paperSoccerStage] = boardGame({
 	goal: (t) => t.games.paperSoccer.goal,
 	// a game has two players
 	players: (s) => [s.players[0]!.id, s.players[1]!.id],
+	seat: (s) => (s.over ? undefined : s.turn === 0 ? 0 : 1),
 	// the first player plays toward the top
 	marks: () => [drawn("⬆️"), drawn("⬇️")],
 	hint: (_, t) => t.games.paperSoccer.hint,
@@ -75,7 +76,7 @@ export const [paperSoccer, paperSoccerLobby, paperSoccerStage] = boardGame({
 	},
 	giveUp(s, winner, reason) {
 		// the result line names the player whose turn it is as the winner
-		s.turn = s.players.findIndex((p) => p.id === winner);
+		s.turn = winner;
 		s.over = { reason, gaveUp: true };
 	},
 });

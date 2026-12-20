@@ -374,13 +374,15 @@ export const battleship: Game<BattleshipState> = element({
 			kind: GAME_KINDS.battleship,
 			players: state.players,
 			turn: waitingFor(state),
+			// battleship isn't played against yourself
+			seat: undefined,
 			...(state.moved !== undefined && { moved: state.moved }),
 			end: (winner, reason) => {
 				const ended: Started = {
 					...state,
 					phase: "over",
 					winner: {
-						seat: winner === state.players[0] ? 0 : 1,
+						seat: winner,
 						reason,
 						gaveUp: true,
 					},

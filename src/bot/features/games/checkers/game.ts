@@ -15,6 +15,8 @@ export const [checkers, checkersLobby, checkersStage] = boardGame({
 	title: (t) => t.games.checkers.title,
 	goal: (t) => t.games.checkers.goal,
 	players: (s) => [s.players.red.id, s.players.black.id],
+	seat: (s) =>
+		s.status.s === "winner" ? undefined : s.status.turn === "red" ? 0 : 1,
 	marks: () => [
 		drawn(rules.tileset.red.blank),
 		drawn(rules.tileset.black.blank),
@@ -57,8 +59,7 @@ export const [checkers, checkersLobby, checkersStage] = boardGame({
 			s: "winner",
 			reason,
 			gaveUp: true,
-			winner:
-				s.players.red.id === winner ? s.players.red : s.players.black,
+			winner: winner === 0 ? s.players.red : s.players.black,
 		};
 		rules.updateOverlay(s);
 	},

@@ -17,7 +17,8 @@ import {
 	refuse,
 	type GameUpdate,
 	notDrawn,
-	markOf,
+	markOfSeat,
+	seatOfMark,
 	otherMark,
 } from "../shared/game";
 import { inARow } from "../shared/grid";
@@ -174,11 +175,12 @@ export const ticTacToe: Game<TicTacToeState> = element({
 		};
 		const forfeited = await forfeitPress<TicTacToeState>(ctx, name, {
 			...turns,
+			seat: seatOfMark(state.player),
 			end: (winner, reason) => ({
 				...state,
 				mode: "won",
 				win: {
-					player: markOf(state.players, winner)!,
+					player: markOfSeat(winner),
 					reason,
 					gaveUp: true,
 				},
