@@ -45,16 +45,31 @@ export type MatchMessages = Infer<typeof MESSAGES>;
  */
 export const MAX_AFTER_MS = 31_556_952_000;
 
-/** A stored wait, at most MAX_AFTER_MS (an older or hand-edited rule may say more). */
+/**
+ * A stored wait, at most MAX_AFTER_MS. A hand-edited rule may say more: it isn't read (the
+ * rule is left out), since a shorter wait would delete its messages early.
+ */
 const afterMs: Check<number> = (v, path, problems) => {
 	const ms = number(v, path, problems);
-	return ms === undefined ? undefined : Math.min(ms, MAX_AFTER_MS);
+	if (ms === undefined || ms <= MAX_AFTER_MS) return ms;
+	problems.push(`${path}: longer than the longest wait`);
+	return undefined;
 };
 
 /** What a delete rule deletes and when; the autodelete panel's parts. */
 export const DELETE_PARTS = {
-	/** channels or categories; a thread is in its channel. Empty: every channel. */
+	/**
+	 * channels or categories; a thread is in its channel, unless exactChannels. Empty: every
+	 * channel.
+	 */
 	channels,
+	/**
+	 * only messages sent right in `channels`: not in their threads, nor in the channels of a
+	 * chosen category. On for the rules converted from the old commands, which deleted only
+	 * there; off for a new rule. Unset reads as off: only code that always covered threads
+	 * and categories writes a rule without it.
+	 */
+	exactChannels: orElse(boolean, () => false),
 	/** these users' messages and those of members with these roles; both empty: anyone's */
 	users: arrayOf(snowflake.user),
 	roles,

@@ -83,7 +83,13 @@ export function messagesText(
 /** The parts of a delete rule the panel's page shows. */
 type SentenceParts = Pick<
 	DeleteRule,
-	"channels" | "users" | "roles" | "messages" | "afterMs" | "keepRoles"
+	| "channels"
+	| "exactChannels"
+	| "users"
+	| "roles"
+	| "messages"
+	| "afterMs"
+	| "keepRoles"
 >;
 
 /**
@@ -97,6 +103,7 @@ export function ruleSentence(t: Catalog, r: SentenceParts, off = false): Text {
 		channels: channelList(t, r.channels),
 		after: t.framework.format.duration(r.afterMs),
 		keep: roleList(t, r.keepRoles),
+		exact: r.exactChannels,
 	};
 	return off
 		? t.autodelete.rule.offSentence(parts)

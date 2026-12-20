@@ -28,11 +28,13 @@ type Sentence = {
 	after: Plain;
 	/** whose messages are kept: role mentions */
 	keep: Text | undefined;
+	/** only right in the channels, not in their threads (rule.exactChannels) */
+	exact: boolean;
 };
 
 /** "messages starting with … from … in … after …, except from …." */
 const sentenceRest = (s: Sentence) =>
-	md`${s.which}${s.who ? md` from ${s.who}` : ""} ${s.channels ? md`in ${s.channels}` : "in every channel"} after ${s.after}${s.keep ? md`, except from ${s.keep}` : ""}.`;
+	md`${s.which}${s.who ? md` from ${s.who}` : ""} ${s.channels ? md`in ${s.channels}` : "in every channel"} after ${s.after}${s.keep ? md`, except from ${s.keep}` : ""}.${s.channels && s.exact ? " Not in threads." : ""}`;
 
 export const en = defineCatalog({
 	/** the guide, /help/autodelete (docs text) */
@@ -72,8 +74,11 @@ To change a rule, press its **Edit**: the same page opens, with **Delete this ru
 - Old messages stay: a rule only deletes messages sent after you add it.
 - Messages that were already waiting to be deleted are still deleted after you delete a rule.
 - "a server can have ${limit} rules": autopublish rules count too. Delete the ones you don't use, or ask on [the support server](<https://interpunct.info/support>).`,
-		more: `### What members see
-Their messages disappear after the time, with no notice. Members with Manage Messages in the channel can keep a message by putting \`{{DoNotDelete}}\` in it. A message that is pinned before its time is up is kept. Chat in a media channel never deletes bots' messages.`,
+		more: `### Threads and categories
+A rule for a channel also deletes in the channel's threads, and a rule for a category deletes in the channels in it. To keep a rule to the channels themselves, choose **Only in these channels** in the menu below **Delete messages in**. Its card then says "not in threads". Rules set up with the old \`autodelete add\` commands keep to their channels.
+
+### What members see
+Their messages disappear after the time, with no notice. Members with Manage Messages in the channel can keep a message by putting \`{{DoNotDelete}}\` in it, and so can webhooks (other bots' and integrations' posts). A message that is pinned before its time is up is kept. Chat in a media channel never deletes bots' messages.`,
 	},
 	/** /autopublish's docs (docs text) */
 	autopublish: {
@@ -175,13 +180,17 @@ Their messages disappear after the time, with no notice. Members with Manage Mes
 				: md`Every channel · after ${after}`,
 		// prettier-ignore
 		onlyRoles: md`Only some roles' messages`,
-		/** which messages (rule.whichFirst), from whom, and whose are kept */
+		/**
+		 * which messages (rule.whichFirst), from whom, whose are kept, and whether only right
+		 * in the channels (rule.exactChannels)
+		 */
 		deleteSub: (
 			which: Text,
 			who: Text | undefined,
 			keep: Text | undefined,
+			exact: boolean,
 		) =>
-			md`${which}${who ? md` from ${who}` : ""}${keep ? md`, except from ${keep}` : ""}`,
+			md`${which}${who ? md` from ${who}` : ""}${keep ? md`, except from ${keep}` : ""}${exact ? " · not in threads" : ""}`,
 		edit: "Edit",
 		/** the list's summary, with a channel chosen in its menu */
 		filtered: (shown: number, of: number, channel: Text) =>
@@ -217,6 +226,15 @@ Their messages disappear after the time, with no notice. Members with Manage Mes
 		where: "Delete messages in",
 		whereHint: "Channels or categories. None chosen: every channel.",
 		wherePlaceholder: "Every channel",
+		/** whether a rule with channels also deletes in their threads (rule.exactChannels) */
+		reachPlaceholder: "Threads",
+		nested: "Also in their threads",
+		nestedDescription: "And in the channels of a chosen category",
+		exact: "Only in these channels",
+		exactDescription: "Not in their threads, nor in a category's channels",
+		/** categories or forums chosen with Only in these channels */
+		exactNothing: (channels: Text) =>
+			md`⚠️ No message is sent right in ${channels}, so the rule deletes nothing there. Choose **Also in their threads** to delete in their channels and posts.`,
 		from: "From",
 		fromHint: "Users, bots or roles. None chosen: anyone.",
 		fromPlaceholder: "Anyone",
