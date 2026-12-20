@@ -132,7 +132,7 @@ export function giverOf(ctx: Pick<Ctx, "user">): { id: UserId; name: string } {
  * Why a role of the rank wasn't given: Discord refused (a permission, or the role is above
  * inter·punct's), the role was deleted meanwhile, or something else went wrong.
  */
-export type NotGivenWhy = "refused" | "deleted" | "error";
+type NotGivenWhy = "refused" | "deleted" | "error";
 export type NotGiven = { role: RoleId; why: NotGivenWhy };
 
 /**
