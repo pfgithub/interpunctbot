@@ -1,8 +1,8 @@
 // Messages in a channel: send, fetch, edit, delete, crosspost, bulk delete, typing and reactions.
 
-import { ChannelType } from "discord-api-types/v10";
+import { ChannelType, RESTJSONErrorCodes as Code } from "discord-api-types/v10";
 import type { FakeDiscord } from "../../fake-discord.ts";
-import { Perm as P } from "../world.ts";
+import { Perm as P, type FakeChannel } from "../world.ts";
 import { DiscordError } from "../protocol.ts";
 import { checkMessageBody } from "../checks.ts";
 
@@ -12,12 +12,48 @@ export function messageRoutes(fake: FakeDiscord): void {
 	reactionRoutes(fake);
 }
 
+/**
+ * The message a new message replies to, checked as Discord does: replying needs Read Message
+ * History; a reply to a message that's gone fails, unless `fail_if_not_exists` is false,
+ * which sends it as a plain message (undefined).
+ */
+function replyTarget(
+	fake: FakeDiscord,
+	channel: FakeChannel,
+	ref: { message_id?: string; fail_if_not_exists?: boolean } | undefined,
+): string | undefined {
+	if (!ref?.message_id) return undefined;
+	if (channel.guild_id) {
+		const perms = fake.guilds
+			.get(channel.guild_id)!
+			.permissionsFor(fake.botUser.id, channel);
+		if (!(perms & P.ReadMessageHistory))
+			throw new DiscordError(
+				400,
+				Code.CannotReplyWithoutPermissionToReadMessageHistory,
+				"Cannot reply without permission to read message history",
+			);
+	}
+	try {
+		fake.messageOr404(channel.id, ref.message_id);
+	} catch {
+		if (ref.fail_if_not_exists === false) return undefined;
+		throw new DiscordError(
+			400,
+			Code.InvalidFormBodyOrContentType,
+			"Invalid Form Body (message_reference: Unknown message)",
+		);
+	}
+	return ref.message_id;
+}
+
 /** Sending, fetching, editing and deleting messages, and typing. */
 function sendAndEditRoutes(fake: FakeDiscord): void {
 	fake.route("POST /channels/:channel/messages", ({ params, body }) => {
 		const channel = fake.channelOr404(params.channel);
 		fake.requirePerm(channel, P.ViewChannel | P.SendMessages);
 		checkMessageBody(body);
+		const repliesTo = replyTarget(fake, channel, body?.message_reference);
 		const attachments = fake.uploads(channel.id, body?._files ?? []);
 		const msg = fake.createMessage(
 			channel,
@@ -32,11 +68,11 @@ function sendAndEditRoutes(fake: FakeDiscord): void {
 				flags: (body?.flags ?? 0) & ((1 << 15) | (1 << 12) | (1 << 2)),
 				...(body?.poll ? { poll: body.poll } : {}),
 				// a reply: Discord's type 19 (REPLY), with the reference
-				...(body?.message_reference
+				...(repliesTo
 					? {
 							type: 19,
 							message_reference: {
-								message_id: body.message_reference.message_id,
+								message_id: repliesTo,
 								channel_id: channel.id,
 								...(channel.guild_id
 									? { guild_id: channel.guild_id }

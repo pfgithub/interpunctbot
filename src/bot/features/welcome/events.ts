@@ -21,6 +21,7 @@ import {
 	cantPostIn,
 	designLayout,
 	fillMember,
+	fitToPost,
 	memberValues,
 	storedDesign,
 	textWithMentions,
@@ -93,8 +94,9 @@ async function post(
 						textWithMentions(userMarkdown(fill(t)), pings),
 					)
 				: {
+						// cut to fit if the member's name makes it too long
 						text: textWithMentions(
-							userMarkdown(fill(saved.message)),
+							userMarkdown(fitToPost(fill(saved.message))),
 							pings,
 						),
 					},

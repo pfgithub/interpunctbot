@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
 import {
+	Perm as P,
 	type FakeChannel,
 	type FakeMessage,
 	type FakeUser,
 } from "../../sim/fake-discord";
 import { postsAnswering } from "../harness/conversation";
+import { ROUTES } from "../../sim/fake-discord/route-names";
 import { layoutText } from "../harness/layout";
 
 const QUOTES = [
@@ -342,6 +344,59 @@ describe("custom commands and quote lists", () => {
 					},
 				}),
 			).toEqual(["Be nice. No spam. ↩"]);
+		});
+
+		it("when the message it answers is gone (another bot, autodelete), it's posted as a plain message", async () => {
+			const s = await setup({ rules: "Be nice. No spam." });
+			const start = t.discord.mark();
+			const typed = t.discord.userSends(s.general, s.member, "ip!rules");
+			// deleted before the bot answers
+			typed.deleted = true;
+			await t.discord.barrier(s.general);
+			const posts = t.discord.callsSince(
+				start,
+				(c) => c.route === ROUTES.postMessage,
+			);
+			expect(posts.map((c) => c.status)).toEqual([200]);
+			expect(
+				t.discord
+					.botMessagesIn(s.general)
+					.map((m) => [m.content, m.message_reference]),
+			).toEqual([["Be nice. No spam.", undefined]]);
+		});
+
+		it("where the bot can't Read Message History, it's posted without replying", async () => {
+			const s = await setup({ rules: "Be nice. No spam.", maths: MATHS });
+			t.discord.external.set("pastebin.com/raw/AbCd1234", {
+				status: 200,
+				body: QUOTES,
+			});
+			const noHistory = s.guild.addChannel("no-history", {
+				overwrites: [
+					{
+						id: t.discord.botUser.id,
+						type: 1,
+						allow: 0n,
+						deny: P.ReadMessageHistory,
+					},
+				],
+			});
+			const start = t.discord.mark();
+			for (const cmd of ["ip!rules", "ip!maths 1"]) {
+				t.discord.userSends(noHistory, s.member, cmd);
+				await t.discord.barrier(noHistory);
+			}
+			expect(
+				t.discord
+					.callsSince(start, (c) => c.route === ROUTES.postMessage)
+					.map((c) => c.status),
+				// refused as a reply, then posted
+			).toEqual([400, 200, 400, 200]);
+			expect(
+				t.discord
+					.botMessagesIn(noHistory)
+					.map((m) => m.message_reference),
+			).toEqual([undefined, undefined]);
 		});
 
 		it("a name that starts with another stored first runs; the shorter one runs too", async () => {

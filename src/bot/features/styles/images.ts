@@ -4,11 +4,12 @@
 import { customEmojiId, customEmojiUrl } from "../../../lib/emoji-markup";
 import { emoji, MARKERS } from "../../framework";
 
-/** The id of a custom emoji written as `<:name:id>`. */
+/**
+ * The id of a custom emoji written as `<:name:id>`; 0 (no picture) for a bot emoji's stand-in
+ * while its id isn't read yet (src/bot/framework/app-emojis.ts).
+ */
 function emojiId(markup: string): string {
-	const id = customEmojiId(markup);
-	if (!id) throw new Error("not a custom emoji: " + markup);
-	return id;
+	return customEmojiId(markup) ?? "0";
 }
 
 /** Images on Discord's CDN: the default avatars and the bot's emojis. */

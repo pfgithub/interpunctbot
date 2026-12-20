@@ -273,9 +273,9 @@ describe("welcome / goodbye messages", () => {
 		);
 	});
 
-	it("welcome: a message longer than a message holds once filled in is saved as typed, with a warning; the panel says why, the form has it again, and it isn't posted", async () => {
+	it("welcome: a message longer than a message holds is saved as typed, with a warning; the panel says why, the form has it again, and it isn't posted", async () => {
 		const s = setup();
-		const typed = "a".repeat(1990) + " {Mention}";
+		const typed = "a".repeat(1995) + " {Mention}";
 		const panel = await Panel.open(
 			t.discord,
 			s.config,
@@ -289,11 +289,11 @@ describe("welcome / goodbye messages", () => {
 		});
 		expect(t.discord.redact(textOf(responses.at(-1)!.data)))
 			.toMatchInlineSnapshot(`
-			"<:warning:0> That's too long: a message holds 2000 characters, and this one comes to 2014 with {Mention} and {Name} filled in. Shorten it.
+			"<:warning:0> That's too long: a message holds 2000 characters, and this one comes to 2005. Shorten it.
 			Saved as you wrote it, but it isn't posted until that's fixed."
 		`);
 		expect(t.discord.redact(panel.text)).toContain(
-			"⚠️ That's too long: a message holds 2000 characters, and this one comes to 2014 with {Mention} and {Name} filled in. Shorten it. Until then, it isn't posted.",
+			"⚠️ That's too long: a message holds 2000 characters, and this one comes to 2005. Shorten it. Until then, it isn't posted.",
 		);
 		// nothing to preview: it can't be posted
 		expect(panel.button("Preview welcome")?.disabled).toBe(true);
@@ -312,6 +312,30 @@ describe("welcome / goodbye messages", () => {
 			),
 		).toMatchObject({ notes: [] });
 		await join(s, s.welcome, "later");
+	});
+
+	it("welcome: a message that only grows too long with {Mention} and {Name} filled in is saved, and posted cut to fit with …", async () => {
+		const s = setup();
+		const typed = "a".repeat(1985) + " {Mention}";
+		expect(await save(s, "welcome", s.welcome, typed)).toMatchObject({
+			notes: [],
+		});
+		const { greet } = await join(s, s.welcome, "newbie");
+		// the mention would only fit cut in two: it goes, with the space before it
+		expect(greet.body.content).toBe("a".repeat(1985) + "…");
+		// cut at the end of a word, not inside the name
+		await save(
+			s,
+			"welcome",
+			s.welcome,
+			"a".repeat(1930) + " welcome {Name} and {Name}, have fun",
+		);
+		const named = await join(s, s.welcome, "x".repeat(32));
+		const content = named.greet.body.content as string;
+		expect(content.length).toBeLessThanOrEqual(2000);
+		expect(content).toBe(
+			"a".repeat(1930) + " welcome " + "x".repeat(32) + " and…",
+		);
 	});
 
 	it("welcome: a design code that doesn't read is saved as typed, with a warning; the panel says why, the form has it again, and it isn't posted", async () => {
@@ -352,7 +376,7 @@ describe("welcome / goodbye messages", () => {
 		const typed = "b".repeat(2001) + " {Mention}";
 		expect(await editPosted(s, posted, s.welcome, typed))
 			.toMatchInlineSnapshot(`
-			"<:warning:0> That's too long: a message holds 2000 characters, and this one comes to 2025 with {Mention} and {Name} filled in. Shorten it.
+			"<:warning:0> That's too long: a message holds 2000 characters, and this one comes to 2011. Shorten it.
 			Saved as you wrote it, but it isn't posted until that's fixed."
 		`);
 		expect(t.discord.redact(posted.content)).toBe(

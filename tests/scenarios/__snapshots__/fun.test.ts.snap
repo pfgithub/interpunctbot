@@ -204,7 +204,7 @@ exports[`fun commands > eval message.reply: replies to the message, then edits i
       "components": [],
       "content": "hi  ",
       "message_reference": {
-        "fail_if_not_exists": true,
+        "fail_if_not_exists": false,
         "message_id": "<id>",
       },
     },

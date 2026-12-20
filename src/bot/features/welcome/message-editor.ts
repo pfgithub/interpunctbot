@@ -23,6 +23,7 @@ import {
 	channelMention,
 	designTexts,
 	fillMember,
+	fitToPost,
 	joinText,
 	slashMention,
 	Plain,
@@ -195,13 +196,15 @@ export const memberMessageEditRoute = route({
 					name: posted.name ?? "",
 				});
 			const text = (t: string) =>
-				textWithMentions(userMarkdown(fill(t)), pingUsers());
+				textWithMentions(userMarkdown(t), pingUsers());
+			// cut to fit as events.ts posts it
+			const plain = fitToPost(fill(s.message));
 			const view: View = s.design
-				? designLayout(s.design, text)
+				? designLayout(s.design, (t) => text(fill(t)))
 				: m.layout
 					? // a fancy message can't go back to plain: its text in a layout
-						layout([textBlock(text(s.message))])
-					: { text: text(s.message) };
+						layout([textBlock(text(plain))])
+					: { text: text(plain) };
 			await ctx.discord.edit(m.channelId, m.id, view);
 			redone = true;
 		}

@@ -311,11 +311,9 @@ export const en = defineCatalog({
 		notThisServer: (typed: Text) =>
 			md`${typed} isn't one of this server's emojis: inter·punct can only use this server's own, or emojis like 🏆.`,
 	},
-	/** a message too long to post with {Mention} and {Name} filled in (fill-member.ts) */
+	/** a message too long to post (fill-member.ts) */
 	tooLong: (max: number, length: number) =>
 		md`That's too long: a message holds ${max} characters, and this one comes to ${length}. Shorten it.`,
-	tooLongFilled: (max: number, length: number) =>
-		md`That's too long: a message holds ${max} characters, and this one comes to ${length} with {Mention} and {Name} filled in. Shorten it.`,
 	/** designs (design/): what's wrong with one, and the hint under a message box */
 	design: {
 		/** the bot's own blocks a design can place, as the editor names them */

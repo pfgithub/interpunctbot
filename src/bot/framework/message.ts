@@ -137,8 +137,9 @@ export type LegacyMessage<M = never> = {
 	/** links in the text get no previews (SUPPRESS_EMBEDS) */
 	suppressEmbeds?: boolean;
 	/**
-	 * a reply to this message of the same channel (Discord's message_reference; it fails if
-	 * the message is gone). Only for messages sent to a channel, not interaction answers.
+	 * a reply to this message of the same channel (Discord's message_reference): a plain
+	 * message if the message is gone, or where the bot can't Read Message History
+	 * (discord-facade.ts). Only for messages sent to a channel, not interaction answers.
 	 */
 	replyTo?: string;
 	/** with `replyTo`: the reply notifies the replied message's author (replied_user) */
@@ -252,9 +253,11 @@ export function checkCustomId(id: string): string {
 	return id;
 }
 
-function wireEmoji(emoji: string): d.APIMessageComponentEmoji {
+function wireEmoji(emoji: string): d.APIMessageComponentEmoji | undefined {
 	// Discord finds a custom emoji by its id alone (no unicode emoji is only digits)
 	if (/^\d+$/.test(emoji)) return { id: emoji };
+	// a bot emoji whose id isn't read yet (src/bot/framework/app-emojis.ts): no emoji
+	if (/^:\w+:$/.test(emoji)) return undefined;
 	// the id is passed on as it is (Discord's are digits; a test button sends a bad one)
 	const custom = /^<(a?):(\w+):(\w+)>$/.exec(emoji);
 	if (!custom) return { name: emoji };
@@ -369,9 +372,12 @@ export function wireSelect(
 						...label,
 						value: o.value,
 						...description,
-						...(o.emoji === undefined
-							? {}
-							: { emoji: wireEmoji(o.emoji) }),
+						...optional(
+							"emoji",
+							o.emoji === undefined
+								? undefined
+								: wireEmoji(o.emoji),
+						),
 						...optional("default", o.default),
 					};
 				}),
@@ -468,8 +474,9 @@ export function checkRow(row: Row<unknown>): void {
 }
 
 /**
- * With `replyTo`, makes the JSON a reply to that message (failing if it's gone), which
- * notifies its author with `replyPing`.
+ * With `replyTo`, makes the JSON a reply to that message, which notifies its author with
+ * `replyPing`. If the message is gone by then (deleted by its author, another bot or an
+ * autodelete rule), Discord sends it as a plain message.
  */
 export function setReply(
 	json: Pick<WireMessage, "allowed_mentions" | "message_reference">,
@@ -478,7 +485,7 @@ export function setReply(
 	if (!to.replyTo) return;
 	json.message_reference = {
 		message_id: to.replyTo,
-		fail_if_not_exists: true,
+		fail_if_not_exists: false,
 	};
 	if (to.replyPing) json.allowed_mentions.replied_user = true;
 }
