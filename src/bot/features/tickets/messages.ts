@@ -8,6 +8,8 @@ import {
 	designLayout,
 	designTexts,
 	fillMember,
+	fitToPost,
+	MAX_CONTENT,
 	layout,
 	memberValues,
 	mention,
@@ -64,8 +66,9 @@ export function ticketText(
 	const template = stored || t.tickets.messages[kind];
 	return {
 		// the server's markdown, as it is; the default keeps its tree
+		// a stored text cut to fit if the member's name makes it too long
 		content: stored
-			? userMarkdown(fillIn(stored, user))
+			? userMarkdown(fitToPost(fillIn(stored, user)))
 			: treeText(
 					renderedPlain(t.tickets.messages[kind], (x) =>
 						fillIn(x, user),
@@ -159,7 +162,12 @@ export function welcomePost(
 						t.tickets.messages.welcome(
 							mention({ user: creator.id, ping: false }),
 							welcome
-								? userMarkdown(fillIn(welcome, creator))
+								? userMarkdown(
+										fitToPost(
+											fillIn(welcome, creator),
+											MAX_CONTENT - welcomeAdded(t),
+										),
+									)
 								: t.tickets.messages.defaultWelcome,
 						),
 						pings,

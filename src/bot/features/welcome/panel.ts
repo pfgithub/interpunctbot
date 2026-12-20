@@ -42,6 +42,7 @@ import {
 	textBlock,
 	textWithMentions,
 	fillMember,
+	fitToPost,
 	memberValues,
 	type Text,
 	userMarkdown,
@@ -277,15 +278,17 @@ export const messagesPanel = element<State, WelcomeMsg, InServer>({
 			case "preview": {
 				// what can't be posted has nothing to preview
 				if (!s.message || textProblem(ctx.t, s)) return {};
-				// exactly what a member would see (events.ts posts it), with the presser as
-				// the member: only to them, and pinging no one
+				// exactly what a member would see (events.ts posts it, cut to fit), with the
+				// presser as the member: only to them, and pinging no one
 				const text = (t: string) =>
-					textWithMentions(userMarkdown(filled(ctx, t)), pingUsers());
+					textWithMentions(userMarkdown(t), pingUsers());
 				return {
 					response: reply(
 						s.design
-							? designLayout(s.design, text)
-							: text(s.message),
+							? designLayout(s.design, (t) =>
+									text(filled(ctx, t)),
+								)
+							: text(fitToPost(filled(ctx, s.message))),
 						{ visibility: "private" },
 					),
 				};

@@ -278,7 +278,12 @@ export {
 	type ElementPress,
 	type Route,
 } from "./routes";
-export { fillMember, memberValues, tooLongToPost } from "./fill-member";
+export {
+	fillMember,
+	fitToPost,
+	memberValues,
+	tooLongToPost,
+} from "./fill-member";
 export {
 	MAX_CONTENT,
 	MAX_EMBEDS,
