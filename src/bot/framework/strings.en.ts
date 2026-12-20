@@ -167,9 +167,14 @@ export const en = defineCatalog({
 			md`You need the **${permission}** permission to ${action}.`,
 		youNeedHere: (permission: Plain, action: Text) =>
 			md`You need the **${permission}** permission in this channel to ${action}.`,
-		/** a member with the old bot manager role, which doesn't count */
-		botManagerRole: (role: Text, action: Text) =>
-			md`You need the **Manage Server** permission to ${action}. The ${role} role doesn't count anymore, because inter·punct no longer has a bot manager role. A server admin can give Manage Server to a role in Server Settings → Roles.`,
+		/** a permission's name in a list of them (botManagerRole's) */
+		permissionBold: (permission: Plain) => md`**${permission}**`,
+		/**
+		 * a member with the server's old bot manager role, which no longer gives access;
+		 * `permissions`: what they lack, as a list of permissionBold
+		 */
+		botManagerRole: (role: Text, permissions: Text, action: Text) =>
+			md`inter·punct's bot manager role was removed, so ${role} no longer lets you ${action}. You need ${permissions} now: a server admin gives permissions to roles in Server Settings → Roles.`,
 		/** why the bot can't post in a channel: sentences without their full stop */
 		// a template without values: prettier would format it as Markdown
 		// prettier-ignore
