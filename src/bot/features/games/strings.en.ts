@@ -207,6 +207,9 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 			md`🏆 ${winner} won: ${reason}.`,
 		tieBecause: (reason: string | Text | Plain) =>
 			md`It's a tie: ${reason}.`,
+		/** a result with no reason to say */
+		won: (winner: Text) => md`🏆 ${winner} won.`,
+		tie: md`It's a tie.`,
 		/** why a game ended: the other player gave up */
 		gaveUp: (loser: Text) => md`${loser} gave up`,
 		/** why a game ended: the other player didn't move for a day */

@@ -414,8 +414,13 @@ export const checkersRules: BoardRules<Checkers> = {
 	},
 	status(state): Status {
 		const s = state.status;
+		// a win stored with an empty reason (rows from before the reason was named) was
+		// by capturing every piece, the only win besides a give-up
 		return s.s === "winner"
-			? { winner: s.winner.id, reason: s.reason }
+			? {
+					winner: s.winner.id,
+					reason: s.reason || "Captured every piece",
+				}
 			: { turn: state.players[s.turn].id };
 	},
 	render(state) {
