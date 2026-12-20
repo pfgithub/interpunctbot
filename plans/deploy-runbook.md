@@ -157,7 +157,9 @@ where they are.
 below): Actions → Deploy → Run workflow. It runs the tests, builds on the server, switches,
 checks health and rolls back automatically.
 
-**By hand**, from a checkout on any machine:
+**By hand**, from a checkout on any machine. Dump the database first, so a rollback can
+undo the deploy's migrations (`[HOST]`, root):
+`(umask 077; sudo -u postgres pg_dump -Fc interpunct > /root/before-deploy.dump)`. Then:
 
 ```
 git archive HEAD | ssh root@HOST 'rm -rf /root/src && mkdir /root/src && tar -x -C /root/src'
@@ -175,8 +177,9 @@ journalctl -u interpunct-edge -u interpunct -f   # migrations, the edge's shards
 
 Tag what you deployed by hand (`git tag deployed-YYYY-MM-DD`; push it) so the next deploy
 knows what's running. Roll back a bad manual deploy with `[HOST] nixos-rebuild switch
---rollback` (or an older generation in the boot menu); migrations aren't rolled back (see
-below).
+--rollback` (or an older generation in the boot menu); that doesn't undo migrations: if the
+deploy ran any, first restore `/root/before-deploy.dump` ("Replacing the bot's database" in
+"7. Restoring").
 
 Only one instance may hold a bot token at a time, or every command is answered twice: when
 moving to another server, stop the bot on the old one before starting it on the new one.
@@ -350,19 +353,27 @@ two deploys can't overlap):
 
 1. unpacks the source to `/var/lib/interpunct-deploy/src/<time>/` (the newest 5 are kept),
 2. builds `.#interpunct` from it (`nix build`; the flake attribute is fixed on the server),
-3. makes it the new system generation and switches to it,
-4. waits up to 5 minutes for `interpunct.service` and `interpunct-edge.service` to be active and every shard's heartbeat to
+3. dumps the database to `/var/lib/interpunct-deploy/db-before-deploy.dump` (root only;
+   replaced by the next deploy) and notes the migrations it has run; if the dump fails, the
+   deploy stops there,
+4. makes it the new system generation and switches to it,
+5. waits up to 5 minutes for `interpunct.service` and `interpunct-edge.service` to be active and every shard's heartbeat to
    be written after the switch (each shard writes it when its gateway is ready),
-5. on failure switches back to the previous system and checks that one is healthy again.
+6. on failure switches back to the previous system and checks that one is healthy again. If
+   the new system ran migrations, the database is first restored from the dump (what was
+   written since the switch is lost); otherwise it is left as it is.
 
 The log streams into the job and its summary. The deployed commit is in
 `/var/lib/interpunct-deploy/current-rev`; every attempt is a line in `.../history`
-(time, commit, system, `ok` / `rolled-back` / `rolled-back-unhealthy` / `build-failed`). On the
+(time, commit, system, `ok` / `rolled-back` / `rolled-back-unhealthy` / `build-failed` / `dump-failed`). On the
 server: `journalctl -u interpunct-deploy-run`.
 
-_Migrations aren't rolled back._ A rollback restores the code, not the database. Migrations
-must keep working with the previous code (add columns/tables; don't drop or rename in the
-same deploy).
+_A rollback after migrations restores the dump._ Migrations may change the database in ways
+the previous code can't read (renamed or dropped columns, converted settings, the baseline
+replacing the squashed migrations' records), so an automatic rollback puts back the dump taken
+before the switch whenever the new system ran migrations. A rollback by hand doesn't: restore
+`/var/lib/interpunct-deploy/db-before-deploy.dump` yourself ("Replacing the bot's database"
+in "7. Restoring", with this file in place of the restic dump) before switching back.
 
 _The key is root in effect:_ it deploys whatever source it's given, and a NixOS configuration
 can do anything. So it lives only in the `production` environment, which should require your

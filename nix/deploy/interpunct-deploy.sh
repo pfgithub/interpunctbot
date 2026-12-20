@@ -4,7 +4,8 @@
 #   interpunct-deploy receive     the SSH forced command (via sudo): reads a .tar.gz of the
 #                                 source from stdin, unpacks it, starts the deploy in a
 #                                 transient systemd unit and streams its log back
-#   interpunct-deploy run DIR REV that unit: build, switch, health check, roll back on failure
+#   interpunct-deploy run DIR REV that unit: build, dump the database, switch, health check,
+#                                 roll back on failure (restoring the dump if migrations ran)
 #
 # The deploy itself runs in its own systemd unit, so a dropped SSH connection can't stop it
 # half-way; the fixed unit name means two deploys never overlap.
@@ -21,6 +22,9 @@ HEALTH_TIMEOUT=${INTERPUNCT_DEPLOY_HEALTH_TIMEOUT:?}
 SHARDS_FRESH=${INTERPUNCT_DEPLOY_SHARDS_FRESH?}
 MAX_BYTES=${INTERPUNCT_DEPLOY_MAX_BYTES:?}
 KEEP=${INTERPUNCT_DEPLOY_KEEP:?}
+# the bot's local Postgres database; empty without one (no dump, no restore)
+DB=${INTERPUNCT_DEPLOY_DB?}
+DUMP="$STATE/db-before-deploy.dump"
 UNIT=interpunct-deploy-run
 
 log() { echo "[$(date -u +%H:%M:%S)] $*"; }
@@ -92,6 +96,35 @@ wait_healthy() {
   return 1
 }
 
+pg() { runuser -u postgres -- "$@"; }
+# the migrations the database has run, one name a line
+migrations_ran() { pg psql -tA -d "$DB" -c "select name from knex_migrations order by name" 2>/dev/null || true; }
+
+# The database as it is before the switch: a dump, and the migrations it has run. A failed dump
+# stops the deploy, since a rollback after new migrations would have nothing to go back to.
+dump_db() {
+  [ -n "$DB" ] || { log "no local database: no dump"; return 0; }
+  MIGRATIONS_BEFORE=$(migrations_ran)
+  log "dumping the database to $DUMP"
+  rm -f "$DUMP.tmp"
+  (umask 077; pg pg_dump -Fc "$DB" > "$DUMP.tmp") && mv "$DUMP.tmp" "$DUMP"
+}
+
+# Before switching back: if the new system ran migrations, the previous code may not work on
+# what they left, so the database goes back to the dump (what was written since the switch is
+# lost; the dump stays for a look). Without new migrations, nothing to do.
+restore_db() {
+  [ -n "$DB" ] || return 0
+  if [ "$(migrations_ran)" = "$MIGRATIONS_BEFORE" ]; then
+    log "no migrations ran: the database stays as it is"; return 0
+  fi
+  log "migrations ran: restoring the database from $DUMP"
+  systemctl stop interpunct.service
+  pg dropdb --force --if-exists "$DB" \
+    && pg createdb -O interpunct "$DB" \
+    && pg pg_restore -d "$DB" --no-owner --no-privileges --role=interpunct --exit-on-error < "$DUMP"
+}
+
 activate() { # activate <system>: make it the current generation and switch to it
   nix-env -p /nix/var/nix/profiles/system --set "$1" && "$1/bin/switch-to-configuration" "$SWITCH_ACTION"
 }
@@ -118,6 +151,12 @@ run() {
   fi
   log "built $new"
 
+  if ! dump_db; then
+    log "database dump FAILED: nothing was changed"
+    record "$rev" "$new" dump-failed
+    return 1
+  fi
+
   since=$(date +%s)
   log "switching ($SWITCH_ACTION)"
   if ! activate "$new"; then
@@ -136,8 +175,15 @@ run() {
 
   journalctl -u interpunct.service --since "@$since" -n 40 -o cat --no-pager || true
   log "rolling back to $prev"
+  if ! restore_db; then
+    log "restoring the database FAILED: the dump is $DUMP (runbook: Restores)"
+    RESULT=rolled-back-unhealthy
+    record "$rev" "$new" "$RESULT"
+    return 1
+  fi
   since=$(date +%s)
-  if activate "$prev" && wait_healthy "$since"; then
+  # the restore stopped the bot, which switching back only restarts if its unit changed
+  if activate "$prev" && systemctl start interpunct.service && wait_healthy "$since"; then
     log "rolled back; the previous system is healthy"
     RESULT=rolled-back
   else

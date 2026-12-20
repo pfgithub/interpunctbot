@@ -1,7 +1,8 @@
 # NixOS VM test for the GitHub Actions deploy's server side (nix/deploy.nix):
 #   - a deploy over SSH with the deploy key: tarball in, switch, health check, recorded rev
 #   - the key can't do anything else (forced command)
-#   - a deploy whose bot never gets healthy is rolled back automatically
+#   - a deploy whose bot never gets healthy is rolled back automatically, and the database
+#     restored from the dump taken before the switch when migrations ran meanwhile
 #   - a second deploy while one runs is refused
 #
 #   nix build .#checks.x86_64-linux.deploy -L
@@ -108,6 +109,9 @@ in
         assert machine.succeed("cat /etc/deploy-marker").strip() == "good"
         assert machine.succeed("cat /var/lib/interpunct-deploy/current-rev").strip() == rev1
         machine.succeed(f"grep -q '{rev1} {good} ok' /var/lib/interpunct-deploy/history")
+        # the database was dumped first, readable by root only
+        assert "dumping the database" in out, out
+        machine.succeed("test \"$(stat -c %a /var/lib/interpunct-deploy/db-before-deploy.dump)\" = 600")
         # the source was unpacked, owned by root
         machine.succeed("test \"$(stat -c %U /var/lib/interpunct-deploy/src/*/README)\" = root")
 
@@ -123,13 +127,18 @@ in
         out = machine.fail(f"echo garbage | {ssh} 2>&1")
         assert "not a valid .tar.gz" in out, out
 
-    with subtest("an unhealthy deploy is rolled back; a second deploy meanwhile is refused"):
+    psql = "sudo -u postgres psql -tA interpunct -c"
+    with subtest("an unhealthy deploy is rolled back with the database as it was; a second deploy meanwhile is refused"):
+        machine.succeed(f"{psql} \"insert into guilds (id, prefix) values ('42', 'kept!')\"")
         tarball(bad, rev2)
         # in its own unit: the test driver doesn't keep background jobs alive
         machine.succeed(f"systemd-run --unit bad-deploy-client sh -c '{ssh} < /tmp/src.tar.gz > /tmp/bad.log 2>&1; echo $? > /tmp/bad.rc'")
         machine.wait_until_succeeds("systemctl is-active interpunct-deploy-run.service")
         out = machine.fail(f"{ssh} < /tmp/src.tar.gz 2>&1")
         assert "another deploy is running" in out, out
+        # once switched, the new system "runs a migration": a recorded one and a table
+        machine.wait_until_succeeds("grep -qx bad /etc/deploy-marker", timeout=300)
+        machine.succeed(f"{psql} \"insert into knex_migrations (name, batch, migration_time) values ('29991231000000_test.js', 99, now()); create table deploy_test(x int)\"")
         machine.wait_until_succeeds("test -f /tmp/bad.rc", timeout=600)
         out = machine.succeed("cat /tmp/bad.log")
         print(out)

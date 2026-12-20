@@ -5,7 +5,8 @@
 # port/agent/X11 forwarding, no pty; sudo allows only that command). It reads a .tar.gz of the
 # repository from stdin, builds `.#<flakeAttr>` from it, switches, waits until the bot is
 # healthy (interpunct.service and interpunct-edge.service active and every shard's heartbeat
-# fresh) and otherwise rolls back to the previous system. The log streams back over SSH. The
+# fresh) and otherwise rolls back to the previous system, and to the database as it was before
+# the switch if the new system ran migrations. The log streams back over SSH. The
 # deployed commit is in /var/lib/interpunct-deploy/current-rev, every attempt in .../history.
 #
 # The key deploys whatever source it is given, and a NixOS configuration can do anything, so
@@ -21,6 +22,10 @@
 
 let
   cfg = config.interpunct.deploy;
+  # the bot's database is on this host: a deploy dumps it first and restores it on a rollback
+  # after migrations ran
+  hasDb =
+    (config.services.interpunct.enable or false) && config.services.interpunct.database.createLocally;
   inherit (lib)
     mkOption
     mkEnableOption
@@ -37,15 +42,19 @@ let
 
   script = pkgs.writeShellApplication {
     name = "interpunct-deploy";
-    runtimeInputs = with pkgs; [
-      coreutils
-      findutils
-      gnutar
-      gzip
-      gnused
-      systemd
-      config.nix.package
-    ];
+    runtimeInputs =
+      with pkgs;
+      [
+        coreutils
+        findutils
+        gnutar
+        gzip
+        gnused
+        systemd
+        util-linux # runuser
+        config.nix.package
+      ]
+      ++ lib.optional hasDb config.services.postgresql.package;
     # settings first: the forced command runs through sudo, which clears the environment,
     # and the transient deploy unit doesn't inherit it either
     text = ''
@@ -64,6 +73,9 @@ let
       }
       INTERPUNCT_DEPLOY_MAX_BYTES=${toString cfg.maxUploadBytes}
       INTERPUNCT_DEPLOY_KEEP=${toString cfg.keepSources}
+      INTERPUNCT_DEPLOY_DB=${
+        lib.escapeShellArg (if hasDb then config.services.interpunct.database.name else "")
+      }
     ''
     + builtins.readFile ./deploy/interpunct-deploy.sh;
   };
