@@ -1,7 +1,7 @@
 // Randomword: the bot posts a picture of a word in a box, and the first to type it in the
 // next 10 seconds wins a trophy; the result is a reply to the picture. Trophies are kept per
-// server (trophies.ts); five of them buy a custom word (slash only). On slash, the picture
-// is the command's answer, so Discord shows who used /play.
+// server (trophies.ts); five of them buy a custom word (slash only), taken once its picture
+// is posted. On slash, the picture is the command's answer, so Discord shows who used /play.
 
 import fs from "node:fs";
 import {
@@ -24,7 +24,7 @@ import type { MessageId } from "../../../../lib/snowflake";
 import { appPath } from "../../../../paths";
 import { gameEnded, gameStarted } from "../../../../observability/bot-metrics";
 import { escapedNoPings } from "../shared/text";
-import { addTrophies, spendTrophies } from "./trophies";
+import { addTrophies, spendTrophies, trophiesOf } from "./trophies";
 
 const GUESS_MS = 10_000;
 const CUSTOM_WORD_COST = 5;
@@ -57,11 +57,13 @@ export async function randomWord(
 	ctx: Ctx,
 	custom: string | undefined,
 ): Promise<Response> {
+	// the trophies are taken once the picture is posted (paid): a picture that can't be
+	// drawn or posted costs nothing
 	if (custom !== undefined) {
 		const guild = ctx.guild?.id;
 		if (
 			guild === undefined ||
-			!(await spendTrophies(guild, ctx.user.id, CUSTOM_WORD_COST))
+			(await trophiesOf(guild, ctx.user.id)) < CUSTOM_WORD_COST
 		)
 			return reply(
 				ctx.t.games.randomWord.needTrophies(CUSTOM_WORD_COST),
@@ -78,7 +80,10 @@ export async function randomWord(
 					prompt = sent.messageId;
 				},
 			}),
-			() => collect(ctx, round, () => prompt),
+			async () => {
+				if (await paid(ctx, custom, prompt))
+					await collect(ctx, round, () => prompt);
+			},
 		);
 	}
 	// the picker's Start: its answer only says it started; the text command's has none
@@ -92,17 +97,10 @@ export async function randomWord(
 /** A word to type, with its picture drawn and when its time started. */
 type Round = { word: string; start: number; view: View };
 
-/** The word and its picture; a custom word's trophies go back if there's no picture. */
+/** The word and its picture. */
 async function prepare(ctx: Ctx, custom: string | undefined): Promise<Round> {
 	const word = custom ?? pickWord(ctx.random());
-	let image: Uint8Array;
-	try {
-		image = await picture(word);
-	} catch (e) {
-		if (custom !== undefined && ctx.guild)
-			await addTrophies(ctx.guild.id, ctx.user.id, CUSTOM_WORD_COST);
-		throw e;
-	}
+	const image = await picture(word);
 	const start = ctx.now();
 	// posted for everyone: in the server's language
 	const rw = ctx.guildT.games.randomWord;
@@ -148,7 +146,31 @@ const at = (id: string) => mention({ user: id, ping: false });
 async function play(ctx: Ctx, custom: string | undefined): Promise<void> {
 	const round = await prepare(ctx, custom);
 	const prompt = await ctx.discord.send(ctx.channelId, round.view);
-	await collect(ctx, round, () => prompt.id);
+	if (await paid(ctx, custom, prompt.id))
+		await collect(ctx, round, () => prompt.id);
+}
+
+/**
+ * Takes a custom word's trophies, now that its picture is posted (`prompt`; undefined when
+ * Discord didn't take it). False when there is no picture, or, said under the picture, when
+ * the trophies were spent on something else since the command was checked: then nobody
+ * plays the word.
+ */
+async function paid(
+	ctx: Ctx,
+	custom: string | undefined,
+	prompt: MessageId | undefined,
+): Promise<boolean> {
+	if (custom === undefined) return true;
+	if (prompt === undefined) return false;
+	const guild = ctx.guild?.id;
+	if (
+		guild !== undefined &&
+		(await spendTrophies(guild, ctx.user.id, CUSTOM_WORD_COST))
+	)
+		return true;
+	await answerTo(ctx, prompt, ctx.guildT.games.randomWord.spentMeanwhile);
+	return false;
 }
 
 /**
