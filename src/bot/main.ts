@@ -1,5 +1,6 @@
-// A bot process: first the bot's emojis' ids (src/bot/framework/app-emojis.ts), which its messages
-// use, then the bot (./app.ts). Tests, the demo and --gen-docs don't read them.
+// A bot process: the bot (./app.ts), and alongside it the bot's emojis' ids
+// (src/bot/framework/app-emojis.ts), which its messages use once they're read; the bot
+// doesn't wait for them. Tests, the demo and --gen-docs don't read them.
 //
 // --gen-docs [dir]: build the bot without connecting it, write the website's pages (default
 // dir: website) and exit.
@@ -27,7 +28,8 @@ const skipAppEmojis = env.test || genDocs;
 
 async function main(): Promise<void> {
 	if (!skipAppEmojis)
-		await loadAppEmojis(new DiscordRest(createRest()), {
+		// logs its own failures
+		void loadAppEmojis(new DiscordRest(createRest()), {
 			sync: isFirstProcess(),
 		});
 	const bot = createBot({ extendFeatures: extraFeatures() });

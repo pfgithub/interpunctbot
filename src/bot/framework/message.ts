@@ -252,9 +252,11 @@ export function checkCustomId(id: string): string {
 	return id;
 }
 
-function wireEmoji(emoji: string): d.APIMessageComponentEmoji {
+function wireEmoji(emoji: string): d.APIMessageComponentEmoji | undefined {
 	// Discord finds a custom emoji by its id alone (no unicode emoji is only digits)
 	if (/^\d+$/.test(emoji)) return { id: emoji };
+	// a bot emoji whose id isn't read yet (src/bot/framework/app-emojis.ts): no emoji
+	if (/^:\w+:$/.test(emoji)) return undefined;
 	// the id is passed on as it is (Discord's are digits; a test button sends a bad one)
 	const custom = /^<(a?):(\w+):(\w+)>$/.exec(emoji);
 	if (!custom) return { name: emoji };
@@ -369,9 +371,12 @@ export function wireSelect(
 						...label,
 						value: o.value,
 						...description,
-						...(o.emoji === undefined
-							? {}
-							: { emoji: wireEmoji(o.emoji) }),
+						...optional(
+							"emoji",
+							o.emoji === undefined
+								? undefined
+								: wireEmoji(o.emoji),
+						),
 						...optional("default", o.default),
 					};
 				}),
