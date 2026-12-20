@@ -12,7 +12,8 @@ import {
 	buttonNameCodec,
 	type GameUpdate,
 	notDrawn,
-	markOf,
+	markOfSeat,
+	seatOfMark,
 	otherMark,
 } from "../shared/game";
 import { gameButton, giveUpButton } from "../shared/buttons";
@@ -161,10 +162,11 @@ export const circleGame: Game<CircleGameState> = element({
 		};
 		const forfeited = await forfeitPress<CircleGameState>(ctx, name, {
 			...turns,
+			seat: seatOfMark(state.player),
 			end: (winner, reason) => ({
 				...state,
 				over: {
-					winner: markOf(state.players, winner)!,
+					winner: markOfSeat(winner),
 					reason,
 					gaveUp: true,
 				},

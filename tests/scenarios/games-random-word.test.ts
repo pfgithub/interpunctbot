@@ -1,7 +1,7 @@
 // The random word game (games/random-word): the picture of the word, the first to type it
 // wins a trophy, the bot wins when nobody does, and a custom word only from /play.
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { textOf } from "../harness/layout";
 import { useBot } from "../harness/bot";
 import { ROUTES } from "../../sim/fake-discord/route-names";
@@ -231,7 +231,7 @@ describe("random word", () => {
 		expect(reply.body.content).not.toContain("Their trophies");
 	});
 
-	it("a custom word's trophies come back when its picture can't be drawn", async () => {
+	it("a custom word's trophies aren't taken when its picture can't be drawn", async () => {
 		const s = setup();
 		await t.bot.query(
 			"insert into guilds (id, prefix) values (?, 'ip!') on conflict do nothing",
@@ -249,6 +249,49 @@ describe("random word", () => {
 			{ type: 3, name: "word", value: "banana" },
 		]);
 		await t.discord.waitForInteractionResponse(ix);
+		const [row] = await t.bot.query(
+			"select trophies from random_word_trophies where guild_id = ? and user_id = ?",
+			[s.guild.id, s.member.id],
+		);
+		expect(Number(row.trophies)).toBe(5);
+	});
+
+	it("a custom word's trophies aren't taken when its picture can't be posted", async () => {
+		t.bot.allowErrorLogs();
+		const s = setup();
+		await t.bot.query(
+			"insert into guilds (id, prefix) values (?, 'ip!') on conflict do nothing",
+			[s.guild.id],
+		);
+		await t.bot.query(
+			"insert into random_word_trophies (guild_id, user_id, trophies) values (?, ?, 5)",
+			[s.guild.id, s.member.id],
+		);
+		t.discord.external.set("dummyimage.com/*", {
+			status: 200,
+			contentType: "image/png",
+			body: "PNG",
+		});
+		// Discord takes no answer: the interaction is "unknown" by the time it arrives
+		t.discord.interactionDeadlineMs = -1;
+		try {
+			t.bot.allowEdgeRefusals();
+			t.discord.slashCommand(s.general, s.member, "play", [
+				{ type: 3, name: "game", value: "randomword" },
+				{ type: 3, name: "word", value: "banana" },
+			]);
+			await vi.waitFor(
+				() =>
+					expect(t.discord.interactionErrors.length).toBeGreaterThan(
+						0,
+					),
+				{ timeout: 5000 },
+			);
+		} finally {
+			t.discord.interactionDeadlineMs = 3000;
+			// the refusal this test is about
+			t.discord.interactionErrors.splice(0);
+		}
 		const [row] = await t.bot.query(
 			"select trophies from random_word_trophies where guild_id = ? and user_id = ?",
 			[s.guild.id, s.member.id],

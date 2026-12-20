@@ -207,6 +207,9 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 			md`🏆 ${winner} won: ${reason}.`,
 		tieBecause: (reason: string | Text | Plain) =>
 			md`It's a tie: ${reason}.`,
+		/** a result with no reason to say */
+		won: (winner: Text) => md`🏆 ${winner} won.`,
+		tie: md`It's a tie.`,
 		/** why a game ended: the other player gave up */
 		gaveUp: (loser: Text) => md`${loser} gave up`,
 		/** why a game ended: the other player didn't move for a day */
@@ -519,6 +522,8 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 				one: md`-# ${player} picked this word for ${n} trophy.`,
 				other: md`-# ${player} picked this word for ${n} trophies.`,
 			}),
+		/** under a custom word's picture, when its trophies were spent elsewhere before it was posted */
+		spentMeanwhile: md`The trophies for this word were spent on something else first, so nobody plays it.`,
 		/** the picture's alt text */
 		picture: "The word to type",
 		typedFirst: (player: Text, word: Text, ms: number) =>

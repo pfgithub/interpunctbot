@@ -8,7 +8,10 @@ import { GuildRow } from "../../../../db/guild-row";
 const table = () => db()("random_word_trophies");
 
 /** `userId`'s trophies in the server. */
-async function trophiesOf(guildId: string, userId: string): Promise<number> {
+export async function trophiesOf(
+	guildId: string,
+	userId: string,
+): Promise<number> {
 	const row: { trophies: number | string } | undefined = await table()
 		.where({ guild_id: guildId, user_id: userId })
 		.first("trophies");

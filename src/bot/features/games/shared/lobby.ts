@@ -568,13 +568,18 @@ export async function turnOf<S>(
 /**
  * Give Up and claiming the win, for every game with turns: `give_up` (the game's button)
  * asks first, privately (forfeit.ts), whose answer comes back as GIVE_UP.confirmed or
- * GIVE_UP.claim. `end` is the game won by `winner` for `reason`. Undefined for the game's
- * other presses.
+ * GIVE_UP.claim. `end` is the game won by the player in seat `winner` (0 or 1, in the
+ * order of `players`) for `reason`. `seat` is the seat to move: in a game against
+ * yourself, where both seats are the same member, it is the seat that gives up. Undefined
+ * for the game's other presses.
  */
 export async function forfeitPress<S>(
 	ctx: Ctx,
 	name: string,
-	g: Turns & { end(winner: string, reason: string): S },
+	g: Turns & {
+		seat: 0 | 1 | undefined;
+		end(winner: 0 | 1, reason: string): S;
+	},
 ): Promise<GameUpdate<S> | undefined> {
 	if (
 		name !== "give_up" &&
@@ -593,8 +598,11 @@ export async function forfeitPress<S>(
 			}),
 		};
 	// a player may give up at any time, on their turn or not
-	if (name === GIVE_UP.confirmed)
-		return { state: g.end(a === by ? b : a, GAVE_UP_REASON) };
+	if (name === GIVE_UP.confirmed) {
+		const loser = a === b ? (g.seat ?? 0) : by === a ? 0 : 1;
+		return { state: g.end(loser === 0 ? 1 : 0, GAVE_UP_REASON) };
+	}
 	if (!canClaim(ctx, g, by)) return refuse(ctx.t.games.forfeit.cantClaim);
-	return { state: g.end(by, ABANDONED_REASON) };
+	// never in a game against yourself (claimableAt)
+	return { state: g.end(by === a ? 0 : 1, ABANDONED_REASON) };
 }

@@ -13,6 +13,8 @@ export const [connectFour, connectFourLobby, connectFourStage] = boardGame({
 	title: (t) => t.games.connectFour.title,
 	goal: (t) => t.games.connectFour.goal,
 	players: (s) => [s.players.r.id, s.players.y.id],
+	seat: (s) =>
+		s.status.s === "playing" ? (s.turn === "r" ? 0 : 1) : undefined,
 	marks: () => [drawn(rules.tileset.r), drawn(rules.tileset.y)],
 	hint: (_, t) => t.games.connectFour.hint,
 	rules: (_, t) => [t.games.connectFour.rules, []],
@@ -31,7 +33,7 @@ export const [connectFour, connectFourLobby, connectFourStage] = boardGame({
 	giveUp(s, winner, reason) {
 		s.status = {
 			s: "winner",
-			winner: s.players.r.id === winner ? s.players.r : s.players.y,
+			winner: winner === 0 ? s.players.r : s.players.y,
 			reason,
 			gaveUp: true,
 		};

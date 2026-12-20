@@ -70,6 +70,8 @@ type BoardGameDef<T> = {
 	/** one line on how to win */
 	goal: Localized<Plain>;
 	players: (state: T) => [string, string];
+	/** the seat to move, 0 or 1 in the order of `players`; undefined once it's over */
+	seat: (state: T) => 0 | 1 | undefined;
 	/** each player's piece or colour, in the order of `players` */
 	marks: (state: T) => [Text, Text];
 	/** what a press does now, while the game is on */
@@ -84,10 +86,10 @@ type BoardGameDef<T> = {
 	) => Row<string>[];
 	/**
 	 * The game ended by a player: Give Up by either player (`reason`: GAVE_UP_REASON), or
-	 * a win claimed from one who stopped moving (ABANDONED_REASON); `winner` wins (changes
-	 * `state`)
+	 * a win claimed from one who stopped moving (ABANDONED_REASON); the player in seat
+	 * `winner` wins (changes `state`)
 	 */
-	giveUp: (state: T, winner: string, reason: string) => void;
+	giveUp: (state: T, winner: 0 | 1, reason: string) => void;
 };
 
 /** A board game's element and lobby, from its rules and how it draws its board. */
@@ -128,7 +130,10 @@ export function boardGame<T>(
 							? turnLine(
 									t,
 									status.turn,
-									marks[players.indexOf(status.turn)],
+									marks[
+										def.seat(state.state) ??
+											players.indexOf(status.turn)
+									],
 								)
 							: resultLine(
 									t,
@@ -223,6 +228,7 @@ async function playPress<T>(
 	};
 	const forfeited = await forfeitPress(ctx, name, {
 		...turns,
+		seat: def.seat(state.state),
 		end(winner, reason) {
 			def.giveUp(state.state, winner, reason);
 			return state;

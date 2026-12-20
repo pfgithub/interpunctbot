@@ -111,8 +111,8 @@ export type Mark = "X" | "O";
 /** The other player's mark. */
 export const otherMark = (mark: Mark): Mark => (mark === "X" ? "O" : "X");
 
-/** The mark `user` plays, if they are one of the players. */
-export const markOf = (
-	players: { readonly [M in Mark]: string },
-	user: string,
-): Mark | undefined => (["X", "O"] as const).find((m) => players[m] === user);
+/** The mark of a seat, X first (the games list their players X then O). */
+export const markOfSeat = (seat: 0 | 1): Mark => (seat === 0 ? "X" : "O");
+
+/** The seat of a mark: 0 for X, 1 for O. */
+export const seatOfMark = (mark: Mark): 0 | 1 => (mark === "X" ? 0 : 1);

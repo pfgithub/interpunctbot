@@ -31,6 +31,24 @@ const REASONS = new Map<string, keyof Reasons>([
 	["Other player got trapped", "otherGotTrapped"],
 ]);
 
+/**
+ * Reasons as rows written before the games shared the words above hold them, with the
+ * reason each means.
+ */
+const OLD_REASONS = new Map<string, string>([
+	// tic tac toe and the circle game
+	["Other player gave up.", GAVE_UP_REASON],
+	// checkers
+	["Other p. gave up", GAVE_UP_REASON],
+	// connect 4, whose only win is four in a row
+	["Won!", "Four in a row"],
+	// ultimate tic tac toe, whose only win is three boards in a row
+	["good at the game", "Three boards in a row"],
+	// infinite tic tac toe
+	["three in a row", "Three in a row"],
+	["Can't move.", "No moves left"],
+]);
+
 /** paper soccer's reason for a win by the other player getting the ball stuck */
 const TRAPPED_REASON = "Other player got trapped";
 
@@ -55,6 +73,7 @@ export function reasonText(
 	players: readonly string[],
 ): string | Text | Plain {
 	if (typeof reason !== "string") return reason;
+	reason = OLD_REASONS.get(reason) ?? reason;
 	const loser = players.find((p) => p !== winner);
 	if (winner !== undefined && loser) {
 		if (reason === GAVE_UP_REASON) return t.games.result.gaveUp(at(loser));
@@ -65,13 +84,15 @@ export function reasonText(
 	}
 	const known = REASONS.get(reason);
 	if (known) return t.games.result.reasons[known];
-	// a reason stored by older code: in lower case after the colon
-	return reason.charAt(0).toLowerCase() + reason.slice(1);
+	// any other reason: in lower case after the colon, which the line's own full stop ends
+	const said = reason.trim().replace(/[.!]+$/, "");
+	return said.charAt(0).toLowerCase() + said.slice(1);
 }
 
 /**
- * "🏆 <@winner> won: three in a row.", or "It's a tie: all spaces filled." with no winner.
- * `players` (both players) lets a give-up name who gave up.
+ * "🏆 <@winner> won: three in a row.", or "It's a tie: all spaces filled." with no winner;
+ * "🏆 <@winner> won." or "It's a tie." when there is no reason to say. `players` (both
+ * players) lets a give-up name who gave up.
  */
 export function resultLine(
 	t: Catalog,
@@ -81,6 +102,7 @@ export function resultLine(
 ): Text {
 	const r = t.games.result;
 	const why = reasonText(t, winner, reason, players);
+	if (why === "") return winner === undefined ? r.tie : r.won(at(winner));
 	return winner === undefined
 		? r.tieBecause(why)
 		: r.wonBecause(at(winner), why);

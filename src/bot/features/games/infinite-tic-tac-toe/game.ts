@@ -18,7 +18,8 @@ import {
 	GAME_USAGE_KEY,
 	GAME_OPENED_BY,
 	answerPrivately,
-	markOf,
+	markOfSeat,
+	seatOfMark,
 	buttonNameCodec,
 	refuse,
 	type Game,
@@ -252,9 +253,10 @@ async function giveUp(
 ): Promise<GameUpdate<InfiniteTicTacToeState>> {
 	const forfeited = await forfeitPress<InfiniteTicTacToeState>(ctx, name, {
 		...turnsOf(state),
+		seat: seatOfMark(state.turn),
 		end(winner, reason) {
 			state.over = {
-				winner: markOf(state.players, winner)!,
+				winner: markOfSeat(winner),
 				reason,
 				gaveUp: true,
 			};

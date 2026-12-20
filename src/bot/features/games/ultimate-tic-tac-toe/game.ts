@@ -18,6 +18,8 @@ export const [
 	title: (t) => t.games.ultimateTicTacToe.title,
 	goal: (t) => t.games.ultimateTicTacToe.goal,
 	players: (s) => [s.players.x.id, s.players.o.id],
+	seat: (s) =>
+		s.status.s === "playing" ? (s.status.turn === "x" ? 0 : 1) : undefined,
 	marks: () => [drawn(rules.tileset.x), drawn(rules.tileset.o)],
 	hint(s, t) {
 		const u = t.games.ultimateTicTacToe;
@@ -58,7 +60,7 @@ export const [
 		if (s.status.s !== "playing") return;
 		s.status = {
 			s: "winner",
-			winner: s.players.x.id === winner ? s.players.x : s.players.o,
+			winner: winner === 0 ? s.players.x : s.players.o,
 			reason,
 			gaveUp: true,
 		};
