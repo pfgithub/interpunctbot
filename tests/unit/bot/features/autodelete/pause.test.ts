@@ -11,6 +11,7 @@ const rule: DeleteRule = {
 	id: 1,
 	type: "delete",
 	channels: [asChannelId("100")],
+	exactChannels: false,
 	users: [],
 	roles: [],
 	messages: { type: "all" },

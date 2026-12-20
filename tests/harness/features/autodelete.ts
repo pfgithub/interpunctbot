@@ -114,6 +114,7 @@ export function storedDeleteRule(
 	afterMs: number,
 	parts: {
 		channels?: string[];
+		exactChannels?: boolean;
 		users?: string[];
 		roles?: string[];
 		messages?:
@@ -127,6 +128,7 @@ export function storedDeleteRule(
 		type: "delete",
 		id,
 		channels: [],
+		exactChannels: false,
 		users: [],
 		roles: [],
 		messages: { type: "all" },

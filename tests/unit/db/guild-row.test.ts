@@ -68,6 +68,7 @@ async function stored(guild: string) {
 const rule = (where: { channel: string } | { prefix: string }) => ({
 	type: "delete" as const,
 	channels: "channel" in where ? [asChannelId(where.channel)] : [],
+	exactChannels: false,
 	users: [] as UserId[],
 	roles: [] as RoleId[],
 	messages:

@@ -7,9 +7,10 @@
 // "Add a rule" and Edit open the same page, one block per part of a delete rule: where
 // (channels or categories, or every channel), from whom (users, bots or roles, or anyone),
 // which messages (every one, chat without links or files, or starting with some text),
-// after how long (a menu, or Custom… to type a time), and whose messages to keep. Below them
-// the rule reads as a sentence. Rules the page can't show (inert, or only for some roles'
-// members) open a page that can only delete them.
+// after how long (a menu, or Custom… to type a time), and whose messages to keep. With
+// channels chosen, a menu says whether the rule also deletes in their threads and in the
+// channels of a chosen category. Below them the rule reads as a sentence. Rules the page
+// can't show (inert, or only for some roles' members) open a page that can only delete them.
 //
 // Publishing (/autopublish, or the list's Publish announcements, shown where the server has
 // an announcement channel): a page with one menu of the announcement channels whose new
@@ -170,7 +171,7 @@ function openPage(state: State): Open {
 	return rule ? { page: "other", rule } : { page: "list" };
 }
 
-type Part = "where" | "from" | "which" | "after" | "keep";
+type Part = "where" | "reach" | "from" | "which" | "after" | "keep";
 
 type Msg =
 	| { t: "settings" }
@@ -209,6 +210,13 @@ const TIMES = [
 	WEEK,
 ];
 
+/** Channels no message is sent right in: their messages are in their channels or posts. */
+const HOLDS_NO_MESSAGES: readonly (ChannelType | undefined)[] = [
+	ChannelType.GuildCategory,
+	ChannelType.GuildForum,
+	ChannelType.GuildMedia,
+];
+
 const WHERE_TYPES = [
 	ChannelType.GuildText,
 	ChannelType.GuildVoice,
@@ -221,6 +229,7 @@ const WHERE_TYPES = [
 
 const blank = (): Draft => ({
 	channels: [],
+	exactChannels: false,
 	users: [],
 	roles: [],
 	messages: { type: "all" },
@@ -262,6 +271,7 @@ function channelsOf(r: AutodeleteRule): ChannelId[] | undefined {
 function deletesIn(ctx: Ctx, r: AutodeleteRule, channel: ChannelId): boolean {
 	const where = channelsOf(r);
 	if (!where) return true;
+	if (r.type === "delete" && r.exactChannels) return where.includes(channel);
 	const category = ctx.guilds.channel(channel)?.categoryId;
 	return where.includes(channel) || (!!category && where.includes(category));
 }
@@ -365,6 +375,7 @@ function card(ctx: GuildCtx, r: AutodeleteRule, edit = true) {
 					messagesText(t, r.messages, true),
 					whoText(t, r),
 					roleList(t, r.keepRoles),
+					r.exactChannels && r.channels.length > 0,
 				);
 	}
 	const disabled = r.type !== "inert" && r.disabled;
@@ -611,6 +622,7 @@ function whereAndFromParts(t: Catalog, d: Draft) {
 				on: { t: "set", part: "where", values: [] },
 			}),
 		),
+		...(d.channels.length ? [row<Msg>(reachMenu(t, d))] : []),
 		...part(
 			t,
 			words.from,
@@ -627,6 +639,39 @@ function whereAndFromParts(t: Catalog, d: Draft) {
 			}),
 		),
 	];
+}
+
+/** Whether the rule also deletes in its channels' threads and its categories' channels. */
+function reachMenu(t: Catalog, d: Draft) {
+	const words = t.autodelete.draft;
+	return select<Msg>({
+		placeholder: words.reachPlaceholder,
+		options: [
+			{
+				label: words.nested,
+				description: words.nestedDescription,
+				value: "nested",
+				default: !d.exactChannels,
+			},
+			{
+				label: words.exact,
+				description: words.exactDescription,
+				value: "exact",
+				default: d.exactChannels,
+			},
+		],
+		on: { t: "set", part: "reach", values: [] },
+	});
+}
+
+/** Channels the rule deletes nothing in: categories and forums, with only these channels. */
+function exactProblem(ctx: GuildCtx, d: Draft): Text | undefined {
+	if (!d.exactChannels) return undefined;
+	const empty = d.channels.filter((id) =>
+		HOLDS_NO_MESSAGES.includes(ctx.guilds.channel(id)?.type),
+	);
+	const list = channelList(ctx.t, empty);
+	return list && ctx.t.autodelete.draft.exactNothing(list);
 }
 
 /** What was typed in the prefixes form, when it has more texts than a rule takes. */
@@ -779,7 +824,8 @@ function renderDraft(d: Draft, ctx: GuildCtx) {
 	const words = t.autodelete.draft;
 	const problem = everything(d)
 		? words.everything
-		: cantDeleteWarning(ctx, d.channels.length ? d.channels : undefined);
+		: (exactProblem(ctx, d) ??
+			cantDeleteWarning(ctx, d.channels.length ? d.channels : undefined));
 	const typed = typedProblems(t, d).length > 0;
 	const id = d.id;
 	return layout<Msg>([
@@ -903,7 +949,7 @@ const TAG = {
 	publishIn: "i",
 	undo: "z",
 } as const;
-const PARTS: Part[] = ["where", "from", "which", "after", "keep"];
+const PARTS: Part[] = ["where", "reach", "from", "which", "after", "keep"];
 const PLAIN = [
 	"settings",
 	"new",
@@ -1007,6 +1053,8 @@ function setPart(
 			return withDraft(state, d, {
 				channels: ctx.input?.channels() ?? [],
 			});
+		case "reach":
+			return withDraft(state, d, { exactChannels: v[0] === "exact" });
 		case "keep":
 			return withDraft(state, d, { keepRoles: ctx.input?.roles() ?? [] });
 		case "from":

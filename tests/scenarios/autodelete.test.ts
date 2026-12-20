@@ -298,6 +298,71 @@ describe("autodelete", () => {
 		await expectNotDeleted(inOther, { after: inAuto });
 	});
 
+	it("a rule kept to its channels leaves their threads and the channels of a category it names alone", async () => {
+		const guild = t.discord.createGuild();
+		const category = guild.addChannel("category", { type: 4 });
+		const inCategory = guild.addChannel("in category", {
+			parent_id: category.id,
+		});
+		const auto = guild.addChannel("auto");
+		const autoThread = guild.addChannel("auto thread", {
+			type: 11,
+			parent_id: auto.id,
+		});
+		const member = guild.addUser("member");
+		await t.bot.query(
+			"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?)",
+			[
+				guild.id,
+				JSON.stringify({
+					rules: [
+						storedDeleteRule(1, 1000, {
+							channels: [auto.id, category.id],
+							exactChannels: true,
+						}),
+					],
+					nextId: 2,
+				}),
+			],
+		);
+		t.discord.deliverGuild(guild);
+		const inThread = t.discord.userSends(autoThread, member, "kept");
+		const inChild = t.discord.userSends(inCategory, member, "kept");
+		const inAuto = t.discord.userSends(auto, member, "deleted");
+		await expectNotDeleted(inThread, { after: inAuto });
+		await expectNotDeleted(inChild, { windowMs: 0 });
+	});
+
+	it("a rule that waits longer than a year is left out, not shortened", async () => {
+		// reported: the stored rule doesn't fit
+		t.bot.allowErrorLogs();
+		const guild = t.discord.createGuild();
+		const auto = guild.addChannel("auto");
+		const member = guild.addUser("member");
+		await t.bot.query(
+			"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?)",
+			[
+				guild.id,
+				JSON.stringify({
+					rules: [
+						storedDeleteRule(1, 1e15),
+						storedDeleteRule(2, 2000),
+					],
+					nextId: 3,
+				}),
+			],
+		);
+		t.discord.deliverGuild(guild);
+		const msg = t.discord.userSends(auto, member, "deleted after 2 s");
+		await waitForDelete(msg);
+		const queued = await t.bot.query<{ n: number }>(
+			"select count(*) as n from timed_events where guild_id = ?",
+			[guild.id],
+		);
+		// a year away would be stored; the 2 s rule's delete is kept in memory
+		expect(Number(queued[0]?.n)).toBe(0);
+	});
+
 	// ---- webhooks and expected Discord errors ----
 
 	it("channel rule: deletes webhook messages too (PluralKit, crossposts, integrations)", async () => {
@@ -311,16 +376,20 @@ describe("autodelete", () => {
 		await waitForDelete(msg);
 	});
 
-	it("{{DoNotDelete}} from a webhook is deleted: a webhook has no Manage Messages", async () => {
-		// a proxy bot (PluralKit, bridges) posts any member's text through a webhook
+	it("{{DoNotDelete}} from a webhook keeps the message", async () => {
 		const s = setup();
 		await addRule(s, { in: ["auto"], after: "1s" });
-		const msg = t.discord.webhookSends(
+		const kept = t.discord.webhookSends(
 			s.auto,
-			"PluralKit proxy",
+			"Announcements",
 			"keep this {{DoNotDelete}}",
 		);
-		await waitForDelete(msg);
+		const deleted = t.discord.webhookSends(
+			s.auto,
+			"Announcements",
+			"this one goes",
+		);
+		await expectNotDeleted(kept, { after: deleted });
 	});
 
 	it("a role rule doesn't break rule processing for webhook messages (no member)", async () => {

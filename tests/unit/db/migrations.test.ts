@@ -479,3 +479,86 @@ describe(TYPED_SETTINGS, () => {
 		});
 	});
 });
+
+const EXACT_CHANNELS = "20261220100000_autodelete_exact_channels.js";
+
+describe(EXACT_CHANNELS, () => {
+	const autodelete = async (knex: KnexT) => {
+		const [row] = await knex("guilds")
+			.where({ id: "1" })
+			.select("autodelete");
+		return parsed(row.autodelete);
+	};
+
+	it("up: the old commands' rules keep to their channels and a rule that waits over a year goes; down: the threads again", async () => {
+		const knex = await freshDb();
+		await knex.migrate.up({ directory: MIGRATIONS, name: BASELINE });
+		// as the old commands stored them
+		await knex("guilds").insert({
+			id: "1",
+			prefix: "ip!",
+			autodelete: JSON.stringify({
+				rules: [
+					{ type: "channel", channel: "10", duration: 1000, id: 1 },
+					{ type: "textonly", channel: "11", duration: 2000, id: 2 },
+					{ type: "prefix", prefix: "!!", duration: 3000, id: 3 },
+					{ type: "channel", channel: "12", duration: 1e15, id: 4 },
+					{
+						type: "channel",
+						channel: "13",
+						duration: { type: "autopublish" },
+						id: 5,
+					},
+				],
+				nextID: 6,
+			}),
+		});
+		for (const name of later) {
+			await knex.migrate.up({ directory: MIGRATIONS, name });
+			if (name === EXACT_CHANNELS) break;
+		}
+		const rule = (id: number, more: object) => ({
+			type: "delete",
+			id,
+			channels: [],
+			users: [],
+			roles: [],
+			messages: { type: "all" },
+			keepRoles: [],
+			onlyRoles: [],
+			disabled: false,
+			pausedIn: [],
+			...more,
+		});
+		const up = [
+			rule(1, { channels: ["10"], afterMs: 1000, exactChannels: true }),
+			rule(2, {
+				channels: ["11"],
+				messages: { type: "chat" },
+				afterMs: 2000,
+				exactChannels: true,
+			}),
+			// every channel: nothing to keep it to
+			rule(3, {
+				messages: { type: "prefix", prefixes: ["!!"] },
+				afterMs: 3000,
+			}),
+			{ type: "publish", id: 5, channel: "13", disabled: false },
+		];
+		expect(await autodelete(knex)).toEqual({ rules: up, nextId: 6 });
+
+		await knex.migrate.down({
+			directory: MIGRATIONS,
+			name: EXACT_CHANNELS,
+		});
+		expect(await autodelete(knex)).toEqual({
+			rules: up.map((r) => {
+				const { exactChannels: _, ...rest } = r as {
+					exactChannels?: boolean;
+				};
+				return rest;
+			}),
+			nextId: 6,
+		});
+	});
+});

@@ -69,11 +69,12 @@ function deletes(
 	msg: MessagePayload,
 	guilds: GuildLookup,
 ): boolean {
-	if (
-		rule.channels.length &&
-		!placesOf(msg, guilds).some((id) => rule.channels.includes(id))
-	)
-		return false;
+	if (rule.channels.length) {
+		const places = rule.exactChannels
+			? [msg.channel_id]
+			: placesOf(msg, guilds);
+		if (!places.some((id) => rule.channels.includes(id))) return false;
+	}
 	// undefined for webhook messages: they have no roles
 	const roles = msg.member?.roles ?? [];
 	const hasRole = (ids: RoleId[]) => ids.some((r) => roles.includes(r));
@@ -218,7 +219,7 @@ async function deleteLater(
 		msg.content.includes("{{DoNotDelete}}") &&
 		managesMessages(msg, guildId, deps.guilds)
 	) {
-		// kept: {{DoNotDelete}} from someone with Manage Messages in the channel
+		// kept: {{DoNotDelete}} from someone with Manage Messages in the channel, or a webhook
 		deps.usage.event("message_content", "autodelete_donotdelete", guildId);
 		return;
 	}
@@ -249,8 +250,10 @@ async function deleteLater(
 }
 
 /**
- * Whether the message's author has Manage Messages in its channel. A webhook's message has
- * no member and no permissions: proxy bots post any member's text through webhooks.
+ * Whether the message's author may keep it with {{DoNotDelete}}: they have Manage Messages
+ * in its channel (unknown permissions count as yes). A webhook's message has no member: it
+ * counts as yes, so the integrations and announcements a server posts through its webhooks
+ * can keep theirs.
  */
 function managesMessages(
 	msg: MessagePayload,
@@ -258,7 +261,7 @@ function managesMessages(
 	guilds: GuildLookup,
 ): boolean {
 	const roles = msg.member?.roles;
-	if (!roles) return false;
+	if (!roles) return true;
 	const perms = guilds.permissionsFor(
 		guildId,
 		msg.channel_id,

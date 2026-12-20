@@ -131,6 +131,47 @@ describe("/autodelete", () => {
 	});
 
 	describe("adding a rule", () => {
+		it("a rule can keep to its channels, leaving their threads and a category's channels alone", async () => {
+			const s = setup();
+			s.guild.addChannel("news", { type: 4 });
+			const session = s.deliver();
+			await play(session, [
+				open(),
+				{ click: "Add a rule" },
+				{ select: ["auto", "news"], placeholder: "Every channel" },
+				{ select: ["Only in these channels"], placeholder: "Threads" },
+			]);
+			expect(panel(session)).toContain(
+				"Deletes every message in #auto, #news after 1 minute. Not in threads.",
+			);
+			expect(panel(session)).toContain(
+				"⚠️ No message is sent right in #news, so the rule deletes nothing there.",
+			);
+			await play(session, [
+				{ select: ["auto"], placeholder: "Every channel" },
+				{ click: "Add the rule" },
+			]);
+			expect(await storedRules(s.guild.id)).toEqual([
+				storedDeleteRule(1, 60_000, {
+					channels: [s.auto.id],
+					exactChannels: true,
+				}),
+			]);
+			expect(shows(session)).toContain(
+				"-# Every message · not in threads",
+			);
+			// back to the threads too
+			await play(session, [
+				{ click: "Edit" },
+				{ select: ["Also in their threads"], placeholder: "Threads" },
+				{ click: "Save changes" },
+			]);
+			expect(await storedRules(s.guild.id)).toEqual([
+				storedDeleteRule(1, 60_000, { channels: [s.auto.id] }),
+			]);
+			expect(shows(session)).not.toContain("not in threads");
+		});
+
 		it("each part is stored, and the rule reads as a sentence before it's added", async () => {
 			const s = setup();
 			const session = s.deliver();
@@ -160,6 +201,7 @@ describe("/autodelete", () => {
 				  Deletes messages starting with \`!!\` or \`?\` from @member, @muted in #auto after 2 hours, except from @mods.
 				  [‹ Cancel]
 				  ⟨select: Every channel⟩
+				  ⟨select: Threads⟩
 				  ⟨select: Anyone⟩
 				  ⟨select: Which messages⟩
 				  [Change]
@@ -262,6 +304,7 @@ describe("/autodelete", () => {
 				  Deletes every message in #auto after 1 minute.
 				  [‹ Cancel]
 				  ⟨select: Every channel⟩
+				  ⟨select: Threads⟩
 				  ⟨select: Anyone⟩
 				  ⟨select: Which messages⟩
 				  ⟨select: Delete after⟩
