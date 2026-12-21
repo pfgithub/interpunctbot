@@ -1,8 +1,8 @@
 // The framework's newer Discord features end to end, through the test-only feature
 // tests/fixtures/features/fwtest/discord.ts (given with `extraFeatures`): components v2
 // layouts on every surface, a legacy message becoming a layout (an update, a deferred
-// update, a plain edit) and never the reverse, embeds, select menus and a modal of
-// labelled inputs. The fake Discord enforces Discord's rules for v2 messages, so these
+// update, a plain edit) and never the reverse, embeds, select menus, a collapsible and an
+// overflow menu, and a modal of labelled inputs with a color picker. The fake Discord enforces Discord's rules for v2 messages, so these
 // tests fail if the framework sends what Discord would refuse.
 
 import { describe, expect, it } from "vitest";
@@ -245,6 +245,11 @@ describe("framework: newer Discord features", () => {
 				label: "Agree",
 				component: { type: 23, custom_id: "agree" },
 			},
+			{
+				type: 18,
+				label: "Color",
+				component: { type: 28, custom_id: "color", required: false },
+			},
 		]);
 		const ix = t.discord.submitLabelledModal(
 			s.general,
@@ -253,6 +258,7 @@ describe("framework: newer Discord features", () => {
 			{
 				note: { type: 4, value: "hello" },
 				agree: { type: 23, value: true },
+				color: { type: 28, value: 0x57f287 },
 			},
 			{ message: msg },
 		);
@@ -260,8 +266,48 @@ describe("framework: newer Discord features", () => {
 		expect(r.type).toBe(7);
 		expect("content" in r.data).toBe(false); // already a layout: nothing to clear
 		expect(texts(msg)[0]).toBe(
-			"Layout card: roles none, note hello, agreed",
+			"Layout card: roles none, note hello, agreed, color #57f287",
 		);
+	});
+
+	it("a collapsible's button and an overflow menu's item reach the element", async () => {
+		const s = setup();
+		const msg = await text(s, "ip!fwnew flip");
+		await click(msg, s, "Upgrade");
+		const top = msg.components as Component[];
+		const fold = top.find((c) => c.type === 24)!;
+		expect(fold.items?.map((i) => i.label)).toEqual(["More"]);
+		const menu = allComponents(top).find((c) => c.type === 25)!;
+		expect(menu.groups).toEqual([
+			{
+				components: [
+					{
+						type: 26,
+						label: "Note from the menu",
+						custom_id: expect.stringMatching(/^#\w+#/) as string,
+					},
+					{
+						type: 26,
+						style: 3,
+						label: "Docs",
+						url: "https://interpunct.info",
+					},
+				],
+			},
+		]);
+
+		const ix = t.discord.clickButton(
+			msg,
+			s.owner,
+			idOf(msg, "Note from the menu"),
+		);
+		expect(ix.data).toMatchObject({ component_type: 26 });
+		const r = await t.discord.waitForInteractionResponse(ix);
+		expect(r.type).toBe(7);
+		expect(texts(msg)[0]).toBe("Layout card: roles none, note menu");
+		// the Form button inside the collapsible works as any other
+		const opened = await click(msg, s, "Form");
+		expect(opened.type).toBe(9);
 	});
 
 	// what a command does in its channel itself needs the bot there; its answer doesn't

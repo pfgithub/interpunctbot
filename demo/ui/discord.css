@@ -794,6 +794,150 @@ img.broken {
 .placeholder {
 	color: var(--muted);
 }
+/* an overflow menu: a ⋯ button whose items open below it (render.ts overflowMenu) */
+.overflow {
+	position: relative;
+	display: inline-flex;
+}
+.overflow-toggle {
+	min-width: 32px;
+	padding: 3px 8px;
+	font-size: 18px;
+	letter-spacing: 1px;
+}
+.overflow-panel {
+	display: none;
+	position: absolute;
+	top: calc(100% + 4px);
+	right: 0;
+	z-index: 5;
+	min-width: 220px;
+	max-width: 320px;
+	padding: 6px;
+	background: var(--bg-3);
+	border: 1px solid var(--border-strong);
+	border-radius: 8px;
+	box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+}
+.overflow.open .overflow-panel {
+	display: block;
+}
+/* a box clips what overflows it: not the menu open in it */
+.container:has(.overflow.open) {
+	overflow: visible;
+}
+.menu-group + .menu-group {
+	margin-top: 4px;
+	padding-top: 4px;
+	border-top: 1px solid var(--border);
+}
+.menu-group-label {
+	padding: 4px 8px;
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--muted);
+}
+.menu-item {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	padding: 6px 8px;
+	border: 0;
+	border-radius: 4px;
+	background: none;
+	color: var(--text);
+	font-size: 14px;
+	text-align: left;
+	cursor: pointer;
+}
+.menu-item:not(:disabled):not(.disabled):hover {
+	background: var(--bg-hover);
+	text-decoration: none;
+}
+.menu-item:disabled,
+.menu-item.disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+	pointer-events: none;
+}
+.menu-item.menu-danger {
+	color: #f57376;
+}
+.menu-item-text {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+}
+.menu-item-text small {
+	color: var(--muted);
+	font-size: 12px;
+}
+.menu-item img.emoji {
+	width: 18px;
+	height: 18px;
+}
+/* a collapsible: each part a label that opens what it holds (render.ts collapsible) */
+.collapsible {
+	display: flex;
+	flex-direction: column;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	overflow: hidden;
+}
+.collapsible:has(.overflow.open) {
+	overflow: visible;
+}
+.collapsible-item + .collapsible-item {
+	border-top: 1px solid var(--border);
+}
+.collapsible-item > summary {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 12px;
+	cursor: pointer;
+	list-style: none;
+}
+.collapsible-item > summary::-webkit-details-marker {
+	display: none;
+}
+.collapsible-item > summary:hover {
+	background: var(--bg-hover);
+}
+.collapsible-head {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+.collapsible-label {
+	font-weight: 600;
+	color: var(--header);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.collapsible-description {
+	font-size: 12px;
+	color: var(--muted);
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+.collapsible-item > summary .chevron {
+	transition: transform 0.15s;
+}
+.collapsible-item[open] > summary .chevron {
+	transform: rotate(180deg);
+}
+.collapsible-body {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 4px 12px 12px;
+}
 .container {
 	position: relative;
 	overflow: hidden;
@@ -1104,6 +1248,23 @@ img.broken {
 .choice small {
 	flex-basis: 100%;
 	padding-left: 24px;
+}
+.color-field {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+}
+.color-swatch {
+	width: 40px;
+	height: 40px;
+	padding: 2px;
+	border: 1px solid var(--border-strong);
+	border-radius: 8px;
+	background: none;
+	cursor: pointer;
+}
+.color-field input[type="text"] {
+	flex: 1;
 }
 .modal-foot {
 	display: flex;

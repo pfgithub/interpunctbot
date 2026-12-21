@@ -5,6 +5,7 @@
 import {
 	BUTTON_STYLE,
 	COMPONENT as C,
+	MENU_ITEM_STYLE,
 	SELECT_KIND,
 	FLAG,
 	type Component,
@@ -76,7 +77,7 @@ const KINDS: Record<number, (c: Component, at: At) => void> = {
 		at.out.push(`${at.pad}gallery`);
 		for (const i of c.items ?? [])
 			at.out.push(
-				`${"  ".repeat(at.depth + 1)}image ${i.media.url}${i.description ? ` ${q(i.description)}` : ""}${i.spoiler ? " spoiler" : ""}`,
+				`${"  ".repeat(at.depth + 1)}image ${i.media?.url ?? ""}${i.description ? ` ${q(i.description)}` : ""}${i.spoiler ? " spoiler" : ""}`,
 			);
 	},
 	[C.FILE]: (c, at) => {
@@ -98,6 +99,34 @@ const KINDS: Record<number, (c: Component, at: At) => void> = {
 	[C.TEXT_INPUT]: (c, at) => {
 		at.out.push(
 			`${at.pad}input ${c.style === 2 ? "paragraph" : "short"}${c.label ? ` ${q(c.label)}` : ""}${attrs(c)}${c.placeholder ? ` placeholder=${q(c.placeholder)}` : ""}${c.required === false ? " optional" : ""}`,
+		);
+	},
+	[C.COLLAPSIBLE]: (c, at) => {
+		at.out.push(`${at.pad}collapsible`);
+		for (const i of c.items ?? []) {
+			at.out.push(
+				`${"  ".repeat(at.depth + 1)}part ${q(i.label ?? "")}${i.description ? ` (${q(i.description)})` : ""}${i.expanded ? " open" : ""}`,
+			);
+			for (const k of i.components ?? []) lines(k, at.depth + 2, at.out);
+		}
+	},
+	[C.OVERFLOW_MENU]: (c, at) => {
+		at.out.push(`${at.pad}menu`);
+		for (const g of c.groups ?? []) {
+			const pad = "  ".repeat(at.depth + 1);
+			if (g.label) at.out.push(`${pad}group ${q(g.label)}`);
+			for (const k of g.components)
+				lines(k, at.depth + (g.label ? 2 : 1), at.out);
+		}
+	},
+	[C.MENU_ACTION_ITEM]: (c, at) => {
+		at.out.push(
+			`${at.pad}item ${MENU_ITEM_STYLE[c.style ?? 1] ?? c.style}${emoji(c.emoji)} ${q(c.label ?? "")}${c.description ? ` (${q(c.description)})` : ""}${attrs(c)}`,
+		);
+	},
+	[C.COLOR_PICKER]: (c, at) => {
+		at.out.push(
+			`${at.pad}color${attrs(c)}${typeof c.default === "number" ? ` #${c.default.toString(16).padStart(6, "0")}` : ""}${c.required === false ? " optional" : ""}`,
 		);
 	},
 	[C.LABEL]: (c, at) => {

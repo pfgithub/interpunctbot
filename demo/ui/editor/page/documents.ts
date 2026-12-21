@@ -154,6 +154,10 @@ const TYPE_NAMES = new Map<number, string>([
 	[C.RADIO_GROUP, "Radio group"],
 	[C.CHECKBOX_GROUP, "Checkbox group"],
 	[C.CHECKBOX, "Checkbox"],
+	[C.COLLAPSIBLE, "Collapsible"],
+	[C.OVERFLOW_MENU, "Overflow menu"],
+	[C.MENU_ACTION_ITEM, "Menu item"],
+	[C.COLOR_PICKER, "Color picker"],
 ]);
 
 export function nameOfPart(ed: EditorState, path: string): string {
@@ -161,7 +165,12 @@ export function nameOfPart(ed: EditorState, path: string): string {
 	if (path === "title") return "Title";
 	if (path === "content") return "Content";
 	if (/^embeds\/\d+$/.test(path)) return "Embed";
-	if (/\/items\/\d+$/.test(path)) return "Image";
+	if (/\/items\/\d+$/.test(path))
+		return componentAt(ed, path.replace(/\/items\/\d+$/, ""))?.type ===
+			C.COLLAPSIBLE
+			? "Collapsible part"
+			: "Image";
+	if (/\/groups\/\d+$/.test(path)) return "Menu group";
 	if (/\/options\/\d+$/.test(path)) return "Option";
 	const c = componentAt(ed, path);
 	return (c && TYPE_NAMES.get(c.type)) ?? `Type ${c?.type}`;

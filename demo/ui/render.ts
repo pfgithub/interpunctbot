@@ -1,5 +1,6 @@
 // What the demo UI draws: messages (content, embeds, attachments, polls, reactions),
-// components (buttons, selects, components v2 layouts) and modals, as HTML strings.
+// components (buttons, selects, overflow menus, components v2 layouts with collapsibles)
+// and modals, as HTML strings.
 // Interactive parts carry data-act attributes that app.ts handles. Plain functions
 // (tests/unit/demo/ui/render.test.ts).
 
@@ -9,7 +10,9 @@ import {
 	buttonText,
 	COMPONENT,
 	FLAG,
+	MENU_ITEM_STYLE,
 	nameOf,
+	pressable,
 	SELECT_KIND,
 	type Component,
 	type Embed,
@@ -57,11 +60,14 @@ function color(n: number | null | undefined): string {
 	return n == null ? "var(--border)" : `#${n.toString(16).padStart(6, "0")}`;
 }
 
-/** The position of each button in the message (1-based), as the flow's `click: n` counts. */
+/**
+ * The position of each button and overflow menu item in the message (1-based), as the
+ * flow's `click: n` counts.
+ */
 function buttonIndexes(m: ViewMessage): Map<Component, number> {
 	const map = new Map<Component, number>();
 	allComponents(m.components)
-		.filter((c) => c.type === COMPONENT.BUTTON)
+		.filter(pressable)
 		.forEach((b, i) => map.set(b, i + 1));
 	return map;
 }
@@ -79,6 +85,56 @@ function renderButton(
 			`${b.disabled ? ' aria-disabled="true" tabindex="-1"' : ""}>${inner}<span class="ext">↗</span></a>`
 		);
 	return `<button class="btn btn-${style}" data-act="click" data-msg="${m.id}" data-index="${index.get(b) ?? 0}"${b.disabled ? " disabled" : ""}>${inner}</button>`;
+}
+
+/** An overflow menu's item: an action (red when it's a danger one) or a link. */
+function menuItem(
+	c: Component,
+	m: ViewMessage,
+	index: Map<Component, number>,
+): string {
+	const style = MENU_ITEM_STYLE[c.style ?? 1] ?? "default";
+	const inner =
+		`${emoji(c.emoji)}<span class="menu-item-text"><span>${escapeHtml(c.label ?? "")}</span>` +
+		`${c.description ? `<small>${escapeHtml(c.description)}</small>` : ""}</span>`;
+	if (c.url)
+		return `<a class="menu-item${c.disabled ? " disabled" : ""}" href="${escapeHtml(c.url)}" target="_blank" rel="noreferrer"${c.disabled ? ' aria-disabled="true" tabindex="-1"' : ""}>${inner}<span class="ext">↗</span></a>`;
+	return `<button class="menu-item menu-${style}" data-act="click" data-msg="${m.id}" data-index="${index.get(c) ?? 0}"${c.disabled ? " disabled" : ""}>${inner}</button>`;
+}
+
+/**
+ * An overflow menu: a ⋯ button that opens its items in groups (each under its label).
+ * Its items are pressed as buttons are (data-act="click").
+ */
+function overflowMenu(
+	c: Component,
+	m: ViewMessage,
+	index: Map<Component, number>,
+): string {
+	const groups = (c.groups ?? [])
+		.map(
+			(g) =>
+				`<div class="menu-group">${g.label ? `<div class="menu-group-label">${escapeHtml(g.label)}</div>` : ""}${g.components
+					.map((x) => menuItem(x, m, index))
+					.join("")}</div>`,
+		)
+		.join("");
+	return (
+		`<div class="overflow"><button type="button" class="btn btn-secondary overflow-toggle" data-act="toggle-menu" aria-label="More" title="More">⋯</button>` +
+		`<div class="overflow-panel">${groups}</div></div>`
+	);
+}
+
+/** A button, select or overflow menu of a row (or a section's accessory). */
+function control(
+	c: Component,
+	m: ViewMessage,
+	index: Map<Component, number>,
+	names: Names,
+): string {
+	if (c.type === COMPONENT.BUTTON) return renderButton(c, m, index);
+	if (c.type === COMPONENT.OVERFLOW_MENU) return overflowMenu(c, m, index);
+	return renderSelect(c, m, names);
 }
 
 function selectSummary(s: Component, names: Names): string {
@@ -193,7 +249,7 @@ function media(url: string, cls: string, alt = ""): string {
  */
 function gallery(items: NonNullable<Component["items"]>): string {
 	const item = (i: (typeof items)[number]) =>
-		`<div class="gallery-item">${spoiler(media(i.media.url, "gallery-img", i.description), i.spoiler)}</div>`;
+		`<div class="gallery-item">${spoiler(media(i.media?.url ?? "", "gallery-img", i.description), i.spoiler)}</div>`;
 	const n = items.length;
 	if (n === 3)
 		return `<div class="gallery n3">${item(items[0]!)}<div class="gallery-duo">${items.slice(1).map(item).join("")}</div></div>`;
@@ -260,6 +316,8 @@ export function renderLeaf(
 	switch (c.type) {
 		case COMPONENT.BUTTON:
 			return renderButton(c, m, new Map());
+		case COMPONENT.OVERFLOW_MENU:
+			return overflowMenu(c, m, new Map());
 		case COMPONENT.STRING_SELECT:
 		case COMPONENT.USER_SELECT:
 		case COMPONENT.ROLE_SELECT:
@@ -283,7 +341,7 @@ export function renderLeaf(
 export function renderGalleryImage(
 	i: NonNullable<Component["items"]>[number],
 ): string {
-	return `<div class="gallery-item">${media(i.media.url, "gallery-img", i.description)}</div>`;
+	return `<div class="gallery-item">${media(i.media?.url ?? "", "gallery-img", i.description)}</div>`;
 }
 
 /** What drawing a message's components needs: the message, its buttons' positions, and how to draw the parts inside a part. */
@@ -294,12 +352,28 @@ type ComponentsAt = {
 	inner: (parts: Component[]) => string;
 };
 
-/** A section's accessory: a thumbnail, a button, or nothing. */
+/** A section's accessory: a thumbnail, a button, an overflow menu, or nothing. */
 function accessoryHtml(acc: Component | undefined, at: ComponentsAt): string {
 	if (!acc) return "";
 	if (acc.type === COMPONENT.THUMBNAIL)
 		return spoiler(thumbnail(acc), acc.spoiler);
-	return renderButton(acc, at.m, at.index);
+	return control(acc, at.m, at.index, at.ctx.names);
+}
+
+/**
+ * A collapsible: each part a label (and description) that opens its components below it.
+ * Each viewer opens and closes them for themselves, as in Discord (no interaction).
+ */
+function collapsible(c: Component, { inner }: ComponentsAt): string {
+	return `<div class="collapsible">${(c.items ?? [])
+		.map(
+			(i) =>
+				`<details class="collapsible-item"${i.expanded ? " open" : ""}><summary>` +
+				`<span class="collapsible-head"><span class="collapsible-label">${escapeHtml(i.label ?? "")}</span>` +
+				`${i.description ? `<span class="collapsible-description">${escapeHtml(i.description)}</span>` : ""}</span>` +
+				`<span class="chevron">▾</span></summary><div class="collapsible-body">${inner(i.components ?? [])}</div></details>`,
+		)
+		.join("")}</div>`;
 }
 
 /** A section: its texts, and the button or thumbnail beside them. */
@@ -316,11 +390,7 @@ function section(c: Component, at: ComponentsAt): string {
 const COMPONENTS: Record<number, (c: Component, at: ComponentsAt) => string> = {
 	[COMPONENT.ROW]: (c, { m, ctx, index }) =>
 		`<div class="row">${(c.components ?? [])
-			.map((x) =>
-				x.type === COMPONENT.BUTTON
-					? renderButton(x, m, index)
-					: renderSelect(x, m, ctx.names),
-			)
+			.map((x) => control(x, m, index, ctx.names))
 			.join("")}</div>`,
 	[COMPONENT.TEXT_DISPLAY]: (c, { ctx }) => textDisplay(c, ctx),
 	[COMPONENT.SECTION]: section,
@@ -332,6 +402,7 @@ const COMPONENTS: Record<number, (c: Component, at: ComponentsAt) => string> = {
 		return spoiler(fileCard(name, file?.size, file?.text), c.spoiler);
 	},
 	[COMPONENT.SEPARATOR]: separator,
+	[COMPONENT.COLLAPSIBLE]: collapsible,
 	[COMPONENT.CONTAINER]: (c, { inner }) =>
 		spoiler(
 			`<div class="container${c.accent_color == null ? "" : " accent"}"${c.accent_color == null ? "" : ` style="--accent:${color(c.accent_color)}"`}>${inner(c.components ?? [])}</div>`,
@@ -680,6 +751,23 @@ function textInput(input: Component, { name }: ControlAt): string {
 		: `<input ${name} type="text" value="${value}"${max} placeholder="${placeholder}">`;
 }
 
+/**
+ * A color picker: a swatch and its #RRGGBB, kept in step; the text is what's sent (empty:
+ * no color, for a picker that isn't required).
+ */
+function colorPicker(input: Component, { name }: ControlAt): string {
+	const hex =
+		typeof input.default === "number"
+			? `#${input.default.toString(16).padStart(6, "0").toUpperCase()}`
+			: "";
+	return (
+		`<div class="color-field"><input type="color" class="color-swatch" value="${hex || "#000000"}" aria-label="Color" ` +
+		`oninput="this.nextElementSibling.value=this.value.toUpperCase()">` +
+		`<input ${name} type="text" value="${hex}" pattern="#?[0-9a-fA-F]{6}" placeholder="#RRGGBB" ` +
+		`oninput="if(/^#?[0-9a-f]{6}$/i.test(this.value))this.previousElementSibling.value='#'+this.value.replace('#','').toLowerCase()"></div>`
+	);
+}
+
 /** Each kind of modal input's control, by its type (a checkbox is drawn by `field`). */
 const CONTROLS: Record<number, (input: Component, at: ControlAt) => string> = {
 	[COMPONENT.TEXT_INPUT]: textInput,
@@ -710,6 +798,7 @@ const CONTROLS: Record<number, (input: Component, at: ControlAt) => string> = {
 		)}</div>`,
 	[COMPONENT.RADIO_GROUP]: (input, at) => choices(input, at, "radio"),
 	[COMPONENT.CHECKBOX_GROUP]: (input, at) => choices(input, at, "checkbox"),
+	[COMPONENT.COLOR_PICKER]: colorPicker,
 };
 
 /** A field's label (with a star when it's required) and description. */
@@ -741,18 +830,18 @@ function field(
 		? ` data-custom-id="${escapeHtml(input.custom_id)}"`
 		: "";
 	if (input.type === COMPONENT.CHECKBOX) {
-		const control = `<label class="choice"><input type="checkbox" ${name}${input.value === true ? " checked" : ""}><span>${escapeHtml(label ?? "")}</span></label>`;
-		return `<div class="field"${id}>${description ? `<div class="field-description">${escapeHtml(description)}</div>` : ""}${control}</div>`;
+		const box = `<label class="choice"><input type="checkbox" ${name}${input.value === true ? " checked" : ""}><span>${escapeHtml(label ?? "")}</span></label>`;
+		return `<div class="field"${id}>${description ? `<div class="field-description">${escapeHtml(description)}</div>` : ""}${box}</div>`;
 	}
 	const draw = CONTROLS[input.type];
-	const control = draw
+	const drawn = draw
 		? draw(input, {
 				name,
 				many: (input.max_values ?? 1) > 1,
 				entities,
 			})
 		: `<div class="unknown">input type ${input.type}</div>`;
-	return `<div class="field"${id}>${fieldHead(label, description, req)}${control}</div>`;
+	return `<div class="field"${id}>${fieldHead(label, description, req)}${drawn}</div>`;
 }
 
 /** A modal as a form; each field's name is its label (or custom_id), as the `submit` step takes. */
@@ -792,9 +881,10 @@ export function renderModalPart(
 	return `<div class="unknown">component type ${c.type}</div>`;
 }
 
-/** The text of the buttons of a message, by position (for steps that name a button). */
+/**
+ * The text of the buttons (and overflow menu items) of a message, by position (for steps
+ * that name a button).
+ */
 export function buttonLabels(m: ViewMessage): string[] {
-	return allComponents(m.components)
-		.filter((c) => c.type === COMPONENT.BUTTON)
-		.map(buttonText);
+	return allComponents(m.components).filter(pressable).map(buttonText);
 }

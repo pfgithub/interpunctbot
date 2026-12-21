@@ -231,13 +231,23 @@ function draw(
 	requestAnimationFrame(place.bind(null, ed));
 }
 
-/** A click on the canvas: selects the part; a string select's options show or hide. */
+/**
+ * A click on the canvas: selects the part; a string select's options, or an overflow menu's
+ * items, show or hide. A click on an option, a menu's group or item keeps them showing.
+ */
 function clickPart(ed: EditorState, key: string): void {
 	const part = key ? find(ed.doc, key)?.part : undefined;
-	const isOption = !!part && !("type" in part) && !("media" in part);
-	if (part && "type" in part && part.type === C.STRING_SELECT)
+	const inMenu =
+		!!part &&
+		((!("type" in part) && !("media" in part)) ||
+			("type" in part && part.type === C.MENU_ACTION_ITEM));
+	if (
+		part &&
+		"type" in part &&
+		(part.type === C.STRING_SELECT || part.type === C.OVERFLOW_MENU)
+	)
 		ed.open = ed.open === key ? null : key;
-	else if (!isOption) ed.open = null;
+	else if (!inMenu) ed.open = null;
 	select(ed, pathFor(ed, key));
 }
 

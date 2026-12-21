@@ -266,7 +266,7 @@ exports[`styles samples > buttons: the three samples 1`] = `
 ]
 `;
 
-exports[`styles samples > layouts: the five samples 1`] = `
+exports[`styles samples > layouts: the six samples 1`] = `
 [
   {
     "channelId": "8",
@@ -994,6 +994,181 @@ exports[`styles samples > layouts: the five samples 1`] = `
             },
           ],
           "type": "container",
+        },
+      ],
+    },
+  },
+  {
+    "channelId": "8",
+    "msg": {
+      "layout": [
+        {
+          "text": Text {
+            "markdown": "-# styles layouts · 6. collapsibles (one open to start with) and overflow menus: beside a text, in a row, with a group label, a danger item and a link",
+            "pings": {
+              "everyone": false,
+              "roles": [],
+              "users": [],
+            },
+          },
+          "type": "text",
+        },
+        {
+          "accent": 5793266,
+          "blocks": [
+            {
+              "accessory": {
+                "groups": [
+                  {
+                    "items": [
+                      {
+                        "customId": "STYLES|b|Rename",
+                        "description": "A menu item's description",
+                        "emoji": "✏️",
+                        "label": "Rename",
+                      },
+                      {
+                        "customId": "STYLES|b|Duplicate",
+                        "label": "Duplicate",
+                      },
+                    ],
+                  },
+                  {
+                    "items": [
+                      {
+                        "customId": "STYLES|b|Remove",
+                        "danger": true,
+                        "label": "Remove",
+                      },
+                    ],
+                    "label": "Can't be undone",
+                  },
+                ],
+                "type": "overflowMenu",
+              },
+              "texts": [
+                Text {
+                  "markdown": "**A section with an overflow menu**: an item and its other actions",
+                  "pings": {
+                    "everyone": false,
+                    "roles": [],
+                    "users": [],
+                  },
+                },
+              ],
+              "type": "section",
+            },
+            {
+              "text": Text {
+                "markdown": "-# Below: a button and an overflow menu in one row.",
+                "pings": {
+                  "everyone": false,
+                  "roles": [],
+                  "users": [],
+                },
+              },
+              "type": "text",
+            },
+            {
+              "row": [
+                {
+                  "customId": "STYLES|b|Save",
+                  "label": "Save",
+                  "style": "primary",
+                  "type": "button",
+                },
+                {
+                  "groups": [
+                    {
+                      "items": [
+                        {
+                          "customId": "STYLES|b|Preview",
+                          "label": "Preview",
+                        },
+                        {
+                          "label": "The website",
+                          "url": "https://interpunct.info",
+                        },
+                      ],
+                    },
+                  ],
+                  "type": "overflowMenu",
+                },
+              ],
+              "type": "row",
+            },
+            {
+              "items": [
+                {
+                  "blocks": [
+                    {
+                      "text": Text {
+                        "markdown": "-# Subtext in a part of a collapsible inside a container.",
+                        "pings": {
+                          "everyone": false,
+                          "roles": [],
+                          "users": [],
+                        },
+                      },
+                      "type": "text",
+                    },
+                  ],
+                  "label": "A collapsible inside a container",
+                },
+              ],
+              "type": "collapsible",
+            },
+          ],
+          "type": "container",
+        },
+        {
+          "items": [
+            {
+              "blocks": [
+                {
+                  "text": Text {
+                    "markdown": "Each member opens and closes a part on their own screen, without telling inter·punct.",
+                    "pings": {
+                      "everyone": false,
+                      "roles": [],
+                      "users": [],
+                    },
+                  },
+                  "type": "text",
+                },
+              ],
+              "description": "A part's description, under its label",
+              "expanded": true,
+              "label": "A part that starts open",
+            },
+            {
+              "blocks": [
+                {
+                  "text": Text {
+                    "markdown": "A text display and a button inside a collapsible's part.",
+                    "pings": {
+                      "everyone": false,
+                      "roles": [],
+                      "users": [],
+                    },
+                  },
+                  "type": "text",
+                },
+                {
+                  "row": [
+                    {
+                      "customId": "STYLES|b|Next",
+                      "label": "Next",
+                      "type": "button",
+                    },
+                  ],
+                  "type": "row",
+                },
+              ],
+              "label": "A closed part with a row",
+            },
+          ],
+          "type": "collapsible",
         },
       ],
     },

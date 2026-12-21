@@ -39,6 +39,14 @@ export const MAX_SLASH_DESCRIPTION = 100;
 export const MAX_SECTION_TEXTS = 3;
 /** items in a components v2 media gallery */
 export const MAX_GALLERY_ITEMS = 10;
+/** items in a components v2 collapsible */
+export const MAX_COLLAPSIBLE_ITEMS = 10;
+/** characters in a collapsible item's label or description */
+export const MAX_COLLAPSIBLE_TEXT = 100;
+/** action items in an overflow menu, all its groups together (and groups in it) */
+export const MAX_MENU_ITEMS = 8;
+/** characters in an overflow menu item's description */
+export const MAX_MENU_ITEM_DESCRIPTION = 100;
 /** characters in a media item's alt text */
 export const MAX_MEDIA_DESCRIPTION = 1024;
 /** a modal's limits: characters in its title, items' labels and descriptions; items; a choice's options; characters typed */

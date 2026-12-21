@@ -9,8 +9,10 @@ import { isModal, isV2 } from "../model.ts";
 import type { Field } from "../controls.ts";
 import { arrayAt, nodePath, type Json } from "../paths.ts";
 import {
+	MAX_COLLAPSIBLE_TEXT,
 	MAX_CONTENT,
 	MAX_LABEL,
+	MAX_MENU_ITEM_DESCRIPTION,
 	MAX_LAYOUT_TEXT,
 	MAX_SELECT_OPTION_TEXT,
 	MAX_SELECT_PLACEHOLDER,
@@ -22,6 +24,7 @@ import {
 	IMAGE,
 	PICTURE_HINT,
 	button,
+	overflowMenu,
 	text,
 	stringSelect,
 	input,
@@ -56,6 +59,46 @@ function buttonFields(ed: EditorState, c: Component): Field[] {
 			},
 		},
 		c.style === 5
+			? { k: "url", label: "URL", kind: "text" }
+			: { k: "custom_id", label: "Custom ID", kind: "text" },
+		{ k: "disabled", label: "Disabled", kind: "check" },
+	];
+}
+
+const MENU_ITEM_STYLES: [number, string][] = [
+	[1, "Default"],
+	[2, "Danger"],
+	[3, "Link"],
+];
+
+/** An overflow menu item's fields: an action (default or danger) or a link. */
+function menuItemFields(ed: EditorState, c: Component): Field[] {
+	return [
+		{ k: "label", label: "Label", kind: "text", max: MAX_LABEL },
+		{
+			k: "description",
+			label: "Description",
+			kind: "text",
+			max: MAX_MENU_ITEM_DESCRIPTION,
+		},
+		{ k: "emoji", label: "Emoji", kind: "emoji" },
+		{
+			k: "style",
+			label: "Style",
+			kind: "choice",
+			choices: MENU_ITEM_STYLES,
+			set: (node, v) => {
+				node.style = v;
+				if (v === 3) {
+					delete node.custom_id;
+					node.url ??= "https://example.com";
+				} else {
+					delete node.url;
+					node.custom_id ??= freshId(ed, "action");
+				}
+			},
+		},
+		c.style === 3
 			? { k: "url", label: "URL", kind: "text" }
 			: { k: "custom_id", label: "Custom ID", kind: "text" },
 		{ k: "disabled", label: "Disabled", kind: "check" },
@@ -156,6 +199,7 @@ const INPUT_TYPES: [number, string][] = [
 	[C.CHECKBOX_GROUP, "Checkbox group"],
 	[C.CHECKBOX, "Checkbox"],
 	[C.FILE_UPLOAD, "File upload"],
+	[C.COLOR_PICKER, "Color picker"],
 ];
 
 /** A modal input's fields (`pre`: "component/" under a label). */
@@ -208,6 +252,12 @@ function inputFields(ed: EditorState, c: Component, pre: string): Field[] {
 				{ k: pre + "custom_id", label: "Custom ID", kind: "text" },
 				{ k: pre + "value", label: "Checked", kind: "check" },
 			];
+		case C.COLOR_PICKER:
+			return [
+				{ k: pre + "custom_id", label: "Custom ID", kind: "text" },
+				{ k: pre + "default", label: "Starts as", kind: "color" },
+				req,
+			];
 		default:
 			return [
 				{ k: pre + "custom_id", label: "Custom ID", kind: "text" },
@@ -251,7 +301,21 @@ export function fieldsFor(ed: EditorState, path: string): Field[] {
 		];
 	if (path === "") return messageFields(ed);
 	if (/^embeds\/\d+$/.test(path)) return [];
-	if (/\/items\/\d+$/.test(path)) return imageFields();
+	if (/\/items\/\d+$/.test(path))
+		return componentAt(ed, path.replace(/\/items\/\d+$/, ""))?.type ===
+			C.COLLAPSIBLE
+			? foldFields()
+			: imageFields();
+	if (/\/groups\/\d+$/.test(path))
+		return [
+			{
+				k: "label",
+				label: "Group label",
+				kind: "text",
+				max: MAX_LABEL,
+				hint: "Shown above the group's items (optional)",
+			},
+		];
 	if (/\/options\/\d+$/.test(path))
 		return [
 			{
@@ -322,6 +386,31 @@ function messageFields(ed: EditorState): Field[] {
 	];
 }
 
+/** A collapsible's part's fields. */
+function foldFields(): Field[] {
+	return [
+		{
+			k: "label",
+			label: "Label",
+			kind: "text",
+			max: MAX_COLLAPSIBLE_TEXT,
+			hint: "Plain text, no markdown",
+		},
+		{
+			k: "description",
+			label: "Description",
+			kind: "text",
+			max: MAX_COLLAPSIBLE_TEXT,
+		},
+		{
+			k: "expanded",
+			label: "Open to start with",
+			kind: "check",
+			hint: "Each member opens and closes it for themselves",
+		},
+	];
+}
+
 /** A gallery image's or a thumbnail's fields. */
 function imageFields(): Field[] {
 	return [
@@ -352,6 +441,7 @@ function componentFields(ed: EditorState) {
 			],
 		],
 		[C.BUTTON, buttonFields.bind(null, ed)],
+		[C.MENU_ACTION_ITEM, menuItemFields.bind(null, ed)],
 		...[
 			C.STRING_SELECT,
 			C.USER_SELECT,
@@ -383,13 +473,16 @@ function componentFields(ed: EditorState) {
 					kind: "choice",
 					choices: [
 						[C.BUTTON, "A button"],
+						[C.OVERFLOW_MENU, "An overflow menu"],
 						[C.THUMBNAIL, "A thumbnail"],
 					],
 					set: (node, v) => {
 						node.accessory =
 							v === C.THUMBNAIL
 								? { type: C.THUMBNAIL, media: { url: IMAGE } }
-								: button(ed);
+								: v === C.OVERFLOW_MENU
+									? overflowMenu(ed)
+									: button(ed);
 					},
 				},
 			],

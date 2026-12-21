@@ -68,6 +68,8 @@ export function input(
 		case C.RADIO_GROUP:
 		case C.CHECKBOX_GROUP:
 			return { type, custom_id, options };
+		case C.COLOR_PICKER:
+			return { type, custom_id, default: 0x5865f2 };
 		default:
 			return { type, custom_id };
 	}
@@ -92,9 +94,51 @@ function option(ed: EditorState): Keyed {
 	return { label: `Option ${n}`, value: String(n) };
 }
 
+/** The document's collapsibles (at the top, or in a container). */
+function collapsibles(d: Doc): Component[] {
+	return (d.components ?? [])
+		.flatMap((c) => [c, ...(c.components ?? [])])
+		.filter((c) => c.type === C.COLLAPSIBLE);
+}
+
+/** A collapsible's part, numbered after the parts of the document's collapsibles. */
+function fold(ed: EditorState): Keyed {
+	const n = collapsibles(ed.doc).flatMap((c) => c.items ?? []).length + 1;
+	return { label: `Part ${n}`, components: [text()] };
+}
+
+/** An action for the open overflow menu (`link`: a link). */
+function menuItem(ed: EditorState, link: boolean): Component {
+	return link
+		? {
+				type: C.MENU_ACTION_ITEM,
+				style: 3,
+				label: "Link",
+				url: "https://example.com",
+			}
+		: {
+				type: C.MENU_ACTION_ITEM,
+				label: "Action",
+				custom_id: freshId(ed, "action"),
+			};
+}
+
+/** A new overflow menu: one group with one action. */
+export const overflowMenu = (ed: EditorState): Component => ({
+	type: C.OVERFLOW_MENU,
+	groups: [{ components: [menuItem(ed, false)] }],
+});
+
 const LAYOUT: Item[] = [
 	{ name: "Text", make: () => text() },
 	{ name: "Container", make: () => ({ type: C.CONTAINER, components: [] }) },
+	{
+		name: "Collapsible",
+		make: () => ({
+			type: C.COLLAPSIBLE,
+			items: [{ label: "Part 1", components: [text()] }],
+		}),
+	},
 	{
 		name: "Separator",
 		make: () => ({ type: C.SEPARATOR, divider: true, spacing: 1 }),
@@ -107,6 +151,10 @@ function interactiveItems(ed: EditorState): Item[] {
 	return [
 		{ name: "Button", make: button.bind(null, ed) },
 		{ name: "Select menu", make: () => row(stringSelect(ed)) },
+		// an overflow menu goes where a button goes (components v2 only)
+		...(isV2(ed.doc)
+			? [{ name: "Overflow menu", make: () => overflowMenu(ed) }]
+			: []),
 	];
 }
 
@@ -156,6 +204,7 @@ const FIELD_TEMPLATES: FieldTemplate[] = [
 	["Radio group", "Choose one", C.RADIO_GROUP],
 	["Checkboxes", "Choose", C.CHECKBOX_GROUP],
 	["Checkbox", "Agree", C.CHECKBOX],
+	["Color picker", "Color", C.COLOR_PICKER],
 	["File upload", "File", C.FILE_UPLOAD],
 ];
 
@@ -197,6 +246,17 @@ export function palette(ed: EditorState): [string, Item[]][] {
 	const sel = ed.open ? find(ed.doc, ed.open)?.part : undefined;
 	if (sel && "type" in sel && sel.type === C.STRING_SELECT)
 		groups.push(["Select menu", optionItems(ed)]);
+	if (sel && "type" in sel && sel.type === C.OVERFLOW_MENU)
+		groups.push([
+			"Overflow menu",
+			[
+				{ name: "Action", make: () => menuItem(ed, false) },
+				{ name: "Link", make: () => menuItem(ed, true) },
+			],
+		]);
+	// a part for a collapsible the message has
+	if (collapsibles(ed.doc).length)
+		groups.push(["Collapsible", [{ name: "Part", make: () => fold(ed) }]]);
 	return groups;
 }
 

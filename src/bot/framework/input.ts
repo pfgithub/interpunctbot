@@ -18,7 +18,9 @@ export type Field =
 	| { kind: "files"; values: string[] }
 	| { kind: "radio"; value: string | null }
 	| { kind: "checkboxes"; values: string[] }
-	| { kind: "checkbox"; value: boolean };
+	| { kind: "checkbox"; value: boolean }
+	/** 0xRRGGBB; null if an optional picker was left empty */
+	| { kind: "color"; value: number | null };
 
 type Resolved = d.APIInteractionDataResolved;
 
@@ -80,6 +82,10 @@ export class Input {
 	}
 	checked(key: string): boolean {
 		return this.field(key, "checkbox").value;
+	}
+	/** a color picker's color, 0xRRGGBB; null if it was left empty */
+	color(key: string): number | null {
+		return this.field(key, "color").value;
 	}
 	/**
 	 * The ids chosen in an entity select: the select that was used, or with `key` a
@@ -164,6 +170,8 @@ function fieldOf(c: d.ModalSubmitComponent): Field | undefined {
 			return { kind: "checkboxes", values: c.values };
 		case T.Checkbox:
 			return { kind: "checkbox", value: c.value };
+		case T.ColorPicker:
+			return { kind: "color", value: c.value };
 		default:
 			return undefined;
 	}

@@ -488,6 +488,91 @@ describe("components", () => {
 		expect(html).toContain('data-index="2"><span>Form</span>');
 	});
 
+	it("components v2: collapsible and overflow menu", () => {
+		const html = draw([
+			{
+				type: 24,
+				items: [
+					{
+						label: "Open",
+						description: "shown",
+						expanded: true,
+						components: [
+							{
+								type: 1,
+								components: [
+									{ type: 2, label: "Go", custom_id: "g" },
+								],
+							},
+						],
+					},
+					{
+						label: "Closed",
+						components: [{ type: 10, content: "inside" }],
+					},
+				],
+			},
+			{
+				type: 1,
+				components: [
+					{ type: 2, label: "Save", custom_id: "s" },
+					{
+						type: 25,
+						groups: [
+							{
+								components: [
+									{
+										type: 26,
+										label: "Rename",
+										custom_id: "r",
+									},
+								],
+							},
+							{
+								label: "Can't be undone",
+								components: [
+									{
+										type: 26,
+										label: "Remove",
+										custom_id: "x",
+										style: 2,
+									},
+									{
+										type: 26,
+										label: "Site",
+										style: 3,
+										url: "https://x",
+									},
+								],
+							},
+						],
+					},
+				],
+			},
+		]);
+		expect(html).toContain(
+			'<details class="collapsible-item" open><summary>',
+		);
+		expect(html).toContain(
+			'<span class="collapsible-description">shown</span>',
+		);
+		expect(html).toContain('<details class="collapsible-item"><summary>');
+		expect(html).toContain('data-act="toggle-menu"');
+		expect(html).toContain(
+			'<div class="menu-group-label">Can&#39;t be undone</div>',
+		);
+		// a collapsible's button and the menu's items are numbered with the row's buttons
+		expect(html).toContain('data-index="1"><span>Go</span>');
+		expect(html).toContain('data-index="2"><span>Save</span>');
+		expect(html).toContain(
+			'class="menu-item menu-default" data-act="click" data-msg="m1" data-index="3"',
+		);
+		expect(html).toContain(
+			'class="menu-item menu-danger" data-act="click" data-msg="m1" data-index="4"',
+		);
+		expect(html).toContain('<a class="menu-item" href="https://x"');
+	});
+
 	it("an unknown component says so", () => {
 		expect(draw([{ type: 99 }])).toContain("component type 99");
 	});
@@ -628,6 +713,11 @@ describe("modals", () => {
 						options: [{ label: "A", value: "a", default: true }],
 					}),
 					label("Agree", { type: 23, custom_id: "a", value: true }),
+					label("Color", {
+						type: 28,
+						custom_id: "k",
+						default: 0x5865f2,
+					}),
 				],
 			},
 			entities,
@@ -667,6 +757,12 @@ describe("modals", () => {
 		expect(html).toContain(
 			'<input type="checkbox" name="Agree" data-type="23" checked><span>Agree</span>',
 		);
+		// a color picker: a swatch beside the #RRGGBB that's sent
+		expect(html).toContain(
+			'<input type="color" class="color-swatch" value="#5865F2"',
+		);
+		expect(html).toContain('data-type="28"');
+		expect(html).toContain('value="#5865F2" pattern="#?[0-9a-fA-F]{6}"');
 	});
 
 	it("an old modal: action rows of text inputs", () => {

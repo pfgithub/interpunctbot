@@ -299,15 +299,27 @@ export class Interactions {
 			);
 	}
 
-	/** A user clicks a button on `message`. */
+	/**
+	 * A user clicks a button on `message`, or chooses an item of an overflow menu (both send
+	 * their custom_id; component_type says which).
+	 */
 	clickButton(shown: FakeMessage, user: FakeUser, customId: string) {
 		this.requireComponent(shown, customId);
 		const message = this.stored(shown);
+		const pressed = allComponents(shown.components as Component[]).find(
+			(c) => c.custom_id === customId,
+		);
 		return this.interact(
 			InteractionType.MessageComponent,
 			this.fake.channels.get(message.channel_id)!,
 			user,
-			{ custom_id: customId, component_type: ComponentType.Button },
+			{
+				custom_id: customId,
+				component_type:
+					pressed?.type === ComponentType.MenuActionItem
+						? ComponentType.MenuActionItem
+						: ComponentType.Button,
+			},
 			{ message },
 		);
 	}

@@ -34,6 +34,7 @@ import {
 import {
 	dropSpots,
 	find,
+	isFold,
 	isModal,
 	kindOf,
 	isSelect,
@@ -236,8 +237,9 @@ function textBox(
 	};
 }
 
+/** A button, or an overflow menu (with its items under it while it's open). */
 function buttonBox(canvas: Canvas, c: Part, where: Where, cx: Ctx): Box {
-	return leaf(
+	const b = leaf(
 		canvas,
 		id(c),
 		renderLeaf(c, cx.m, cx.hooks.ctx),
@@ -248,6 +250,125 @@ function buttonBox(canvas: Canvas, c: Part, where: Where, cx: Ctx): Box {
 			drag: true,
 		},
 	);
+	if (c.type === C.OVERFLOW_MENU && cx.s.open === id(c))
+		b.kids.push(menuDropdown(canvas, c, b.w, b.h, cx));
+	return b;
+}
+
+/** How wide an open overflow menu is drawn. */
+const MENU_W = 240;
+
+/**
+ * An open overflow menu's groups, under its ⋯ (right-aligned, as Discord opens it): each
+ * group's label (clicked to edit it), then its items, each dragged on its own.
+ */
+function menuDropdown(
+	canvas: Canvas,
+	menu: Part,
+	w: number,
+	top: number,
+	cx: Ctx,
+): Box {
+	const kids: Box[] = [];
+	const inner = MENU_W - 8;
+	let y = 4;
+	for (const g of (menu.groups ?? []) as Item[]) {
+		const head = leaf(
+			canvas,
+			id(g),
+			`<div class="ed-menu-group${g.label ? "" : " unlabeled"}">${escapeHtml(g.label || "Group")}</div>`,
+			inner,
+			"top",
+			{ x: 4, y, w: inner, click: id(g) },
+		);
+		kids.push(head);
+		y += head.h;
+		for (const o of g.components ?? []) {
+			const html = `<div class="ed-option${o.style === 2 ? " ed-danger" : ""}">${o.emoji?.name ? `<span>${escapeHtml(o.emoji.name)}</span>` : ""}<div><div class="ed-option-label">${escapeHtml(o.label ?? "")}${o.url ? " ↗" : ""}</div>${o.description ? `<div class="ed-option-desc">${escapeHtml(o.description)}</div>` : ""}</div></div>`;
+			const b = leaf(canvas, id(o), html, inner, "top", {
+				x: 4,
+				y,
+				w: inner,
+				click: id(o),
+				drag: true,
+			});
+			kids.push(b);
+			y += b.h + 2;
+		}
+		y += 4;
+	}
+	return {
+		id: `${id(menu)}-menu`,
+		x: w - MENU_W,
+		y: top + 4,
+		w: MENU_W,
+		h: y,
+		html: '<div class="ed-menu"></div>',
+		where: "top",
+		kids,
+		top: true,
+	};
+}
+
+/**
+ * A collapsible: each part's label (and description) with what it holds under it, always
+ * shown (the chevron says whether Discord shows it open). A part is dragged by its label.
+ */
+function collapsibleBox(
+	canvas: Canvas,
+	c: Part,
+	width: number,
+	where: Where,
+	cx: Ctx,
+): Box {
+	const kids: Box[] = [];
+	let y = 0;
+	for (const it of (c.items ?? []) as Item[]) {
+		const head =
+			`<div class="ed-fold-head"><span class="collapsible-head"><span class="collapsible-label">${escapeHtml(it.label || "Part")}</span>` +
+			`${it.description ? `<span class="collapsible-description">${escapeHtml(it.description)}</span>` : ""}</span>` +
+			`<span class="chevron">${it.expanded ? "▾" : "▸"}</span></div>`;
+		const headH = measure(canvas, head, width, where).h;
+		const body = blockList(
+			canvas,
+			it.components ?? [],
+			width - 24,
+			where,
+			cx,
+			it as Part,
+		);
+		const h = headH + body.h + 12;
+		kids.push({
+			id: id(it),
+			x: 0,
+			y,
+			w: width,
+			h,
+			html: `<div class="ed-fold">${head}</div>`,
+			where,
+			click: id(it),
+			drag: true,
+			kids: body.boxes.map((b) => ({
+				...b,
+				x: b.x + 12,
+				y: b.y + headH,
+			})),
+		});
+		y += h;
+	}
+	return {
+		id: id(c),
+		x: 0,
+		y: 0,
+		w: width,
+		h: Math.max(y, 1),
+		html: '<div class="collapsible ed-collapsible"></div>',
+		where,
+		click: id(c),
+		drag: true,
+		grip: true,
+		kids,
+	};
 }
 
 /** A row: its buttons left to right (wrapping), or its select. */
@@ -542,6 +663,8 @@ function blockBox(
 			return galleryBox(canvas, c, width);
 		case C.CONTAINER:
 			return containerBox(canvas, c, width, cx);
+		case C.COLLAPSIBLE:
+			return collapsibleBox(canvas, c, width, where, cx);
 		case C.SEPARATOR: {
 			const large = c.spacing === 2;
 			return {
@@ -942,19 +1065,15 @@ function slotSpan(
 	const self = boxAt(boxes, key);
 	const at = find(doc, key);
 	if (!self || !at) return [0, 0];
-	// the list its block is in: a container's, or the message's or modal's own
-	let holder = at.owner;
-	while (holder && holder.type !== C.CONTAINER)
-		holder = find(doc, holder._k!)?.owner ?? null;
-	const c = holder ? boxAt(boxes, holder._k!) : undefined;
-	const list = listSpan(doc, c);
+	const holder = holderOf(doc, at.owner);
+	const list = listSpan(doc, holder ? boxAt(boxes, holder._k!) : undefined);
 	const o = at.owner;
 	const items = o?.type === C.MEDIA_GALLERY ? o.items : o?.components;
 	const among =
 		!!o &&
 		(o.type === C.ROW || o.type === C.MEDIA_GALLERY) &&
 		(items?.length ?? 0) > 1;
-	if (o?.type === C.STRING_SELECT) return [self.x, self.x + self.w];
+	if (selfWide(doc, o)) return [self.x, self.x + self.w];
 	// a button or image can also go beside a text, as a section's accessory: its slot is the
 	// right end of the list, and the other block slots stop short of it, so dragging right
 	// (not up or down) is what makes a section
@@ -966,6 +1085,26 @@ function slotSpan(
 	if (!among) return besideText ? [list[0], zone] : list;
 	const last = at.index === (items?.length ?? 0) - 1;
 	return [self.x, last ? list[1] : self.x + self.w];
+}
+
+/**
+ * What holds the list a block is in: a container or a collapsible's part (null: the message's
+ * or modal's own list).
+ */
+function holderOf(doc: Doc, owner: Part | null): Part | null {
+	let holder = owner;
+	while (holder && holder.type !== C.CONTAINER && !isFold(doc, holder))
+		holder = find(doc, holder._k!)?.owner ?? null;
+	return holder;
+}
+
+/** Whether what `o` holds is as wide as itself: a select's option, a menu's item, a collapsible's part. */
+function selfWide(doc: Doc, o: Part | null): boolean {
+	return (
+		o?.type === C.STRING_SELECT ||
+		o?.type === C.COLLAPSIBLE ||
+		(!!o && !("type" in o) && !isFold(doc, o))
+	);
 }
 
 /** The x span of the list a block is in: its container's, or the message's or modal's own. */

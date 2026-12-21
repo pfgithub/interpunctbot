@@ -1,10 +1,10 @@
 // Components v2 messages (Discord's IS_COMPONENTS_V2): a message made only of blocks of
-// text, sections, containers, media and rows of buttons or a select, instead of content,
-// embeds and action rows.
+// text, sections, containers, collapsibles, media and rows of buttons, overflow menus or a
+// select, instead of content, embeds and action rows.
 //
 // The texts are Text, as in legacy messages, and their pings go into allowed_mentions the
-// same way. Buttons and selects carry custom_ids or element messages and get the same
-// `#<index>#` position prefix, counted over the whole layout.
+// same way. Buttons, selects and overflow menu items carry custom_ids or element messages
+// and get the same `#<index>#` position prefix, counted over the whole layout.
 //
 // A message sent with the flag keeps it: it can't become a legacy message again. A legacy
 // message can become a layout when an edit clears its content and embeds, which every
@@ -12,6 +12,8 @@
 // a message it posted as a legacy one.
 
 import {
+	MAX_COLLAPSIBLE_ITEMS,
+	MAX_COLLAPSIBLE_TEXT,
 	MAX_COMPONENTS,
 	MAX_GALLERY_ITEMS,
 	MAX_LAYOUT_TEXT,
@@ -28,8 +30,11 @@ import {
 	wireAttachments,
 	wireComponent,
 	wireMentions,
+	wireOverflowMenu,
 	type Button,
-	type Row,
+	type LayoutRow,
+	type MenuItem,
+	type OverflowMenu,
 	type Upload,
 	type WireMessage,
 } from "./message";
@@ -45,26 +50,46 @@ export type Media = {
 
 export type Thumbnail = Media & { type: "thumbnail" };
 
-/** What a container may hold: every block but another container. */
-export type InnerBlock<M> =
+/** What a collapsible's item may hold: every block but a container or a collapsible. */
+export type ItemBlock<M> =
 	| { type: "text"; text: Text }
-	/** 1–3 texts beside a button or a thumbnail */
+	/** 1–3 texts beside a button, an overflow menu or a thumbnail */
 	| {
 			type: "section";
 			texts: Text[];
-			accessory: Button<M> | Thumbnail;
+			accessory: Button<M> | OverflowMenu<M> | Thumbnail;
 	  }
 	/** 1–10 images or videos */
 	| { type: "gallery"; items: Media[] }
 	/** an uploaded file of this message, by name */
 	| { type: "file"; name: string; spoiler?: boolean }
 	| { type: "separator"; divider?: boolean; spacing?: "small" | "large" }
-	| { type: "row"; row: Row<M> }
+	| { type: "row"; row: LayoutRow<M> }
 	/**
 	 * a row of a posted message as Discord gave it, custom ids and all: what Edit message
 	 * keeps of the bot's own rows (role buttons, a ticket's Close and rank menu)
 	 */
 	| { type: "kept"; json: unknown };
+
+/**
+ * One part of a collapsible: a label (and a description under it) that each member opens or
+ * closes for themselves, on their own screen; it sends the bot nothing.
+ */
+export type CollapsibleItem<M> = {
+	/** plain text, at most 100 characters */
+	label: PlainLike;
+	/** plain text, at most 100 characters */
+	description?: PlainLike;
+	/** open when the message is shown (Discord's default: closed) */
+	expanded?: boolean;
+	blocks: ItemBlock<M>[];
+};
+
+/** What a container may hold: every block but another container. */
+export type InnerBlock<M> =
+	| ItemBlock<M>
+	/** 1–10 items */
+	| { type: "collapsible"; items: CollapsibleItem<M>[] };
 
 export type Block<M> =
 	| InnerBlock<M>
@@ -102,14 +127,14 @@ export function layout<M = never>(
 }
 
 /** A block of markdown; a string is escaped. */
-export function textBlock(text: TextLike): InnerBlock<never> {
+export function textBlock(text: TextLike): ItemBlock<never> {
 	return { type: "text", text: textOf(text) };
 }
 
 export function section<M = never>(
 	texts: TextLike | TextLike[],
-	accessory: Button<M> | Thumbnail,
-): InnerBlock<M> {
+	accessory: Button<M> | OverflowMenu<M> | Thumbnail,
+): ItemBlock<M> {
 	const list = Array.isArray(texts) ? texts : [texts];
 	return { type: "section", texts: list.map((t) => textOf(t)), accessory };
 }
@@ -128,7 +153,7 @@ export function container<M = never>(
 	return { type: "container", ...opts, blocks };
 }
 
-export function gallery(items: (string | Media)[]): InnerBlock<never> {
+export function gallery(items: (string | Media)[]): ItemBlock<never> {
 	return {
 		type: "gallery",
 		items: items.map((m) => (typeof m === "string" ? { url: m } : m)),
@@ -138,18 +163,24 @@ export function gallery(items: (string | Media)[]): InnerBlock<never> {
 export function file(
 	name: string,
 	opts: { spoiler?: boolean } = {},
-): InnerBlock<never> {
+): ItemBlock<never> {
 	return { type: "file", name, ...opts };
 }
 
 export function separator(
 	opts: { divider?: boolean; spacing?: "small" | "large" } = {},
-): InnerBlock<never> {
+): ItemBlock<never> {
 	return { type: "separator", ...opts };
 }
 
-export function row<M = never>(...components: Row<M>): InnerBlock<M> {
+export function row<M = never>(...components: LayoutRow<M>): ItemBlock<M> {
 	return { type: "row", row: components };
+}
+
+export function collapsible<M = never>(
+	...items: CollapsibleItem<M>[]
+): InnerBlock<M> {
+	return { type: "collapsible", items };
 }
 
 /** Replaces each `on` with the custom_id `encode` gives it. */
@@ -157,19 +188,42 @@ export function resolveLayoutActions<M>(
 	l: Layout<M>,
 	encode: (on: M) => string,
 ): Layout {
-	const inner = (b: InnerBlock<M>): InnerBlock<never> => {
+	const menu = (m: OverflowMenu<M>): OverflowMenu<never> => ({
+		...m,
+		groups: m.groups.map((g) => ({
+			...g,
+			items: g.items.map((item): MenuItem<never> => {
+				if (!("on" in item)) return item;
+				const { on, ...rest } = item;
+				return { ...rest, customId: encode(on) };
+			}),
+		})),
+	});
+	const control = (c: LayoutRow<M>[number]) =>
+		c.type === "overflowMenu" ? menu(c) : resolveAction(c, encode);
+	const item = (b: ItemBlock<M>): ItemBlock<never> => {
 		if (b.type === "row")
 			return {
 				...b,
-				row: b.row.map((c) => resolveAction(c, encode)) as Row<never>,
+				row: b.row.map(control) as LayoutRow<never>,
 			};
-		if (b.type === "section" && b.accessory.type === "button")
+		if (b.type === "section" && b.accessory.type !== "thumbnail")
 			return {
 				...b,
-				accessory: resolveAction(b.accessory, encode) as Button<never>,
+				accessory: control(b.accessory) as Button<never>,
 			};
-		return b as InnerBlock<never>;
+		return b as ItemBlock<never>;
 	};
+	const inner = (b: InnerBlock<M>): InnerBlock<never> =>
+		b.type === "collapsible"
+			? {
+					...b,
+					items: b.items.map((x) => ({
+						...x,
+						blocks: x.blocks.map(item),
+					})),
+				}
+			: item(b);
 	return {
 		...l,
 		layout: l.layout.map((b) =>
@@ -291,38 +345,85 @@ class LayoutWriter {
 	}
 
 	private section(
-		b: Extract<InnerBlock<never>, { type: "section" }>,
+		b: Extract<ItemBlock<never>, { type: "section" }>,
 	): d.APISectionComponent {
 		if (b.texts.length < 1 || b.texts.length > MAX_SECTION_TEXTS)
 			throw new Error(`a section has 1 to ${MAX_SECTION_TEXTS} texts`);
-		this.count += 2; // the section and its accessory
+		this.count++;
 		const components = b.texts.map((t) => this.text(t));
-		const accessory: d.APISectionAccessoryComponent =
-			b.accessory.type === "thumbnail"
-				? {
-						type: d.ComponentType.Thumbnail,
-						...this.media(b.accessory),
-					}
-				: (wireComponent(
-						b.accessory,
-						this.index++,
-					) as d.APIButtonComponent);
+		const a = b.accessory;
+		let accessory: d.APISectionAccessoryComponent;
+		if (a.type === "thumbnail") {
+			this.count++;
+			accessory = { type: d.ComponentType.Thumbnail, ...this.media(a) };
+		} else accessory = this.control(a) as d.APISectionAccessoryComponent;
 		return { type: d.ComponentType.Section, components, accessory };
 	}
 
+	/** A button, select or overflow menu, counted and numbered. */
+	private control(
+		c: LayoutRow<never>[number],
+	): d.APIComponentInMessageActionRow {
+		if (c.type !== "overflowMenu") {
+			this.count++;
+			return wireComponent(c, this.index++);
+		}
+		const json = wireOverflowMenu(c, () => this.index++);
+		// the menu and each of its items
+		this.count += 1 + json.groups.flatMap((g) => g.components).length;
+		return json;
+	}
+
 	private row(
-		b: Extract<InnerBlock<never>, { type: "row" }>,
+		b: Extract<ItemBlock<never>, { type: "row" }>,
 	): d.APIComponentInContainer {
 		checkRow(b.row);
-		this.count += 1 + b.row.length;
+		this.count++;
 		return {
 			type: d.ComponentType.ActionRow,
-			components: b.row.map((c) => wireComponent(c, this.index++)),
+			components: b.row.map((c) => this.control(c)),
+		};
+	}
+
+	private collapsible(
+		b: Extract<InnerBlock<never>, { type: "collapsible" }>,
+	): d.APICollapsibleComponent {
+		if (b.items.length < 1 || b.items.length > MAX_COLLAPSIBLE_ITEMS)
+			throw new Error(
+				`a collapsible has 1 to ${MAX_COLLAPSIBLE_ITEMS} items`,
+			);
+		// the collapsible counts, its items don't (their blocks do)
+		this.count++;
+		return {
+			type: d.ComponentType.Collapsible,
+			items: b.items.map((x) => {
+				if (x.blocks.length < 1)
+					throw new Error(
+						"a collapsible's item has 1 or more blocks",
+					);
+				return {
+					...plainField("label", x.label, MAX_COLLAPSIBLE_TEXT),
+					...plainField(
+						"description",
+						x.description,
+						MAX_COLLAPSIBLE_TEXT,
+					),
+					...optional("expanded", x.expanded),
+					components: x.blocks.map(
+						(i) => this.item(i) as d.APIComponentInCollapsibleItem,
+					),
+				};
+			}),
 		};
 	}
 
 	/** A block that can be in a container. */
 	private inner(b: InnerBlock<never>): d.APIComponentInContainer {
+		return b.type === "collapsible" ? this.collapsible(b) : this.item(b);
+	}
+
+	/** A block that can be in a collapsible's item. */
+	private item(b: ItemBlock<never>): d.APIComponentInContainer {
 		switch (b.type) {
 			case "text":
 				return this.text(b.text);
@@ -364,7 +465,12 @@ class LayoutWriter {
 			case "kept": {
 				const json =
 					b.json as d.APIActionRowComponent<d.APIComponentInMessageActionRow>;
-				this.count += 1 + (json.components?.length ?? 0);
+				this.count += 1;
+				for (const c of json.components ?? [])
+					this.count +=
+						c.type === d.ComponentType.OverflowMenu
+							? 1 + c.groups.flatMap((g) => g.components).length
+							: 1;
 				return json;
 			}
 		}

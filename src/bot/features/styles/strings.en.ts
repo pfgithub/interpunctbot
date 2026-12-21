@@ -356,7 +356,7 @@ A second paragraph after an empty line.`,
 	/** the layouts topic (layouts.ts) */
 	layouts: {
 		summary:
-			"components v2: containers with and without an accent color, text, separators, sections with a thumbnail or a button, galleries of 1 to 10, a file, rows, spoilers, a confirmation",
+			"components v2: containers with and without an accent color, text, separators, sections with a thumbnail or a button, galleries of 1 to 10, a file, rows, spoilers, a confirmation, collapsibles and overflow menus",
 		/** alt text of a default avatar, 1 to 6 */
 		avatar: (n: number) => plain`Discord's default avatar number ${n}`,
 		successMarker: "The success marker, a green check",
@@ -418,6 +418,23 @@ A second paragraph after an empty line.`,
 		deleteQuestion: md`**Delete the last 25 messages in this channel?**`,
 		noUndo: "Pinned messages are kept. You can't undo this.",
 		delete: "Delete 25 messages",
+		foldsLabel:
+			"collapsibles (one open to start with) and overflow menus: beside a text, in a row, with a group label, a danger item and a link",
+		menuSection: md`**A section with an overflow menu**: an item and its other actions`,
+		rename: "Rename",
+		renameDescription: "A menu item's description",
+		duplicate: "Duplicate",
+		dangerZone: "Can't be undone",
+		website: "The website",
+		menuRow: md`-# Below: a button and an overflow menu in one row.`,
+		foldOpen: "A part that starts open",
+		foldOpenDescription: "A part's description, under its label",
+		foldOpenBody: md`Each member opens and closes a part on their own screen, without telling inter·punct.`,
+		foldClosed: "A closed part with a row",
+		foldClosedBody:
+			"A text display and a button inside a collapsible's part.",
+		foldInContainer: "A collapsible inside a container",
+		foldInContainerBody: md`-# Subtext in a part of a collapsible inside a container.`,
 	},
 	/** the interactions topic (interactions.ts) */
 	interactions: {
@@ -458,6 +475,9 @@ Updated in place ${String(n.updates)} ${plural(n.updates, { one: "time", other: 
 		none: "(none)",
 		checked: "checked",
 		notChecked: "not checked",
+		/** a color picker's color, as #RRGGBB */
+		color: (rgb: number) =>
+			plain`#${rgb.toString(16).padStart(6, "0").toUpperCase()}`,
 		/** the "text" form */
 		text: {
 			title: "Text inputs and a select menu",
@@ -487,7 +507,7 @@ Updated in place ${String(n.updates)} ${plural(n.updates, { one: "time", other: 
 		},
 		/** the "choices" form */
 		choices: {
-			title: "Radio group, checkbox group, checkbox",
+			title: "Radio group, checkboxes, color picker",
 			intro: "Choices: one of a radio group, any of a checkbox group.",
 			radio: "Radio group",
 			small: "Small",
@@ -502,6 +522,8 @@ Updated in place ${String(n.updates)} ${plural(n.updates, { one: "time", other: 
 				basil: "Basil",
 			},
 			checkbox: "Checkbox",
+			color: "Color picker",
+			colorDescription: "It isn't required, so it can be left empty",
 		},
 	},
 });

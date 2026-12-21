@@ -141,7 +141,7 @@ describe("editor checks", () => {
 			"A select has no options.",
 			"A container is empty: drag something into it.",
 			"A section has 1 to 3 texts.",
-			"A section needs a button or thumbnail beside it.",
+			"A section needs a button, overflow menu or thumbnail beside it.",
 			"A section has 1 to 3 texts.",
 			'The button "Nameless" has no custom ID.',
 			"A button has no label or emoji.",

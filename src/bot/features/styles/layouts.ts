@@ -1,14 +1,17 @@
 // Style samples of components v2 messages (layouts): containers with and without an
 // accent color, text, separators, sections, galleries, a file, rows inside and outside a
-// container, spoilers, and the confirmation before an act with no undo (plans/ux-style.md rule 10).
+// container, spoilers, the confirmation before an act with no undo (plans/ux-style.md rule
+// 10), and collapsibles and overflow menus.
 
 import {
 	button,
+	collapsible,
 	container,
 	file,
 	gallery,
 	layout,
 	mention,
+	overflowMenu,
 	row,
 	section,
 	select,
@@ -230,6 +233,77 @@ function confirmationSample(ctx: GuildCtx, label: Text): Layout {
 	]);
 }
 
+function foldsAndMenusSample(ctx: GuildCtx, label: Text): Layout {
+	const l = ctx.guildT.styles.layouts;
+	return layout([
+		textBlock(label),
+		container({ accent: BLURPLE }, [
+			section(
+				l.menuSection,
+				overflowMenu(
+					{
+						items: [
+							{
+								label: l.rename,
+								description: l.renameDescription,
+								emoji: "✏️",
+								customId: press("Rename"),
+							},
+							{
+								label: l.duplicate,
+								customId: press("Duplicate"),
+							},
+						],
+					},
+					{
+						label: l.dangerZone,
+						items: [
+							{
+								label: l.remove,
+								danger: true,
+								customId: press("Remove"),
+							},
+						],
+					},
+				),
+			),
+			textBlock(l.menuRow),
+			row(
+				button({
+					label: l.save,
+					style: "primary",
+					customId: press("Save"),
+				}),
+				overflowMenu({
+					items: [
+						{ label: l.preview, customId: press("Preview") },
+						{ label: l.website, url: "https://interpunct.info" },
+					],
+				}),
+			),
+			collapsible({
+				label: l.foldInContainer,
+				blocks: [textBlock(l.foldInContainerBody)],
+			}),
+		]),
+		collapsible(
+			{
+				label: l.foldOpen,
+				description: l.foldOpenDescription,
+				expanded: true,
+				blocks: [textBlock(l.foldOpenBody)],
+			},
+			{
+				label: l.foldClosed,
+				blocks: [
+					textBlock(l.foldClosedBody),
+					row(button({ label: l.next, customId: press("Next") })),
+				],
+			},
+		),
+	]);
+}
+
 export const layoutsTopic: Topic = {
 	summary: (t) => t.styles.layouts.summary,
 	samples: (t) => {
@@ -240,6 +314,7 @@ export const layoutsTopic: Topic = {
 			messageSample(l.fileLabel, fileAndSpoilerSample),
 			messageSample(l.noContainerLabel, noContainerSample),
 			messageSample(l.confirmationLabel, confirmationSample),
+			messageSample(l.foldsLabel, foldsAndMenusSample),
 		];
 	},
 };

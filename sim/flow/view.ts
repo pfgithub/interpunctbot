@@ -34,21 +34,32 @@ export type Component = {
 	content?: string;
 	description?: string;
 	media?: { url: string };
-	items?: {
-		media: { url: string };
-		description?: string;
-		spoiler?: boolean;
-	}[];
+	/** a gallery's images, or a collapsible's parts */
+	items?: ComponentItem[];
+	/** an overflow menu's groups of action items */
+	groups?: { label?: string; components: Component[] }[];
 	file?: { url: string };
 	spacing?: number;
 	divider?: boolean;
 	accent_color?: number | null;
 	spoiler?: boolean;
 	value?: string | boolean;
+	/** a checkbox's, or a color picker's color (0xRRGGBB) */
+	default?: boolean | number;
 	required?: boolean;
 	min_length?: number;
 	max_length?: number;
 	file_types?: string[];
+};
+
+/** A media gallery's image (`media`), or a collapsible's part (`label` and `components`). */
+type ComponentItem = {
+	media?: { url: string };
+	description?: string;
+	spoiler?: boolean;
+	label?: string;
+	expanded?: boolean;
+	components?: Component[];
 };
 
 export type Embed = {
@@ -135,7 +146,18 @@ export const COMPONENT = {
 	RADIO_GROUP: 21,
 	CHECKBOX_GROUP: 22,
 	CHECKBOX: 23,
+	COLLAPSIBLE: 24,
+	OVERFLOW_MENU: 25,
+	MENU_ACTION_ITEM: 26,
+	COLOR_PICKER: 28,
 } as const;
+
+/** An overflow menu item's style by its number, as a word. */
+export const MENU_ITEM_STYLE: Readonly<Record<number, string>> = {
+	1: "default",
+	2: "danger",
+	3: "link",
+};
 
 /** A button's style by its number, as a word. */
 export const BUTTON_STYLE: Readonly<Record<number, string>> = {
@@ -186,14 +208,32 @@ export function nameOf(names: Names, id: string): string | undefined {
 	return Object.hasOwn(names, id) ? names[id]!.name : undefined;
 }
 
-/** Every component, nested ones (rows, sections' accessories, labels) included. */
+/**
+ * Every component, nested ones (rows, sections' accessories, labels, collapsibles' parts,
+ * overflow menus' items) included.
+ */
 export function allComponents(list: Component[]): Component[] {
 	return list.flatMap((c) => [
 		c,
 		...allComponents(c.components ?? []),
 		...(c.accessory ? allComponents([c.accessory]) : []),
 		...(c.component ? allComponents([c.component]) : []),
+		...(c.items ?? []).flatMap((i) => allComponents(i.components ?? [])),
+		...(c.groups ?? []).flatMap((g) => allComponents(g.components)),
 	]);
+}
+
+const PRESSABLE: readonly number[] = [
+	COMPONENT.BUTTON,
+	COMPONENT.MENU_ACTION_ITEM,
+];
+
+/**
+ * Whether a component is pressed: a button, or an overflow menu's item (both send their
+ * custom_id). A flow's `click: n` counts these, in the message's order.
+ */
+export function pressable(c: Component): boolean {
+	return PRESSABLE.includes(c.type);
 }
 
 /** A button's text: its label, or its emoji. */
@@ -203,14 +243,15 @@ export function buttonText(b: Component): string {
 	return [emoji, b.label ?? ""].filter((x) => x).join(" ");
 }
 
-/** The button `text` names: by label, emoji, label with emoji, or custom_id. */
+/**
+ * The button (or overflow menu item) `text` names: by label, emoji, label with emoji, or
+ * custom_id.
+ */
 export function findButton(
 	m: { components: Component[] },
 	text: string,
 ): Component | undefined {
-	const buttons = allComponents(m.components).filter(
-		(c) => c.type === COMPONENT.BUTTON,
-	);
+	const buttons = allComponents(m.components).filter(pressable);
 	return (
 		buttons.find((b) => b.label === text) ??
 		buttons.find((b) => buttonText(b) === text) ??
@@ -272,7 +313,11 @@ function messageParts(m: ViewMessage, names: Names): string[] {
 			parts.push(`[file ${c.file?.url ?? ""}]`);
 		else if (c.type === COMPONENT.MEDIA_GALLERY)
 			parts.push(
-				`[gallery: ${(c.items ?? []).map((i) => i.media.url).join(", ")}]`,
+				`[gallery: ${(c.items ?? []).map((i) => i.media?.url ?? "").join(", ")}]`,
+			);
+		else if (c.type === COMPONENT.COLLAPSIBLE)
+			parts.push(
+				`[collapsible: ${(c.items ?? []).map((i) => i.label ?? "").join(" / ")}]`,
 			);
 	}
 	for (const a of m.attachments) parts.push(`[attachment ${a.filename}]`);
@@ -286,12 +331,16 @@ function messageParts(m: ViewMessage, names: Names): string[] {
 }
 
 /**
- * One button or select as text: "[Label]", a link button "[Label](<url>)", "(off)" after a
- * disabled one, a select "⟨select: placeholder⟩".
+ * One button, select or overflow menu as text: "[Label]", a link button "[Label](<url>)",
+ * "(off)" after a disabled one, a select "⟨select: placeholder⟩", a menu "⟨⋯ [A] [B]⟩".
  */
 export function controlText(c: Component): string {
-	if (c.type !== COMPONENT.BUTTON)
-		return `⟨select: ${c.placeholder ?? c.custom_id ?? ""}⟩`;
+	if (c.type === COMPONENT.OVERFLOW_MENU)
+		return `⟨⋯ ${(c.groups ?? [])
+			.flatMap((g) => g.components)
+			.map(controlText)
+			.join(" ")}⟩`;
+	if (!pressable(c)) return `⟨select: ${c.placeholder ?? c.custom_id ?? ""}⟩`;
 	const label = `[${buttonText(c)}]`;
 	return (
 		(c.url ? `${label}(<${c.url}>)` : label) + (c.disabled ? "(off)" : "")
@@ -307,9 +356,14 @@ export function controlsText(m: ViewMessage): string[] {
 				const items = (c.components ?? []).map(controlText);
 				if (items.length) lines.push(items.join(" "));
 			} else {
-				if (c.accessory?.type === COMPONENT.BUTTON)
+				if (
+					c.accessory?.type === COMPONENT.BUTTON ||
+					c.accessory?.type === COMPONENT.OVERFLOW_MENU
+				)
 					lines.push(controlText(c.accessory));
 				if (c.components) walk(c.components);
+				if (c.type === COMPONENT.COLLAPSIBLE)
+					for (const i of c.items ?? []) walk(i.components ?? []);
 			}
 		}
 	};

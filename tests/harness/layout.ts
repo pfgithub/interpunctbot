@@ -32,15 +32,18 @@ export function idOf(from: Body | readonly FlatRow[], label: string): string {
 }
 
 /**
- * Every action row of a message body, however deep (inside containers), in order; a
- * section's accessory button is a row of its own.
+ * Every action row of a message body, however deep (inside containers and collapsibles), in
+ * order; a section's accessory button or overflow menu is a row of its own.
  */
 export function rowsOf(body: Body): FlatRow[] {
 	return allComponents((body?.components ?? []) as Component[]).flatMap(
 		(c): FlatRow[] => {
 			if (c.type === COMPONENT.ROW)
 				return [{ type: 1, components: c.components ?? [] }];
-			if (c.accessory?.type === COMPONENT.BUTTON)
+			if (
+				c.accessory?.type === COMPONENT.BUTTON ||
+				c.accessory?.type === COMPONENT.OVERFLOW_MENU
+			)
 				return [{ type: 1, components: [c.accessory] }];
 			return [];
 		},

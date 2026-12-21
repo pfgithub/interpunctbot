@@ -7,6 +7,7 @@ import {
 	allComponents,
 	buttonText,
 	COMPONENT,
+	pressable,
 	findButton,
 	findSelect,
 	messageTranscript,
@@ -134,9 +135,7 @@ export function act(
 function click(session: Session, s: StepOf<"click">, at: At): Sent {
 	const button = (v: ViewMessage) =>
 		typeof s.click === "number"
-			? allComponents(v.components).filter(
-					(c) => c.type === COMPONENT.BUTTON,
-				)[s.click - 1]
+			? allComponents(v.components).filter(pressable)[s.click - 1]
 			: findButton(v, s.click);
 	const source = pick(
 		session,

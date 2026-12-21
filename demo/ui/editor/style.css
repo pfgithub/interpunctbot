@@ -173,6 +173,8 @@ body.with-json #ed-stage {
 .ed-leaf .gallery-item,
 .ed-leaf .gallery-img,
 .ed-leaf .ed-container,
+.ed-leaf .ed-collapsible,
+.ed-leaf .ed-fold,
 .ed-leaf .ed-menu,
 .ed-leaf .modal {
 	width: 100%;
@@ -250,6 +252,32 @@ body.with-json #ed-stage {
 .ed-option-desc {
 	color: var(--muted);
 	font-size: 12px;
+}
+.ed-option.ed-danger .ed-option-label {
+	color: #f57376;
+}
+/* an open overflow menu's group label */
+.ed-menu-group {
+	padding: 6px 10px 2px;
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--muted);
+}
+.ed-menu-group.unlabeled {
+	color: var(--faint);
+	font-weight: 400;
+	font-style: italic;
+}
+/* a collapsible's part: its label at the top, what it holds drawn over the rest */
+.ed-fold {
+	box-sizing: border-box;
+	border-bottom: 1px solid var(--border);
+}
+.ed-fold-head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 12px;
 }
 .ed-option-empty {
 	padding: 8px 10px;

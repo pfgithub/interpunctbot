@@ -18,6 +18,7 @@ import {
 	findButton,
 	findSelect,
 	pickMessage,
+	pressable,
 	typed,
 	type Names,
 	type ViewMessage,
@@ -284,7 +285,7 @@ async function typeInChatBox(
 async function clickButton(s: StepOf<"click">, stage: Stage) {
 	const label = s.click;
 	const buttonsOf = (v: ViewMessage) =>
-		allComponents(v.components).filter((c) => c.type === COMPONENT.BUTTON);
+		allComponents(v.components).filter(pressable);
 	const m = pick(stage, s.on, (v) =>
 		typeof label === "number"
 			? buttonsOf(v).length >= label
@@ -298,7 +299,16 @@ async function clickButton(s: StepOf<"click">, stage: Stage) {
 	const el = messageEl(stage, m)?.querySelector(
 		`[data-act="click"][data-index="${index}"]`,
 	);
-	if (el) await click(el, stage.signal);
+	if (!el) return;
+	// an overflow menu's item: the menu opens first
+	const menu = el.closest(".overflow");
+	if (menu && !menu.classList.contains("open")) {
+		const toggle = menu.querySelector("[data-act=toggle-menu]");
+		if (toggle) await click(toggle, stage.signal);
+		menu.classList.add("open");
+		await wait(250, stage.signal);
+	}
+	await click(el, stage.signal);
 }
 
 async function chooseInSelect(s: StepOf<"select">, stage: Stage) {
@@ -371,7 +381,11 @@ export function setField(form: HTMLElement, key: string, value: unknown): void {
 					: wanted.includes(f.value);
 		else if (f instanceof HTMLInputElement && f.type === "radio")
 			f.checked = wanted.includes(f.value);
-		else f.value = wanted.join(", ");
+		else {
+			f.value = wanted.join(", ");
+			// a color picker's text: its swatch shows the color too
+			f.dispatchEvent(new Event("input"));
+		}
 	}
 }
 

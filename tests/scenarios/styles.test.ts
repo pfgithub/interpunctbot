@@ -456,9 +456,9 @@ describe("styles: samples of every message feature", () => {
 			),
 		);
 		// text display, text input, the five selects, file upload, radio group, checkbox
-		// group, checkbox
+		// group, checkbox, color picker
 		expect([...new Set(inputs)].sort((a, b) => a - b)).toEqual([
-			3, 4, 5, 6, 7, 8, 10, 19, 21, 22, 23,
+			3, 4, 5, 6, 7, 8, 10, 19, 21, 22, 23, 28,
 		]);
 		expect(
 			(opened.text.components as Component[])
@@ -474,6 +474,7 @@ describe("styles: samples of every message feature", () => {
 				size: { type: 21, value: "large" },
 				toppings: { type: 22, values: ["cheese", "basil"] },
 				remember: { type: 23, value: false },
+				color: { type: 28, value: 0x57f287 },
 			},
 			{ message: panel },
 		);
@@ -485,7 +486,7 @@ describe("styles: samples of every message feature", () => {
 		});
 		expect(answer.data.flags).toBe(EPHEMERAL);
 		expect(answer.data.content).toBe(
-			"You sent this form. Only you can see this answer:\n- size: large\n- toppings: cheese, basil\n- remember: not checked",
+			"You sent this form. Only you can see this answer:\n- size: large\n- toppings: cheese, basil\n- remember: not checked\n- color: \\#57F287",
 		);
 	});
 
@@ -514,6 +515,7 @@ describe("styles: samples of every message feature", () => {
 					size: { type: 21, value: "small" },
 					toppings: { type: 22, values: [] },
 					remember: { type: 23, value: true },
+					color: { type: 28, value: null },
 				},
 			],
 		];
@@ -550,7 +552,8 @@ describe("styles: samples of every message feature", () => {
 			  "You sent this form. Only you can see this answer:
 			- size: small
 			- toppings: (none)
-			- remember: checked",
+			- remember: checked
+			- color: (none)",
 			]
 		`);
 	});

@@ -13,6 +13,8 @@ import {
 	MAX_CONTENT,
 	MAX_CUSTOM_ID,
 	MAX_LABEL,
+	MAX_MENU_ITEM_DESCRIPTION,
+	MAX_MENU_ITEMS,
 	MAX_ROW_BUTTONS,
 	MAX_ROWS,
 	MAX_SELECT_OPTION_TEXT,
@@ -93,10 +95,34 @@ export type Select<M> = SelectCommon &
 		  }
 	);
 
+/** An overflow menu's item: an action (`danger`: red, for one that can't be undone) or a link. */
+export type MenuItem<M> = {
+	/** at most 80 characters */
+	label: PlainLike;
+	/** at most 100 characters, under the label */
+	description?: PlainLike;
+	/** as a button's */
+	emoji?: string;
+	disabled?: boolean;
+} & (({ danger?: boolean } & Action<M>) | { url: string | Plain });
+
+/**
+ * A ⋯ menu of actions, in a components v2 layout's row or as a section's accessory: 1 to 8
+ * groups, each with an optional heading, and 8 items in all. Choosing an action item sends
+ * its custom_id as a button press does.
+ */
+export type OverflowMenu<M> = {
+	type: "overflowMenu";
+	groups: { label?: PlainLike; items: MenuItem<M>[] }[];
+};
+
 type Component<M> = Button<M> | Select<M>;
 
 /** A row of a message: up to five buttons, or one select menu alone. */
 export type Row<M> = Button<M>[] | [Select<M>];
+
+/** A row of a components v2 layout: up to five buttons and overflow menus, or one select menu alone. */
+export type LayoutRow<M> = (Button<M> | OverflowMenu<M>)[] | [Select<M>];
 
 /** A file uploaded with the message (multipart), shown as an attachment. */
 export type Upload = {
@@ -200,6 +226,12 @@ export function channelSelect<M = never>(
 	spec: SelectOf<M, "channelSelect">,
 ): Select<M> {
 	return ofType("channelSelect", spec);
+}
+
+export function overflowMenu<M = never>(
+	...groups: OverflowMenu<M>["groups"]
+): OverflowMenu<M> {
+	return { type: "overflowMenu", groups };
 }
 
 /**
@@ -320,6 +352,55 @@ export function wireComponent(
 		style: STYLE[c.style ?? "secondary"],
 		custom_id: positioned(index, c.customId),
 		...common,
+	};
+}
+
+/**
+ * An overflow menu as Discord's JSON; `next` gives each action item its position in the
+ * message, in order. Throws past Discord's limits.
+ */
+export function wireOverflowMenu(
+	m: OverflowMenu<never>,
+	next: () => number,
+): d.APIOverflowMenuComponent {
+	const items = m.groups.flatMap((g) => g.items).length;
+	if (m.groups.length < 1 || m.groups.some((g) => g.items.length < 1))
+		throw new Error("an overflow menu has groups of 1 or more items");
+	if (items > MAX_MENU_ITEMS)
+		throw new Error(`an overflow menu has at most ${MAX_MENU_ITEMS} items`);
+	return {
+		type: d.ComponentType.OverflowMenu,
+		groups: m.groups.map((g) => ({
+			...plainField("label", g.label, MAX_LABEL),
+			components: g.items.map((c) => wireMenuItem(c, next)),
+		})),
+	};
+}
+
+function wireMenuItem(
+	c: MenuItem<never>,
+	next: () => number,
+): d.APIMenuActionItemComponent {
+	const common = {
+		type: d.ComponentType.MenuActionItem as const,
+		// a label can come from what a user typed, as a button's
+		...plainField("label", c.label, MAX_LABEL),
+		...plainField("description", c.description, MAX_MENU_ITEM_DESCRIPTION),
+		...(c.emoji === undefined ? {} : optional("emoji", wireEmoji(c.emoji))),
+		...optional("disabled", c.disabled),
+	};
+	if ("url" in c)
+		return {
+			...common,
+			style: d.MenuActionItemStyle.Link,
+			...(typeof c.url === "string"
+				? { url: c.url }
+				: plainField("url", c.url)),
+		};
+	return {
+		...common,
+		...(c.danger ? { style: d.MenuActionItemStyle.Danger } : {}),
+		custom_id: positioned(next(), c.customId),
 	};
 }
 
@@ -464,12 +545,14 @@ export function wireMessage(msg: LegacyMessage): WireMessage {
 	return json;
 }
 
-/** Throws for a row Discord refuses: more than five buttons, or a select menu with others. */
-export function checkRow(row: Row<unknown>): void {
+/** Throws for a row Discord refuses: more than five components, or a select menu with others. */
+export function checkRow(row: LayoutRow<unknown>): void {
 	if (
 		row.length > MAX_ROW_BUTTONS ||
-		(row.length > 1 && row.some((c) => c.type !== "button"))
+		(row.length > 1 &&
+			row.some((c) => c.type !== "button" && c.type !== "overflowMenu"))
 	)
+		// overflow menus count as buttons
 		throw new Error("a row has up to 5 buttons, or one select menu");
 }
 

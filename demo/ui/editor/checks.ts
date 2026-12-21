@@ -14,8 +14,10 @@ import {
 	type ModalDoc,
 } from "./model.ts";
 import {
+	MAX_COLLAPSIBLE_ITEMS,
 	MAX_COMPONENTS,
 	MAX_LAYOUT_TEXT,
+	MAX_MENU_ITEMS,
 	MAX_ROW_BUTTONS,
 	MAX_SECTION_TEXTS,
 	MODAL_LIMITS,
@@ -42,6 +44,8 @@ function messageIssues(doc: MessageDoc, all: Component[]): string[] {
 		out.push(
 			"Without components v2, a message has only rows of buttons and selects.",
 		);
+	if (!v2 && all.some((c) => c.type === C.OVERFLOW_MENU))
+		out.push("An overflow menu needs components v2.");
 	if (all.length > MAX_COMPONENTS)
 		out.push(`${all.length} components: at most ${MAX_COMPONENTS}.`);
 	const chars = all.reduce(
@@ -68,8 +72,42 @@ const PART_CHECKS: Record<number, (c: Component, out: string[]) => void> = {
 		if (!list.length) out.push("A row is empty.");
 		if (list.length > MAX_ROW_BUTTONS)
 			out.push(`A row has more than ${MAX_ROW_BUTTONS} buttons.`);
-		if (list.some((x) => x.type !== C.BUTTON) && list.length > 1)
+		if (
+			list.some(
+				(x) => x.type !== C.BUTTON && x.type !== C.OVERFLOW_MENU,
+			) &&
+			list.length > 1
+		)
 			out.push("A select has to be alone in its row.");
+	},
+	[C.COLLAPSIBLE]: (c, out) => {
+		const items = c.items ?? [];
+		if (items.length < 1 || items.length > MAX_COLLAPSIBLE_ITEMS)
+			out.push(`A collapsible has 1 to ${MAX_COLLAPSIBLE_ITEMS} parts.`);
+		for (const i of items) {
+			if (!i.label) out.push("A collapsible's part needs a label.");
+			if (!(i.components ?? []).length)
+				out.push(
+					`The collapsible's part "${i.label ?? ""}" is empty: drag something into it.`,
+				);
+			if ((i.components ?? []).some((x) => x.type === C.COLLAPSIBLE))
+				out.push("A collapsible can't be in another one.");
+		}
+	},
+	[C.OVERFLOW_MENU]: (c, out) => {
+		const groups = c.groups ?? [];
+		const n = groups.flatMap((g) => g.components).length;
+		if (!groups.length || groups.some((g) => !g.components.length))
+			out.push("An overflow menu has a group with no items.");
+		if (n > MAX_MENU_ITEMS)
+			out.push(`An overflow menu has at most ${MAX_MENU_ITEMS} items.`);
+	},
+	[C.MENU_ACTION_ITEM]: (c, out) => {
+		if (!c.label) out.push("An overflow menu's item has no label.");
+		if (c.style === 3 ? !c.url : !c.custom_id)
+			out.push(
+				`The menu item "${c.label ?? ""}" has no ${c.style === 3 ? "URL" : "custom ID"}.`,
+			);
 	},
 	[C.CONTAINER]: (c, out) => {
 		if (!(c.components ?? []).length)
@@ -80,7 +118,9 @@ const PART_CHECKS: Record<number, (c: Component, out: string[]) => void> = {
 		if (n < 1 || n > MAX_SECTION_TEXTS)
 			out.push(`A section has 1 to ${MAX_SECTION_TEXTS} texts.`);
 		if (!c.accessory)
-			out.push("A section needs a button or thumbnail beside it.");
+			out.push(
+				"A section needs a button, overflow menu or thumbnail beside it.",
+			);
 	},
 	[C.BUTTON]: (c, out) => {
 		if (!c.url && !c.custom_id)

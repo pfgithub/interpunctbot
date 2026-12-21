@@ -50,22 +50,41 @@ function checkSwitchToV2(body: SentJson, existing: FakeMessage) {
 		invalid("setting IS_COMPONENTS_V2 needs embeds: []");
 }
 
-/** The top-level component rules: 5 action rows (legacy) or 40 components (v2). */
+/**
+ * The top-level component rules: 5 action rows (legacy) or 40 components (v2), counting
+ * an overflow menu and each of its items, and a collapsible and what its parts hold (not
+ * the parts themselves).
+ */
 function checkRows(components: SentJson[] | undefined, v2: boolean) {
 	if (!components) return;
 	if (!v2 && components.length > 5) invalid("more than 5 action rows");
 	const count = (list: SentJson[]): number =>
 		list.reduce(
-			(n, c) =>
+			(n: number, c: SentJson) =>
 				n +
 				1 +
 				(c.components ? count(c.components) : 0) +
-				(c.accessory ? 1 : 0),
+				(c.accessory ? count([c.accessory]) : 0) +
+				(c.type === ComponentType.Collapsible
+					? count(
+							(c.items ?? []).flatMap(
+								(i: SentJson) => i.components ?? [],
+							),
+						)
+					: 0) +
+				count((c.groups ?? []).flatMap((g: SentJson) => g.components)),
 			0,
 		);
 	if (v2 && count(components) > 40) invalid("more than 40 components");
 	if (!v2 && components.some((c) => c.type !== 1))
 		invalid("components v2 types need IS_COMPONENTS_V2");
+	if (
+		!v2 &&
+		(allComponents(components) as SentJson[]).some(
+			(c) => c.type === ComponentType.OverflowMenu,
+		)
+	)
+		invalid("an overflow menu needs IS_COMPONENTS_V2");
 }
 
 /**
@@ -108,15 +127,38 @@ function checkEmbedLimits(embeds: SentJson[]): void {
 	if (total > 6000) invalid("embeds: more than 6000 characters in all");
 }
 
-/** One component's limits: custom_id, a row's contents, a button's label, a select's. */
+/** The component types a collapsible's part may hold. */
+const IN_COLLAPSIBLE: readonly number[] = [
+	ComponentType.ActionRow,
+	ComponentType.Section,
+	ComponentType.TextDisplay,
+	ComponentType.MediaGallery,
+	ComponentType.File,
+	ComponentType.Separator,
+];
+
+/**
+ * One component's limits: custom_id, a row's contents, a button's label, a select's, a
+ * collapsible's parts, an overflow menu's items.
+ */
 function checkComponentLimits(c: SentJson): void {
 	over("custom_id", c.custom_id, 100);
 	if (c.type === ComponentType.ActionRow) {
 		const n = c.components?.length ?? 0;
 		if (n > 5) invalid("action row: more than 5 components");
-		if (n > 1 && c.components.some((x: SentJson) => x.type !== 2))
+		if (
+			n > 1 &&
+			c.components.some(
+				(x: SentJson) =>
+					x.type !== ComponentType.Button &&
+					x.type !== ComponentType.OverflowMenu,
+			)
+		)
 			invalid("action row: a select menu is alone in its row");
 	}
+	if (c.type === ComponentType.Collapsible) checkCollapsible(c);
+	if (c.type === ComponentType.OverflowMenu) checkOverflowMenu(c);
+	if (c.type === ComponentType.MenuActionItem) checkMenuItem(c);
 	if (c.type === ComponentType.Button) over("button label", c.label, 80);
 	if (c.type >= 3 && c.type <= 8) {
 		over("select placeholder", c.placeholder, 150);
@@ -128,6 +170,66 @@ function checkComponentLimits(c: SentJson): void {
 			over("select option description", o.description, 100);
 		}
 	}
+}
+
+/** "Must be between min and max in length" for a missing or wrong-length string. */
+function between(what: string, value: unknown, min: number, max: number) {
+	if (typeof value !== "string" || value.length < min || value.length > max)
+		invalid(`${what}: Must be between ${min} and ${max} in length.`);
+}
+
+/** 1–10 parts, each with a label and 1 or more of the components a part may hold. */
+function checkCollapsible(c: SentJson): void {
+	const items: SentJson[] = Array.isArray(c.items) ? c.items : [];
+	if (items.length < 1 || items.length > 10)
+		invalid("collapsible: 1 to 10 items");
+	for (const i of items) {
+		between("collapsible item label", i.label, 1, 100);
+		if (i.description !== undefined)
+			between("collapsible item description", i.description, 1, 100);
+		const inside: SentJson[] = Array.isArray(i.components)
+			? i.components
+			: [];
+		if (inside.length < 1) invalid("collapsible item: no components");
+		if (inside.some((x) => !IN_COLLAPSIBLE.includes(x.type)))
+			invalid(
+				"collapsible item: only rows, sections, texts, galleries, files and separators",
+			);
+	}
+}
+
+/** 1–8 groups of 1 or more action items, 8 items in all. */
+function checkOverflowMenu(c: SentJson): void {
+	const groups: SentJson[] = Array.isArray(c.groups) ? c.groups : [];
+	if (groups.length < 1 || groups.length > 8)
+		invalid("overflow menu: 1 to 8 groups");
+	let items = 0;
+	for (const g of groups) {
+		if (g.label !== undefined)
+			between("overflow menu group label", g.label, 1, 80);
+		const list: SentJson[] = Array.isArray(g.components)
+			? g.components
+			: [];
+		if (list.length < 1) invalid("overflow menu group: no items");
+		if (list.some((x) => x.type !== ComponentType.MenuActionItem))
+			invalid("overflow menu group: only menu action items");
+		items += list.length;
+	}
+	if (items > 8) invalid("overflow menu: more than 8 items");
+}
+
+/** A label, and a custom_id (default and danger styles) or a url (link style), not both. */
+function checkMenuItem(c: SentJson): void {
+	between("menu action item label", c.label, 1, 80);
+	over("menu action item description", c.description, 100);
+	const link = c.style === 3;
+	if (c.style !== undefined && ![1, 2, 3].includes(c.style))
+		invalid("menu action item: style is 1, 2 or 3");
+	if (link && (typeof c.url !== "string" || c.custom_id !== undefined))
+		invalid("menu action item: a link has a url and no custom_id");
+	if (!link && (typeof c.custom_id !== "string" || c.url !== undefined))
+		invalid("menu action item: an action has a custom_id and no url");
+	over("menu action item url", c.url, 512);
 }
 
 /** Discord's limits on a modal (type 9 callback): title, custom_id, labels. */
@@ -143,6 +245,16 @@ export function checkModal(data: SentJson) {
 			c.type === ComponentType.TextInput ? 100 : 150,
 		);
 		if (c.type === ComponentType.TextInput) over("value", c.value, 4000);
+		if (
+			c.type === ComponentType.ColorPicker &&
+			c.default !== undefined &&
+			!(
+				Number.isInteger(c.default) &&
+				c.default >= 0 &&
+				c.default <= 0xffffff
+			)
+		)
+			invalid("color picker default: 0 to 16777215");
 	}
 }
 

@@ -7,6 +7,7 @@ import {
 	createKeys,
 	dropSpots,
 	find,
+	isFold,
 	pathOf,
 	remove,
 	stripKeys,
@@ -47,6 +48,7 @@ function shape(d: Doc): unknown {
 			...((x.components as Record<string, unknown>[] | undefined) ?? []),
 			...((x.items as Record<string, unknown>[] | undefined) ?? []),
 			...((x.options as Record<string, unknown>[] | undefined) ?? []),
+			...((x.groups as Record<string, unknown>[] | undefined) ?? []),
 		].map(go);
 		const acc = x.accessory
 			? [`>${String((x.accessory as { _k: string })._k)}`]
@@ -153,7 +155,7 @@ describe("remove", () => {
 			{
 				_k: "g",
 				type: C.MEDIA_GALLERY,
-				items: [{ _k: "i", media: { url: "u" } } as Item as never],
+				items: [{ _k: "i", media: { url: "u" } } as Item],
 			},
 		);
 		remove(d, "b");
@@ -195,7 +197,7 @@ describe("dropSpots", () => {
 			{
 				_k: "g",
 				type: C.MEDIA_GALLERY,
-				items: [{ _k: "i", media: { url: "u" } } as Item as never],
+				items: [{ _k: "i", media: { url: "u" } } as Item],
 			},
 		);
 		const shapes = dropSpots(d, text("t")).map(shape);
@@ -266,5 +268,112 @@ describe("dropSpots", () => {
 		const spots = dropSpots(d, button("b"));
 		expect(new Set(spots).size).toBe(spots.length);
 		expect(find(d, "b")).toBeUndefined();
+	});
+});
+
+describe("collapsibles and overflow menus", () => {
+	const menu = (k: string, ...groups: string[][]): Part => ({
+		_k: k,
+		type: C.OVERFLOW_MENU,
+		groups: groups.map((items, i) => ({
+			_k: `${k}g${i}`,
+			components: items.map((name) => ({
+				_k: name,
+				type: C.MENU_ACTION_ITEM,
+				label: name,
+				custom_id: name,
+			})),
+		})),
+	});
+	const fold = (k: string, ...blocks: Part[]): Item => ({
+		_k: k,
+		label: k,
+		components: blocks,
+	});
+	const collapsible = (k: string, ...parts: Item[]): Part => ({
+		_k: k,
+		type: C.COLLAPSIBLE,
+		items: parts,
+	});
+
+	it("a collapsible's part is a fold, a menu's group isn't", () => {
+		const d = v2(collapsible("c", fold("f", text("t"))), {
+			_k: "r",
+			type: C.ROW,
+			components: [menu("m", ["a"])],
+		});
+		expect(isFold(d, find(d, "f")!.part)).toBe(true);
+		expect(isFold(d, find(d, "mg0")!.part)).toBe(false);
+		expect(isFold(d, find(d, "t")!.part)).toBe(false);
+	});
+	it("a menu's last item takes its group, then the menu, then the row", () => {
+		const d = v2({
+			_k: "r",
+			type: C.ROW,
+			components: [menu("m", ["a"], ["b"])],
+		});
+		remove(d, "a");
+		expect(shape(d)).toEqual([["r", ["m", ["mg1", "b"]]]]);
+		remove(d, "b");
+		expect(d.components).toEqual([]);
+	});
+	it("a collapsible's part keeps its place when emptied, and its last part takes the collapsible", () => {
+		const d = v2(collapsible("c", fold("f", text("t"))));
+		remove(d, "t");
+		expect(shape(d)).toEqual([["c", "f"]]);
+		remove(d, "f");
+		expect(d.components).toEqual([]);
+	});
+	it("a block goes into a collapsible's part, a container doesn't", () => {
+		const d = v2(collapsible("c", fold("f")));
+		expect(dropSpots(d, text("t")).map(shape)).toContainEqual([
+			["c", ["f", "t"]],
+		]);
+		const box: Part = { _k: "x", type: C.CONTAINER, components: [] };
+		expect(dropSpots(d, box).map(shape)).toEqual([
+			["x", ["c", "f"]],
+			[["c", "f"], "x"],
+		]);
+	});
+	it("a menu item: only into the open menu's groups", () => {
+		const d = v2({
+			_k: "r",
+			type: C.ROW,
+			components: [menu("m", ["a"], ["b"])],
+		});
+		const item: Part = {
+			_k: "n",
+			type: C.MENU_ACTION_ITEM,
+			label: "n",
+			custom_id: "n",
+		};
+		expect(dropSpots(d, item, null)).toEqual([]);
+		expect(dropSpots(d, item, "m").map(shape)).toEqual([
+			[["r", ["m", ["mg0", "n", "a"], ["mg1", "b"]]]],
+			[["r", ["m", ["mg0", "a", "n"], ["mg1", "b"]]]],
+			[["r", ["m", ["mg0", "a"], ["mg1", "n", "b"]]]],
+			[["r", ["m", ["mg0", "a"], ["mg1", "b", "n"]]]],
+		]);
+	});
+	it("a full menu takes no more items", () => {
+		const d = v2({
+			_k: "r",
+			type: C.ROW,
+			components: [menu("m", ["1", "2", "3", "4", "5", "6", "7", "8"])],
+		});
+		const item: Part = {
+			_k: "n",
+			type: C.MENU_ACTION_ITEM,
+			label: "n",
+			custom_id: "n",
+		};
+		expect(dropSpots(d, item, "m")).toEqual([]);
+	});
+	it("a collapsible's part: into any collapsible", () => {
+		const d = v2(collapsible("c", fold("f")));
+		expect(dropSpots(d, fold("g")).map(shape)).toEqual([
+			[["c", "g", "f"]],
+			[["c", "f", "g"]],
+		]);
 	});
 });

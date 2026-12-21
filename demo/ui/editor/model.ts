@@ -12,13 +12,18 @@ import {
 	type Embed,
 } from "../../../sim/flow/view.ts";
 import {
+	MAX_COLLAPSIBLE_ITEMS,
 	MAX_GALLERY_ITEMS,
+	MAX_MENU_ITEMS,
 	MAX_ROW_BUTTONS,
 	MAX_SECTION_TEXTS,
 	MAX_SELECT_OPTIONS,
 } from "../../../src/bot/framework/limits.ts";
 
-/** A gallery's image, or a select's option. */
+/**
+ * A gallery's image, a select's option, a collapsible's part (`label`, `components`) or an
+ * overflow menu's group (`components`: its items).
+ */
 export type Item = {
 	_k?: string;
 	media?: { url: string };
@@ -28,9 +33,11 @@ export type Item = {
 	value?: string;
 	emoji?: Component["emoji"];
 	default?: boolean;
+	expanded?: boolean;
+	components?: Part[];
 };
 export type Part = Component & { _k?: string };
-/** Anything with a key: a component, an image, an option. */
+/** Anything with a key: a component, an image, an option, a collapsible's part, a menu's group. */
 export type Keyed = Part | Item;
 
 export type MessageDoc = {
@@ -60,12 +67,14 @@ const LIMITS = {
 	sectionTexts: MAX_SECTION_TEXTS,
 	gallery: MAX_GALLERY_ITEMS,
 	options: MAX_SELECT_OPTIONS,
+	folds: MAX_COLLAPSIBLE_ITEMS,
+	menu: MAX_MENU_ITEMS,
 };
 
 // ---------------------------------------------------------------- keys
 
 /** The lists a part's children are in, and its single children. */
-const LISTS = ["components", "items", "options"] as const;
+const LISTS = ["components", "items", "options", "groups"] as const;
 const SINGLES = ["accessory", "component"] as const;
 
 function children(x: Keyed): Keyed[] {
@@ -203,9 +212,9 @@ export function keyAt(d: Doc, path: string): string | undefined {
 
 function listOf(d: Doc, owner: Part | null, field: string): Keyed[] {
 	const o = (owner ?? d) as Record<string, unknown>;
-	// eslint-disable-next-line local/no-proto-key-lookup -- field is one of our list names (components, items, options)
+	// eslint-disable-next-line local/no-proto-key-lookup -- field is one of our list names (LISTS)
 	if (!Array.isArray(o[field])) o[field] = [];
-	// eslint-disable-next-line local/no-proto-key-lookup -- field is one of our list names (components, items, options)
+	// eslint-disable-next-line local/no-proto-key-lookup -- field is one of our list names (LISTS)
 	return o[field] as Keyed[];
 }
 
@@ -223,14 +232,26 @@ export function isSelect(c: Keyed | undefined): boolean {
 	return !!c && "type" in c && SELECTS.includes(c.type);
 }
 
-/** What a dragged part is, for where it may go. */
-export type Kind = "button" | "image" | "option" | "text" | "block";
+/**
+ * What a dragged part is, for where it may go: a button (or an overflow menu, which goes
+ * where buttons go), an image, a select's option, a text, a block, a collapsible's part
+ * ("fold") or an overflow menu's item.
+ */
+export type Kind =
+	"button" | "image" | "option" | "text" | "block" | "fold" | "menuItem";
 
 export function kindOf(x: Keyed): Kind {
-	if (!("type" in x)) return "media" in x ? "image" : "option";
+	if (!("type" in x)) {
+		if ("media" in x) return "image";
+		// a menu's group has components too, but isn't dragged
+		return "components" in x ? "fold" : "option";
+	}
 	switch (x.type) {
 		case C.BUTTON:
+		case C.OVERFLOW_MENU:
 			return "button";
+		case C.MENU_ACTION_ITEM:
+			return "menuItem";
 		case C.THUMBNAIL:
 			return "image";
 		case C.TEXT_DISPLAY:
@@ -240,13 +261,32 @@ export function kindOf(x: Keyed): Kind {
 	}
 }
 
+/** A row of buttons (and overflow menus), not a select's. */
 function isButtonRow(c: Keyed): boolean {
 	return (
 		"type" in c &&
 		c.type === C.ROW &&
-		(c.components ?? []).every((x) => x.type === C.BUTTON)
+		(c.components ?? []).every(
+			(x) => x.type === C.BUTTON || x.type === C.OVERFLOW_MENU,
+		)
 	);
 }
+
+/** Whether `x` is a collapsible's part (which holds blocks, as a container does). */
+export function isFold(d: Doc, x: Keyed | null | undefined): boolean {
+	if (!x || "type" in x || !x._k) return false;
+	return find(d, x._k)?.owner?.type === C.COLLAPSIBLE;
+}
+
+/** What a collapsible's part may hold. */
+const IN_FOLD: readonly number[] = [
+	C.ROW,
+	C.SECTION,
+	C.TEXT_DISPLAY,
+	C.MEDIA_GALLERY,
+	C.FILE,
+	C.SEPARATOR,
+];
 
 /** An image as a gallery's item, keeping its key. */
 function asItem(x: Keyed): Item {
@@ -270,17 +310,16 @@ function asThumbnail(x: Keyed): Part {
 function leftBy(key: string | undefined, acc: Part | undefined): Part[] {
 	if (!acc) return [];
 	if (acc.type === C.THUMBNAIL)
-		return [
-			{ _k: key, type: C.MEDIA_GALLERY, items: [asItem(acc)] } as Part,
-		];
+		return [{ _k: key, type: C.MEDIA_GALLERY, items: [asItem(acc)] }];
 	return [{ _k: key, type: C.ROW, components: [acc] }];
 }
 
 /**
- * Takes a part out of the document (in place) and returns it. What held it stays valid: a row
- * or gallery left empty goes; a section whose button or thumbnail goes becomes its texts; a
- * section whose last text goes becomes its button in a row, or its thumbnail in a gallery.
- * A label's input isn't removed on its own (undefined).
+ * Takes a part out of the document (in place) and returns it. What held it stays valid: a row,
+ * gallery, collapsible, overflow menu or menu group left empty goes; a section whose button or
+ * thumbnail goes becomes its texts; a section whose last text goes becomes its button in a
+ * row, or its thumbnail in a gallery. A label's input isn't removed on its own (undefined).
+ * A collapsible's part left empty stays, to drop into.
  */
 export function remove(d: Doc, key: string): Keyed | undefined {
 	const at = find(d, key);
@@ -300,7 +339,16 @@ export function remove(d: Doc, key: string): Keyed | undefined {
 	const list = listOf(d, owner, field);
 	list.splice(index, 1);
 	if (owner && !list.length) {
-		if (owner.type === C.ROW || owner.type === C.MEDIA_GALLERY)
+		// a menu's group: an item (no type) holding components that isn't a collapsible's part
+		const group =
+			!("type" in owner) && field === "components" && !isFold(d, owner);
+		if (
+			owner.type === C.ROW ||
+			owner.type === C.MEDIA_GALLERY ||
+			owner.type === C.COLLAPSIBLE ||
+			owner.type === C.OVERFLOW_MENU ||
+			group
+		)
 			remove(d, owner._k!);
 		else if (owner.type === C.SECTION) {
 			const sp = find(d, owner._k!)!;
@@ -316,13 +364,18 @@ export function remove(d: Doc, key: string): Keyed | undefined {
 
 // ---------------------------------------------------------------- dropping
 
-/** The lists blocks go in: the document's, and (components v2) each container's. */
+/**
+ * The lists blocks go in: the document's, and (components v2) each container's and each
+ * collapsible's part's (a part is an Item that holds `components`, as a container does).
+ */
 function blockLists(d: Doc): (Part | null)[] {
 	if (!isV2(d)) return [null];
-	return [
-		null,
-		...(d.components ?? []).filter((c) => c.type === C.CONTAINER),
-	];
+	const top = d.components ?? [];
+	const containers = top.filter((c) => c.type === C.CONTAINER);
+	const folds = [...top, ...containers.flatMap((c) => c.components ?? [])]
+		.filter((c) => c.type === C.COLLAPSIBLE)
+		.flatMap((c) => (c.items ?? []) as Part[]);
+	return [null, ...containers, ...folds];
 }
 
 /** Texts in a block list (not in a section): a button or image beside one makes a section. */
@@ -337,6 +390,8 @@ function loneTexts(d: Doc): Part[] {
 function blockAllowed(d: Doc, owner: Part | null, x: Part): boolean {
 	if (isModal(d)) return x.type === C.LABEL || x.type === C.TEXT_DISPLAY;
 	if (!isV2(d)) return x.type === C.ROW;
+	// a collapsible's part (no type)
+	if (owner && !("type" in owner)) return IN_FOLD.includes(x.type);
 	return !(owner && x.type === C.CONTAINER);
 }
 
@@ -383,7 +438,12 @@ class Spots {
 	}
 
 	/** `make`'s part at every place of each owner's `field` list that has room. */
-	into(owners: Part[], field: string, max: number, make: () => Keyed): void {
+	into(
+		owners: (Part | Item)[],
+		field: string,
+		max: number,
+		make: () => Keyed,
+	): void {
 		for (const owner of owners) {
 			// eslint-disable-next-line local/no-proto-key-lookup -- field is one of our list names
 			const n = ((owner as Record<string, unknown>)[field] as unknown[])
@@ -423,6 +483,8 @@ const SPOTS: Record<
 	button(spots, x) {
 		const { base, all } = spots;
 		if (isModal(base)) return;
+		// an overflow menu needs components v2
+		if ((x as Part).type === C.OVERFLOW_MENU && !isV2(base)) return;
 		const button = () => structuredClone(x) as Part;
 		spots.into(
 			all.filter((c) => isButtonRow(c) && c.components?.length),
@@ -446,14 +508,11 @@ const SPOTS: Record<
 			LIMITS.gallery,
 			() => asItem(structuredClone(x)),
 		);
-		spots.blocks(
-			(d) =>
-				({
-					_k: uniqueKey(d, `g-${x._k}`),
-					type: C.MEDIA_GALLERY,
-					items: [asItem(structuredClone(x))],
-				}) as Part,
-		);
+		spots.blocks((d) => ({
+			_k: uniqueKey(d, `g-${x._k}`),
+			type: C.MEDIA_GALLERY,
+			items: [asItem(structuredClone(x))],
+		}));
 		spots.beside(() => asThumbnail(structuredClone(x)));
 	},
 	option(spots, x, open) {
@@ -464,6 +523,27 @@ const SPOTS: Record<
 			spots.into([sel], "options", LIMITS.options, () =>
 				structuredClone(x),
 			);
+	},
+	// into the open overflow menu's groups, while the menu has room
+	menuItem(spots, x, open) {
+		const menu = spots.all.find(
+			(c) => c._k === open && c.type === C.OVERFLOW_MENU,
+		);
+		const groups = (menu?.groups ?? []) as Item[];
+		const n = groups.flatMap((g) => g.components ?? []).length;
+		if (n < LIMITS.menu)
+			spots.into(groups, "components", LIMITS.menu, () =>
+				structuredClone(x),
+			);
+	},
+	// a collapsible's part: into any collapsible with room
+	fold(spots, x) {
+		spots.into(
+			spots.all.filter((c) => c.type === C.COLLAPSIBLE),
+			"items",
+			LIMITS.folds,
+			() => structuredClone(x),
+		);
 	},
 	text(spots, x) {
 		const { base, all } = spots;

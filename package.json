@@ -35,7 +35,7 @@
 		"@discordjs/rest": "^2.6.3",
 		"@discordjs/ws": "^2.0.4",
 		"better-sqlite3": "^13.2.0",
-		"discord-api-types": "^0.38.62",
+		"discord-api-types": "^0.38.64",
 		"fuse.js": "^7.5.0",
 		"knex": "^3.3.0",
 		"pg": "^8.23.1",

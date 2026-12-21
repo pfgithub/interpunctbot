@@ -8,6 +8,7 @@ import {
 	button,
 	checkbox,
 	checkboxGroup,
+	colorPicker,
 	defer,
 	element,
 	fileUpload,
@@ -180,47 +181,64 @@ function formItems(
 				],
 			};
 		case "choices":
-			return {
-				title: i.choices.title,
-				items: [
-					modalText(i.choices.intro),
-					labelled({
-						label: i.choices.radio,
-						key: "size",
-						input: radioGroup({
-							options: [
-								{ label: i.choices.small, value: "small" },
-								{
-									label: i.choices.medium,
-									value: "medium",
-									description: i.choices.mediumDescription,
-									default: true,
-								},
-								{ label: i.choices.large, value: "large" },
-							],
-						}),
-					}),
-					labelled({
-						label: i.choices.checkboxGroup,
-						key: "toppings",
-						input: checkboxGroup({
-							min: 0,
-							max: 3,
-							required: false,
-							options: TOPPINGS.map((v) => ({
-								label: i.choices.toppings[v],
-								value: v,
-							})),
-						}),
-					}),
-					labelled({
-						label: i.choices.checkbox,
-						key: "remember",
-						input: checkbox({ default: true }),
-					}),
-				],
-			};
+			return choicesForm(i);
 	}
+}
+
+/** The choices form: a radio group, checkboxes, a checkbox and a color picker. */
+function choicesForm(i: Catalog["styles"]["interactions"]): {
+	title: Plain;
+	items: ModalItem[];
+} {
+	return {
+		title: i.choices.title,
+		items: [
+			modalText(i.choices.intro),
+			labelled({
+				label: i.choices.radio,
+				key: "size",
+				input: radioGroup({
+					options: [
+						{ label: i.choices.small, value: "small" },
+						{
+							label: i.choices.medium,
+							value: "medium",
+							description: i.choices.mediumDescription,
+							default: true,
+						},
+						{ label: i.choices.large, value: "large" },
+					],
+				}),
+			}),
+			labelled({
+				label: i.choices.checkboxGroup,
+				key: "toppings",
+				input: checkboxGroup({
+					min: 0,
+					max: 3,
+					required: false,
+					options: TOPPINGS.map((v) => ({
+						label: i.choices.toppings[v],
+						value: v,
+					})),
+				}),
+			}),
+			labelled({
+				label: i.choices.checkbox,
+				key: "remember",
+				input: checkbox({ default: true }),
+			}),
+			labelled({
+				label: i.choices.color,
+				description: i.choices.colorDescription,
+				key: "color",
+				input: colorPicker({
+					default: 0x5865f2,
+					required: false,
+				}),
+			}),
+		],
+	};
 }
 
 /** A submitted field, for the private answer. */
@@ -240,6 +258,8 @@ function shown(ctx: Ctx, key: string, f: Field): Text {
 			return i.field(key, f.value ?? i.none);
 		case "checkbox":
 			return i.field(key, f.value ? i.checked : i.notChecked);
+		case "color":
+			return i.field(key, f.value == null ? i.none : i.color(f.value));
 	}
 }
 

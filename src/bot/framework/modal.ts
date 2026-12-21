@@ -1,5 +1,5 @@
 // Modals with Discord's current components: labelled inputs (text, select menus, file
-// uploads, radio groups, checkbox groups, checkboxes) and text blocks.
+// uploads, radio groups, checkbox groups, checkboxes, color pickers) and text blocks.
 //
 // Each labelled input has a key: its custom_id in the modal, and its name in `ctx.input` on
 // submit. Text inputs' values are also appended to the custom_id's parts in order.
@@ -65,7 +65,9 @@ export type ModalInput =
 			required?: boolean;
 	  }
 	/** one box (it can't be required: use a checkbox group of one for that) */
-	| { type: "checkbox"; default?: boolean };
+	| { type: "checkbox"; default?: boolean }
+	/** a color, 0xRRGGBB; not required: it may be left empty */
+	| { type: "colorPicker"; default?: number; required?: boolean };
 
 export type ModalItem =
 	| { type: "text"; text: Text }
@@ -113,6 +115,9 @@ export function checkboxGroup(spec: InputOf<"checkboxGroup">): ModalInput {
 }
 export function checkbox(spec: InputOf<"checkbox"> = {}): ModalInput {
 	return { type: "checkbox", ...spec };
+}
+export function colorPicker(spec: InputOf<"colorPicker"> = {}): ModalInput {
+	return { type: "colorPicker", ...spec };
 }
 /** Any select menu in a modal: `selectInput({ type: "roleSelect", max: 3 })`. */
 export function selectInput(spec: ModalSelect): ModalInput {
@@ -184,6 +189,22 @@ function wireInput(input: ModalInput, key: string): d.APIComponentInLabel {
 				type: T.Checkbox,
 				custom_id: key,
 				...optional("default", input.default),
+			};
+		case "colorPicker":
+			if (
+				input.default !== undefined &&
+				!(
+					Number.isInteger(input.default) &&
+					input.default >= 0 &&
+					input.default <= 0xffffff
+				)
+			)
+				throw new Error("a color picker's default is 0 to 0xffffff");
+			return {
+				type: T.ColorPicker,
+				custom_id: key,
+				...optional("default", input.default),
+				...optional("required", input.required),
 			};
 		default:
 			return wireSelect({ ...input, customId: key }, key);

@@ -1,7 +1,8 @@
 // A feature that exists only for the framework's scenario tests of Discord's newer
 // message features (tests/scenarios/framework-discord.test.ts): embeds, select menus,
-// components v2 layouts (and a legacy message becoming one), modals with labelled
-// inputs. Given to the bot with the other test feature (../index.ts).
+// components v2 layouts (and a legacy message becoming one) with a collapsible and an
+// overflow menu, modals with labelled inputs. Given to the bot with the other test feature
+// (../index.ts).
 
 import {
 	button,
@@ -24,6 +25,9 @@ import {
 	textBlock,
 	textInput,
 	checkbox,
+	collapsible,
+	colorPicker,
+	overflowMenu,
 	type Feature,
 	type View,
 } from "../../../../src/bot/framework";
@@ -39,6 +43,8 @@ type FlipState = {
 	roles: string[];
 	note: string;
 	agreed: boolean;
+	/** the form's color, 0xRRGGBB */
+	color?: number | null;
 };
 type FlipMsg =
 	| { t: "up" }
@@ -46,6 +52,7 @@ type FlipMsg =
 	| { t: "slow" }
 	| { t: "roles"; values: string[] }
 	| { t: "form" }
+	| { t: "menu" }
 	| { t: "note"; note: string };
 
 const TAGS = {
@@ -54,6 +61,7 @@ const TAGS = {
 	slow: "s",
 	roles: "r",
 	form: "f",
+	menu: "m",
 	note: "n",
 };
 
@@ -67,6 +75,7 @@ const flip = element<FlipState, FlipMsg>({
 		if (tag === "s") return { t: "slow" };
 		if (tag === "r") return { t: "roles", values: rest };
 		if (tag === "f") return { t: "form" };
+		if (tag === "m") return { t: "menu" };
 		if (tag === "n" && rest.length === 1)
 			return { t: "note", note: rest[0]! }; // rest has one element
 		return undefined;
@@ -79,7 +88,11 @@ const flip = element<FlipState, FlipMsg>({
 			defaults: state.roles,
 			on: { t: "roles", values: [] },
 		});
-		const summary = markup`roles ${state.roles.join(" ") || "none"}, note ${state.note || "none"}${state.agreed ? ", agreed" : ""}`;
+		const color =
+			state.color == null
+				? ""
+				: `, color #${state.color.toString(16).padStart(6, "0")}`;
+		const summary = markup`roles ${state.roles.join(" ") || "none"}, note ${state.note || "none"}${state.agreed ? ", agreed" : ""}${color}`;
 		if (!state.layout)
 			return {
 				text: markup`Legacy card: ${summary}`,
@@ -101,7 +114,26 @@ const flip = element<FlipState, FlipMsg>({
 					button({ label: "Back", on: { t: "down" } }),
 				),
 			]),
-			row(button({ label: "Form", on: { t: "form" } })),
+			collapsible({
+				label: "More",
+				blocks: [
+					row(
+						button({ label: "Form", on: { t: "form" } }),
+						overflowMenu({
+							items: [
+								{
+									label: "Note from the menu",
+									on: { t: "menu" },
+								},
+								{
+									label: "Docs",
+									url: "https://interpunct.info",
+								},
+							],
+						}),
+					),
+				],
+			}),
 			row(roles),
 		]);
 	},
@@ -117,6 +149,8 @@ const flip = element<FlipState, FlipMsg>({
 				return { state: { ...state, layout: true } };
 			case "roles":
 				return { state: { ...state, roles: msg.values } };
+			case "menu":
+				return { state: { ...state, note: "menu" } };
 			case "form":
 				return {
 					modal: modal({
@@ -132,6 +166,11 @@ const flip = element<FlipState, FlipMsg>({
 								key: "agree",
 								input: checkbox(),
 							}),
+							labelled({
+								label: "Color",
+								key: "color",
+								input: colorPicker({ required: false }),
+							}),
 						],
 						on: { t: "note", note: "" },
 					}),
@@ -142,6 +181,7 @@ const flip = element<FlipState, FlipMsg>({
 						...state,
 						note: msg.note,
 						agreed: ctx.input?.checked("agree") ?? false,
+						color: ctx.input?.color("color") ?? null,
 					},
 				};
 		}

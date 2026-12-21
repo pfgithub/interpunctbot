@@ -5,8 +5,9 @@ import { COMPONENT, type Component } from "./view.ts";
 
 /**
  * What Discord sends back for a modal's components: each text input, select, radio
- * group, checkbox (group) and upload with its answer (`answers` keyed by the field's
- * label or custom_id); fields not answered keep their prefilled value.
+ * group, checkbox (group), color picker (`#RRGGBB`, or "" for none) and upload with its
+ * answer (`answers` keyed by the field's label or custom_id); fields not answered keep
+ * their prefilled value.
  */
 export function modalAnswers(
 	components: Component[],
@@ -66,6 +67,16 @@ export function modalAnswers(
 				const files = a === undefined ? [] : [a].flat().map(String);
 				return { ...base, values: files.map(attach) };
 			}
+			case COMPONENT.COLOR_PICKER:
+				return {
+					...base,
+					value:
+						a === undefined
+							? typeof input.default === "number"
+								? input.default
+								: null
+							: colorAnswer(a),
+				};
 			case COMPONENT.RADIO_GROUP: {
 				const o = (input.options ?? []).find(
 					(x) => x.label === a || x.value === a,
@@ -139,4 +150,13 @@ export function modalAnswers(
 			`${missing.map((m) => `"${m}"`).join(", ")} required: Discord won't submit the form without ${missing.length === 1 ? "it" : "them"}`,
 		);
 	return out;
+}
+
+/** A color as a flow writes it (`#57F287`, `57f287`; "" for none), as Discord sends it. */
+function colorAnswer(a: string | boolean | string[]): number | null {
+	const hex = String(a).trim().replace(/^#/, "");
+	if (hex === "") return null;
+	if (!/^[0-9a-f]{6}$/i.test(hex))
+		throw new Error(`a color picker's answer is #RRGGBB, not ${String(a)}`);
+	return parseInt(hex, 16);
 }

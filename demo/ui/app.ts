@@ -18,7 +18,7 @@ import {
 	autocomplete,
 	sendComposer,
 } from "./app/slash-form.ts";
-import { CLICKS } from "./app/clicks.ts";
+import { CLICKS, closeMenus } from "./app/clicks.ts";
 
 /** Runs the page on `ui`, its state. */
 function startPage(ui: PageState): void {
@@ -58,6 +58,7 @@ function startPage(ui: PageState): void {
 		const t = ev.target as HTMLElement;
 		if (!t.closest("#popover") && !t.closest("[data-act=open-select]"))
 			closePopover();
+		closeMenus(t.closest(".overflow"));
 		const el = t.closest<HTMLElement>("[data-act]");
 		if (!el || !ui.state) return;
 		const handler = Object.hasOwn(CLICKS, el.dataset.act!)

@@ -325,6 +325,15 @@ function fill(
 			return { ...c, value: wanted.join(", ") };
 		case COMPONENT.CHECKBOX:
 			return { ...c, value: answer === true || answer === "true" };
+		case COMPONENT.COLOR_PICKER: {
+			const hex = String(answer).trim().replace(/^#/, "");
+			return {
+				...c,
+				...(/^[0-9a-f]{6}$/i.test(hex)
+					? { default: parseInt(hex, 16) }
+					: { default: undefined }),
+			};
+		}
 		case COMPONENT.STRING_SELECT:
 		case COMPONENT.RADIO_GROUP:
 		case COMPONENT.CHECKBOX_GROUP:

@@ -25,7 +25,7 @@ describe("styles samples", () => {
 		expect(ctx.sent).toMatchSnapshot();
 	});
 
-	it("layouts: the five samples", async () => {
+	it("layouts: the six samples", async () => {
 		const ctx = testCtx({ userId: "7", channelId: "8" });
 		await postAll(ctx as GuildCtx, "layouts", layoutsTopic);
 		expect(ctx.sent).toMatchSnapshot();

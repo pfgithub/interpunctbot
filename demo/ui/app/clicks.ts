@@ -34,7 +34,15 @@ import {
 	readSlashValues,
 } from "./slash-form.ts";
 
+/** Closes every open overflow menu but `keep` (the one clicked in, if any). */
+export function closeMenus(keep?: Element | null): void {
+	for (const open of document.querySelectorAll(".overflow.open"))
+		if (open !== keep) open.classList.remove("open");
+}
+
 function clickButton(ui: PageState, el: HTMLElement): void {
+	// an overflow menu's item: the menu closes, as Discord's does
+	el.closest(".overflow")?.classList.remove("open");
 	const i = sideOf(el);
 	const m = message(ui, i, el.dataset.msg!);
 	if (!m) return;
@@ -77,6 +85,9 @@ export const CLICKS: Record<
 	},
 	click: ({ ui, el }) => {
 		clickButton(ui, el);
+	},
+	"toggle-menu": ({ el }) => {
+		el.closest(".overflow")?.classList.toggle("open");
 	},
 	"open-select": ({ ui, el }) => {
 		selectPopover(ui, el);

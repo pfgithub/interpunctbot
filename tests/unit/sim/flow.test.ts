@@ -387,6 +387,38 @@ describe("buildSlashOptions", () => {
 });
 
 describe("modalAnswers", () => {
+	it("a color picker: #RRGGBB as Discord's number, empty as null, its default when not answered", () => {
+		const picker = (custom_id: string, extra: Partial<Component> = {}) => ({
+			type: 18,
+			label: custom_id,
+			component: { type: 28, custom_id, required: false, ...extra },
+		});
+		const out = modalAnswers(
+			[
+				picker("a"),
+				picker("b"),
+				picker("c", { default: 0x5865f2 }),
+				picker("d"),
+			],
+			{ a: "#57F287", b: "", d: "ed4245" },
+		);
+		expect(
+			(out as { component: { value: unknown } }[]).map(
+				(l) => l.component.value,
+			),
+		).toEqual([0x57f287, null, 0x5865f2, 0xed4245]);
+		expect(() => modalAnswers([picker("a")], { a: "green" })).toThrow(
+			"a color picker's answer is #RRGGBB, not green",
+		);
+		// a required picker left empty: Discord's client doesn't submit
+		expect(() =>
+			modalAnswers(
+				[{ ...picker("a"), component: { type: 28, custom_id: "a" } }],
+				{},
+			),
+		).toThrow();
+	});
+
 	it("old modals: action rows of text inputs, prefilled values kept", () => {
 		expect(
 			modalAnswers(
@@ -548,6 +580,105 @@ describe("message text", () => {
 			"[Back]",
 			"⟨select: Roles⟩",
 		]);
+	});
+
+	it("an overflow menu's items are pressed as buttons; a collapsible's parts show their labels and what they hold", () => {
+		const m = viewMessage({
+			flags: 1 << 15,
+			components: [
+				{
+					type: 24,
+					items: [
+						{
+							label: "First",
+							components: [
+								{ type: 10, content: "inside" },
+								{
+									type: 1,
+									components: [
+										{
+											type: 2,
+											label: "Go",
+											custom_id: "g",
+										},
+										{
+											type: 25,
+											groups: [
+												{
+													components: [
+														{
+															type: 26,
+															label: "Edit",
+															custom_id: "e",
+														},
+													],
+												},
+												{
+													label: "Danger",
+													components: [
+														{
+															type: 26,
+															style: 2,
+															label: "Remove",
+															custom_id: "r",
+														},
+														{
+															type: 26,
+															style: 3,
+															label: "Site",
+															url: "https://example.com/",
+														},
+													],
+												},
+											],
+										},
+									],
+								},
+							],
+						},
+						{
+							label: "Second",
+							components: [{ type: 10, content: "more" }],
+						},
+					],
+				},
+				{
+					type: 9,
+					components: [{ type: 10, content: "an item" }],
+					accessory: {
+						type: 25,
+						groups: [
+							{
+								components: [
+									{
+										type: 26,
+										label: "Rename",
+										custom_id: "n",
+									},
+								],
+							},
+						],
+					},
+				},
+			],
+		});
+		expect(findButton(m, "Remove")?.custom_id).toBe("r");
+		expect(findButton(m, "Rename")?.custom_id).toBe("n");
+		expect(controlsText(m)).toEqual([
+			"[Go] ⟨⋯ [Edit] [Remove] [Site](<https://example.com/>)⟩",
+			"⟨⋯ [Rename]⟩",
+		]);
+		expect(messageTranscript(m, names)).toBe(
+			[
+				"inter·punct:",
+				"  [collapsible: First / Second]",
+				"  inside",
+				"  more",
+				"  an item",
+				"  [Go] ⟨⋯ [Edit] [Remove] [Site](<https://example.com/>)⟩",
+				"  ⟨⋯ [Rename]⟩",
+			].join("\n"),
+		);
 	});
 
 	it("a link button and a disabled button, in a row and beside a text", () => {
