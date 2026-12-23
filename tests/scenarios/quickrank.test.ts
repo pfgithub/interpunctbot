@@ -191,7 +191,7 @@ describe("quickrank / rank", () => {
 		).toMatchInlineSnapshot(`
 			[
 			  "<@<user:member>> got <@&<role:SUB-10>>, from <@<user:owner>>.",
-			  "<:error:0> Discord didn't let inter·punct give <@&<role:SUB-15>>: move inter·punct's role above it and check it has the **Manage Roles** permission, then give the rank again.",
+			  "<:error:0> Discord didn't let inter·punct give <@&<role:SUB-15>>. Move inter·punct's role above it and check it has the **Manage Roles** permission, then give the rank again.",
 			]
 		`);
 		expect(
@@ -210,7 +210,7 @@ describe("quickrank / rank", () => {
 		expect(
 			await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`),
 		).toMatchInlineSnapshot(
-			`"<:error:0> Discord didn't let inter·punct give <@&<role:SUB-10>>: move inter·punct's role above it and check it has the **Manage Roles** permission, then give the rank again."`,
+			`"<:error:0> Discord didn't let inter·punct give <@&<role:SUB-10>>. Move inter·punct's role above it and check it has the **Manage Roles** permission, then give the rank again."`,
 		);
 		expect(rolesOf(s.guild, s.member)).toEqual([]);
 	});
@@ -538,7 +538,7 @@ describe("quickrank / rank", () => {
 			);
 		};
 		expect(await typed("soon")).toEqual([
-			"<:warning:0> `soon` isn't a time: try something like `9:41` or `12m 5s`.",
+			"<:warning:0> `soon` isn't a time. Try something like `9:41` or `12m 5s`.",
 		]);
 		expect(await typed("25:00")).toEqual([
 			"<:warning:0> No timed rank is for a time of `25:00`.",
@@ -659,7 +659,7 @@ describe("quickrank / rank", () => {
 		expect(t.discord.redact(panel.text)).toBe(
 			"Give <@<user:member>> a rank for their message:\n" +
 				"> *(no text)*\n" +
-				"-# SUB-10 also gives SUB-20 and deleted role · Greyed out: they have it already.",
+				"-# SUB-10 also gives SUB-20 and deleted role",
 		);
 		const select = panel.select("Choose a rank")!;
 		expect(
@@ -682,8 +682,8 @@ describe("quickrank / rank", () => {
 				.filter((c) => c.options)
 				.reduce((n, c) => n + c.options!.length, 0),
 		).toBe(100);
-		expect(panel.text.split("\n").at(-1)).toBe(
-			"-# Only the first 100 ranks fit here: give the others with `rank`.",
+		expect(panel.text.split("\n").at(-1)).toMatch(
+			/^-# Only the first 100 ranks fit here\. Give the others with <\/rank:\d+>\.$/,
 		);
 	});
 
@@ -725,7 +725,7 @@ describe("quickrank / rank", () => {
 		await settings.press("Delete this rank");
 		const answer = await panel.press("SUB-15");
 		expect(answer.map((r) => t.discord.redact(textOf(r.data)))).toEqual([
-			"<:error:0> That rank can't be given any more.",
+			"<:error:0> That rank can't be given anymore.",
 		]);
 		expect(rolesOf(s.guild, s.member)).toEqual([]);
 	});
@@ -786,7 +786,7 @@ describe("quickrank / rank", () => {
 		expect(answers).toMatchInlineSnapshot(`
 			[
 			  "<:error:0> Bots can't be given ranks.",
-			  "<:error:0> That's inter·punct's own message: give a rank on the member's message.",
+			  "<:error:0> That's inter·punct's own message. Give a rank on the member's message.",
 			  "<:error:0> You need the **Manage Roles** permission or a quickrank role to give ranks.",
 			]
 		`);
@@ -819,7 +819,7 @@ describe("quickrank / rank", () => {
 			"ip!quickrank",
 		);
 		expect(panel.text).toContain(
-			"⚠️ One of its roles was deleted: Edit it to choose another.",
+			"⚠️ One of its roles was deleted. Edit it to choose another.",
 		);
 		const other = setup();
 		await deliver(other, { named: [["sub-10", other.sub10]] });
@@ -848,13 +848,15 @@ describe("quickrank / rank", () => {
 			s.owner,
 			"ip!quickrank",
 		);
+		// with ranks already, Add many is on the new rank's page
+		await panel.press("Add a rank");
 		const answer = await panel.choose("Choose roles", [s.sub10.id]);
 		expect(
 			answer
 				.filter((r) => r.kind !== "callback" || r.type !== 7)
 				.map((r) => t.discord.redact(textOf(r.data))),
 		).toEqual([
-			"<@&<role:SUB-10>>: another rank has that name, so add it with **Add a rank**.",
+			"Another rank has the name of <@&<role:SUB-10>>, so it wasn't added. Add it with **Add a rank**.",
 		]);
 		expect(panel.text).toContain("-# 1 rank\n");
 	});
@@ -986,7 +988,7 @@ describe("quickrank / rank", () => {
 			s.guild.roles.splice(s.guild.roles.indexOf(gone), 1);
 			expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> gone`))
 				.toMatchInlineSnapshot(`
-					"<:error:0> One of the roles that rank gives was deleted. Delete the rank in \`ip!quickrank\` (Edit, then Delete this rank) and add it again with the new role.
+					"<:error:0> One of the roles that rank gives was deleted. In \`ip!quickrank\`, press Edit on the rank and choose another role.
 					-# [More info](<https://interpunct.info/errors/quickrank/deleted-role>)"
 				`);
 		});
@@ -1123,7 +1125,7 @@ describe("quickrank / rank", () => {
 			).toMatchInlineSnapshot(`
 				[
 				  "<@<user:member>> got <@&<role:SUB-10>> for this, from <@<user:owner>>.",
-				  "<@<user:owner>>, <:error:0> Discord didn't let inter·punct give <@&<role:SUB-15>>: move inter·punct's role above it and check it has the **Manage Roles** permission, then give the rank again.",
+				  "<@<user:owner>>, <:error:0> Discord didn't let inter·punct give <@&<role:SUB-15>>. Move inter·punct's role above it and check it has the **Manage Roles** permission, then give the rank again.",
 				]
 			`);
 			expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
@@ -1167,7 +1169,7 @@ describe("quickrank / rank", () => {
 			expect(
 				await rankByReaction(s, target, s.owner, emoji),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:0> @SUB-10 is above inter·punct's highest role: move inter·punct's role above it so it can give the role. | pings {"parse":[],"users":["<user:owner>"],"roles":[]}"`,
+				`"<@<user:owner>>, <:error:0> @SUB-10 is above inter·punct's highest role. Move inter·punct's role above it so it can give the role. | pings {"parse":[],"users":["<user:owner>"],"roles":[]}"`,
 			);
 			expect(rolesOf(s.guild, s.member)).toEqual([]);
 		});

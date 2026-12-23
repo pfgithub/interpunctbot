@@ -7,11 +7,11 @@
 // can be on any message.
 //
 // Close closes at once, with no question: the closed notice's Reopen button undoes it until
-// the channel is deleted (close.ts, reopen.ts).
+// the channel is deleted (close.ts, reopen.ts). The first message itself turns grey with
+// Close and Claim disabled while it's closed (first-post.ts).
 
 import type { ChannelId, UserId } from "../../../lib/snowflake";
 import {
-	button,
 	fail,
 	message,
 	noAnswer,
@@ -20,23 +20,17 @@ import {
 	type Catalog,
 	type Plain,
 	type Response,
-	type Row,
 	textWithMentions,
 	update,
 } from "../../framework";
-import { ticketRankMenu } from "../quickrank/ticket-menu";
-import {
-	isClosingName,
-	isTicketChannel,
-	ticketName,
-	topicOwner,
-} from "./channel";
+import { isClosingName, isTicketChannel, ticketName } from "./channel";
 import { closeTicket } from "./close";
-import { olderMentions, ticketText, welcomePost } from "./messages";
+import { CLAIM_ID, CLOSE_ID, firstPostChanged } from "./first-post";
+import { olderMentions, ticketText } from "./messages";
 import { loadTicketConfig, type TicketConfig } from "./storage";
 
 export const closeButton = route({
-	prefix: "TICKET_CLOSE",
+	prefix: CLOSE_ID,
 	requires: { guild: true },
 	parse: () => ({}),
 	async handle(ctx): Promise<Response> {
@@ -44,7 +38,13 @@ export const closeButton = route({
 		const said = ctx.t.tickets.controls;
 		if (!isTicketChannel(config, ctx.guilds.channel(ctx.channelId)))
 			return fail(said.notATicket);
-		const closed = await closeTicket(ctx, ctx.channelId, ctx.user);
+		const closed = await closeTicket(
+			ctx,
+			ctx.channelId,
+			ctx.user,
+			undefined,
+			ctx.message?.id,
+		);
 		if (closed === "refused")
 			return fail(ctx.t.tickets.close.creatorCantClose);
 		if (closed === "closing") return fail(said.closingAlready);
@@ -90,8 +90,9 @@ export function claimRefusal(
 }
 
 export const claimButton = route({
-	prefix: "TICKET_CLAIM",
+	prefix: CLAIM_ID,
 	requires: { guild: true },
+	// who claimed it last (the bot's own custom_id) is read from the message's buttons
 	parse: () => ({}),
 	async handle(ctx) {
 		const config = await loadTicketConfig(ctx.guild.id);
@@ -106,48 +107,16 @@ export const claimButton = route({
 		);
 		if (refused) return fail(refused);
 		await claimTicket(ctx, ctx.channelId, config, ctx.user);
-		const owner = topicOwner(channel?.topic);
-		if (!owner) return noAnswer;
-		// {Name} in the welcome message is the creator's name: looked up only for it
-		const name = config.welcome?.includes("{Name}")
-			? (await ctx.discord.user(owner))?.username
-			: undefined;
-		const rank = await ticketRankMenu(ctx.guildT, ctx.guilds, ctx.guild.id);
+		const posted =
+			ctx.message &&
+			(await ctx.discord.fetchMessage(ctx.channelId, ctx.message.id));
 		// the ticket's first message, in the server's words
-		return update(
-			welcomePost(
-				ctx.guildT,
-				config,
-				{ id: owner, ...(name ? { name } : {}) },
-				{
-					controls: controlsRow(ctx.guildT, config),
-					...(rank ? { rank: [rank] } : {}),
-				},
-				olderMentions(ctx),
-				ctx.user.id,
-			),
-		);
+		const view =
+			posted &&
+			firstPostChanged(ctx.guildT, config, posted, {
+				t: "claimed",
+				by: ctx.user.id,
+			});
+		return view ? update(view) : noAnswer;
 	},
 });
-
-/** The buttons under a new ticket's first message, in `t`'s words (the server's). */
-export function controlsRow(t: Catalog, config: TicketConfig): Row<never> {
-	return [
-		button({
-			label: t.tickets.controls.close,
-			emoji: "🗑️",
-			style: "danger",
-			customId: closeButton.id(),
-		}),
-		...(config.claiming
-			? [
-					button({
-						label: t.tickets.controls.claim,
-						emoji: "📝",
-						style: "secondary",
-						customId: claimButton.id(),
-					}),
-				]
-			: []),
-	];
-}

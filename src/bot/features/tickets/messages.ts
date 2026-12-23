@@ -3,6 +3,7 @@
 
 import type { TicketConfig, TicketTextKind } from "./storage";
 import {
+	ACCENT,
 	joinText,
 	container,
 	designLayout,
@@ -16,8 +17,14 @@ import {
 	message,
 	olderTextMentions,
 	row,
+	section,
+	slotOf,
 	storedDesign,
 	textBlock,
+	thumbnail,
+	postedDesign,
+	postedRows,
+	type Part,
 	textWithMentions,
 	userMarkdown,
 	type Catalog,
@@ -122,16 +129,39 @@ export function welcomeProblem(
 	);
 }
 
+/** What the first message shows besides the settings: who claimed it, the member's avatar and answer. */
+export type FirstPostExtras = {
+	/** who claimed the ticket, once someone has */
+	claimedBy?: string;
+	/** the member's avatar, beside the welcome message */
+	avatar?: string;
+	/** the member's answer to the question, under the welcome message */
+	answer?: string;
+};
+
+/** The member's answer to the question in the first message, in `t`'s words. */
+function answerText(t: Catalog, config: TicketConfig, answer: string): Text {
+	return t.tickets.messages.answer(
+		config.question === undefined
+			? t.tickets.create.theirAnswer
+			: userMarkdown(config.question),
+		// the member's own markdown, quoted
+		userMarkdown(quoted(answer)),
+	);
+}
+
 /**
- * The first message in a new ticket, a card: the creator and the welcome message (or the
- * default) with {Mention} and {Name} filled in, a note when messages are copied to the
- * transcripts, who claimed it (`claimedBy`, once someone has), then Close and Claim
- * (`controls`) and the rank menu. It pings the creator and what the welcome message's
- * setter could ping (older settings: what `older` allows). A fancy welcome message puts
- * Close and Claim and the rank menu where its blocks for them are (else at the end), and
- * the creator's mention on top unless it has {Mention}. A welcome message that can't be
- * posted (welcomeProblem: the panel says why) gives way to the default one, so the ticket
- * still opens with a welcome.
+ * The first message in a new ticket, a card with a green accent (grey once closed, see
+ * changedFirstPost): the creator's mention on its own line and the welcome message (or the
+ * default) with {Mention} and {Name} filled in, beside the creator's avatar, their answer to
+ * the question, a note when messages are copied to the transcripts, who claimed it (once
+ * someone has), then Close and Claim (`controls`) and the rank menu. It pings the creator
+ * and what the welcome message's setter could ping (older settings: what `older` allows).
+ * A fancy welcome message puts the answer, Close and Claim and the rank menu where its
+ * blocks for them are (else at the end), and the creator's mention on top unless it has
+ * {Mention}. A welcome message that can't be posted (welcomeProblem: the panel says why)
+ * gives way to the default one, so the ticket still opens with a welcome. Who claimed it is
+ * always the text right above Close and Claim, where changedFirstPost finds it.
  */
 export function welcomePost(
 	t: Catalog,
@@ -139,7 +169,7 @@ export function welcomePost(
 	creator: { id: string; name?: string },
 	parts: { controls: Row<never>; rank?: Row<never> },
 	older: OlderMentions,
-	claimedBy?: string,
+	extras: FirstPostExtras = {},
 ): View {
 	const usable = !welcomeProblem(t, config);
 	const transcripts = config.transcripts ?? config.transcriptsForum;
@@ -149,41 +179,57 @@ export function welcomePost(
 		(usable && config.welcomeMentions) || older(welcome ?? ""),
 		[creator.id],
 	);
-	const notes = [
-		...(transcripts ? [textBlock(t.tickets.messages.copied)] : []),
-		...(claimedBy ? [textBlock(claimedLine(t, claimedBy))] : []),
+	const answer =
+		extras.answer === undefined
+			? []
+			: [textBlock(answerText(t, config, extras.answer))];
+	const copied = transcripts ? [textBlock(t.tickets.messages.copied)] : [];
+	const controls = [
+		...(extras.claimedBy
+			? [textBlock(claimedLine(t, extras.claimedBy))]
+			: []),
+		row(...parts.controls),
 	];
 	const design = storedDesign(welcomeDesign);
-	if (!design)
+	if (!design) {
+		const text = textWithMentions(
+			t.tickets.messages.welcome(
+				mention({ user: creator.id, ping: false }),
+				welcome
+					? userMarkdown(
+							fitToPost(
+								fillIn(welcome, creator),
+								MAX_CONTENT - welcomeAdded(t),
+							),
+						)
+					: t.tickets.messages.defaultWelcome,
+			),
+			pings,
+		);
 		return layout([
-			container({}, [
-				textBlock(
-					textWithMentions(
-						t.tickets.messages.welcome(
-							mention({ user: creator.id, ping: false }),
-							welcome
-								? userMarkdown(
-										fitToPost(
-											fillIn(welcome, creator),
-											MAX_CONTENT - welcomeAdded(t),
-										),
-									)
-								: t.tickets.messages.defaultWelcome,
-						),
-						pings,
-					),
-				),
-				...notes,
-				row(...parts.controls),
+			container({ accent: ACCENT.on }, [
+				extras.avatar
+					? section(
+							text,
+							thumbnail(extras.avatar, {
+								description: t.tickets.messages.avatar,
+							}),
+						)
+					: textBlock(text),
+				...answer,
+				...copied,
+				...controls,
 				...(parts.rank ? [row(...parts.rank)] : []),
 			]),
 		]);
+	}
 	const mentioned = designTexts(design).some((x) => x.includes("{Mention}"));
 	const body = designLayout(
 		design,
 		(x) => textWithMentions(userMarkdown(fillIn(x, creator)), pings),
 		{
-			ticket: [row(...parts.controls)],
+			answer,
+			ticket: controls,
 			rank: parts.rank ? [row(...parts.rank)] : [],
 		},
 	).layout;
@@ -200,9 +246,83 @@ export function welcomePost(
 						),
 					]),
 			...body,
-			...notes,
+			...copied,
 		],
 	};
+}
+
+/** How the first message changes: closed (with its line), reopened, or claimed by someone. */
+export type FirstPostChange =
+	| { t: "closed"; line: Text }
+	| { t: "reopened" }
+	| { t: "claimed"; line: Text };
+
+/**
+ * The ticket's first message as posted (`posted`), changed: its accent grey once closed
+ * and green again once reopened (when the accent is the bot's), the closed line or who
+ * claimed it right above Close and Claim, and those buttons drawn again (`controls`, which
+ * says which of the posted message's rows they are). Everything else stays as posted: the
+ * welcome message, the avatar, the answer, the rank menu. undefined when the message isn't
+ * one the bot can read back.
+ */
+export function changedFirstPost(
+	t: Catalog,
+	posted: { content: string; rows?: unknown[]; layout?: unknown[] },
+	controls: {
+		row: Row<never>;
+		/** which of the posted message's own rows (postedRows) Close and Claim are */
+		at: number;
+		/** the text right above them goes (the closed line, or an older claim) */
+		replaceAbove: boolean;
+	},
+	change: FirstPostChange,
+): View | undefined {
+	const design = postedDesign(t, posted);
+	if (!Array.isArray(design)) return undefined;
+	const rows = postedRows(posted);
+	if (!rows[controls.at]) return undefined;
+	rows[controls.at] = row(...controls.row);
+	// the boxes copied, so their parts can change
+	const top: Part[] = design.map((p) =>
+		p.type === 17 ? { ...p, components: [...p.components] } : p,
+	);
+	// the block where Close and Claim are (postedDesign's row blocks, in the rows' order):
+	// the parts it's among, its place there, and its box
+	const where = rowBlock(top, controls.at);
+	if (!where) return undefined;
+	const { list, box } = where;
+	let i = where.i;
+	if (controls.replaceAbove && list[i - 1]?.type === 10) list.splice(--i, 1);
+	if (change.t !== "reopened")
+		list.splice(i, 0, { type: 10, content: markdownOf(change.line) });
+	// a colour of the bot's (not one a fancy welcome message chose) follows the state
+	if (
+		box &&
+		change.t !== "claimed" &&
+		(box.accent_color === ACCENT.on || box.accent_color === ACCENT.off)
+	)
+		box.accent_color = change.t === "closed" ? ACCENT.off : ACCENT.on;
+	return designLayout(top, (md) => userMarkdown(md), { row: rows });
+}
+
+type Box = Extract<Part, { type: 17 }>;
+
+/** The `at`th of the design's row blocks (from 0): the parts it's among, its place there, and its box. */
+function rowBlock(
+	top: Part[],
+	at: number,
+): { list: Part[]; i: number; box?: Box } | undefined {
+	let n = -1;
+	for (const [i, p] of top.entries()) {
+		if (p.type !== 17) {
+			if (slotOf(p) === "row" && ++n === at) return { list: top, i };
+			continue;
+		}
+		for (const [j, c] of p.components.entries())
+			if (slotOf(c) === "row" && ++n === at)
+				return { list: p.components, i: j, box: p };
+	}
+	return undefined;
 }
 
 /** `text` as a Discord quote: "> " before each line. */

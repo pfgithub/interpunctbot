@@ -195,8 +195,8 @@ inter·punct (only admin, edited, admin used /ticket):
   **Transcripts**
   -# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both.
   -# Or make a new one that only your staff can see.
+  [collapsible: When tickets close]
   **Close tickets nobody writes in**
-  **When a ticket closes**
   **Welcome message**
   -# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”
   **Question before it opens**
@@ -211,7 +211,7 @@ inter·punct (only admin, edited, admin used /ticket):
   ⟨select: Only staff close tickets, nobody is told⟩
   [Edit]
   [Edit]
-  [📮 Post the button] [Open a test ticket] [Turn tickets off]
+  [📮 Post the button] [Open a test ticket] ⟨⋯ [Turn tickets off]⟩
 member:
   ip!purge 5
 inter·punct:
@@ -243,8 +243,8 @@ inter·punct (only admin, admin used /ticket):
   **Transcripts**
   -# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both.
   -# Or make a new one that only your staff can see.
+  [collapsible: When tickets close]
   **Close tickets nobody writes in**
-  **When a ticket closes**
   **Welcome message**
   -# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”
   **Question before it opens**
@@ -259,7 +259,7 @@ inter·punct (only admin, admin used /ticket):
   ⟨select: Only staff close tickets, nobody is told⟩
   [Edit]
   [Edit]
-  [📮 Post the button] [Open a test ticket] [Turn tickets off]
+  [📮 Post the button] [Open a test ticket] ⟨⋯ [Turn tickets off]⟩
 inter·punct (only admin, edited, admin used a component):
   Tickets are off.
 
@@ -277,15 +277,11 @@ inter·punct (only owner, edited, owner used /quickrank):
   -# 1 rank
   @Verified · \`verified\`
   **Who can give ranks**
-  -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
-  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or \`/rank\`.
-  **Add many ranks at once**
-  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
-  [‹ All settings]
+  -# Members with Manage Roles can give the ranks below their highest role. Members with one of these roles can give every rank.
+  -# To give a rank, react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or use /rank.
+  [‹ All settings] [➕ Add a rank]
   [Edit]
   ⟨select: Only members with Manage Roles⟩
-  [➕ Add a rank]
-  ⟨select: Choose roles⟩
 inter·punct (only admin, edited, admin used /ticket):
   ## 🎫 Tickets
   -# Ready: members open tickets with [the button](https://discord.com/channels/<guild:Gaming>/<channel:help-desk>/<id>) in #help-desk.
@@ -296,8 +292,8 @@ inter·punct (only admin, edited, admin used /ticket):
   **Transcripts**
   -# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both.
   -# Or make a new one that only your staff can see.
+  [collapsible: When tickets close]
   **Close tickets nobody writes in**
-  **When a ticket closes**
   **Welcome message** ✨
   > ## 🎫 Thanks for reaching out, {Name}!
   > Hi {Mention}, a staff member will be with you soon. While you wait:
@@ -316,7 +312,7 @@ inter·punct (only admin, edited, admin used /ticket):
   ⟨select: Only staff close tickets, nobody is told⟩
   [Edit]
   [Edit]
-  [📮 Change the button] [Open a test ticket] [Turn tickets off]
+  [📮 Change the button] [Open a test ticket] ⟨⋯ [Turn tickets off]⟩
 inter·punct:
   ## 📣 Game night on Friday
   Voice opens at 8 PM. Bring a friend!
@@ -592,8 +588,8 @@ inter·punct (only owner, owner used a component):
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
   -# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both.
+  [collapsible: When tickets close]
   **Close tickets nobody writes in**
-  **When a ticket closes**
   **Welcome message**
   -# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”
   **Question before it opens**
@@ -608,7 +604,7 @@ inter·punct (only owner, owner used a component):
   ⟨select: Only staff close tickets, nobody is told⟩
   [Edit]
   [Edit]
-  [📮 Post the button](off) [Open a test ticket](off) [Turn tickets off](off)
+  [📮 Post the button](off) [Open a test ticket](off) ⟨⋯ [Turn tickets off](off)⟩
 inter·punct (owner used a component):
   ## Games
   @inter·punct has games your members play right in a channel. Most are for two players: one member starts a game, and someone else joins it.
@@ -850,17 +846,13 @@ inter·punct (only admin, edited, admin used /quickrank):
   -# Also gives @SUB-20
   @SUB-20 · under 20 minutes
   **Who can give ranks**
-  -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
-  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or \`/rank\`.
-  **Add many ranks at once**
-  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
-  [‹ All settings]
+  -# Members with Manage Roles can give the ranks below their highest role. Members with one of these roles can give every rank.
+  -# To give a rank, react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or use /rank.
+  [‹ All settings] [➕ Add a rank]
   [Edit]
   [Edit]
   [Edit]
   ⟨select: Only members with Manage Roles⟩
-  [➕ Add a rank]
-  ⟨select: Choose roles⟩
 
 #submissions
 runner:
@@ -882,16 +874,12 @@ inter·punct (only admin, edited, admin used /quickrank):
   @SUB-10 · :sub10: · \`SUB-10\`
   @SUB-15 · :sub15: · \`SUB-15\`
   **Who can give ranks**
-  -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
-  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or \`/rank\`.
-  **Add many ranks at once**
-  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
-  [‹ All settings]
+  -# Members with Manage Roles can give the ranks below their highest role. Members with one of these roles can give every rank.
+  -# To give a rank, react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or use /rank.
+  [‹ All settings] [➕ Add a rank]
   [Edit]
   [Edit]
   ⟨select: Only members with Manage Roles⟩
-  [➕ Add a rank]
-  ⟨select: Choose roles⟩
 
 #submissions
 runner:
@@ -1154,15 +1142,11 @@ inter·punct (only owner, edited, owner used /quickrank):
   -# 1 rank
   @Verified · \`verified\`
   **Who can give ranks**
-  -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
-  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or \`/rank\`.
-  **Add many ranks at once**
-  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
-  [‹ All settings]
+  -# Members with Manage Roles can give the ranks below their highest role. Members with one of these roles can give every rank.
+  -# To give a rank, react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or use /rank.
+  [‹ All settings] [➕ Add a rank]
   [Edit]
   ⟨select: Only members with Manage Roles⟩
-  [➕ Add a rank]
-  ⟨select: Choose roles⟩
 inter·punct (only admin, edited, admin used /ticket):
   ## 🎫 Tickets
   -# Ready: members open tickets with [the button](https://discord.com/channels/<guild:Demo server>/<channel:help-desk>/<id>) in #help-desk.
@@ -1172,8 +1156,8 @@ inter·punct (only admin, edited, admin used /ticket):
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
   -# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both.
+  [collapsible: When tickets close]
   **Close tickets nobody writes in**
-  **When a ticket closes**
   **Welcome message**
   > Thanks for reaching out, {Name}! A staff member will be with you soon.
   **Question before it opens**
@@ -1187,7 +1171,7 @@ inter·punct (only admin, edited, admin used /ticket):
   ⟨select: Only staff close tickets, nobody is told⟩
   [Edit]
   [Edit]
-  [📮 Change the button] [Open a test ticket] [Turn tickets off]
+  [📮 Change the button] [Open a test ticket] ⟨⋯ [Turn tickets off]⟩
 
 #help-desk
 inter·punct:
@@ -1199,12 +1183,11 @@ inter·punct (only member, edited, member used a component):
 #ticket-transcripts
 inter·punct:
   -# 🎫 @member's ticket · @inter·punct
-  @member, Thanks for reaching out, member! A staff member will be with you soon.
-  -# Messages here are copied to the staff's transcripts.
-inter·punct:
-  -# 🎫 @member's ticket · @inter·punct
-  **What do you need help with?** · @member
+  @member
+  Thanks for reaching out, member! A staff member will be with you soon.
+  **What do you need help with?**
   > I'd like to get verified. I've read the rules and linked my account.
+  -# Messages here are copied to the staff's transcripts.
 inter·punct:
   -# 🎫 @member's ticket · @inter·punct
   @Staff, @member is waiting for an answer here.
@@ -1214,13 +1197,13 @@ inter·punct:
 
 #ticket-<user:member>
 inter·punct:
-  @member, Thanks for reaching out, member! A staff member will be with you soon.
+  @member
+  Thanks for reaching out, member! A staff member will be with you soon.
+  **What do you need help with?**
+  > I'd like to get verified. I've read the rules and linked my account.
   -# Messages here are copied to the staff's transcripts.
   [🗑️ Close]
   ⟨select: 🏅 Give the member a rank⟩
-inter·punct:
-  **What do you need help with?** · @member
-  > I'd like to get verified. I've read the rules and linked my account.
 inter·punct:
   @Staff, @member is waiting for an answer here.
 inter·punct:
@@ -1242,8 +1225,8 @@ inter·punct (only admin, edited, admin used /ticket):
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
   -# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both.
+  [collapsible: When tickets close]
   **Close tickets nobody writes in**
-  **When a ticket closes**
   **Welcome message**
   -# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”
   **Question before it opens**
@@ -1257,7 +1240,7 @@ inter·punct (only admin, edited, admin used /ticket):
   ⟨select: Only staff close tickets, nobody is told⟩
   [Edit]
   [Edit]
-  [📮 Change the button] [Open a test ticket] [Turn tickets off]
+  [📮 Change the button] [Open a test ticket] ⟨⋯ [Turn tickets off]⟩
 inter·punct (only admin, edited, admin used /ticket):
   ## 🎫 Tickets
   -# Ready: members open tickets with [the button](https://discord.com/channels/<guild:Shop>/<channel:help-desk>/<id>) in #help-desk.
@@ -1267,8 +1250,8 @@ inter·punct (only admin, edited, admin used /ticket):
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
   -# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both.
+  [collapsible: When tickets close]
   **Close tickets nobody writes in**
-  **When a ticket closes**
   **Welcome message**
   -# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”
   **Question before it opens**
@@ -1282,7 +1265,7 @@ inter·punct (only admin, edited, admin used /ticket):
   ⟨select: Only staff close tickets, nobody is told⟩
   [Edit]
   [Edit]
-  [📮 Change the button] [Open a test ticket] [Turn tickets off]
+  [📮 Change the button] [Open a test ticket] ⟨⋯ [Turn tickets off]⟩
 
 #help-desk
 inter·punct (edited):
@@ -1294,7 +1277,8 @@ inter·punct (only member, edited, member used a component):
 #transcripts
 inter·punct:
   -# 🎫 @member's ticket · @inter·punct
-  @member, Thanks for opening a ticket. Write what you need here and the staff will answer.
+  @member
+  Thanks for opening a ticket. Write what you need here and the staff will answer.
   -# Messages here are copied to the staff's transcripts.
 inter·punct:
   -# 🎫 @member's ticket · @member
@@ -1309,7 +1293,8 @@ inter·punct:
 
 #ticket-<user:member>
 inter·punct:
-  @member, Thanks for opening a ticket. Write what you need here and the staff will answer.
+  @member
+  Thanks for opening a ticket. Write what you need here and the staff will answer.
   -# Messages here are copied to the staff's transcripts.
   [🗑️ Close]
 member:
@@ -1333,8 +1318,8 @@ inter·punct (only admin, edited, admin used /ticket):
   **Transcripts**
   -# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both.
   -# Or make a new one that only your staff can see.
+  [collapsible: When tickets close]
   **Close tickets nobody writes in**
-  **When a ticket closes**
   **Welcome message**
   -# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”
   **Question before it opens**
@@ -1349,7 +1334,7 @@ inter·punct (only admin, edited, admin used /ticket):
   ⟨select: Only staff close tickets, nobody is told⟩
   [Edit]
   [Edit]
-  [📮 Change the button] [Open a test ticket] [Turn tickets off]
+  [📮 Change the button] [Open a test ticket] ⟨⋯ [Turn tickets off]⟩
 
 #help-desk
 inter·punct:
@@ -1359,8 +1344,9 @@ inter·punct (only member, edited, member used a component):
   Your ticket is open: #ticket-<user:member>.
 
 #ticket-<user:member>
-inter·punct:
-  @member, Thanks for opening a ticket. Write what you need here and the staff will answer.
+inter·punct (edited):
+  @member
+  Thanks for opening a ticket. Write what you need here and the staff will answer.
   [🗑️ Close]
 member:
   My order never arrived.

@@ -128,10 +128,14 @@ export async function onTicketReaction(
 			return true;
 		}
 		if (r.emoji.name === "🗑️") {
-			const closed = await closeTicket(ctx, r.channel_id, {
-				...user,
-				roles: r.member?.roles ?? [],
-			});
+			const closed = await closeTicket(
+				ctx,
+				r.channel_id,
+				{ ...user, roles: r.member?.roles ?? [] },
+				undefined,
+				// reacted to on the first message, most likely
+				r.message_id,
+			);
 			if (closed === "refused")
 				await ctx.discord.send(
 					r.channel_id,

@@ -146,9 +146,11 @@ export {
 	designSlots,
 	designTexts,
 	mapDesignTexts,
+	slotOf,
 	SLOTS,
 	starterDesign,
 	type Design,
+	type Part,
 	type SlotName,
 } from "./design";
 export { checkDesign, pictureLink } from "./design/check";
@@ -185,6 +187,7 @@ export {
 	overflowMenu,
 	roleSelect,
 	select,
+	stripPosition,
 	userSelect,
 	type Button,
 	type LayoutRow,

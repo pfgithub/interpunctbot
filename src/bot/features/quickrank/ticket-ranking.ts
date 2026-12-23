@@ -5,7 +5,6 @@
 import {
 	fail,
 	mention,
-	userPlain,
 	message,
 	reply,
 	route,
@@ -16,7 +15,12 @@ import {
 import { ticketOwner } from "../tickets";
 import { loadRanker, mayGive, type Ranker } from "./grant";
 import { giveFromCommand } from "./give";
-import { RANK_BUTTON_ID, RANK_PICK_ID, ticketRanks } from "./ticket-menu";
+import {
+	RANK_BUTTON_ID,
+	RANK_PICK_ID,
+	rankOptions,
+	ticketRanks,
+} from "./ticket-menu";
 import type { RoleId, UserId } from "../../../lib/snowflake";
 
 /** The presser as a ranker, and the member whose ticket it is. */
@@ -29,9 +33,9 @@ type Ranking = Ranker & { member: UserId };
 async function ranking(ctx: GuildCtx): Promise<Ranking | Response> {
 	const guildId = ctx.guild.id;
 	const member = await ticketOwner(ctx, ctx.channelId);
-	if (!member) return fail(ctx.t.quickrank.ticket.notATicket);
+	if (!member) return fail(ctx.t.tickets.controls.notATicket);
 	const ranker = await loadRanker(ctx, guildId);
-	if (!ranker) return fail(ctx.t.quickrank.ticket.cantRank);
+	if (!ranker) return fail(ctx.t.quickrank.give.cantRank);
 	return { ...ranker, member };
 }
 
@@ -70,12 +74,16 @@ export const rankButton = route({
 					[
 						select({
 							customId: rankPicker.id(),
-							placeholder: ctx.t.quickrank.ticket.ranks,
+							placeholder: ctx.t.quickrank.ticket.menu,
 							max: ranks.length,
-							options: ranks.map((role) => ({
-								label: userPlain(role.name),
-								value: role.id,
-							})),
+							// as the ticket's own rank menu shows them
+							options: rankOptions(
+								ctx.t,
+								ctx.guilds,
+								r.guildId,
+								r.config,
+								ranks,
+							),
 						}),
 					],
 				],

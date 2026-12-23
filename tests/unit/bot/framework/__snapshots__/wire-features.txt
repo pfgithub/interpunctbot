@@ -81,55 +81,56 @@
         TextDisplay content="**Transcripts**\n-# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both."
         ActionRow
           ChannelSelect custom_id="#4#E|TICKETS|zik0zm|0|v,transcripts" placeholder="No transcripts" min_values=0 max_values=2 default_values=[] channel_types=[0,15]
-        TextDisplay content="**Close tickets nobody writes in**"
-        ActionRow
-          SelectMenu custom_id="#5#E|TICKETS|zik0zm|0|v,autoclose" placeholder="Never"
-            options:
-              - label="Never" value="never" default=true
-              - label="After 1 hour" value="3600000" description="If the member never wrote in it" default=false
-              - label="After 6 hours" value="21600000" description="If the member never wrote in it" default=false
-              - label="After 1 day" value="86400000" description="If the member never wrote in it" default=false
-              - label="After 3 days" value="259200000" description="If the member never wrote in it" default=false
-              - label="After 1 week" value="604800000" description="If the member never wrote in it" default=false
-              -
-                label="After 1 hour with no messages"
-                value="q3600000"
-                description="Any ticket: each message starts the time again"
-                default=false
-              -
-                label="After 6 hours with no messages"
-                value="q21600000"
-                description="Any ticket: each message starts the time again"
-                default=false
-              -
-                label="After 1 day with no messages"
-                value="q86400000"
-                description="Any ticket: each message starts the time again"
-                default=false
-              -
-                label="After 3 days with no messages"
-                value="q259200000"
-                description="Any ticket: each message starts the time again"
-                default=false
-              -
-                label="After 1 week with no messages"
-                value="q604800000"
-                description="Any ticket: each message starts the time again"
-                default=false
-        TextDisplay content="**When a ticket closes**"
-        ActionRow
-          SelectMenu custom_id="#6#E|TICKETS|zik0zm|0|v,deletetime" placeholder="Delete it after a minute"
-            options:
-              - label="Delete it after 1 minute" value="60000" default=true
-              - label="Delete it after 5 minutes" value="300000" default=false
-              - label="Delete it after 1 hour" value="3600000" default=false
-              - label="Delete it after 1 day" value="86400000" default=false
-        ActionRow
-          SelectMenu custom_id="#7#E|TICKETS|zik0zm|0|v,closing" placeholder="Only staff close tickets, nobody is told" min_values=0 max_values=2
-            options:
-              - label="Members can close their own ticket" value="creator" description="Even after writing in it" default=true
-              - label="Tell the member when it closes" value="dm" description="In a direct message" default=true
-        Separator
+        Collapsible
+          items:
+            - label="When tickets close" description="Never · delete after 1 minute · members can close theirs · the member is told"
+              TextDisplay content="**Close tickets nobody writes in**"
+              ActionRow
+                SelectMenu custom_id="#5#E|TICKETS|zik0zm|0|v,autoclose" placeholder="Never"
+                  options:
+                    - label="Never" value="never" default=true
+                    - label="After 1 hour" value="3600000" description="If the member never wrote in it" default=false
+                    - label="After 6 hours" value="21600000" description="If the member never wrote in it" default=false
+                    - label="After 1 day" value="86400000" description="If the member never wrote in it" default=false
+                    - label="After 3 days" value="259200000" description="If the member never wrote in it" default=false
+                    - label="After 1 week" value="604800000" description="If the member never wrote in it" default=false
+                    -
+                      label="After 1 hour with no messages"
+                      value="q3600000"
+                      description="Any ticket. Each message starts the time again."
+                      default=false
+                    -
+                      label="After 6 hours with no messages"
+                      value="q21600000"
+                      description="Any ticket. Each message starts the time again."
+                      default=false
+                    -
+                      label="After 1 day with no messages"
+                      value="q86400000"
+                      description="Any ticket. Each message starts the time again."
+                      default=false
+                    -
+                      label="After 3 days with no messages"
+                      value="q259200000"
+                      description="Any ticket. Each message starts the time again."
+                      default=false
+                    -
+                      label="After 1 week with no messages"
+                      value="q604800000"
+                      description="Any ticket. Each message starts the time again."
+                      default=false
+              ActionRow
+                SelectMenu custom_id="#6#E|TICKETS|zik0zm|0|v,deletetime" placeholder="Delete it after a minute"
+                  options:
+                    - label="Delete it after 1 minute" value="60000" default=true
+                    - label="Delete it after 5 minutes" value="300000" default=false
+                    - label="Delete it after 1 hour" value="3600000" default=false
+                    - label="Delete it after 1 day" value="86400000" default=false
+              ActionRow
+                SelectMenu custom_id="#7#E|TICKETS|zik0zm|0|v,closing" placeholder="Only staff close tickets, nobody is told" min_values=0 max_values=2
+                  options:
+                    - label="Members can close their own ticket" value="creator" description="Even after writing in it" default=true
+                    - label="Tell the member when it closes" value="dm" description="In a direct message" default=true
         Section accessory={"type":2,"style":2,"custom_id":"#8#E|TICKETS|zik0zm|0|w","label":"Edit"}
           TextDisplay content="**Welcome message**\n-# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”"
         Section accessory={"type":2,"style":2,"custom_id":"#9#E|TICKETS|zik0zm|0|q","label":"Edit"}
@@ -137,7 +138,10 @@
       ActionRow
         Button style=Primary custom_id="#a#E|TICKETS|zik0zm|0|p" label="Post the button" emoji={"name":"📮"} disabled=true
         Button style=Secondary custom_id="#b#E|TICKETS|zik0zm|0|t" label="Open a test ticket" disabled=true
-        Button style=Danger custom_id="#c#E|TICKETS|zik0zm|0|o" label="Turn tickets off" disabled=true
+        OverflowMenu
+          groups:
+            -
+              MenuActionItem label="Turn tickets off" disabled=true style=2 custom_id="#c#E|TICKETS|zik0zm|0|o"
 - "/ticket (as a member)"
 -
   respond: type=4
@@ -577,55 +581,56 @@
       TextDisplay content="**Transcripts**\n-# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both."
       ActionRow
         ChannelSelect custom_id="#4#E|TICKETS|zik0zr|0|v,transcripts" placeholder="No transcripts" min_values=0 max_values=2 default_values=[] channel_types=[0,15]
-      TextDisplay content="**Close tickets nobody writes in**"
-      ActionRow
-        SelectMenu custom_id="#5#E|TICKETS|zik0zr|0|v,autoclose" placeholder="Never"
-          options:
-            - label="Never" value="never" default=true
-            - label="After 1 hour" value="3600000" description="If the member never wrote in it" default=false
-            - label="After 6 hours" value="21600000" description="If the member never wrote in it" default=false
-            - label="After 1 day" value="86400000" description="If the member never wrote in it" default=false
-            - label="After 3 days" value="259200000" description="If the member never wrote in it" default=false
-            - label="After 1 week" value="604800000" description="If the member never wrote in it" default=false
-            -
-              label="After 1 hour with no messages"
-              value="q3600000"
-              description="Any ticket: each message starts the time again"
-              default=false
-            -
-              label="After 6 hours with no messages"
-              value="q21600000"
-              description="Any ticket: each message starts the time again"
-              default=false
-            -
-              label="After 1 day with no messages"
-              value="q86400000"
-              description="Any ticket: each message starts the time again"
-              default=false
-            -
-              label="After 3 days with no messages"
-              value="q259200000"
-              description="Any ticket: each message starts the time again"
-              default=false
-            -
-              label="After 1 week with no messages"
-              value="q604800000"
-              description="Any ticket: each message starts the time again"
-              default=false
-      TextDisplay content="**When a ticket closes**"
-      ActionRow
-        SelectMenu custom_id="#6#E|TICKETS|zik0zr|0|v,deletetime" placeholder="Delete it after a minute"
-          options:
-            - label="Delete it after 1 minute" value="60000" default=true
-            - label="Delete it after 5 minutes" value="300000" default=false
-            - label="Delete it after 1 hour" value="3600000" default=false
-            - label="Delete it after 1 day" value="86400000" default=false
-      ActionRow
-        SelectMenu custom_id="#7#E|TICKETS|zik0zr|0|v,closing" placeholder="Only staff close tickets, nobody is told" min_values=0 max_values=2
-          options:
-            - label="Members can close their own ticket" value="creator" description="Even after writing in it" default=true
-            - label="Tell the member when it closes" value="dm" description="In a direct message" default=true
-      Separator
+      Collapsible
+        items:
+          - label="When tickets close" description="Never · delete after 1 minute · members can close theirs · the member is told"
+            TextDisplay content="**Close tickets nobody writes in**"
+            ActionRow
+              SelectMenu custom_id="#5#E|TICKETS|zik0zr|0|v,autoclose" placeholder="Never"
+                options:
+                  - label="Never" value="never" default=true
+                  - label="After 1 hour" value="3600000" description="If the member never wrote in it" default=false
+                  - label="After 6 hours" value="21600000" description="If the member never wrote in it" default=false
+                  - label="After 1 day" value="86400000" description="If the member never wrote in it" default=false
+                  - label="After 3 days" value="259200000" description="If the member never wrote in it" default=false
+                  - label="After 1 week" value="604800000" description="If the member never wrote in it" default=false
+                  -
+                    label="After 1 hour with no messages"
+                    value="q3600000"
+                    description="Any ticket. Each message starts the time again."
+                    default=false
+                  -
+                    label="After 6 hours with no messages"
+                    value="q21600000"
+                    description="Any ticket. Each message starts the time again."
+                    default=false
+                  -
+                    label="After 1 day with no messages"
+                    value="q86400000"
+                    description="Any ticket. Each message starts the time again."
+                    default=false
+                  -
+                    label="After 3 days with no messages"
+                    value="q259200000"
+                    description="Any ticket. Each message starts the time again."
+                    default=false
+                  -
+                    label="After 1 week with no messages"
+                    value="q604800000"
+                    description="Any ticket. Each message starts the time again."
+                    default=false
+            ActionRow
+              SelectMenu custom_id="#6#E|TICKETS|zik0zr|0|v,deletetime" placeholder="Delete it after a minute"
+                options:
+                  - label="Delete it after 1 minute" value="60000" default=true
+                  - label="Delete it after 5 minutes" value="300000" default=false
+                  - label="Delete it after 1 hour" value="3600000" default=false
+                  - label="Delete it after 1 day" value="86400000" default=false
+            ActionRow
+              SelectMenu custom_id="#7#E|TICKETS|zik0zr|0|v,closing" placeholder="Only staff close tickets, nobody is told" min_values=0 max_values=2
+                options:
+                  - label="Members can close their own ticket" value="creator" description="Even after writing in it" default=true
+                  - label="Tell the member when it closes" value="dm" description="In a direct message" default=true
       Section accessory={"type":2,"style":2,"custom_id":"#8#E|TICKETS|zik0zr|0|w","label":"Edit"}
         TextDisplay content="**Welcome message**\n-# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”"
       Section accessory={"type":2,"style":2,"custom_id":"#9#E|TICKETS|zik0zr|0|q","label":"Edit"}
@@ -633,7 +638,10 @@
     ActionRow
       Button style=Primary custom_id="#a#E|TICKETS|zik0zr|0|p" label="Post the button" emoji={"name":"📮"} disabled=true
       Button style=Secondary custom_id="#b#E|TICKETS|zik0zr|0|t" label="Open a test ticket" disabled=true
-      Button style=Danger custom_id="#c#E|TICKETS|zik0zr|0|o" label="Turn tickets off" disabled=true
+      OverflowMenu
+        groups:
+          -
+            MenuActionItem label="Turn tickets off" disabled=true style=2 custom_id="#c#E|TICKETS|zik0zr|0|o"
 - "ip!ticket (alerting)"
 - send="20"
   body:
@@ -656,55 +664,56 @@
       TextDisplay content="**Transcripts**\n-# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both."
       ActionRow
         ChannelSelect custom_id="#4#E|TICKETS|zik0zs|0|v,transcripts" placeholder="No transcripts" min_values=0 max_values=2 default_values=[] channel_types=[0,15]
-      TextDisplay content="**Close tickets nobody writes in**"
-      ActionRow
-        SelectMenu custom_id="#5#E|TICKETS|zik0zs|0|v,autoclose" placeholder="Never"
-          options:
-            - label="Never" value="never" default=true
-            - label="After 1 hour" value="3600000" description="If the member never wrote in it" default=false
-            - label="After 6 hours" value="21600000" description="If the member never wrote in it" default=false
-            - label="After 1 day" value="86400000" description="If the member never wrote in it" default=false
-            - label="After 3 days" value="259200000" description="If the member never wrote in it" default=false
-            - label="After 1 week" value="604800000" description="If the member never wrote in it" default=false
-            -
-              label="After 1 hour with no messages"
-              value="q3600000"
-              description="Any ticket: each message starts the time again"
-              default=false
-            -
-              label="After 6 hours with no messages"
-              value="q21600000"
-              description="Any ticket: each message starts the time again"
-              default=false
-            -
-              label="After 1 day with no messages"
-              value="q86400000"
-              description="Any ticket: each message starts the time again"
-              default=false
-            -
-              label="After 3 days with no messages"
-              value="q259200000"
-              description="Any ticket: each message starts the time again"
-              default=false
-            -
-              label="After 1 week with no messages"
-              value="q604800000"
-              description="Any ticket: each message starts the time again"
-              default=false
-      TextDisplay content="**When a ticket closes**"
-      ActionRow
-        SelectMenu custom_id="#6#E|TICKETS|zik0zs|0|v,deletetime" placeholder="Delete it after a minute"
-          options:
-            - label="Delete it after 1 minute" value="60000" default=true
-            - label="Delete it after 5 minutes" value="300000" default=false
-            - label="Delete it after 1 hour" value="3600000" default=false
-            - label="Delete it after 1 day" value="86400000" default=false
-      ActionRow
-        SelectMenu custom_id="#7#E|TICKETS|zik0zs|0|v,closing" placeholder="Only staff close tickets, nobody is told" min_values=0 max_values=2
-          options:
-            - label="Members can close their own ticket" value="creator" description="Even after writing in it" default=true
-            - label="Tell the member when it closes" value="dm" description="In a direct message" default=true
-      Separator
+      Collapsible
+        items:
+          - label="When tickets close" description="Never · delete after 1 minute · members can close theirs · the member is told"
+            TextDisplay content="**Close tickets nobody writes in**"
+            ActionRow
+              SelectMenu custom_id="#5#E|TICKETS|zik0zs|0|v,autoclose" placeholder="Never"
+                options:
+                  - label="Never" value="never" default=true
+                  - label="After 1 hour" value="3600000" description="If the member never wrote in it" default=false
+                  - label="After 6 hours" value="21600000" description="If the member never wrote in it" default=false
+                  - label="After 1 day" value="86400000" description="If the member never wrote in it" default=false
+                  - label="After 3 days" value="259200000" description="If the member never wrote in it" default=false
+                  - label="After 1 week" value="604800000" description="If the member never wrote in it" default=false
+                  -
+                    label="After 1 hour with no messages"
+                    value="q3600000"
+                    description="Any ticket. Each message starts the time again."
+                    default=false
+                  -
+                    label="After 6 hours with no messages"
+                    value="q21600000"
+                    description="Any ticket. Each message starts the time again."
+                    default=false
+                  -
+                    label="After 1 day with no messages"
+                    value="q86400000"
+                    description="Any ticket. Each message starts the time again."
+                    default=false
+                  -
+                    label="After 3 days with no messages"
+                    value="q259200000"
+                    description="Any ticket. Each message starts the time again."
+                    default=false
+                  -
+                    label="After 1 week with no messages"
+                    value="q604800000"
+                    description="Any ticket. Each message starts the time again."
+                    default=false
+            ActionRow
+              SelectMenu custom_id="#6#E|TICKETS|zik0zs|0|v,deletetime" placeholder="Delete it after a minute"
+                options:
+                  - label="Delete it after 1 minute" value="60000" default=true
+                  - label="Delete it after 5 minutes" value="300000" default=false
+                  - label="Delete it after 1 hour" value="3600000" default=false
+                  - label="Delete it after 1 day" value="86400000" default=false
+            ActionRow
+              SelectMenu custom_id="#7#E|TICKETS|zik0zs|0|v,closing" placeholder="Only staff close tickets, nobody is told" min_values=0 max_values=2
+                options:
+                  - label="Members can close their own ticket" value="creator" description="Even after writing in it" default=true
+                  - label="Tell the member when it closes" value="dm" description="In a direct message" default=true
       Section accessory={"type":2,"style":2,"custom_id":"#8#E|TICKETS|zik0zs|0|w","label":"Edit"}
         TextDisplay content="**Welcome message**\n-# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”"
       Section accessory={"type":2,"style":2,"custom_id":"#9#E|TICKETS|zik0zs|0|q","label":"Edit"}
@@ -712,7 +721,10 @@
     ActionRow
       Button style=Primary custom_id="#a#E|TICKETS|zik0zs|0|p" label="Post the button" emoji={"name":"📮"} disabled=true
       Button style=Secondary custom_id="#b#E|TICKETS|zik0zs|0|t" label="Open a test ticket" disabled=true
-      Button style=Danger custom_id="#c#E|TICKETS|zik0zs|0|o" label="Turn tickets off" disabled=true
+      OverflowMenu
+        groups:
+          -
+            MenuActionItem label="Turn tickets off" disabled=true style=2 custom_id="#c#E|TICKETS|zik0zs|0|o"
 - "ip!ticket (as a member)"
 - send="20"
   body:
@@ -1072,15 +1084,12 @@
     - name="ticket-31" type=0 parentId="22" topic="~ <@31>'s ticket"
       overwrites:
         - id="31" type=1 allow="1024n" deny="0n"
-- send="998"
-  body: allowed_mentions={"parse":[],"users":["31"],"roles":[]} flags=32768
-    Container
-      TextDisplay content="<@31>, Thanks for opening a ticket. Write what you need here and the staff will answer."
-      ActionRow
-        Button style=Danger custom_id="#0#TICKET_CLOSE" label="Close" emoji={"name":"🗑️"}
 -
   respond: type=4
-    data: content="Your ticket is open: <#998>." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[] flags=64
+    data:
+      content="<:error:0> Something went wrong on inter·punct's side, and it couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)"
+      flags=64
+      allowed_mentions={"parse":[]}
 - "create ticket (every option)"
 - respond={"type":5,"data":{"flags":64}}
 -
@@ -1089,24 +1098,12 @@
     - name="ticket-30" type=0 parentId="22" topic="~ <@30>'s ticket"
       overwrites:
         - id="30" type=1 allow="1024n" deny="0n"
-- send="998"
-  body: allowed_mentions={"parse":[],"users":["30"],"roles":["40"]} flags=32768
-    Container
-      TextDisplay content="<@30>, Welcome <@30> <@&40> **bold**"
-      ActionRow
-        Button style=Danger custom_id="#0#TICKET_CLOSE" label="Close" emoji={"name":"🗑️"}
-        Button style=Secondary custom_id="#1#TICKET_CLAIM" label="Claim" emoji={"name":"📝"}
--
-  schedule:
-    - "10"
-    - "ticket_autoclose"
-    - channel="998" creator="30" after=60000 from=0
-    - in=60000 key="TICKET_AUTOCLOSE:998"
-- send="21"
-  body: content="🎫 <@30> opened a ticket: <#998>." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
 -
   respond: type=4
-    data: content="Your ticket is open: <#998>." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[] flags=64
+    data:
+      content="<:error:0> Something went wrong on inter·punct's side, and it couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)"
+      flags=64
+      allowed_mentions={"parse":[]}
 - "create ticket (DM)"
 -
   respond: type=4

@@ -713,6 +713,81 @@ describe("ticket commands", () => {
 		).toEqual([]);
 	});
 
+	it("the first message while closed: grey, says who closed it, Close and Claim disabled; Reopen puts it back", async () => {
+		const s = await setup({ stored: { claiming: true } });
+		const helper = t.discord.createUser("helper");
+		s.guild.addMember(helper);
+		const { channel, header } = await openTicket(s);
+		const first = () => t.discord.botMessagesIn(channel)[0]!;
+		const box = () =>
+			(first().components as { accent_color?: number }[])[0]!;
+		const buttons = () =>
+			rowsOf(first())[0]!.components.map((b) => [b.label, !!b.disabled]);
+		// open: green, beside the member's avatar
+		expect(box().accent_color).toBe(0x23a55a);
+		expect(JSON.stringify(first().components)).toContain(
+			"https://cdn.discordapp.com/",
+		);
+		await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(header, helper, headerButton(channel, 1)),
+		);
+		await t.discord.waitForBotMessage(channel, { matchText: /📝/ });
+		let start = t.discord.mark();
+		t.discord.clickButton(header, s.owner, headerButton(channel, 0));
+		await t.discord.waitForBotMessage(channel, {
+			after: start,
+			matchText: /^🔒 Closed/,
+		});
+		// closed: grey, who claimed it and who closed it, and the buttons disabled
+		expect(box().accent_color).toBe(0x80848e);
+		expect(t.discord.redact(textOf(first()))).toBe(
+			"<@<user:member>>\nPlease describe your request.\n-# 📝 Claimed by <@<user:helper>>.\n-# 🔒 Closed by <@<user:owner>>.",
+		);
+		expect(buttons()).toEqual([
+			["Close", true],
+			["Claim", true],
+		]);
+		const notice = new Panel(
+			t.discord,
+			t.discord.botMessagesIn(channel).at(-1)!,
+			s.member,
+		);
+		start = t.discord.mark();
+		await notice.press("Reopen");
+		await t.discord.waitForCall(
+			(c) =>
+				c.route === ROUTES.editMessage &&
+				c.params.message === first().id,
+			{ after: start },
+		);
+		// reopened: green again, the closed line gone, the claim kept
+		expect(box().accent_color).toBe(0x23a55a);
+		expect(t.discord.redact(textOf(first()))).toBe(
+			"<@<user:member>>\nPlease describe your request.\n-# 📝 Claimed by <@<user:helper>>.",
+		);
+		expect(buttons()).toEqual([
+			["Close", false],
+			["Claim", false],
+		]);
+	});
+
+	it("a 🗑️ on any message of the ticket finds the first message and greys it", async () => {
+		const s = await setup({ stored: {} });
+		const { channel } = await openTicket(s);
+		const written = t.discord.userSends(channel, s.member, "hello");
+		const start = t.discord.mark();
+		t.discord.userReacts(written, s.member, "🗑️");
+		await t.discord.waitForBotMessage(channel, {
+			after: start,
+			matchText: /^🔒 Closed/,
+		});
+		const first = t.discord.botMessagesIn(channel)[0]!;
+		expect(
+			(first.components as { accent_color?: number }[])[0]!.accent_color,
+		).toBe(0x80848e);
+		expect(rowsOf(first)[0]!.components[0]!.disabled).toBe(true);
+	});
+
 	it("a ticket closed, reopened and closed again is deleted when the second close said", async () => {
 		const s = await setup({ stored: { deleteAfter: 3000 } });
 		const { channel, header } = await openTicket(s);
@@ -778,7 +853,7 @@ describe("ticket commands", () => {
 		const updated = await t.discord.waitForInteractionResponse(click);
 		expect(updated).toMatchObject({ type: 7 });
 		expect(t.discord.redact(textOf(updated.data))).toBe(
-			"<@<user:member>>, Please describe your request.\n-# 📝 Claimed by <@<user:helper>>.",
+			"<@<user:member>>\nPlease describe your request.\n-# 📝 Claimed by <@<user:helper>>.",
 		);
 		expect(rowsOf(updated.data)[0]!.components.map((b) => b.label)).toEqual(
 			["Close", "Claim"],
@@ -791,17 +866,24 @@ describe("ticket commands", () => {
 			content: "📝 <@<user:helper>> is taking care of this ticket.",
 			allowed_mentions: { users: [] },
 		});
-		// someone else claims it after: the header says the newer one
+		// Claim's custom_id now says who claimed it
+		const claimedId = headerButton(channel, 1);
+		expect(t.discord.redact(claimedId)).toBe(
+			"#1#TICKET_CLAIM|<user:helper>",
+		);
+		// someone else claims it after: the header says the newer one, in place of the first
 		const other = t.discord.createUser("other");
 		s.guild.addMember(other);
-		click = t.discord.clickButton(header, other, claimId);
+		click = t.discord.clickButton(header, other, claimedId);
 		expect(
 			t.discord.redact(
 				textOf(
 					(await t.discord.waitForInteractionResponse(click)).data,
 				),
 			),
-		).toMatch(/Claimed by <@<user:other>>\.$/);
+		).toBe(
+			"<@<user:member>>\nPlease describe your request.\n-# 📝 Claimed by <@<user:other>>.",
+		);
 	});
 
 	it("a header button posted before a restart still works after it", async () => {
@@ -860,7 +942,7 @@ describe("ticket commands", () => {
 			);
 		};
 		expect(await claim(s.config)).toBe(
-			"<:error:0> This isn't a ticket any more.",
+			"<:error:0> This isn't a ticket anymore.",
 		);
 		const { channel } = await openTicket(s);
 		expect(await claim(channel)).toBe(
@@ -951,7 +1033,10 @@ describe("ticket commands", () => {
 		`);
 	});
 
-	/** The copies posted in the transcripts channel since `start`: text, embeds, files. */
+	/**
+	 * The copies posted in the transcripts channel since `start`: text, embeds, files. Each is
+	 * silent: staff would get a notification for every message written in every ticket.
+	 */
 	function copies(s: Setup, start: number) {
 		return t.discord
 			.callsSince(
@@ -960,6 +1045,10 @@ describe("ticket commands", () => {
 					c.route === ROUTES.postMessage &&
 					c.params.channel === s.transcripts.id,
 			)
+			.map((c) => {
+				expect(c.body.flags & 4096).toBe(4096);
+				return c;
+			})
 			.map((c) =>
 				t.discord.redact({
 					content: c.body.content,
@@ -1000,7 +1089,8 @@ describe("ticket commands", () => {
 			[
 			  {
 			    "content": "-# 🎫 <@<user:member>>'s ticket · <@<user:bot>>
-			<@<user:member>>, Please describe your request.
+			<@<user:member>>
+			Please describe your request.
 			-# Messages here are copied to the staff's transcripts.",
 			  },
 			]
@@ -1269,7 +1359,7 @@ describe("ticket commands", () => {
 		});
 		const { header } = await openTicket(s);
 		expect(t.discord.redact(textOf(header))).toBe(
-			"<@<user:member>>, Hi <@<user:member>> (member)!",
+			"<@<user:member>>\nHi <@<user:member>> (member)!",
 		);
 	});
 

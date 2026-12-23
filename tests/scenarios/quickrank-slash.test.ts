@@ -151,16 +151,19 @@ describe("/quickrank and /rank", () => {
 			  **Time**
 			  -# For timed ranks: a time under this gives the rank.
 			  **Names** · \`sub-10\`, \`Gold Pot\`
-			  -# Typed after \`/rank\`, like \`/rank @member sub-10\`.
+			  -# Moderators type one after /rank to give the rank.
 			  This rank gives @SUB-10, and with it @SUB-15 and @SUB-20.
-			  Moderators give it from the member's message (**Apps** → **Give rank**), by reacting with :sub10:, with \`/rank\` and \`sub-10\` and \`Gold Pot\`, and for a time under 10 minutes.
+			  Moderators give it from the member's message (**Apps** → **Give rank**), by reacting with :sub10:, with /rank and \`sub-10\` and \`Gold Pot\`, and for a time under 10 minutes.
+			  **Add many ranks at once**
+			  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
 			  [‹ Cancel]
 			  ⟨select: Choose a role⟩
 			  ⟨select: Nothing else⟩
 			  ⟨select: No emoji⟩
 			  ⟨select: No time⟩
 			  [Change]
-			  [Add the rank]"
+			  [Add the rank]
+			  ⟨select: Choose roles⟩"
 		`);
 		// nothing is stored before Add the rank
 		expect(await stored()).toBeUndefined();
@@ -172,15 +175,11 @@ describe("/quickrank and /rank", () => {
 			  @SUB-10 · :sub10: · \`sub-10\` · \`Gold Pot\` · under 10 minutes
 			  -# Also gives @SUB-15 and @SUB-20
 			  **Who can give ranks**
-			  -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
-			  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or \`/rank\`.
-			  **Add many ranks at once**
-			  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
-			  [‹ All settings]
+			  -# Members with Manage Roles can give the ranks below their highest role. Members with one of these roles can give every rank.
+			  -# To give a rank, react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or use /rank.
+			  [‹ All settings] [➕ Add a rank]
 			  [Edit]
-			  ⟨select: Only members with Manage Roles⟩
-			  [➕ Add a rank]
-			  ⟨select: Choose roles⟩"
+			  ⟨select: Only members with Manage Roles⟩"
 		`);
 		expect(await stored()).toMatchInlineSnapshot(
 			`"{"byName":{"sub-10":{"name":"sub-10","role":"<role:SUB-10>"},"gold pot":{"name":"Gold Pot","role":"<role:SUB-10>"}},"byTime":[{"ms":600000,"when":"under","role":"<role:SUB-10>"}],"byEmoji":{"<emoji:sub10>":"<role:SUB-10>"},"alsoGives":{"<role:SUB-10>":["<role:SUB-15>","<role:SUB-20>"]},"managerRoles":[]}"`,
@@ -199,8 +198,8 @@ describe("/quickrank and /rank", () => {
 		await step("owner", { submit: { Under: "soon" } });
 		expect(text("owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: \`soon\` isn't a time: try something like \`7m 30s\` or \`1h\`.
-			  -# What you typed is kept on the page: change it there before you save the rank."
+			  :warning: \`soon\` isn't a time. Try something like \`7m 30s\` or \`1h\`.
+			  -# What you typed is kept on the page. Change it there before you save the rank."
 		`);
 		expect(page("owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, edited, owner used /quickrank):
@@ -213,23 +212,26 @@ describe("/quickrank and /rank", () => {
 			  -# React with it on a member's message, then click ✅.
 			  **Time**
 			  -# For timed ranks: a time under this gives the rank.
-			  ⚠️ \`soon\` isn't a time: try something like \`7m 30s\` or \`1h\`.
+			  ⚠️ \`soon\` isn't a time. Try something like \`7m 30s\` or \`1h\`.
 			  **Names** · none
-			  -# Typed after \`/rank\`, like \`/rank @member sub-10\`.
+			  -# Moderators type one after /rank to give the rank.
 			  This rank gives @SUB-10.
 			  Moderators give it from the member's message (**Apps** → **Give rank**).
+			  **Add many ranks at once**
+			  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
 			  [‹ Cancel]
 			  ⟨select: Choose a role⟩
 			  ⟨select: Nothing else⟩
 			  ⟨select: No emoji⟩
 			  ⟨select: No time⟩
 			  [Change]
-			  [Add the rank]"
+			  [Add the rank]
+			  ⟨select: Choose roles⟩"
 		`);
 		await step("owner", { click: "Add the rank" });
 		expect(text("owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: \`soon\` isn't a time: try something like \`7m 30s\` or \`1h\`."
+			  :warning: \`soon\` isn't a time. Try something like \`7m 30s\` or \`1h\`."
 		`);
 		expect(await stored()).toBeUndefined();
 		await step("owner", { select: ["Custom…"], placeholder: "No time" });
@@ -313,10 +315,10 @@ describe("/quickrank and /rank", () => {
 			select: ["SUB-10"],
 			placeholder: "Choose a role",
 		});
-		expect(text("owner")).toMatchInlineSnapshot(`
-			"inter·punct (only owner, owner used a component):
-			  :warning: @SUB-10 is a rank already: Cancel, then Edit it."
-		`);
+		// a rank already: its own page opens instead
+		expect(text("owner")).toContain("## Change @SUB-10");
+		await step("owner", { click: "‹ Cancel" });
+		await step("owner", { click: "Add a rank" });
 		await step("owner", {
 			select: ["SUB-15"],
 			placeholder: "Choose a role",
@@ -324,19 +326,19 @@ describe("/quickrank and /rank", () => {
 		await step("owner", { select: [":sub10:"], placeholder: "No emoji" });
 		expect(text("owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: :sub10: gives @SUB-10 already: choose another emoji."
+			  :warning: :sub10: gives @SUB-10 already. Choose another emoji."
 		`);
 		await step("owner", { click: "Change" });
 		await step("owner", { submit: { Names: "SUB-10" } });
 		expect(text("owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: \`SUB-10\` is another rank's name already: choose another.
-			  -# What you typed is kept on the page: change it there before you save the rank."
+			  :warning: \`SUB-10\` is another rank's name already. Choose another.
+			  -# What you typed is kept on the page. Change it there before you save the rank."
 		`);
 		await step("owner", { click: "Add the rank" });
 		expect(text("owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: \`SUB-10\` is another rank's name already: choose another."
+			  :warning: \`SUB-10\` is another rank's name already. Choose another."
 		`);
 	}, 60_000);
 
@@ -352,9 +354,9 @@ describe("/quickrank and /rank", () => {
 		await step("owner", { submit: { Names: "sub-10\na, b\n__proto__" } });
 		expect(text("owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: \`a, b\` can't be a name: names can't have commas.
+			  :warning: \`a, b\` can't be a name because names can't have commas.
 			  \`__proto__\` can't be a name. Choose another.
-			  -# What you typed is kept on the page: change it there before you save the rank."
+			  -# What you typed is kept on the page. Change it there before you save the rank."
 		`);
 		expect(page("owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, edited, owner used /quickrank):
@@ -368,23 +370,26 @@ describe("/quickrank and /rank", () => {
 			  **Time**
 			  -# For timed ranks: a time under this gives the rank.
 			  **Names** · \`sub-10\`, \`a, b\`, \`__proto__\`
-			  -# Typed after \`/rank\`, like \`/rank @member sub-10\`.
-			  ⚠️ \`a, b\` can't be a name: names can't have commas.
+			  -# Moderators type one after /rank to give the rank.
+			  ⚠️ \`a, b\` can't be a name because names can't have commas.
 			  ⚠️ \`__proto__\` can't be a name. Choose another.
 			  This rank gives @SUB-10.
-			  Moderators give it from the member's message (**Apps** → **Give rank**) and with \`/rank\` and \`sub-10\`, \`a, b\`, and \`__proto__\`.
+			  Moderators give it from the member's message (**Apps** → **Give rank**) and with /rank and \`sub-10\`, \`a, b\`, and \`__proto__\`.
+			  **Add many ranks at once**
+			  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
 			  [‹ Cancel]
 			  ⟨select: Choose a role⟩
 			  ⟨select: Nothing else⟩
 			  ⟨select: No emoji⟩
 			  ⟨select: No time⟩
 			  [Change]
-			  [Add the rank]"
+			  [Add the rank]
+			  ⟨select: Choose roles⟩"
 		`);
 		await step("owner", { click: "Add the rank" });
 		expect(text("owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: \`a, b\` can't be a name: names can't have commas.
+			  :warning: \`a, b\` can't be a name because names can't have commas.
 			  \`__proto__\` can't be a name. Choose another."
 		`);
 		expect(await stored()).toBeUndefined();
@@ -450,7 +455,7 @@ describe("/quickrank and /rank", () => {
 		await step("mod", { select: ["SUB-10"], placeholder: "Choose a role" });
 		expect(text("mod")).toMatchInlineSnapshot(`
 			"inter·punct (only mod, mod used a component):
-			  :warning: You can't give @SUB-10: it isn't below your highest role."
+			  :warning: You can't give @SUB-10 because it isn't below your highest role."
 		`);
 		expect(await stored()).toBeUndefined();
 	}, 60_000);
@@ -464,17 +469,13 @@ describe("/quickrank and /rank", () => {
 			  ## ⭐ Quickrank
 			  -# 1 rank
 			  @SUB-10 · \`sub-10\`
-			  ⚠️ inter·punct can't give @SUB-10: it isn't below inter·punct's highest role. Drag inter·punct's role above it in Server Settings → Roles.
+			  ⚠️ inter·punct can't give @SUB-10 because it isn't below inter·punct's highest role. Drag inter·punct's role above it in Server Settings → Roles.
 			  **Who can give ranks**
-			  -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
-			  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or \`/rank\`.
-			  **Add many ranks at once**
-			  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
-			  [‹ All settings]
+			  -# Members with Manage Roles can give the ranks below their highest role. Members with one of these roles can give every rank.
+			  -# To give a rank, react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or use /rank.
+			  [‹ All settings] [➕ Add a rank]
 			  [Edit]
-			  ⟨select: Only members with Manage Roles⟩
-			  [➕ Add a rank]
-			  ⟨select: Choose roles⟩"
+			  ⟨select: Only members with Manage Roles⟩"
 		`);
 	}, 60_000);
 
@@ -502,7 +503,7 @@ describe("/quickrank and /rank", () => {
 		});
 		expect(text("mod")).toMatchInlineSnapshot(`
 			"inter·punct (only mod, mod used a component):
-			  :warning: You can't give @SUB-10: it isn't below your highest role."
+			  :warning: You can't give @SUB-10 because it isn't below your highest role."
 		`);
 		expect(await stored()).toContain('"managerRoles":["<role:Verifiers>"]');
 		await step("owner", { slash: "quickrank" });
@@ -525,7 +526,7 @@ describe("/quickrank and /rank", () => {
 		});
 		expect(text("mod")).toMatchInlineSnapshot(`
 			"inter·punct (only mod, mod used a component):
-			  :warning: You can't give @SUB-10: it isn't below your highest role."
+			  :warning: You can't give @SUB-10 because it isn't below your highest role."
 		`);
 		expect(await stored()).not.toContain("<role:Mod>");
 	}, 60_000);
@@ -534,6 +535,8 @@ describe("/quickrank and /rank", () => {
 		const { step, text, stored } = await open();
 		await step("owner", { slash: "quickrank" });
 		await addRank(step, "SUB-20", "sub-20");
+		// with ranks already, Add many is on the new rank's page
+		await step("owner", { click: "Add a rank" });
 		await step("owner", {
 			select: ["SUB-10", "SUB-15", "SUB-20"],
 			placeholder: "Choose roles",
@@ -546,6 +549,65 @@ describe("/quickrank and /rank", () => {
 			`"{"byName":{"sub-20":{"name":"sub-20","role":"<role:SUB-20>"},"sub-10":{"name":"SUB-10","role":"<role:SUB-10>"},"sub-15":{"name":"SUB-15","role":"<role:SUB-15>"}},"byTime":[],"byEmoji":{"<emoji:sub10>":"<role:SUB-10>","<emoji:sub15>":"<role:SUB-15>"},"alsoGives":{},"managerRoles":[]}"`,
 		);
 	}, 60_000);
+
+	it("30 ranks: the list pages at 5, jumps to a rank, and keeps its page through Edit and Delete", async () => {
+		const names = Array.from(
+			{ length: 30 },
+			(_, i) => `R${String(i + 1).padStart(2, "0")}`,
+		);
+		const { step, text, stored } = await open({
+			...WORLD,
+			roles: [...WORLD.roles!, ...names.map((name) => ({ name }))],
+		});
+		await step("owner", { slash: "quickrank" });
+		// the empty panel: Add many beside Add a rank
+		await step("owner", {
+			select: names.slice(0, 25),
+			placeholder: "Choose roles",
+		});
+		await step("owner", { click: "Add a rank" });
+		await step("owner", {
+			select: names.slice(25),
+			placeholder: "Choose roles",
+		});
+		expect(await stored()).toContain('"r30":');
+		// opened again with 30 ranks: the first page of 6
+		await step("owner", { slash: "quickrank" });
+		const first = text("owner");
+		expect(first).toContain("-# 30 ranks");
+		expect(first).toContain("[Page 1 of 6]");
+		expect(first.match(/\[Edit\]/g)).toHaveLength(5);
+		expect(first).toContain("⟨select: Jump to a rank⟩");
+		await step("owner", { click: "Next" });
+		expect(text("owner")).toContain("[Page 2 of 6]");
+		// past 25 ranks, the menu lists pages
+		await step("owner", {
+			select: ["Page 3"],
+			placeholder: "Jump to a rank",
+		});
+		const third = text("owner");
+		expect(third).toContain("[Page 3 of 6]");
+		// highest first: page 3 is R20 to R16
+		expect(third).toContain("@R18 · `R18`");
+		// Edit the third rank on page 3 (after All settings and Add a rank), save it: back on page 3
+		await step("owner", { click: 3 + 2 });
+		expect(text("owner")).toContain("## Change @R18");
+		await step("owner", { click: "Change" });
+		await step("owner", { submit: { Names: "R18\neighteen" } });
+		await step("owner", { click: "Save changes" });
+		const saved = text("owner");
+		expect(saved).toContain("[Page 3 of 6]");
+		expect(saved).toContain("@R18 · `R18` · `eighteen`");
+		// Delete it: still page 3, with Undo
+		await step("owner", { click: 3 + 2 });
+		await step("owner", { click: "Delete this rank" });
+		const deleted = text("owner");
+		expect(deleted).toContain("[Page 3 of 6]");
+		expect(deleted).toContain("-# 29 ranks");
+		expect(deleted).toContain("Deleted the rank for @R18.");
+		await step("owner", { click: "Undo" });
+		expect(text("owner")).toContain("-# 30 ranks");
+	}, 120_000);
 
 	it("Type an emoji…: a unicode emoji, or a server emoji the menu has no room for", async () => {
 		const many = Array.from(
@@ -677,7 +739,7 @@ describe("/quickrank and /rank", () => {
 		await step("owner", { click: "Undo" });
 		expect(text("owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: \`sub-10\` is another rank's name already: choose another."
+			  :warning: \`sub-10\` is another rank's name already. Choose another."
 		`);
 		expect(await stored()).not.toContain("<role:SUB-10>");
 	}, 60_000);
@@ -779,7 +841,7 @@ describe("/quickrank and /rank", () => {
 			).toMatchInlineSnapshot(`
 				"[4 flags 32832] Gave <@<user:member>> <@&<role:SUB-10>>.
 				-# Posted it in the channel.
-				Discord didn't let inter·punct give <@&<role:SUB-15>>: move inter·punct's role above it and check it has the **Manage Roles** permission, then give the rank again.
+				Discord didn't let inter·punct give <@&<role:SUB-15>>. Move inter·punct's role above it and check it has the **Manage Roles** permission, then give the rank again.
 				[↩️ Undo] | pings {"parse":[],"users":[],"roles":[]}"
 			`);
 			expect(session.guild.members.get(member.id)!.roles).toEqual([

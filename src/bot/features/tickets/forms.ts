@@ -20,7 +20,7 @@ import type { ChannelId } from "../../../lib/snowflake";
 import { plainOf } from "../../framework";
 
 /** The bot's parts a welcome message's design can place. */
-export const WELCOME_BLOCKS = ["ticket", "rank"] as const;
+export const WELCOME_BLOCKS = ["answer", "ticket", "rank"] as const;
 
 export function welcomeForm(t: Catalog, config: TicketConfig) {
 	const form = t.tickets.forms.welcome;

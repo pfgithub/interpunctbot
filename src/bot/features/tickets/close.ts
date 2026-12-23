@@ -1,9 +1,10 @@
 // Closing a ticket: the channel is renamed closing-… and its topic marked closing
-// (channel.ts), a notice says who closed it and when the channel goes (with Reopen,
-// reopen.ts), the logs channel is told, the creator gets a direct message (the panel's "Tell
-// the member when it closes"), and the channel is deleted after the delete time (1 minute by
-// default): a timed event, stored (it survives restarts) when it's a minute or more away. A
-// ticket reopened meanwhile isn't deleted.
+// (channel.ts), the first message turns grey with Close and Claim disabled (first-post.ts), a
+// notice says who closed it and when the channel goes (with Reopen, reopen.ts), the logs
+// channel is told, the creator gets a direct message with a link to open another (the panel's
+// "Tell the member when it closes"), and the channel is deleted after the delete time (1
+// minute by default): a timed event, stored (it survives restarts) when it's a minute or more
+// away. A ticket reopened meanwhile isn't deleted.
 
 import { hasPermissions } from "../../../lib/permissions";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
@@ -15,7 +16,6 @@ import {
 	button,
 	container,
 	layout,
-	channelMention,
 	mention,
 	message,
 	section,
@@ -33,9 +33,15 @@ import {
 	topicOwner,
 	withMark,
 } from "./channel";
+import { changeFirstPost, findFirstPost } from "./first-post";
 import { logNotice, whoseTicket } from "./logs";
 import { loadTicketConfig, type TicketConfig } from "./storage";
-import type { ChannelId, RoleId, UserId } from "../../../lib/snowflake";
+import type {
+	ChannelId,
+	MessageId,
+	RoleId,
+	UserId,
+} from "../../../lib/snowflake";
 import { MINUTE } from "../../../lib/time-units";
 
 const log = logger("tickets");
@@ -103,8 +109,16 @@ export const REOPEN_ID = "TICKET_REOPEN";
 export const countdown = (ms: number): Text =>
 	timestamp(Math.floor(ms / 1000), "R");
 
-/** The notice posted when a ticket closes, in `t`'s words: why, when the channel goes, and Reopen. */
-function closedNotice(t: Catalog, why: Text, deleteAt: number): View {
+/**
+ * The notice posted when a ticket closes, in `t`'s words: why, when the channel goes, and
+ * Reopen, whose custom_id has the ticket's first message (`firstPost`) when it's known.
+ */
+function closedNotice(
+	t: Catalog,
+	why: Text,
+	deleteAt: number,
+	firstPost: MessageId | undefined,
+): View {
 	return layout([
 		container({}, [
 			section(
@@ -113,7 +127,9 @@ function closedNotice(t: Catalog, why: Text, deleteAt: number): View {
 					label: t.tickets.close.reopen,
 					emoji: "🔓",
 					style: "secondary",
-					customId: REOPEN_ID,
+					customId: firstPost
+						? `${REOPEN_ID}|${firstPost}`
+						: REOPEN_ID,
 				}),
 			),
 		]),
@@ -153,17 +169,20 @@ export type CloseResult = "closed" | "refused" | "closing" | "gone";
 /**
  * Closes the ticket in `channelId` as `closer`.
  * `inactiveMs`: closed by the autoclose, in the creator's name, after this long unwritten in.
+ * `firstPost`: the message that may be the ticket's first (the one whose Close was pressed,
+ * or reacted to), to find it without looking.
  */
 export async function closeTicket(
 	ctx: TicketCtx,
 	channelId: ChannelId,
 	closer: Closer,
 	inactiveMs?: number,
+	firstPost?: MessageId,
 ): Promise<CloseResult> {
 	if (closing.has(channelId)) return "closing";
 	closing.add(channelId);
 	try {
-		return await close(ctx, channelId, closer, inactiveMs);
+		return await close(ctx, channelId, closer, inactiveMs, firstPost);
 	} catch (e) {
 		await ctx.discord
 			.send(
@@ -184,6 +203,7 @@ async function close(
 	channelId: ChannelId,
 	closer: Closer,
 	inactiveMs: number | undefined,
+	hint: MessageId | undefined,
 ): Promise<CloseResult> {
 	const config = await loadTicketConfig(ctx.guild.id);
 	const channel = await ctx.discord.fetchChannel(channelId);
@@ -200,13 +220,12 @@ async function close(
 			? undefined
 			: t.framework.format.duration(inactiveMs);
 	const deleteAfter = deleteAfterMs(config);
-	const notice = closedNotice(
-		t,
+	const why =
 		unwritten === undefined
 			? said.closedBy(closedBy)
-			: said.closedUnwritten(unwritten),
-		ctx.now() + deleteAfter,
-	);
+			: said.closedUnwritten(unwritten);
+	const notice = (firstPost: MessageId | undefined) =>
+		closedNotice(t, why, ctx.now() + deleteAfter, firstPost);
 	const scheduleDelete = () =>
 		ctx.schedule(
 			ticketDelete,
@@ -219,10 +238,12 @@ async function close(
 		// minute is a timer, gone after a restart), and then this closes it again
 		if (await ctx.isScheduled(deleteKey(channelId))) return "closing";
 		await scheduleDelete();
-		await ctx.discord.send(channelId, notice);
+		await ctx.discord.send(channelId, notice(undefined));
 		return "closed";
 	}
 
+	// found before the rename: once renamed, the delete is on its way
+	const firstPost = await findFirstPost(ctx, channelId, hint);
 	await ctx.discord.editChannel(
 		channelId,
 		{
@@ -235,7 +256,13 @@ async function close(
 	// name, even in another process, finds the delete and leaves the ticket alone. Not before
 	// the rename: the delete deletes only a channel named closing- (ticketDelete).
 	await scheduleDelete();
-	await ctx.discord.send(channelId, notice);
+	// the first message turns grey, with Close and Claim disabled
+	if (firstPost)
+		await changeFirstPost(ctx, channelId, config, firstPost, {
+			t: "closed",
+			why,
+		});
+	await ctx.discord.send(channelId, notice(firstPost?.id));
 	const owner = topicOwner(topic);
 	await logNotice(
 		ctx,
@@ -250,15 +277,28 @@ async function close(
 			ctx.guilds.guildName(ctx.guild.id) ??
 				(await ctx.discord.fetchGuildName(ctx.guild.id)),
 		);
-		const opener = config.button?.channel;
-		const again = opener ? channelMention(opener) : undefined;
+		const text =
+			unwritten === undefined
+				? said.dmClosedBy(server, closedBy)
+				: said.dmClosedUnwritten(server, unwritten);
+		// a link to the Open a ticket button, to open another
+		const opener = config.button;
 		await ctx.discord
 			.dm(
 				owner,
 				message(
-					unwritten === undefined
-						? said.dmClosedBy(server, closedBy, again)
-						: said.dmClosedUnwritten(server, unwritten, again),
+					text,
+					opener
+						? [
+								[
+									button({
+										label: said.openAnother,
+										emoji: "🎫",
+										url: `https://discord.com/channels/${ctx.guild.id}/${opener.channel}/${opener.message}`,
+									}),
+								],
+							]
+						: [],
 				),
 			)
 			.catch((e: unknown) =>

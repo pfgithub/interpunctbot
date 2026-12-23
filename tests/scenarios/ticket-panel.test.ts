@@ -364,7 +364,7 @@ describe("tickets", () => {
 			.filter((r) => r.kind !== "callback" || r.type === 4)
 			.map((r) => textOf(r.data));
 		expect(said).toEqual([
-			"The ticket category is full: it has 50 channels, Discord's limit. Delete old tickets or choose another category above.",
+			"The ticket category is full. It has 50 channels, Discord's limit. Delete old tickets or choose another category above.",
 		]);
 	});
 
@@ -413,6 +413,43 @@ describe("tickets", () => {
 		).toEqual([
 			"⚠️ @everyone can't send messages in <#<channel:TICKETS>>, so members couldn't write in their ticket. In the category's permissions, set **Send Messages** for @everyone to neutral.",
 		]);
+	});
+
+	it("the panel with everything to say at once stays within Discord's 40 components, and the ⋯ menu has the rare actions", async () => {
+		const s = await setup({
+			stored: (x) => ({
+				logsChannel: x.transcripts.id,
+				unposted: { text: "ipd1.zzz", label: "Open" },
+			}),
+		});
+		s.guild.setOverwrites(s.category, [
+			...s.category.permission_overwrites.filter(
+				(o) => o.id !== s.guild.id,
+			),
+			{
+				id: s.guild.id,
+				type: 0,
+				allow: 0n,
+				deny: Perm.ViewChannel | Perm.SendMessages,
+			},
+		]);
+		await t.discord.eventsHandled();
+		// the fake refuses a message past 40 components
+		const panel = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!ticket",
+		);
+		const text = t.discord.redact(panel.text);
+		expect(text).toContain(
+			"set **Send Messages** for @everyone to neutral",
+		);
+		expect(text).toContain("⚠️ The button's message isn't posted.");
+		// no room for the offer to make a transcripts channel: its menu still picks one
+		expect(text).not.toContain("Or make a new one");
+		await panel.press("Stop the logs");
+		expect((await stored(s))?.logsStopped).toBe(true);
 	});
 
 	it("help on tickets shows someone who can set them up that they're on, and in which category", async () => {
@@ -529,13 +566,13 @@ describe("tickets", () => {
 		expect(said).toMatchInlineSnapshot(`
 			[
 			  [
-			    "<:warning:0> Couldn't do that: inter·punct's role needs **Manage Channels** and **Manage Roles** in the server settings.",
+			    "<:warning:0> Couldn't do that. inter·punct's role needs **Manage Channels** and **Manage Roles** in the server settings.",
 			  ],
 			  [
-			    "<:warning:0> Couldn't do that: inter·punct's role needs **Manage Channels** and **Manage Roles** in the server settings.",
+			    "<:warning:0> Couldn't do that. inter·punct's role needs **Manage Channels** and **Manage Roles** in the server settings.",
 			  ],
 			  [
-			    "<:warning:0> Couldn't do that: inter·punct's role needs **Manage Channels** and **Manage Roles** in the server settings.",
+			    "<:warning:0> Couldn't do that. inter·punct's role needs **Manage Channels** and **Manage Roles** in the server settings.",
 			  ],
 			]
 		`);
@@ -677,7 +714,6 @@ describe("tickets", () => {
 			-# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both.
 			-# Or make a new one that only your staff can see.
 			**Close tickets nobody writes in**
-			**When a ticket closes**
 			**Welcome message**
 			> Please describe your request.
 			**Question before it opens**
@@ -762,19 +798,19 @@ describe("tickets", () => {
 		expect(warnings(await panel.submit({ "Welcome message": typed })))
 			.toMatchInlineSnapshot(`
 				[
-				  "<:warning:0> That's too long. A message holds 2000 characters, and this one comes to 2623.
+				  "<:warning:0> That's too long. A message holds 2000 characters, and this one comes to 2622.
 				Saved. Until that's fixed, tickets start with the default welcome.",
 				]
 			`);
 		expect((await stored(s))?.welcome).toBe(typed);
 		expect(t.discord.redact(panel.text)).toContain(
-			"⚠️ That's too long. A message holds 2000 characters, and this one comes to 2623. Until then, tickets start with the default welcome.",
+			"⚠️ That's too long. A message holds 2000 characters, and this one comes to 2622. Until then, tickets start with the default welcome.",
 		);
 		await panel.press("Edit");
 		expect(formValue(panel.form, "welcome")).toBe(typed);
 		const { header } = await openTicket(s);
 		expect(t.discord.redact(textOf(header))).toMatchInlineSnapshot(
-			`"<@<user:member>>, Thanks for opening a ticket. Write what you need here and the staff will answer."`,
+			`"<@<user:member>>\nThanks for opening a ticket. Write what you need here and the staff will answer."`,
 		);
 	});
 
@@ -889,7 +925,7 @@ describe("tickets", () => {
 			],
 		});
 		expect(t.discord.redact(textOf(headerCall.body))).toBe(
-			"<@<user:member>>, Please describe your request.",
+			"<@<user:member>>\nPlease describe your request.",
 		);
 		expect(t.discord.redact(headerCall.body.allowed_mentions)).toEqual({
 			parse: [],
@@ -1111,7 +1147,7 @@ describe("tickets", () => {
 		const opened = t.discord.mark();
 		const { channel, headerCall } = await openTicket(s);
 		expect(t.discord.redact(textOf(headerCall.body))).toBe(
-			"<@<user:member>>, Please describe your request.\n-# Messages here are copied to the staff's transcripts.",
+			"<@<user:member>>\nPlease describe your request.\n-# Messages here are copied to the staff's transcripts.",
 		);
 		// the header itself is copied first
 		await t.discord.waitForBotMessage(s.transcripts, { after: opened });
@@ -1364,7 +1400,7 @@ describe("tickets", () => {
 			after: start,
 		});
 		expect(t.discord.redact(textOf(header.body))).toBe(
-			"<@<user:member>>, Please describe your request.",
+			"<@<user:member>>\nPlease describe your request.",
 		);
 
 		// pressing again points at the open ticket

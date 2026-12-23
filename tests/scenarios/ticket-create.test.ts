@@ -250,7 +250,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 				c.params.channel === channel.id,
 		)[0]!;
 		expect(shown(header.body)).toEqual({
-			content: "<@<user:member>>, Please describe your request.",
+			content: "<@<user:member>>\nPlease describe your request.",
 			allowed_mentions: {
 				parse: [],
 				users: ["<user:member>"],
@@ -578,7 +578,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 				c.params.channel === ticketOf(s).id,
 		)[0]!;
 		expect(t.discord.redact(textOf(header.body))).toBe(
-			"<@<user:member>>, Thanks for opening a ticket. Write what you need here and the staff will answer.",
+			"<@<user:member>>\nThanks for opening a ticket. Write what you need here and the staff will answer.",
 		);
 	});
 
@@ -598,7 +598,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 				c.params.channel === ticketOf(s).id,
 		)[0]!;
 		expect(t.discord.redact(textOf(header.body))).toBe(
-			"<@<user:member>>, Hi.\n-# Messages here are copied to the staff's transcripts.",
+			"<@<user:member>>\nHi.\n-# Messages here are copied to the staff's transcripts.",
 		);
 	});
 
@@ -625,7 +625,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		// {Mention} and {Name} are filled in
 		expect(shown(header.body)).toEqual({
 			content:
-				"<@<user:member>>, Hi <@&<role:staff>> <@&<id>>, <@<user:member>> member",
+				"<@<user:member>>\nHi <@&<role:staff>> <@&<id>>, <@<user:member>> member",
 			allowed_mentions: {
 				parse: [],
 				users: ["<user:member>"],
@@ -671,7 +671,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 			t.discord
 				.callsSince(start, (c) => c.route === ROUTES.postMessage)
 				.map((c) => t.discord.redact(textOf(c.body))),
-		).toEqual(["<@<user:member>>, Hi."]);
+		).toEqual(["<@<user:member>>\nHi."]);
 	});
 
 	// ---------------------------------------------------------------- the question
@@ -721,15 +721,9 @@ describe("ticket creation: the CREATETICKET button", () => {
 			        "<user:member>",
 			      ],
 			    },
-			    "content": "<@<user:member>>, Hi.",
-			  },
-			  {
-			    "allowed_mentions": {
-			      "parse": [],
-			      "roles": [],
-			      "users": [],
-			    },
-			    "content": "**What's your account name?** · <@<user:member>>
+			    "content": "<@<user:member>>
+			Hi.
+			**What's your account name?**
 			> speedy @everyone
 			> second line",
 			  },
@@ -780,7 +774,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 			matchText: /speedy/,
 		});
 		expect(shown(answer.body).content).toBe(
-			"**Their answer** · <@<user:member>>\n> speedy",
+			"<@<user:member>>\nHi.\n**Their answer**\n> speedy",
 		);
 	});
 
@@ -817,7 +811,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 			after: start,
 		});
 		expect(t.discord.redact(untimed(warning.body.content))).toBe(
-			"<@<user:member>>, this ticket closes <t:…:R> because nothing has been written in it yet. Write a message or press **Keep open** to keep it open.",
+			"<@<user:member>>, this ticket closes <t:…:R> because nothing has been written in it yet. Write a message to keep it open.",
 		);
 		expect(warning.body.allowed_mentions).toEqual({
 			parse: [],

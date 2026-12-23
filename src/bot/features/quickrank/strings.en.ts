@@ -49,7 +49,7 @@ In a ticket, the first message has a rank menu: the ranks you pick go to the mem
 - "inter·punct can't give that role: the role must be below inter·punct's highest role." → Move {Interpunct}'s role above the rank roles in Server Settings → Roles.
 - "@role is above inter·punct's highest role" (after a reaction) → Move {Interpunct}'s role above that role in Server Settings → Roles.
 - "@role is above your highest role" or "You need the Manage Roles permission" (after a reaction) → You need Manage Roles with your highest role above that role, or a role that may give ranks.
-- "Couldn't find that member on this server." → They aren't on the server any more.
+- "Couldn't find that member on this server." → They aren't on the server anymore.
 - More errors: {LinkDocs|/errors/quickrank}`;
 
 const setupPage = `## Quickrank setup
@@ -108,7 +108,7 @@ export const en = defineCatalog({
 		},
 		deletedRole: {
 			overview:
-				"One of the roles that rank gives was deleted. Delete the rank in {Command|quickrank} (Edit, then Delete this rank) and add it again with the new role.",
+				"One of the roles that rank gives was deleted. In {Command|quickrank}, press Edit on the rank and choose another role.",
 			detail: "",
 		},
 	},
@@ -165,8 +165,8 @@ export const en = defineCatalog({
 		notGiven: {
 			refused: (roles: Text, n: number) =>
 				plural(n, {
-					one: md`Discord didn't let inter·punct give ${roles}: move inter·punct's role above it and check it has the **Manage Roles** permission, then give the rank again.`,
-					other: md`Discord didn't let inter·punct give ${roles}: move inter·punct's role above them and check it has the **Manage Roles** permission, then give the rank again.`,
+					one: md`Discord didn't let inter·punct give ${roles}. Move inter·punct's role above it and check it has the **Manage Roles** permission, then give the rank again.`,
+					other: md`Discord didn't let inter·punct give ${roles}. Move inter·punct's role above them and check it has the **Manage Roles** permission, then give the rank again.`,
 				}),
 			deleted: (roles: Text, n: number) =>
 				plural(n, {
@@ -174,7 +174,7 @@ export const en = defineCatalog({
 					other: md`${roles} were deleted, so they weren't given.`,
 				}),
 			error: (roles: Text) =>
-				md`Something went wrong giving ${roles}: give the rank again to try once more.`,
+				md`Something went wrong giving ${roles}. Give the rank again to try once more.`,
 		},
 	},
 	/** Give a rank: the menu on a member's message, and its panel (give.ts, give-view.ts) */
@@ -186,11 +186,11 @@ export const en = defineCatalog({
 			md`There are no ranks you can give. To set them up, use ${call}.`,
 		memberLeft: "The member who sent that message left the server.",
 		// prettier-ignore
-		botMessage: md`That's inter·punct's own message: give a rank on the member's message.`,
+		botMessage: md`That's inter·punct's own message. Give a rank on the member's message.`,
 		// prettier-ignore
 		toBot: md`Bots can't be given ranks.`,
 		notMember: (member: Text) => md`${member} isn't on the server.`,
-		gone: "That rank can't be given any more.",
+		gone: "That rank can't be given anymore.",
 		/** a role's name when the server doesn't have it */
 		deletedRole: "deleted role",
 		/** the member's message, quoted: its first line */
@@ -201,7 +201,7 @@ export const en = defineCatalog({
 		alsoGives: (rank: string, gives: Plain | string): Plain =>
 			plain`${rank} also gives ${gives}`,
 		cantReadTime: (typed: Text) =>
-			md`${typed} isn't a time: try something like \`9:41\` or \`12m 5s\`.`,
+			md`${typed} isn't a time. Try something like \`9:41\` or \`12m 5s\`.`,
 		noTimedRank: (typed: Text) =>
 			md`No timed rank is for a time of ${typed}.`,
 		/** the panel once the roles are taken back */
@@ -222,10 +222,12 @@ export const en = defineCatalog({
 		chooseRankFrom: (from: number, to: number): Plain =>
 			plain`Choose a rank (${from} to ${to})`,
 		hasIt: "They have it already",
-		onlyFirst: (n: number) =>
-			md`Only the first ${n} ranks fit here: give the others with \`rank\`.`,
+		/** `call` is /rank */
+		onlyFirst: (n: number, call: Text) =>
+			md`Only the first ${n} ranks fit here. Give the others with ${call}.`,
+		/** under the rank buttons when some are disabled */
 		// prettier-ignore
-		greyedOut: md`Greyed out: they have it already.`,
+		greyedOut: md`Greyed-out ranks are ones they have already.`,
 		/** the panel: the member's message, then notes joined by " · " */
 		pick: (member: Text, snippet: Text, notes: readonly Text[]) =>
 			notes.length
@@ -260,7 +262,7 @@ export const en = defineCatalog({
 		iNeedManageRoles: (icon: Text, role: Text) =>
 			md`${icon} inter·punct needs the **Manage Roles** permission to give ${role}.`,
 		aboveMine: (icon: Text, role: Text) =>
-			md`${icon} ${role} is above inter·punct's highest role: move inter·punct's role above it so it can give the role.`,
+			md`${icon} ${role} is above inter·punct's highest role. Move inter·punct's role above it so it can give the role.`,
 		/** some roles of the rank weren't given: `reasons` is grant.notGiven's sentences */
 		notGiven: (icon: Text, reasons: Text) => md`${icon} ${reasons}`,
 		/** the ranker took their ✅ off but may no longer give ranks */
@@ -273,12 +275,8 @@ export const en = defineCatalog({
 		/** a rank's option: the names of the roles it also gives */
 		alsoGives: (names: readonly string[]): Plain =>
 			plain`Also gives ${names.join(", ")}`,
-		notATicket: "This isn't a ticket any more.",
-		cantRank:
-			"You need the Manage Roles permission or a quickrank role to give ranks.",
 		noRanks: "There are no ranks you can give.",
 		which: (member: Text) => md`Which ranks should ${member} get?`,
-		ranks: "Ranks",
 	},
 	/** the /quickrank panel (panel.ts) */
 	panel: {
@@ -311,18 +309,23 @@ export const en = defineCatalog({
 		cardGives: (roles: Text) => md`-# Also gives ${roles}`,
 		edit: "Edit",
 		// prettier-ignore
-		roleDeleted: md`⚠️ One of its roles was deleted: Edit it to choose another.`,
+		roleDeleted: md`⚠️ One of its roles was deleted. Edit it to choose another.`,
 		// prettier-ignore
 		botNeedsManageRoles: md`⚠️ inter·punct needs the **Manage Roles** permission to give ranks. Give it to inter·punct's role in Server Settings → Roles.`,
 		botCantGive: (role: Text) =>
-			md`⚠️ inter·punct can't give ${role}: it isn't below inter·punct's highest role. Drag inter·punct's role above it in Server Settings → Roles.`,
+			md`⚠️ inter·punct can't give ${role} because it isn't below inter·punct's highest role. Drag inter·punct's role above it in Server Settings → Roles.`,
 		// prettier-ignore
 		empty: md`A rank is a role your moderators give in two clicks, like a speedrun time or a verified tag. It can give other roles with it.`,
 		// prettier-ignore
-		whoCanRank: md`**Who can give ranks**\n-# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:`,
+		whoCanRank: md`**Who can give ranks**\n-# Members with Manage Roles can give the ranks below their highest role. Members with one of these roles can give every rank.`,
 		onlyManageRoles: "Only members with Manage Roles",
-		// prettier-ignore
-		howToGive: md`-# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or \`/rank\`.`,
+		/** `call` is /rank */
+		howToGive: (call: Text) =>
+			md`-# To give a rank, react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or use ${call}.`,
+		/** the jump menu past one page of ranks */
+		jump: "Jump to a rank",
+		/** the list's things, in the plural ("No ranks yet.") */
+		ranksWord: "ranks",
 		addRank: "Add a rank",
 		// prettier-ignore
 		addMany: md`**Add many ranks at once**\n-# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.`,
@@ -334,7 +337,8 @@ export const en = defineCatalog({
 		// prettier-ignore
 		fromMessage: md`from the member's message (**Apps** → **Give rank**)`,
 		byReacting: (emoji: Text) => md`by reacting with ${emoji}`,
-		withRank: (names: Text) => md`with \`/rank\` and ${names}`,
+		/** `call` is /rank */
+		withRank: (call: Text, names: Text) => md`with ${call} and ${names}`,
 		forTime: (under: Text) => md`for a time ${under}`,
 		sentence: (gives: Text, ways: Text) =>
 			md`This rank gives ${gives}.\nModerators give it ${ways}.`,
@@ -360,18 +364,16 @@ export const en = defineCatalog({
 		// prettier-ignore
 		newRank: md`## New rank`,
 		changeRank: (role: Text) => md`## Change ${role}`,
-		/** the names, in code style, or none */
-		// prettier-ignore
-		names: (names: readonly Text[]) =>
-			md`**Names** · ${names.length ? joinWith(names, ", ") : md`none`}\n-# Typed after \`/rank\`, like \`/rank @member sub-10\`.`,
+		/** the names, in code style, or none; `call` is /rank */
+		names: (names: readonly Text[], call: Text) =>
+			md`**Names** · ${names.length ? joinWith(names, ", ") : md`none`}\n-# Moderators type one after ${call} to give the rank.`,
 		change: "Change",
 		addTheRank: "Add the rank",
 		saveChanges: "Save changes",
 		namesForm: {
 			title: "Rank names",
 			label: "Names",
-			description:
-				"One per line, typed after /rank. Upper and lower case don't matter.",
+			description: "One per line. Upper and lower case don't matter.",
 			placeholder: "sub-10\nsub 10",
 		},
 		timeForm: {
@@ -386,7 +388,7 @@ export const en = defineCatalog({
 		// prettier-ignore
 		youNeedManageRoles: md`You need the **Manage Roles** permission to set up ranks.`,
 		aboveYours: (role: Text) =>
-			md`You can't give ${role}: it isn't below your highest role.`,
+			md`You can't give ${role} because it isn't below your highest role.`,
 		ranksAlready: (n: number, roles: Text) =>
 			plural(n, {
 				one: md`${roles} is a rank already.`,
@@ -394,11 +396,10 @@ export const en = defineCatalog({
 			}),
 		nameTaken: (n: number, roles: Text) =>
 			plural(n, {
-				one: md`${roles}: another rank has that name, so add it with **Add a rank**.`,
-				other: md`${roles}: another rank has that name, so add them with **Add a rank**.`,
+				one: md`Another rank has the name of ${roles}, so it wasn't added. Add it with **Add a rank**.`,
+				other: md`Other ranks have the names of ${roles}, so they weren't added. Add them with **Add a rank**.`,
 			}),
-		rankAlready: (role: Text) =>
-			md`${role} is a rank already: Cancel, then Edit it.`,
+		rankAlready: (role: Text) => md`${role} is a rank already.`,
 		/** ✅ confirms a reaction ranking */
 		confirmEmoji: (emoji: string) =>
 			md`${emoji} can't be a rank's emoji: it's the one you click to confirm a ranking.`,
@@ -406,19 +407,19 @@ export const en = defineCatalog({
 		deleted: (role: Text) => md`Deleted the rank for ${role}.`,
 		undo: "Undo",
 		emojiTaken: (emoji: Text, role: Text) =>
-			md`${emoji} gives ${role} already: choose another emoji.`,
+			md`${emoji} gives ${role} already. Choose another emoji.`,
 		/** what was typed on the rank page that keeps it from being saved: one under its part */
 		problem: (problem: Text) => md`⚠️ ${problem}`,
 		/** the answer to a form kept with problems (comma, reserved, nameTakenByRank, cantReadTime) */
 		kept: (problems: Text) =>
-			md`${problems}\n-# What you typed is kept on the page: change it there before you save the rank.`,
+			md`${problems}\n-# What you typed is kept on the page. Change it there before you save the rank.`,
 		comma: (name: Text) =>
-			md`${name} can't be a name: names can't have commas.`,
+			md`${name} can't be a name because names can't have commas.`,
 		reserved: (name: Text) => md`${name} can't be a name. Choose another.`,
 		nameTakenByRank: (name: Text) =>
-			md`${name} is another rank's name already: choose another.`,
+			md`${name} is another rank's name already. Choose another.`,
 		cantReadTime: (typed: Text) =>
-			md`${typed} isn't a time: try something like \`7m 30s\` or \`1h\`.`,
+			md`${typed} isn't a time. Try something like \`7m 30s\` or \`1h\`.`,
 		/** what deletedAlready calls it: "That rank was deleted already." */
 		rankWord: "rank",
 	},
