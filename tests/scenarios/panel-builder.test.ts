@@ -52,9 +52,9 @@ describe("/rolebuttons builder", () => {
 		await step({ select: ["Cool"], placeholder: "Add role buttons" });
 		expect(text()).toMatchInlineSnapshot(`
 			"inter·punct (only owner, edited, owner used /rolebuttons):
-			  ## 🔘 A message with buttons
+			  ## 🔘 Role buttons
 			  -# Members press a role's button to get it, and again to take it off. Press a button to change it.
-			  -# No text yet: **Write the text** puts a line above the buttons.
+			  -# No text yet. **Write the text** puts a line above the buttons.
 			  [:cool: Cool]
 			  [✏️ Write the text] [🔗 Add a link]
 			  ⟨select: Add role buttons⟩
@@ -150,9 +150,9 @@ describe("/rolebuttons builder", () => {
 		]);
 		expect(builder()).toMatchInlineSnapshot(`
 			"inter·punct (only owner, edited, owner used /rolebuttons):
-			  ## 🔘 A message with buttons
+			  ## 🔘 Role buttons
 			  -# Members press a role's button to get it, and again to take it off. Press a button to change it.
-			  -# No text yet: **Write the text** puts a line above the buttons.
+			  -# No text yet. **Write the text** puts a line above the buttons.
 			  -# @Cool has a button already.
 			  [Cool]
 			  [✏️ Write the text] [🔗 Add a link]
@@ -164,9 +164,9 @@ describe("/rolebuttons builder", () => {
 		await play(session, [{ click: "Post" }, { click: "Save" }]);
 		expect(builder()).toMatchInlineSnapshot(`
 			"inter·punct (only owner, edited, owner used /rolebuttons):
-			  ## 🔘 A message with buttons
-			  -# Posted in #general: **Save** changes it there. Press a button to change it.
-			  -# No text yet: **Write the text** puts a line above the buttons.
+			  ## 🔘 Role buttons
+			  -# Posted in #general. **Save** changes it there. Press a button to change it.
+			  -# No text yet. **Write the text** puts a line above the buttons.
 			  -# Saved.
 			  [Cool]
 			  [✏️ Write the text] [🔗 Add a link]
@@ -181,9 +181,9 @@ describe("/rolebuttons builder", () => {
 		]);
 		expect(builder()).toMatchInlineSnapshot(`
 			"inter·punct (only owner, edited, owner used /rolebuttons):
-			  ## 🔘 A message with buttons
-			  -# Posted in #general: **Save** changes it there. Press a button to change it.
-			  -# No text yet: **Write the text** puts a line above the buttons.
+			  ## 🔘 Role buttons
+			  -# Posted in #general. **Save** changes it there. Press a button to change it.
+			  -# No text yet. **Write the text** puts a line above the buttons.
 			  -# Posted a copy in #other.
 			  [Cool]
 			  [✏️ Write the text] [🔗 Add a link]
@@ -237,7 +237,7 @@ describe("/rolebuttons builder", () => {
 		`);
 		expect(builder()).toMatchInlineSnapshot(`
 			"inter·punct (only owner, edited, owner used /rolebuttons):
-			  ## 🔘 A message with buttons
+			  ## 🔘 Role buttons
 			  -# Members press a role's button to get it, and again to take it off.
 			  ipd1.i65WKqksSFWyMjT
 			  -# ⚠️ That design code is cut short or changed. Copy it from the website again.
@@ -295,9 +295,9 @@ describe("/rolebuttons builder", () => {
 		]);
 		expect(builder()).toMatchInlineSnapshot(`
 			"inter·punct (only owner, edited, owner used /rolebuttons):
-			  ## 🔘 A message with buttons
+			  ## 🔘 Role buttons
 			  -# Members press a role's button to get it, and again to take it off. Press a button to change it.
-			  -# ✨ A design from the website: it shows in full once posted.
+			  -# ✨ A design from the website. It shows in full once posted.
 			  Line 1
 			  -# The design's link buttons are with the other buttons now.
 			  [🔗 Link 1] [🔗 Link 2] [🔗 Link 3] [🔗 Link 4] [🔗 Link 5]
@@ -312,11 +312,11 @@ describe("/rolebuttons builder", () => {
 		]);
 		expect(builder()).toMatchInlineSnapshot(`
 			"inter·punct (only owner, edited, owner used /rolebuttons):
-			  ## 🔘 A message with buttons
+			  ## 🔘 Role buttons
 			  -# Members press a role's button to get it, and again to take it off. Press a button to change it.
-			  -# ✨ A design from the website: it shows in full once posted.
+			  -# ✨ A design from the website. It shows in full once posted.
 			  Line 1
-			  -# Only 20 buttons fit: the design's last links were left out.
+			  -# Only 20 buttons fit, so the design's last links were left out.
 			  [🔗 Link 1] [🔗 Link 2] [🔗 Link 3] [🔗 Link 4] [🔗 Link 5]
 			  [🔗 Link 1] [🔗 Link 2] [🔗 Link 3] [🔗 Link 4] [🔗 Link 5]
 			  [🔗 Link 6] [🔗 Link 7] [🔗 Link 8] [🔗 Link 9] [🔗 Link 10]
@@ -376,21 +376,21 @@ describe("/rolebuttons builder", () => {
 		expect(answers).toMatchInlineSnapshot(`
 			[
 			  "inter·punct (only owner, owner used a component):
-			  :warning: Invalid URL. URL must start with \`http://\` or \`https://\`
+			  :warning: That isn't a link. A link starts with \`https://\` or \`http://\`.
 			  -# The button keeps the link as you typed it, and can't be posted until that's fixed.",
 			  "inter·punct (only owner, owner used a component):
-			  :warning: URL must start with \`http://\` or \`https://\`
+			  :warning: A link must start with \`https://\` or \`http://\`.
 			  -# The button keeps the link as you typed it, and can't be posted until that's fixed.",
 			  "inter·punct (only owner, owner used a component):
-			  :warning: No URL
+			  :warning: The button has no link.
 			  -# The button keeps the link as you typed it, and can't be posted until that's fixed.",
 			]
 		`);
 		expect(builder()).toMatchInlineSnapshot(`
 			"inter·punct (only owner, edited, owner used /rolebuttons):
-			  ## 🔘 A message with buttons
+			  ## 🔘 Role buttons
 			  -# Members press a role's button to get it, and again to take it off. Press a button to change it.
-			  -# No text yet: **Write the text** puts a line above the buttons.
+			  -# No text yet. **Write the text** puts a line above the buttons.
 			  [⚠️ A] [⚠️ B] [⚠️ C]
 			  [✏️ Write the text] [🔗 Add a link]
 			  ⟨select: Add role buttons⟩
@@ -402,7 +402,7 @@ describe("/rolebuttons builder", () => {
 			"inter·punct (only owner, edited, owner used /rolebuttons):
 			  ## Button 1 of 3
 			  Opens not a link.
-			  -# ⚠️ Invalid URL. URL must start with \`http://\` or \`https://\`
+			  -# ⚠️ That isn't a link. A link starts with \`https://\` or \`http://\`.
 			  [⚠️ A]
 			  [Change the text] [Change the link]
 			  ⟨select: No emoji⟩
@@ -438,14 +438,14 @@ describe("/rolebuttons builder", () => {
 		await play(session, [{ submit: { Link: "example.com" } }]);
 		expect(last()).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: Invalid URL. URL must start with \`http://\` or \`https://\`
+			  :warning: That isn't a link. A link starts with \`https://\` or \`http://\`.
 			  -# The button keeps the link as you typed it, and can't be posted until that's fixed."
 		`);
 		// Post waits until it's fixed
 		await play(session, [{ click: "Done" }, { click: "Post" }]);
 		expect(last()).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: Invalid URL. URL must start with \`http://\` or \`https://\`
+			  :warning: That isn't a link. A link starts with \`https://\` or \`http://\`.
 			  -# The button keeps the link as you typed it, and can't be posted until that's fixed."
 		`);
 		expect(publicIn(session)).toEqual([]);
@@ -495,7 +495,8 @@ describe("/rolebuttons builder", () => {
 							{
 								color: "secondary",
 								label: "Link",
-								action: { kind: "link" },
+								// an empty link: "Opens a link.", not "Opens ."
+								action: { kind: "link", url: "" },
 							},
 							{
 								color: "secondary",
@@ -553,7 +554,7 @@ describe("/rolebuttons builder", () => {
 			expect(publicIn(session)).toEqual([]);
 			expect(last()).toMatchInlineSnapshot(`
 				"inter·punct (only owner, owner used a component):
-				  :warning: URL must be less than 512 characters
+				  :warning: A link can have at most 512 characters.
 				  -# The button keeps the link as you typed it, and can't be posted until that's fixed."
 			`);
 			// its link's form starts empty: Discord refuses a form whose value is longer than the field takes
@@ -591,7 +592,7 @@ describe("/rolebuttons builder", () => {
 			]);
 			expect(builder()).toMatchInlineSnapshot(`
 				"inter·punct (only owner, edited, owner used /rolebuttons):
-				  ## 🔘 A message with buttons
+				  ## 🔘 Role buttons
 				  -# Members press a role's button to get it, and again to take it off. Press a button to change it.
 				  Read the rules
 				  [Pick] [⚠️ Link] [Nothing] [Other]
@@ -685,11 +686,11 @@ describe("/rolebuttons builder", () => {
 			  "owner, Booster: inter·punct (only owner, owner used a component):
 			  :warning: @Booster belongs to an integration (like a bot's own role or the Server Booster role), so nobody can give it.",
 			  "owner, High: inter·punct (only owner, owner used a component):
-			  :warning: inter·punct can't give @High: it isn't below inter·punct's highest role. Drag inter·punct's role above it in Server Settings → Roles.",
+			  :warning: inter·punct can't give @High because it isn't below inter·punct's highest role. Drag inter·punct's role above it in Server Settings → Roles.",
 			  "manager, Cool: inter·punct (only manager, manager used a component):
 			  :warning: You need the **Manage Roles** permission to make role buttons.",
 			  "mod, Above mods: inter·punct (only mod, mod used a component):
-			  :warning: You can't give @Above mods: it isn't below your highest role.",
+			  :warning: You can't give @Above mods because it isn't below your highest role.",
 			  "owner, Gone: inter·punct (only owner, owner used a component):
 			  :warning: That role was deleted.",
 			  "owner, Cool: inter·punct (only owner, owner used a component):
@@ -871,7 +872,7 @@ describe("/rolebuttons builder", () => {
 			]);
 			expect(last()).toMatchInlineSnapshot(`
 				"inter·punct (only owner, owner used /Edit role buttons):
-				  :warning: That message isn't one of mine with buttons."
+				  :warning: That message isn't one of inter·punct's messages with buttons."
 			`);
 		});
 	});

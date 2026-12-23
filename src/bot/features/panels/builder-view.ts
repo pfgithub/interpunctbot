@@ -155,8 +155,9 @@ function renderMessage(
 		...(s.settings
 			? [settingsBackRow<BuilderMsg>(ctx.t, { t: "settings" })]
 			: []),
+		// the heading above the preview, as every settings page has it
+		textBlock(v.heading(where, s.buttons.length > 0)),
 		container<BuilderMsg>({ accent: s.posted ? ACCENT.on : undefined }, [
-			textBlock(v.heading(where, s.buttons.length > 0)),
 			textBlock(
 				s.design
 					? v.design(userMarkdown(s.text))
@@ -277,9 +278,9 @@ function sentence(t: Catalog, b: PanelButton, one: boolean): Text {
 			return v.opensChooser;
 		case "link":
 			// the link as its maker typed it
-			return b.action.url === undefined
-				? v.opensLink
-				: v.opens(userMarkdown(b.action.url));
+			return b.action.url
+				? v.opens(userMarkdown(b.action.url))
+				: v.opensLink;
 		case "nothing":
 			return v.doesNothing;
 		default:

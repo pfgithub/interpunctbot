@@ -154,7 +154,7 @@ describe("autodelete without permission", () => {
 			  -# 1 rule · ⏸️ 1 paused
 			  #auto · after 1 second
 			  -# Every message
-			  ⏸️ Paused in #auto: messages there couldn't be deleted, so the rule stopped trying. Give @inter·punct **Manage Messages** there, and the rule starts again with the next message
+			  ⏸️ Paused in #auto because messages there couldn't be deleted. Give @inter·punct **Manage Messages** there, and the rule starts again with the next message
 			  [‹ All settings]
 			  [Edit]
 			  [➕ Add a rule]"
@@ -170,7 +170,7 @@ describe("autodelete without permission", () => {
 			  -# 1 rule · ⏸️ 1 paused
 			  #auto · after 1 second
 			  -# Every message
-			  ⏸️ Paused in #auto, where messages couldn't be deleted. They can be now: the rule starts again with the next message there
+			  ⏸️ Paused in #auto, where messages couldn't be deleted. They can be now, so the rule starts again with the next message there
 			  [‹ All settings]
 			  [Edit]
 			  [➕ Add a rule]"

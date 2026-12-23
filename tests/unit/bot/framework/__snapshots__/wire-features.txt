@@ -426,21 +426,21 @@
 - "ip!set managebotrole "
 - send="20"
   body:
-    content="`ip!set managebotrole` isn't a command anymore. There's no bot manager role: changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."
+    content="`ip!set managebotrole` isn't a command anymore. There's no bot manager role. Changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!set managebotrole (alerting)"
 - send="20"
   body:
-    content="`ip!set managebotrole` isn't a command anymore. There's no bot manager role: changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."
+    content="`ip!set managebotrole` isn't a command anymore. There's no bot manager role. Changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!set managebotrole (as a member)"
 - send="20"
   body:
-    content="`ip!set managebotrole` isn't a command anymore. There's no bot manager role: changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."
+    content="`ip!set managebotrole` isn't a command anymore. There's no bot manager role. Changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}

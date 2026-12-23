@@ -1,9 +1,9 @@
 // The /settings page for messages pinned at the bottom of a channel (and `/pinbottom`,
-// `ip!pinbottom`): each channel's message with Edit and Stop, and Keep a message at the
-// bottom. The form takes the channel, the text or a design code from the website, and the
-// wait between copies.
+// `ip!pinbottom`): each channel's message as a card with its wait between copies, Edit and
+// Stop, 4 to a page, and Keep a message at the bottom. The form takes the channel, the text
+// or a design code from the website, and the wait between copies.
 // Saving posts the message at once (no waiting for the next message), and Stop deletes the
-// copy posted last. What can't be posted (a text too long or a design code that doesn't
+// copy posted last; Undo on the next press keeps the message again and posts it. What can't be posted (a text too long or a design code that doesn't
 // read, a channel I or the presser can't send messages in) is saved as it was typed all the
 // same, with a warning; the page says what's wrong under the message, and it isn't posted
 // until that's fixed.
@@ -19,10 +19,15 @@ import {
 	button,
 	cantPostIn,
 	type Catalog,
+	cardList,
 	channelMention,
 	command,
 	type Command,
-	container,
+	type ItemCard,
+	jumpPage,
+	section,
+	type Update,
+	userPlain,
 	type Design,
 	designHint,
 	element,
@@ -41,7 +46,6 @@ import {
 	selectInput,
 	setterMentions,
 	storedDesign,
-	textBlock,
 	textInput,
 	warning,
 	withoutUnsendable,
@@ -60,7 +64,9 @@ import {
 	updatePinbottom,
 	WAIT_CHOICES,
 	waitOf,
+	type Pinbottom,
 } from "./storage";
+import { optional } from "../../../lib/optional";
 import { truncate } from "../../../lib/text";
 import type { ChannelId } from "../../../lib/snowflake";
 
@@ -78,21 +84,48 @@ type Pin = {
 	/** seconds between copies at least */
 	waitSeconds: number;
 };
-type State = { pins: Pin[] };
+/** A channel's settings as Stop found them, for Undo. */
+type Stopped = { channel: ChannelId; pin: Pinbottom };
+type State = {
+	pins: Pin[];
+	/** the page shown, from 1 (none in a state stored before the list paged: 1) */
+	page?: number;
+	/** the message stopped last, until the next press */
+	stopped?: Stopped;
+};
 type Msg =
 	| { t: "add" }
 	| { t: "edit"; i: number }
 	| { t: "stop"; i: number }
-	| { t: "settings" };
+	| { t: "settings" }
+	| { t: "page"; to: number }
+	/** the jump menu; `value` is what was chosen (cardList) */
+	| { t: "jump"; value?: string }
+	| { t: "undo" };
 
 /** Each press's tag in its custom_id; posted panels keep theirs, so they don't change. */
-const TAG = { add: "a", edit: "e", stop: "s", settings: "b" } as const;
+const TAG = {
+	add: "a",
+	edit: "e",
+	stop: "s",
+	settings: "b",
+	page: "p",
+	jump: "j",
+	undo: "z",
+} as const;
 
-/** A message holds at most 40 components: four per channel, the rest listed by name. */
-const SHOWN = 8;
+/**
+ * Cards per page: a card is 6 components, and the page has room for 4 with its heading, the
+ * Undo line, the jump menu, the page row and Add (a message holds at most 40).
+ */
+const PAGE_SIZE = 4;
 
-async function load(guildId: string): Promise<State> {
+async function load(
+	guildId: string,
+	more: Pick<State, "page" | "stopped"> = {},
+): Promise<State> {
 	return {
+		...more,
 		pins: (await loadAllPinbottoms(guildId)).map(({ channel, pin }) => {
 			const design = storedDesign(pin.design);
 			return {
@@ -135,74 +168,84 @@ function problemOf(ctx: Ctx, p: Pin): Text | undefined {
 	return problems.length ? joinText(problems, " ") : undefined;
 }
 
+/** A channel's card: its message, its wait, what keeps it from being posted; Edit and Stop. */
+function pinCard(ctx: Ctx, p: Pin, i: number): ItemCard<Msg> {
+	const words = ctx.t.pinbottom.panel;
+	const problem = problemOf(ctx, p);
+	const pin = words.pin(
+		channelMention(p.channel),
+		p.design !== undefined,
+		// the server's own text, quoted
+		userMarkdown(preview(p.message)),
+		ctx.t.framework.format.duration(p.waitSeconds * 1000),
+	);
+	return {
+		// the problem in the same text: a card has room for 6 components
+		text: problem ? words.notPosted(pin, problem) : pin,
+		state: problem ? "warning" : "on",
+		accessory: button({ label: words.edit, on: { t: "edit", i } }),
+		more: [
+			row<Msg>(
+				button({
+					label: words.stop,
+					style: "secondary",
+					on: { t: "stop", i },
+				}),
+			),
+		],
+	};
+}
+
 function render(state: State, ctx: Ctx) {
-	const shown = state.pins.slice(0, SHOWN);
-	const hidden = state.pins.slice(SHOWN);
+	const words = ctx.t.pinbottom.panel;
+	const list = cardList<Pin, Msg>(ctx.t, {
+		items: state.pins,
+		page: state.page ?? 1,
+		size: PAGE_SIZE,
+		card: (p, i) => pinCard(ctx, p, i),
+		pageTo: (to) => ({ t: "page", to }),
+		jump: {
+			placeholder: words.jump,
+			label: (p) => channelLabel(ctx, p.channel),
+			on: { t: "jump" },
+		},
+		empty: { things: words.things },
+	});
 	return layout<Msg>([
 		...areaHeader<Msg>(
 			ctx.t,
 			pinbottomArea,
 			{ t: "settings" },
-			ctx.t.pinbottom.panel.about,
+			words.about,
 		),
-		container<Msg>(
-			{},
-			shown.length
-				? shown.flatMap((p, i) => {
-						const problem = problemOf(ctx, p);
-						const pin = ctx.t.pinbottom.panel.pin(
-							channelMention(p.channel),
-							p.design !== undefined,
-							// the server's own text, quoted
-							userMarkdown(preview(p.message)),
-							p.waitSeconds === DEFAULT_WAIT_SECONDS
-								? undefined
-								: ctx.t.framework.format.duration(
-										p.waitSeconds * 1000,
-									),
-						);
-						return [
-							textBlock(
-								problem
-									? ctx.t.pinbottom.panel.notPosted(
-											pin,
-											problem,
-										)
-									: pin,
-							),
-							row<Msg>(
-								button({
-									label: ctx.t.pinbottom.panel.edit,
-									on: { t: "edit", i },
-								}),
-								button({
-									label: ctx.t.pinbottom.panel.stop,
-									style: "secondary",
-									on: { t: "stop", i },
-								}),
-							),
-						];
-					})
-				: [textBlock(ctx.t.pinbottom.panel.none)],
-		),
-		...(hidden.length
+		...(state.stopped
 			? [
-					textBlock(
-						ctx.t.pinbottom.panel.more(
-							hidden.map((p) => channelMention(p.channel)),
-						),
+					section<Msg>(
+						words.stopped(channelMention(state.stopped.channel)),
+						button({
+							label: words.undo,
+							emoji: "↩️",
+							on: { t: "undo" },
+						}),
 					),
 				]
 			: []),
+		...list.blocks,
 		row<Msg>(
 			button({
-				label: ctx.t.pinbottom.panel.add,
+				label: words.add,
 				emoji: "📌",
 				style: "primary",
 				on: { t: "add" },
 			}),
 		),
 	]);
+}
+
+/** A channel's name for the jump menu: "#rules", or its id if it's gone. */
+function channelLabel(ctx: Ctx, id: ChannelId): Plain {
+	const name = ctx.guilds.channel(id)?.name;
+	return userPlain(name === undefined ? id : `#${name}`);
 }
 
 function form(t: Catalog, msg: Msg, pin?: Pin) {
@@ -252,20 +295,63 @@ function form(t: Catalog, msg: Msg, pin?: Pin) {
 	});
 }
 
-/** Stops the channel's message and deletes the copy posted last, if there is one. */
-async function stop(ctx: GuildCtx, channelId: ChannelId) {
-	const lastCopy = await updatePinbottom(ctx.guild.id, channelId, (p) => {
+/**
+ * Stops the channel's message and deletes the copy posted last, if there is one; what was
+ * stopped, for Undo (undefined if nothing was kept there).
+ */
+async function stop(
+	ctx: GuildCtx,
+	channelId: ChannelId,
+): Promise<Stopped | undefined> {
+	const was = await updatePinbottom(ctx.guild.id, channelId, (p) => {
+		const { lastCopy: _, ...kept } = p;
 		const last = p.lastCopy;
 		delete p.message;
 		delete p.mentions;
 		delete p.design;
 		delete p.waitSeconds;
 		delete p.lastCopy;
-		return last;
+		delete p.setterCantPost;
+		return { last, kept };
 	});
 	forgetLastPost(channelId);
 	// it's stopped all the same
-	if (lastCopy) await deleteCopy(ctx, channelId, lastCopy, "the last copy");
+	if (was.last) await deleteCopy(ctx, channelId, was.last, "the last copy");
+	return was.kept.message ? { channel: channelId, pin: was.kept } : undefined;
+}
+
+/**
+ * Undo: the message stopped last is kept again and posted, unless the channel has another
+ * message now.
+ */
+async function undoStop(
+	ctx: GuildCtx,
+	stopped: Stopped,
+	page: number | undefined,
+): Promise<Update<State, Msg>> {
+	const back = await updatePinbottom(ctx.guild.id, stopped.channel, (p) => {
+		if (p.message) return false;
+		Object.assign(p, stopped.pin);
+		return true;
+	});
+	if (back) {
+		forgetLastPost(stopped.channel);
+		// one with a problem isn't posted (repost.ts)
+		await repost(ctx, stopped.channel).catch((e: unknown) =>
+			log.warn("posting it again failed", { err: e }),
+		);
+	}
+	const state = await load(ctx.guild.id, { page });
+	return back
+		? { state }
+		: {
+				state,
+				response: warning(
+					ctx.t.pinbottom.panel.undoTaken(
+						channelMention(stopped.channel),
+					),
+				),
+			};
 }
 
 export const pinbottomPanel = element<State, Msg, InServer>({
@@ -273,12 +359,22 @@ export const pinbottomPanel = element<State, Msg, InServer>({
 	home: (ctx) => load(ctx.guild.id),
 	openedBy: { slash: "pinbottom", text: "pinbottom" },
 	requires: manageServer,
-	encode: (msg) =>
-		msg.t === "edit" || msg.t === "stop"
-			? [TAG[msg.t], String(msg.i)]
-			: [TAG[msg.t]],
+	encode(msg) {
+		switch (msg.t) {
+			case "edit":
+			case "stop":
+				return [TAG[msg.t], String(msg.i)];
+			case "page":
+				return [TAG.page, String(msg.to)];
+			default:
+				return [TAG[msg.t]];
+		}
+	},
 	decode([tag, i]) {
 		if (tag === TAG.add) return { t: "add" };
+		if (tag === TAG.undo) return { t: "undo" };
+		// the menu's choice comes after its tag
+		if (tag === TAG.jump) return { t: "jump", ...optional("value", i) };
 		// a panel posted before settings had its own tag sent "s" alone
 		if (tag === TAG.settings || (tag === TAG.stop && i === undefined))
 			return { t: "settings" };
@@ -286,18 +382,44 @@ export const pinbottomPanel = element<State, Msg, InServer>({
 		if (!Number.isInteger(n) || n < 0) return undefined;
 		if (tag === TAG.edit) return { t: "edit", i: n };
 		if (tag === TAG.stop) return { t: "stop", i: n };
+		if (tag === TAG.page && n >= 1) return { t: "page", to: n };
 		return undefined;
 	},
 	render,
 	async update(state, msg, ctx) {
-		if (msg.t === "settings") return { response: await openSettings(ctx) };
 		const guildId = ctx.guild.id;
+		// Undo is for the press right after Stop
+		const page = state.page;
+		switch (msg.t) {
+			case "settings":
+				return { response: await openSettings(ctx) };
+			case "page":
+				return { state: await load(guildId, { page: msg.to }) };
+			case "jump":
+				return {
+					state: await load(guildId, {
+						page: jumpPage(msg.value, PAGE_SIZE) ?? page,
+					}),
+				};
+			case "undo":
+				return state.stopped
+					? await undoStop(ctx, state.stopped, page)
+					: {};
+			default:
+				break;
+		}
 		const pin = msg.t === "add" ? undefined : state.pins[msg.i];
 		// an index this message doesn't list: the page as it is now
-		if (msg.t !== "add" && !pin) return { state: await load(guildId) };
+		if (msg.t !== "add" && !pin)
+			return { state: await load(guildId, { page }) };
 		if (msg.t === "stop") {
-			if (pin) await stop(ctx, pin.channel);
-			return { state: await load(guildId) };
+			const stopped = pin ? await stop(ctx, pin.channel) : undefined;
+			return {
+				state: await load(guildId, {
+					page,
+					...(stopped ? { stopped } : {}),
+				}),
+			};
 		}
 		if (!ctx.input?.fields.has("message"))
 			return { modal: form(ctx.t, msg, pin) };
@@ -350,7 +472,7 @@ export const pinbottomPanel = element<State, Msg, InServer>({
 				: []),
 		];
 		return {
-			state: await load(guildId),
+			state: await load(guildId, { page }),
 			...(notes.length
 				? { response: warning(joinText(notes, "\n")) }
 				: {}),
@@ -391,9 +513,15 @@ async function pinbottomPage(ctx: GuildCtx): Promise<Response> {
 	return pinbottomPanel.swapIn(ctx, await load(ctx.guild.id));
 }
 
+/** How many channels have a message, and how many of them aren't posted (⚠️: the hub's Needs fixing). */
 async function pinbottomSummary(ctx: GuildCtx): Promise<Plain> {
-	const n = (await loadAllPinbottoms(ctx.guild.id)).length;
-	return n ? ctx.t.pinbottom.area.summary(n) : ctx.t.pinbottom.area.none;
+	const { pins } = await load(ctx.guild.id);
+	const area = ctx.t.pinbottom.area;
+	if (!pins.length) return area.none;
+	const failing = pins.filter((p) => problemOf(ctx, p)).length;
+	return failing
+		? area.summaryFailing(pins.length, failing)
+		: area.summary(pins.length);
 }
 
 /** Its part of /settings. */

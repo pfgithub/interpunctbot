@@ -4,18 +4,18 @@ exports[`panels on the wire > role buttons > a preview's role buttons say why th
 - route="POST /interactions callback"
   body: type=4
     data:
-      content="<:error:0> You do not have permission to give people <@&<role:high>>. You must have permission to Manage Roles and your highest role must be higher than the role you are trying to give."
+      content="<:error:0> You can't give people <@&<role:high>>. You need **Manage Roles**, and your highest role must be above it."
       allowed_mentions={"parse":[]}
       flags=64
 - route="POST /interactions callback"
   body: type=4
     data:
-      content="<:error:0> inter·punct doesn't have permission to give people <@&<role:high>>. It needs Manage Roles, and its highest role must be higher than the role it gives."
+      content="<:error:0> inter·punct can't give people <@&<role:high>>. It needs **Manage Roles**, and its highest role must be above it."
       allowed_mentions={"parse":[]}
       flags=64
 - route="POST /interactions callback"
   body: type=4
-    data: content="<:error:0> Role <@&1234567890123456> does not exist on this server." allowed_mentions={"parse":[]} flags=64
+    data: content="<:error:0> <@&1234567890123456> isn't a role on this server anymore." allowed_mentions={"parse":[]} flags=64
 - route="POST /interactions callback"
   body: type=4
     data: content="<:error:0> This button doesn't do anything yet." allowed_mentions={"parse":[]} flags=64
@@ -25,13 +25,13 @@ exports[`panels on the wire > role buttons > a role button whose sender left, or
 - route="POST /interactions callback"
   body: type=4
     data:
-      content="<:error:0> inter·punct can't give <@&<role:cool>>: inter·punct needs Manage Roles, and its highest role must be above that role."
+      content="<:error:0> inter·punct can't give <@&<role:cool>>. It needs **Manage Roles**, and its highest role must be above that role."
       allowed_mentions={"parse":[]}
       flags=64
 - route="POST /interactions callback"
   body: type=4
     data:
-      content="<:error:0> This button can't give <@&<role:cool>> any more: the member who posted it has left the server."
+      content="<:error:0> This button can't give <@&<role:cool>> anymore, because the member who posted it has left the server."
       allowed_mentions={"parse":[]}
       flags=64
 `;
@@ -39,10 +39,16 @@ exports[`panels on the wire > role buttons > a role button whose sender left, or
 exports[`panels on the wire > role buttons > giving and taking away a role the bot can't give 1`] = `
 - route="POST /interactions callback"
   body: type=4
-    data: content="<:error:0> There was an error giving you the role <@&<role:high>>" allowed_mentions={"parse":[]} flags=64
+    data:
+      content="<:error:0> Couldn't give you <@&<role:high>>. inter·punct may have lost **Manage Roles**, or the role is above its highest role."
+      allowed_mentions={"parse":[]}
+      flags=64
 - route="POST /interactions callback"
   body: type=4
-    data: content="<:error:0> There was an error removing the role <@&<role:high>>" allowed_mentions={"parse":[]} flags=64
+    data:
+      content="<:error:0> Couldn't take <@&<role:high>> off. inter·punct may have lost **Manage Roles**, or the role is above its highest role."
+      allowed_mentions={"parse":[]}
+      flags=64
 `;
 
 exports[`panels on the wire > role buttons > giving and taking away a role the bot can't give 2`] = `
@@ -53,19 +59,19 @@ exports[`panels on the wire > role buttons > giving and taking away a role the b
 exports[`panels on the wire > role buttons > old confirmation buttons have expired 1`] = `
 - route="POST /interactions callback"
   body: type=7
-    data: content="This confirmation is no longer valid" allowed_mentions={"parse":[]} components=[]
+    data: content="This question has expired." allowed_mentions={"parse":[]} components=[]
 - route="POST /interactions callback"
   body: type=7
-    data: content="This confirmation is no longer valid" allowed_mentions={"parse":[]} components=[]
+    data: content="This question has expired." allowed_mentions={"parse":[]} components=[]
 `;
 
 exports[`panels on the wire > slash forms > /rolebuttons for the owner and for a member; /button and /give (gone) 1`] = `
 - route="POST /interactions callback"
   body: type=4
     data: allowed_mentions={"parse":[]} flags=32832
+      TextDisplay content="## 🔘 Role buttons\\n-# Members press a role's button to get it, and again to take it off."
       Container
-        TextDisplay content="## 🔘 A message with buttons\\n-# Members press a role's button to get it, and again to take it off."
-        TextDisplay content="-# No text yet: **Write the text** puts a line above the buttons."
+        TextDisplay content="-# No text yet. **Write the text** puts a line above the buttons."
       ActionRow
         Button style=Secondary custom_id="PANEL_BUILD:0:t" label="Write the text" emoji={"name":"✏️"}
         Button style=Secondary custom_id="PANEL_BUILD:0:l" label="Add a link" emoji={"name":"🔗"} disabled=false

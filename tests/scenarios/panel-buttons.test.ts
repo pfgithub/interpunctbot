@@ -180,7 +180,7 @@ describe("panel buttons", () => {
 			);
 			const { r } = await click(s.msg, s.alice, s.id);
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
-				`"<:error:0> inter·punct can't give <@&<role:cool>>: inter·punct needs Manage Roles, and its highest role must be above that role."`,
+				`"<:error:0> inter·punct can't give <@&<role:cool>>. It needs **Manage Roles**, and its highest role must be above that role."`,
 			);
 		});
 	});
@@ -198,7 +198,7 @@ describe("panel buttons", () => {
 		]) {
 			const { call } = await command(s.general, s.owner, cmd);
 			expect(textOf(call.body), cmd).toMatch(
-				/Messages with buttons are made in one place now: <\/rolebuttons:\d+>/,
+				/Role buttons are made in one place now: <\/rolebuttons:\d+>/,
 			);
 		}
 	});
@@ -212,7 +212,7 @@ describe("panel buttons", () => {
 		const start = t.discord.mark();
 		const { r } = await click(msg, s.alice, id);
 		expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
-			`"These buttons have a new home. The panel editor is </rolebuttons:<id>> now. Its menu opens the panels you saved, and **Post** posts one. To change a message you posted, right-click it → **Apps** → **Edit role buttons**."`,
+			`"These buttons have a new home. The panel editor is </rolebuttons:<id>> now. Its menu opens the panels you saved, and **Post** posts one. To change a message you posted, right-click it (on a phone, hold it), then **Apps** → **Edit role buttons**."`,
 		);
 		expect(r.data.flags).toBe(64);
 		// the message stays as it was

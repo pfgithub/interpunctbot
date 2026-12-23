@@ -61,10 +61,10 @@ describe("saved replies: /savedreplies and the message menu", () => {
 		expect(posted?.body.options ?? []).toEqual([]);
 	});
 
-	it("the panel adds a reply, edits its text and name, and an empty text deletes it", async () => {
+	it("the panel adds a reply, edits its text and name, and its Delete box deletes it, and Undo puts it back", async () => {
 		const s = await play([
 			{ as: "mod", in: "help", slash: "savedreplies" },
-			{ expect: { last: { contains: "None yet" } } },
+			{ expect: { last: { contains: "No saved replies yet." } } },
 			{ click: "Add a reply" },
 			{ submit: { Name: "Apply", Reply: "Fill in\nthe form" } },
 			{ expect: { last: { contains: ["`ip!apply`", "> the form"] } } },
@@ -78,8 +78,14 @@ describe("saved replies: /savedreplies and the message menu", () => {
 			join: { type: "reply", text: "New text" },
 		});
 		await s.run({ click: "Edit" });
-		await s.run({ submit: { Reply: "" } });
+		await s.run({ submit: { "Delete this reply": true } });
 		expect(await stored(s.guild.id)).toEqual({});
+		expect(panelOf(s)).toContain("🗑️ Deleted `ip!join`.");
+		await s.run({ click: "Undo" });
+		expect(await stored(s.guild.id)).toEqual({
+			join: { type: "reply", text: "New text" },
+		});
+		expect(panelOf(s)).not.toContain("Undo");
 	}, 60_000);
 
 	/** The newest /command panel `user` sees in #help. */
@@ -120,8 +126,8 @@ describe("saved replies: /savedreplies and the message menu", () => {
 		]);
 		expect(lastMessage(s, "help", "mod")).toMatchInlineSnapshot(`
 			"inter·punct (only mod, mod used a component):
-			  :warning: There's already a command named \`rules\`: choose another name, or edit that one with /savedreplies.
-			  -# Kept as you typed it in /savedreplies: it doesn't run until that's fixed with its **Edit**."
+			  :warning: There's already a command named \`rules\`. Choose another name, or edit that one in /savedreplies.
+			  -# Kept as you typed it in /savedreplies. It doesn't run until that's fixed with its **Edit**."
 		`);
 		await s.run({ click: "Add a reply" });
 		await s.run({ submit: { Name: "help", Reply: "x" } });
@@ -136,15 +142,17 @@ describe("saved replies: /savedreplies and the message menu", () => {
 		expect(panelOf(s)).toMatchInlineSnapshot(`
 			"inter·punct (only mod, edited, mod used /savedreplies):
 			  ## 💬 Saved replies
-			  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or right-click their message: Apps → Answer with saved reply.
 			  **\`ip!help\`** doesn't run yet
-			  -# ⚠️ \`help\` is one of inter·punct's own commands. Choose another name.
 			  > x
+			  ⚠️ \`help\` is one of inter·punct's own commands. Choose another name.
 			  **\`ip!rules\`**
 			  > Be nice
 			  **\`ip!rules\`** doesn't run yet
-			  -# ⚠️ There's already a command named \`rules\`: choose another name, or edit that one with /savedreplies.
 			  > Other
+			  ⚠️ There's already a command named \`rules\`. Choose another name, or edit that one in /savedreplies.
+			  [collapsible: How members use them]
+			  Anyone can type one after the prefix, like \`ip!rules\`. To answer someone with one, reply to their message with it, or right-click their message (on a phone, hold it), then **Apps** → **Answer with saved reply**.
+			  To save a good answer you already wrote, right-click it (on a phone, hold it), then **Apps** → **Save as reply**.
 			  [‹ All settings]
 			  [Edit]
 			  [Edit]
@@ -178,20 +186,24 @@ describe("saved replies: /savedreplies and the message menu", () => {
 		await playOn(session, [
 			{ as: "owner", in: "help", slash: "savedreplies" },
 			{ click: 2 },
-			{ submit: { Reply: "" } },
+			{ submit: { "Delete this reply": true } },
 		]);
 		expect(panelOf(session, "owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, edited, owner used /savedreplies):
 			  ## 💬 Saved replies
-			  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or right-click their message: Apps → Answer with saved reply.
+			  🗑️ Deleted \`ip!rules\`.
 			  **\`ip!rules\`** doesn't run yet
-			  -# Nothing is wrong with it any more: submit its **Edit** form to use it.
 			  > Other
+			  Nothing is wrong with it anymore. Submit its **Edit** form to use it.
+			  [collapsible: How members use them]
+			  Anyone can type one after the prefix, like \`ip!rules\`. To answer someone with one, reply to their message with it, or right-click their message (on a phone, hold it), then **Apps** → **Answer with saved reply**.
+			  To save a good answer you already wrote, right-click it (on a phone, hold it), then **Apps** → **Save as reply**.
 			  [‹ All settings]
+			  [↩️ Undo]
 			  [Edit]
 			  [➕ Add a reply] [📜 Add a quote list]"
 		`);
-		await playOn(session, [{ click: 2 }, { submit: {} }]);
+		await playOn(session, [{ click: 3 }, { submit: {} }]);
 		expect(await stored(s.guild.id)).toEqual({
 			rules: { type: "reply", text: "Other" },
 		});
@@ -216,9 +228,11 @@ describe("saved replies: /savedreplies and the message menu", () => {
 		expect(lastMessage(session, "help", "owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used /savedreplies):
 			  ## 💬 Saved replies
-			  -# Anyone can type one after the prefix, like \`pls rules\`. To answer someone, reply to their message with it, or right-click their message: Apps → Answer with saved reply.
 			  **\`pls rules\`**
 			  > Be nice
+			  [collapsible: How members use them]
+			  Anyone can type one after the prefix, like \`pls rules\`. To answer someone with one, reply to their message with it, or right-click their message (on a phone, hold it), then **Apps** → **Answer with saved reply**.
+			  To save a good answer you already wrote, right-click it (on a phone, hold it), then **Apps** → **Save as reply**.
 			  [‹ All settings]
 			  [Edit]
 			  [➕ Add a reply] [📜 Add a quote list]"
@@ -237,30 +251,58 @@ describe("saved replies: /savedreplies and the message menu", () => {
 		return { guild, channel, owner: guild.owner };
 	}
 
+	/** The name of manyReplies' reply `i`: 32 letters. */
+	const replyName = (i: number) => `reply${String(i).padStart(27, "0")}`;
+
 	/** `count` saved replies with 32-letter names and 4 lines of text each. */
 	function manyReplies(count: number): Record<string, unknown> {
 		const line = "x".repeat(80);
 		return Object.fromEntries(
 			Array.from({ length: count }, (_, i) => [
-				`reply${String(i).padStart(27, "0")}`,
+				replyName(i),
 				{ type: "reply", text: [line, line, line, line].join("\n") },
 			]),
 		);
 	}
 
-	it("with many long replies, /command shows the ones that fit and names some of the rest", async () => {
+	it("with many long replies, /savedreplies pages them 5 at a time and jumps to any of them", async () => {
 		const s = await seeded(manyReplies(60));
-		const ix = t.discord.slashCommand(s.channel, s.owner, "savedreplies");
-		const answer = await t.discord.waitForInteractionResponse(ix);
-		const text = textOf(answer.data);
-		// each reply shown has an Edit button; the others after "And", 20 by name
-		const shown = (text.match(/\*\*`ip!reply/g) ?? []).length;
-		expect(shown).toBeGreaterThan(0);
-		expect(shown).toBeLessThan(15);
-		expect(text).toMatch(
-			new RegExp(`-# And .*, ${60 - shown - 20} more\\.`),
-		);
-		expect(text.length).toBeLessThanOrEqual(4000);
+		const session = panelSession(t.discord, s.guild);
+		await playOn(session, [
+			{ as: "owner", in: "help", slash: "savedreplies" },
+		]);
+		const first = panelOf(session, "owner");
+		expect((first.match(/\*\*`ip!reply/g) ?? []).length).toBe(5);
+		expect(first).toContain("Page 1 of 12");
+		// past 25 replies, the menu lists the pages
+		await playOn(session, [{ select: ["Page 7"] }]);
+		const seventh = panelOf(session, "owner");
+		expect(seventh).toContain("Page 7 of 12");
+		// long numbers are redacted in the transcript
+		expect(seventh).toContain("0000030`**");
+		await playOn(session, [{ click: "Next" }]);
+		expect(panelOf(session, "owner")).toContain("Page 8 of 12");
+		// Edit on a later page edits that reply
+		await playOn(session, [
+			{ click: "Edit" },
+			{ submit: { "Delete this reply": true } },
+		]);
+		const left = (await stored(s.guild.id)) as Record<string, unknown>;
+		expect(Object.keys(left)).toHaveLength(59);
+		expect(left).not.toHaveProperty(replyName(35));
+		expect(panelOf(session, "owner")).toContain("Page 8 of 12");
+	});
+
+	it("with up to 25 replies, the jump menu lists each one", async () => {
+		const s = await seeded(manyReplies(12));
+		const session = panelSession(t.discord, s.guild);
+		await playOn(session, [
+			{ as: "owner", in: "help", slash: "savedreplies" },
+			{ select: [`ip!${replyName(11)}`] },
+		]);
+		const shown = panelOf(session, "owner");
+		expect(shown).toContain("Page 3 of 3");
+		expect(shown).toContain("0000011`**");
 	});
 
 	it("/command shows quote lists and panels' commands as cards, each with Edit", async () => {
@@ -275,11 +317,11 @@ describe("saved replies: /savedreplies and the message menu", () => {
 			"**`ip!maths`** 📜 a quote list\n-# A random quote from <https://pastebin.com/AbCd1234>",
 		);
 		expect(textOf(answer.data)).toContain(
-			"**`ip!roles`** 🔘 a saved panel\n-# Posts the role buttons saved as `rp`.",
+			"**`ip!roles`** 🔘 role buttons\n-# Posts the role buttons saved as `rp`.",
 		);
 	});
 
-	it("Add a quote list stores the paste's id; Edit changes the link and the name; an empty link deletes it", async () => {
+	it("Add a quote list stores the paste's id; Edit changes the link and the name; its Delete box deletes it", async () => {
 		const s = await play([
 			{ as: "mod", in: "help", slash: "savedreplies" },
 			{ click: "Add a quote list" },
@@ -305,7 +347,7 @@ describe("saved replies: /savedreplies and the message menu", () => {
 			quotes: { type: "quotes", pasteId: "ZzZz9999" },
 		});
 		await s.run({ click: "Edit" });
-		await s.run({ submit: { "Pastebin link": "" } });
+		await s.run({ submit: { "Delete this quote list": true } });
 		expect(await stored(s.guild.id)).toEqual({});
 	}, 60_000);
 
@@ -343,7 +385,7 @@ describe("saved replies: /savedreplies and the message menu", () => {
 			f: { type: "quotes", pasteId: "IjKl9012" },
 		});
 		expect(panelOf(s)).toContain(
-			"**`ip!c`** doesn't run yet\n  -# ⚠️ Give the paste's link on pastebin.com",
+			"**`ip!c`** doesn't run yet\n  ⚠️ Give the paste's link on pastebin.com",
 		);
 		await s.run({ click: 4 });
 		expect(formValues(s)).toEqual({
@@ -352,7 +394,7 @@ describe("saved replies: /savedreplies and the message menu", () => {
 		});
 	}, 60_000);
 
-	it("a panel's command: Edit renames it, and an empty name deletes it", async () => {
+	it("a panel's command: Edit renames it, and its Delete box deletes it", async () => {
 		const s = await seeded({ roles: { type: "panel", panelName: "rp" } });
 		const session = panelSession(t.discord, s.guild);
 		await playOn(session, [
@@ -363,7 +405,10 @@ describe("saved replies: /savedreplies and the message menu", () => {
 		expect(await stored(s.guild.id)).toEqual({
 			getroles: { type: "panel", panelName: "rp" },
 		});
-		await playOn(session, [{ click: "Edit" }, { submit: { Name: "" } }]);
+		await playOn(session, [
+			{ click: "Edit" },
+			{ submit: { "Delete this command": true } },
+		]);
 		expect(await stored(s.guild.id)).toEqual({});
 	}, 60_000);
 
@@ -425,8 +470,8 @@ describe("saved replies: /savedreplies and the message menu", () => {
 		await s.run({ submit: { Name: "Lines" } });
 		expect(lastMessage(s, "help", "mod")).toMatchInlineSnapshot(`
 			"inter·punct (only mod, mod used a component):
-			  :warning: There's already a command named \`lines\`: choose another name, or edit that one with /savedreplies.
-			  -# Kept as you typed it in /savedreplies: it doesn't run until that's fixed with its **Edit**."
+			  :warning: There's already a command named \`lines\`. Choose another name, or edit that one in /savedreplies.
+			  -# Kept as you typed it in /savedreplies. It doesn't run until that's fixed with its **Edit**."
 		`);
 		expect(await stored(s.guild.id)).toEqual({
 			lines: { type: "reply", text: "Line one\nLine two" },
@@ -499,7 +544,7 @@ describe("saved replies: /savedreplies and the message menu", () => {
 				expect: {
 					last: {
 						contains:
-							"Couldn't reply there: inter·punct can't send messages in that channel.",
+							"Couldn't reply there because inter·punct can't send messages in that channel.",
 					},
 				},
 			},
@@ -611,7 +656,7 @@ describe("saved replies: /savedreplies and the message menu", () => {
 		);
 		const form = answer.data as { custom_id: string };
 		expect(JSON.stringify(form)).toContain(
-			"Its name, as typed after the prefix. This server has 30 saved replies; /reply lists them.",
+			"Its name, as typed after the prefix. This server has 30 saved replies.",
 		);
 		const mark = t.discord.mark();
 		t.discord.submitLabelledModal(s.channel, s.owner, form.custom_id, {
@@ -671,7 +716,7 @@ describe("saved replies: /savedreplies and the message menu", () => {
 			{ click: "Edit" },
 			{ as: "owner", in: "help", slash: "savedreplies" },
 			{ click: "Edit" },
-			{ submit: { Reply: "" } },
+			{ submit: { "Delete this reply": true } },
 			{ as: "mod", submit: { Reply: "New text" } },
 			{
 				expect: {
@@ -687,8 +732,8 @@ describe("saved replies: /savedreplies and the message menu", () => {
 			{ click: "Edit" },
 			{ as: "owner", in: "help", slash: "savedreplies" },
 			{ click: "Edit" },
-			{ submit: { Reply: "" } },
-			{ as: "mod", submit: { Reply: "" } },
+			{ submit: { "Delete this reply": true } },
+			{ as: "mod", submit: { "Delete this reply": true } },
 			{
 				expect: {
 					last: { contains: "That one was removed meanwhile." },
@@ -706,7 +751,7 @@ describe("saved replies: /savedreplies and the message menu", () => {
 		const removed: Step[] = [
 			{ as: "owner", in: "help", slash: "savedreplies" },
 			{ click: "Edit" },
-			{ submit: { Reply: "" } },
+			{ submit: { "Delete this reply": true } },
 		];
 		const menu: Step = {
 			as: "member",

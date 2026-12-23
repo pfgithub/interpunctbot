@@ -15,10 +15,10 @@ Autodelete rules make <@<user:bot>> delete messages a set time after they're sen
 3. The rule reads as a sentence below the parts. Press **Add the rule**.
 4. Each rule shows as a card. A green card works; an orange one says what <@<user:bot>> is missing, usually the Manage Messages permission in a channel.
 
-To change a rule, press its **Edit**: the same page opens, with **Delete this rule** at the top. With more than a few rules, the channel menu at the top shows only the rules that delete in one channel.
+To change a rule, press its **Edit**. The ⋯ menu there turns it off or deletes it (**Undo** puts it back). With more than a few rules, the channel menu at the top shows only the rules that delete in one channel.
 
 ### Publish announcements
-<@<user:bot>> can publish every new message in an announcement channel to the servers that follow it. Use \`/autopublish\`, or **Publish announcements** in the panel, and choose the channels in its menu. Each shows in the panel as a card. To stop, take the channel out of the menu.
+<@<user:bot>> can publish every new message in an announcement channel to the servers that follow it. Use \`/autopublish\`, or **Publish announcements** in the panel, and choose the channels in its menu. They show in the panel as one card. To stop, take the channel out of the menu.
 
 ### Commands
 - \`/autodelete\` — Set up the rules that delete messages a set time after they're sent: a panel of the rules, to add, change, delete and filter them.

@@ -83,22 +83,21 @@ inter·punct (only admin, edited, admin used /autodelete):
 inter·punct (only admin, admin used /settings):
   ## inter·punct settings
   -# For Demo server. Each one's own command opens it too, like /quickrank.
+  **Needs fixing**
+  🗑️ **Autodelete**
+  -# 1 rule · ⚠️ 1 needs fixing
   👋 **Welcome and goodbye**
-  -# Welcome: off · Goodbye: off
+  -# Welcome: not set up · Goodbye: not set up
   🎫 **Tickets**
   -# Off
   ⭐ **Quickrank**
   -# No ranks yet.
-  🗑️ **Autodelete**
-  -# 1 rule · ⚠️ 1 needs fixing
   📌 **Pinned at the bottom**
   -# None yet.
   🚫 **Autoban**
   -# Off
   💬 **Saved replies**
   -# None yet.
-  🔘 **Role buttons**
-  -# Post a message with buttons members press to get roles. To change one: Apps → Edit role buttons on it.
   🏁 **Speedrun**
   -# Off
   ⚙️ **General**
@@ -111,14 +110,14 @@ inter·punct (only admin, admin used /settings):
   [→]
   [→]
   [→]
-  [→]
+  [🔘 Role buttons]
   [→]
 inter·punct (only admin, admin used /autodelete):
   ## 🗑️ Autodelete
   -# 1 rule · ⚠️ 1 needs fixing
   #clips · after 1 minute
   -# Every message
-  ⚠️ Can't delete messages in #clips: give @inter·punct **Manage Messages** there
+  ⚠️ Can't delete messages in #clips. Give @inter·punct **Manage Messages** there
   [‹ All settings]
   [Edit]
   [➕ Add a rule]
@@ -160,7 +159,7 @@ inter·punct (only admin, edited, admin used /autodelete):
   ## 📣 Publish announcements
   -# Every new message in these announcement channels is published to the servers that follow them, the moment it's sent. Messages someone published already are skipped.
   Published: #updates
-  ⚠️ Can't publish others' messages in #updates: give @inter·punct **Manage Messages** there
+  ⚠️ Can't publish others' messages in #updates. Give @inter·punct **Manage Messages** there
   [‹ Back]
   ⟨select: Choose announcement channels⟩
 
@@ -327,13 +326,15 @@ inter·punct (only admin, admin used a component):
 #help
 inter·punct (only admin, edited, admin used /savedreplies):
   ## 💬 Saved replies
-  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or right-click their message: Apps → Answer with saved reply.
   **\`ip!rules\`** ✨
   > ## 📜 Server rules
   > 1. Be kind to everyone
   > 2. No spam or ads
   > 3. Keep each topic in its channel
   > …
+  [collapsible: How members use them]
+  Anyone can type one after the prefix, like \`ip!rules\`. To answer someone with one, reply to their message with it, or right-click their message (on a phone, hold it), then **Apps** → **Answer with saved reply**.
+  To save a good answer you already wrote, right-click it (on a phone, hold it), then **Apps** → **Save as reply**.
   [‹ All settings]
   [Edit]
   [➕ Add a reply] [📜 Add a quote list]
@@ -357,9 +358,9 @@ inter·punct (only member, edited, member used a component):
 
 #roles
 inter·punct (only admin, edited, admin used /rolebuttons):
-  ## 🔘 A message with buttons
-  -# Posted in #roles: **Save** changes it there. Press a button to change it.
-  -# ✨ A design from the website: it shows in full once posted.
+  ## 🔘 Role buttons
+  -# Posted in #roles. **Save** changes it there. Press a button to change it.
+  -# ✨ A design from the website. It shows in full once posted.
   ## 🎮 Pick your games
   Press a game to see its chanels, and press it again to leave them.
   [Minecraft] [Valorant] [🔗 Game nights]
@@ -395,15 +396,16 @@ inter·punct (only admin, admin used a component):
 exports[`demo flows > story-fancy-welcome.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /welcome):
+  ## 👋 Welcome and goodbye
+  -# A message posted when someone joins the server, and another when someone leaves.
   👋 Welcome · #welcome
   -# ✨ Welcome to Gaming, @inter·punct! …
-  🚪 Goodbye · Off
+  🚪 Goodbye · Not set up
   -# Nothing is posted when someone leaves.
   [‹ All settings]
   [Edit]
-  [Turn off]
+  [Turn off] [Preview]
   [Edit]
-  [Preview welcome] [Preview goodbye](off)
 
 #welcome
 inter·punct (edited):
@@ -414,7 +416,7 @@ inter·punct (edited):
   3. Say hi in #general
   [Server guide](<https://interpunct.info>)
 inter·punct (only admin, admin used a component):
-  :success: Saved: the welcome message is posted in #welcome when someone joins. This one is changed too.
+  :success: Saved. The welcome message is posted in #welcome when someone joins. This one is changed too.
 inter·punct:
   ## Welcome to Gaming, @sam!
   Glad you're here, **sam**. Three things to do first:
@@ -678,16 +680,17 @@ inter·punct (only mod, edited, mod used /slowmode):
 exports[`demo flows > story-messages.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /welcome):
+  ## 👋 Welcome and goodbye
+  -# A message posted when someone joins the server, and another when someone leaves.
   👋 Welcome · #welcome
   -# Welcome @inter·punct! 👋 …
   🚪 Goodbye · #general
   -# Goodbye inter·punct, thanks for stopping by.
   [‹ All settings]
   [Edit]
-  [Turn off]
+  [Turn off] [Preview]
   [Edit]
-  [Turn off]
-  [Preview welcome] [Preview goodbye]
+  [Turn off] [Preview]
 inter·punct (only admin, admin used a component):
   Welcome @admin! 👋
   - Read the rules first
@@ -695,16 +698,17 @@ inter·punct (only admin, admin used a component):
 inter·punct:
   Goodbye **newbie**, thanks for stopping by.
 inter·punct (only admin, admin used /welcome):
+  ## 👋 Welcome and goodbye
+  -# A message posted when someone joins the server, and another when someone leaves.
   👋 Welcome · #welcome
   -# Welcome @inter·punct! 👋 …
   🚪 Goodbye · #general
   -# Goodbye inter·punct, thanks for stopping by.
   [‹ All settings]
   [Edit]
-  [Turn off]
+  [Turn off] [Preview]
   [Edit]
-  [Turn off]
-  [Preview welcome] [Preview goodbye]
+  [Turn off] [Preview]
 
 #welcome
 inter·punct:
@@ -729,7 +733,7 @@ inter·punct (only owner, owner used a component):
   ## inter·punct settings
   -# For Book club. Each one's own command opens it too, like /quickrank.
   👋 **Welcome and goodbye**
-  -# Welcome: off · Goodbye: off
+  -# Welcome: not set up · Goodbye: not set up
   🎫 **Tickets**
   -# Off
   ⭐ **Quickrank**
@@ -742,8 +746,6 @@ inter·punct (only owner, owner used a component):
   -# Off
   💬 **Saved replies**
   -# None yet.
-  🔘 **Role buttons**
-  -# Post a message with buttons members press to get roles. To change one: Apps → Edit role buttons on it.
   🏁 **Speedrun**
   -# Off
   ⚙️ **General**
@@ -756,7 +758,7 @@ inter·punct (only owner, owner used a component):
   [→]
   [→]
   [→]
-  [→]
+  [🔘 Role buttons]
   [→]
 inter·punct (only member, member used a component):
   :error: You need the **Manage Server** permission to do that.
@@ -779,9 +781,9 @@ inter·punct:
 exports[`demo flows > story-panels-legacy.json (after) 1`] = `
 "#general
 inter·punct (only admin, admin used /rolebuttons):
-  ## 🔘 A message with buttons
+  ## 🔘 Role buttons
   -# Members press a role's button to get it, and again to take it off.
-  -# No text yet: **Write the text** puts a line above the buttons.
+  -# No text yet. **Write the text** puts a line above the buttons.
   [✏️ Write the text] [🔗 Add a link]
   ⟨select: Add role buttons⟩
   ⟨select: Post in⟩
@@ -794,10 +796,10 @@ inter·punct:
 admin:
   ip!newpanel
 inter·punct:
-  \`ip!newpanel\` has a new home. Messages with buttons are made in one place now: /rolebuttons, then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **Edit role buttons**.
+  \`ip!newpanel\` has a new home. Role buttons are made in one place now: /rolebuttons, then **Add role buttons** and **Post**. To change one you posted, right-click it (on a phone, hold it), then **Apps** → **Edit role buttons**.
   [🔘 Open Role buttons]
 inter·punct (only admin, admin used a component):
-  These buttons have a new home. The panel editor is /rolebuttons now. Its menu opens the panels you saved, and **Post** posts one. To change a message you posted, right-click it → **Apps** → **Edit role buttons**."
+  These buttons have a new home. The panel editor is /rolebuttons now. Its menu opens the panels you saved, and **Post** posts one. To change a message you posted, right-click it (on a phone, hold it), then **Apps** → **Edit role buttons**."
 `;
 
 exports[`demo flows > story-picture.json (after) 1`] = `
@@ -806,15 +808,16 @@ admin:
   our new banner!
   [attachment banner.png]
 inter·punct (only admin, edited, admin used /welcome):
+  ## 👋 Welcome and goodbye
+  -# A message posted when someone joins the server, and another when someone leaves.
   👋 Welcome · #welcome
   -# ✨ Welcome @inter·punct! …
-  🚪 Goodbye · Off
+  🚪 Goodbye · Not set up
   -# Nothing is posted when someone leaves.
   [‹ All settings]
   [Edit]
-  [Turn off]
+  [Turn off] [Preview]
   [Edit]
-  [Preview welcome] [Preview goodbye](off)
 
 #welcome
 inter·punct:
@@ -831,9 +834,11 @@ member:
 #mods
 inter·punct (only mod, edited, mod used /pinbottom):
   ## 📌 Pinned at the bottom
-  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds, or the wait you choose).
-  -# None yet. Rules or a how-to that should never scroll away go well here.
+  -# A message inter·punct posts again after each new message in its channel, so it's always the last one. Each card says how long inter·punct waits between posts, and **Edit** changes the wait.
+  🗑️ Stopped the message in #general.
+  No messages kept at the bottom yet.
   [‹ All settings]
+  [↩️ Undo]
   [📌 Keep a message at the bottom]"
 `;
 
@@ -919,9 +924,13 @@ exports[`demo flows > story-quote-lists.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /savedreplies):
   ## 💬 Saved replies
-  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or right-click their message: Apps → Answer with saved reply.
-  -# None yet. Add one here, or save a good answer from its message: Apps → Save as reply.
+  🗑️ Deleted \`ip!motivation\`.
+  No saved replies yet.
+  [collapsible: How members use them]
+  Anyone can type one after the prefix, like \`ip!rules\`. To answer someone with one, reply to their message with it, or right-click their message (on a phone, hold it), then **Apps** → **Answer with saved reply**.
+  To save a good answer you already wrote, right-click it (on a phone, hold it), then **Apps** → **Save as reply**.
   [‹ All settings]
+  [↩️ Undo]
   [➕ Add a reply] [📜 Add a quote list]
 
 #bot-commands
@@ -971,7 +980,7 @@ mod:
   2. Wait for a mod to react with ✅
   It usually takes a day.
 inter·punct (only mod, mod used a component):
-  :success: Saved \`ip!builder\`. Anyone can type it; to answer someone with it, right-click their message: Apps → **Answer with saved reply**. Change it with /savedreplies.
+  :success: Saved \`ip!builder\`. Anyone can type it. To answer someone with it, right-click their message (on a phone, hold it), then **Apps** → **Answer with saved reply**. Change it in /savedreplies.
 newbie:
   hey how do I get the builder role?
 inter·punct:
@@ -984,12 +993,14 @@ inter·punct (only mod, mod used a component):
   Answered.
 inter·punct (only mod, edited, mod used /savedreplies):
   ## 💬 Saved replies
-  -# Anyone can type one after the prefix, like \`ip!builder\`. To answer someone, reply to their message with it, or right-click their message: Apps → Answer with saved reply.
   **\`ip!builder\`**
   > To get the Builder role:
   > 1. Post a screenshot of something you built in #showcase
   > 2. Wait for a mod to react with ✅
   > It takes about a week now.
+  [collapsible: How members use them]
+  Anyone can type one after the prefix, like \`ip!builder\`. To answer someone with one, reply to their message with it, or right-click their message (on a phone, hold it), then **Apps** → **Answer with saved reply**.
+  To save a good answer you already wrote, right-click it (on a phone, hold it), then **Apps** → **Save as reply**.
   [‹ All settings]
   [Edit]
   [➕ Add a reply] [📜 Add a quote list]
@@ -1011,8 +1022,8 @@ exports[`demo flows > story-rolebuttons.json (after) 1`] = `
 
 #roles
 inter·punct (only admin, edited, admin used /rolebuttons):
-  ## 🔘 A message with buttons
-  -# Posted in #roles: **Save** changes it there. Press a button to change it.
+  ## 🔘 Role buttons
+  -# Posted in #roles. **Save** changes it there. Press a button to change it.
   Pick the games you play to see their channels.
   [:minecraft: Minecraft] [:valorant: Valorant] [:rocketleague: Rocket League]
   [✏️ Write the text] [🔗 Add a link]
@@ -1030,8 +1041,8 @@ inter·punct (only sam, sam used a component):
 inter·punct (only sam, sam used a component):
   Took @Minecraft off. Press the button again to get it back.
 inter·punct (only admin, edited, admin used /Edit role buttons):
-  ## 🔘 A message with buttons
-  -# Posted in #roles: **Save** changes it there. Press a button to change it.
+  ## 🔘 Role buttons
+  -# Posted in #roles. **Save** changes it there. Press a button to change it.
   Pick the games you play to see their channels.
   -# Saved.
   [:minecraft: Minecraft] [:valorant: Valorant] [:rocketleague: Rocket League] [Among Us]
@@ -1046,9 +1057,11 @@ exports[`demo flows > story-saved-reply-run.json (after) 1`] = `
 "#general
 inter·punct (only mod, edited, mod used /savedreplies):
   ## 💬 Saved replies
-  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or right-click their message: Apps → Answer with saved reply.
   **\`ip!rules\`**
   > Be nice. No spam. Ask in #help.
+  [collapsible: How members use them]
+  Anyone can type one after the prefix, like \`ip!rules\`. To answer someone with one, reply to their message with it, or right-click their message (on a phone, hold it), then **Apps** → **Answer with saved reply**.
+  To save a good answer you already wrote, right-click it (on a phone, hold it), then **Apps** → **Save as reply**.
   [‹ All settings]
   [Edit]
   [➕ Add a reply] [📜 Add a quote list]
@@ -1077,7 +1090,7 @@ inter·punct (only admin, edited, admin used /settings):
   ## inter·punct settings
   -# For Gaming. Each one's own command opens it too, like /quickrank.
   👋 **Welcome and goodbye**
-  -# Welcome: off · Goodbye: off
+  -# Welcome: not set up · Goodbye: not set up
   🎫 **Tickets**
   -# Off
   ⭐ **Quickrank**
@@ -1090,8 +1103,6 @@ inter·punct (only admin, edited, admin used /settings):
   -# Off
   💬 **Saved replies**
   -# None yet.
-  🔘 **Role buttons**
-  -# Post a message with buttons members press to get roles. To change one: Apps → Edit role buttons on it.
   🏁 **Speedrun**
   -# Off
   ⚙️ **General**
@@ -1104,7 +1115,7 @@ inter·punct (only admin, edited, admin used /settings):
   [→]
   [→]
   [→]
-  [→]
+  [🔘 Role buttons]
   [→]
 admin:
   !set prefix ?
@@ -1377,36 +1388,39 @@ inter·punct (edited):
 exports[`demo flows > story-welcome-events.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /welcome):
+  ## 👋 Welcome and goodbye
+  -# A message posted when someone joins the server, and another when someone leaves.
   👋 Welcome · #welcome
   -# Welcome @inter·punct! Say hi 👋
-  🚪 Goodbye · Off
+  🚪 Goodbye · Not set up
   -# Nothing is posted when someone leaves.
   [‹ All settings]
   [Edit]
-  [Turn off]
+  [Turn off] [Preview]
   [Edit]
-  [Preview welcome] [Preview goodbye](off)
 inter·punct (only admin, edited, admin used /settings):
+  ## 👋 Welcome and goodbye
+  -# A message posted when someone joins the server, and another when someone leaves.
   👋 Welcome · #welcome
   -# Welcome @inter·punct! Say hi 👋
   ⚠️ inter·punct can't send messages in #welcome. Give it **Send Messages** there, or choose another channel. 2 members joined without it since <time>
-  🚪 Goodbye · Off
+  🚪 Goodbye · Not set up
   -# Nothing is posted when someone leaves.
   [‹ All settings]
   [Edit]
-  [Turn off]
+  [Turn off] [Preview]
   [Edit]
-  [Preview welcome] [Preview goodbye](off)
 inter·punct (only admin, admin used /welcome):
+  ## 👋 Welcome and goodbye
+  -# A message posted when someone joins the server, and another when someone leaves.
   👋 Welcome · #welcome
   -# Welcome @inter·punct! Say hi 👋
-  🚪 Goodbye · Off
+  🚪 Goodbye · Not set up
   -# Nothing is posted when someone leaves.
   [‹ All settings]
   [Edit]
-  [Turn off]
+  [Turn off] [Preview]
   [Edit]
-  [Preview welcome] [Preview goodbye](off)
 
 #welcome
 inter·punct:

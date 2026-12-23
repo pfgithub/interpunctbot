@@ -15,9 +15,12 @@ export const en = defineCatalog({
 		/** the heading: the server's name and the example of an area's own command */
 		heading: (server: Text | Plain | string, example: Text) =>
 			md`## inter·punct settings\n-# For ${server}. Each one's own command opens it too, like ${example}.`,
-		/** an area's line: its icon and name, then its summary or what it's for */
+		/** an area's line: its icon and name, then its summary */
 		area: (icon: string, name: PlainLike, line: Text | Plain | string) =>
 			md`${icon} **${name}**\n-# ${line}`,
+		/** the card on top with the areas whose summary has a ⚠️ */
+		// prettier-ignore
+		needsFixing: md`**Needs fixing**`,
 	},
 	/** the General area */
 	general: {
@@ -74,7 +77,7 @@ export const en = defineCatalog({
 		/** where the old settings are now */
 		general: (settings: Text) => md`Open ${settings}, then **General**.`,
 		// prettier-ignore
-		noBotManagerRole: md`There's no bot manager role: changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles.`,
+		noBotManagerRole: md`There's no bot manager role. Changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles.`,
 	},
 	/** the Configuration help page (docs text) */
 	page: {
@@ -94,7 +97,7 @@ export const en = defineCatalog({
 - Speedrun
 - General
 
-Changing them needs Manage Server.
+Parts that need fixing are listed first, in an orange card. Changing them needs Manage Server.
 
 Each part's own command opens its page directly too: {Command|welcome}, {Command|ticket}, {Command|quickrank}, {Command|autodelete}, {Command|pinbottom}, {Command|autoban}, {Command|savedreplies}, {Command|rolebuttons}, {Command|speedrun setup}.
 

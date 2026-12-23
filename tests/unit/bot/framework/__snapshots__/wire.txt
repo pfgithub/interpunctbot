@@ -60,7 +60,7 @@
         Button style=Secondary custom_id="#0#E|AUTODELETE|zik0zl|0|c" label="‹ Back" emoji=undefined disabled=undefined
       TextDisplay content="## 📣 Publish announcements\n-# Every new message in these announcement channels is published to the servers that follow them, the moment it's sent. Messages someone published already are skipped."
       Container accent_color=8422542
-        TextDisplay content="Nothing is published automatically: choose channels below."
+        TextDisplay content="Nothing is published automatically. Choose channels below."
         ActionRow
           ChannelSelect custom_id="#1#E|AUTODELETE|zik0zl|0|i" placeholder="Choose announcement channels" min_values=0 max_values=25 default_values=[] channel_types=[5]
 - "/autopublish (as a member)"
@@ -318,21 +318,21 @@
 - "ip!autodelete restrict "
 - send="20"
   body:
-    content="`ip!autodelete restrict` isn't a command anymore. It was never finished. To delete the messages of members with a role, add a role rule in the `autodelete` panel."
+    content="`ip!autodelete restrict` isn't a command anymore. It was never finished. To delete the messages of members with a role, add a rule in `ip!autodelete` with the role under **From**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!autodelete restrict (alerting)"
 - send="20"
   body:
-    content="`ip!autodelete restrict` isn't a command anymore. It was never finished. To delete the messages of members with a role, add a role rule in the `autodelete` panel."
+    content="`ip!autodelete restrict` isn't a command anymore. It was never finished. To delete the messages of members with a role, add a rule in `ip!autodelete` with the role under **From**."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!autodelete restrict (as a member)"
 - send="20"
   body:
-    content="`ip!autodelete restrict` isn't a command anymore. It was never finished. To delete the messages of members with a role, add a role rule in the `autodelete` panel."
+    content="`ip!autodelete restrict` isn't a command anymore. It was never finished. To delete the messages of members with a role, add a rule in `ip!autodelete` with the role under **From**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}

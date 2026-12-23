@@ -451,11 +451,13 @@ inter·punct:
 exports[`help as the website shows it > example lists-list.json 1`] = `
 "inter·punct (only you, edited, you used /savedreplies):
   ## 💬 Saved replies
-  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or right-click their message: Apps → Answer with saved reply.
   **\`ip!maths\`** 📜 a quote list
   -# A random quote from <https://pastebin.com/AbCd1234>
   **\`ip!rules\`**
   > Be nice. No spam.
+  [collapsible: How members use them]
+  Anyone can type one after the prefix, like \`ip!rules\`. To answer someone with one, reply to their message with it, or right-click their message (on a phone, hold it), then **Apps** → **Answer with saved reply**.
+  To save a good answer you already wrote, right-click it (on a phone, hold it), then **Apps** → **Save as reply**.
   [‹ All settings]
   [Edit]
   [Edit]
@@ -581,11 +583,13 @@ inter·punct (only alice, edited, alice used a component):
 exports[`help as the website shows it > example pinbottom.json 1`] = `
 "inter·punct (only you, edited, you used /pinbottom):
   ## 📌 Pinned at the bottom
-  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds, or the wait you choose).
+  -# A message inter·punct posts again after each new message in its channel, so it's always the last one. Each card says how long inter·punct waits between posts, and **Edit** changes the wait.
   **#general**
   > New here? Read the rules in #rules.
+  -# Posted again at most once every 5 seconds.
   [‹ All settings]
-  [Edit] [Stop]
+  [Edit]
+  [Stop]
   [📌 Keep a message at the bottom]
 inter·punct:
   New here? Read the rules in #rules."
@@ -596,11 +600,13 @@ exports[`help as the website shows it > example pinbottom-text.json 1`] = `
   ip!pinbottom
 inter·punct (edited):
   ## 📌 Pinned at the bottom
-  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds, or the wait you choose).
+  -# A message inter·punct posts again after each new message in its channel, so it's always the last one. Each card says how long inter·punct waits between posts, and **Edit** changes the wait.
   **#general**
   > New here? Read the rules in #rules.
+  -# Posted again at most once every 5 seconds.
   [‹ All settings]
-  [Edit] [Stop]
+  [Edit]
+  [Stop]
   [📌 Keep a message at the bottom]
 inter·punct:
   New here? Read the rules in #rules."
@@ -788,8 +794,8 @@ inter·punct (only bob, bob used a component):
 
 exports[`help as the website shows it > example rolebuttons.json 1`] = `
 "inter·punct (only you, edited, you used /rolebuttons):
-  ## 🔘 A message with buttons
-  -# Posted in #roles: **Save** changes it there. Press a button to change it.
+  ## 🔘 Role buttons
+  -# Posted in #roles. **Save** changes it there. Press a button to change it.
   Pick the games you play.
   [Minecraft] [Valorant]
   [✏️ Write the text] [🔗 Add a link]
@@ -806,8 +812,8 @@ exports[`help as the website shows it > example rolebuttons-text.json 1`] = `
 "you:
   ip!rolebuttons
 inter·punct (edited):
-  ## 🔘 A message with buttons
-  -# Posted in #roles: **Save** changes it there. Press a button to change it.
+  ## 🔘 Role buttons
+  -# Posted in #roles. **Save** changes it there. Press a button to change it.
   Pick the games you play.
   [Minecraft] [Valorant]
   [✏️ Write the text] [🔗 Add a link]
@@ -823,9 +829,11 @@ inter·punct:
 exports[`help as the website shows it > example savedreplies.json 1`] = `
 "inter·punct (only you, edited, you used /savedreplies):
   ## 💬 Saved replies
-  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or right-click their message: Apps → Answer with saved reply.
   **\`ip!rules\`**
   > Be nice, and keep it on topic.
+  [collapsible: How members use them]
+  Anyone can type one after the prefix, like \`ip!rules\`. To answer someone with one, reply to their message with it, or right-click their message (on a phone, hold it), then **Apps** → **Answer with saved reply**.
+  To save a good answer you already wrote, right-click it (on a phone, hold it), then **Apps** → **Save as reply**.
   [‹ All settings]
   [Edit]
   [➕ Add a reply] [📜 Add a quote list]
@@ -840,9 +848,11 @@ exports[`help as the website shows it > example savedreplies-text.json 1`] = `
   ip!savedreplies
 inter·punct (edited):
   ## 💬 Saved replies
-  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or right-click their message: Apps → Answer with saved reply.
   **\`ip!rules\`**
   > Be nice, and keep it on topic.
+  [collapsible: How members use them]
+  Anyone can type one after the prefix, like \`ip!rules\`. To answer someone with one, reply to their message with it, or right-click their message (on a phone, hold it), then **Apps** → **Answer with saved reply**.
+  To save a good answer you already wrote, right-click it (on a phone, hold it), then **Apps** → **Save as reply**.
   [‹ All settings]
   [Edit]
   [➕ Add a reply] [📜 Add a quote list]
@@ -1254,15 +1264,16 @@ inter·punct:
 
 exports[`help as the website shows it > example welcome.json 1`] = `
 "inter·punct (only you, edited, you used /welcome):
+  ## 👋 Welcome and goodbye
+  -# A message posted when someone joins the server, and another when someone leaves.
   👋 Welcome · #general
   -# Welcome @inter·punct!
-  🚪 Goodbye · Off
+  🚪 Goodbye · Not set up
   -# Nothing is posted when someone leaves.
   [‹ All settings]
   [Edit]
-  [Turn off]
+  [Turn off] [Preview]
   [Edit]
-  [Preview welcome] [Preview goodbye](off)
 inter·punct:
   Welcome @newbie!"
 `;
@@ -1271,15 +1282,16 @@ exports[`help as the website shows it > example welcome-text.json 1`] = `
 "you:
   ip!welcome
 inter·punct (edited):
+  ## 👋 Welcome and goodbye
+  -# A message posted when someone joins the server, and another when someone leaves.
   👋 Welcome · #general
   -# Welcome @inter·punct!
-  🚪 Goodbye · Off
+  🚪 Goodbye · Not set up
   -# Nothing is posted when someone leaves.
   [‹ All settings]
   [Edit]
-  [Turn off]
+  [Turn off] [Preview]
   [Edit]
-  [Preview welcome] [Preview goodbye](off)
 inter·punct:
   Welcome @newbie!"
 `;

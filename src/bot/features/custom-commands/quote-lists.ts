@@ -3,51 +3,27 @@
 // a quote ending in " - name" credits it.
 
 import {
+	code,
 	container,
 	defer,
 	fail,
-	inlineCode,
 	layout,
 	reply,
 	textBlock,
 	joinText,
-	treeText,
 	userMarkdown,
+	userPlain,
 	type Ctx,
-	type Plain,
 	type Response,
 	type Text,
 } from "../../framework";
 import { listName as named } from "./texts";
 import { logger } from "../../../observability/log";
-import { plainOf } from "../../framework";
 
 const log = logger("custom commands");
 
 /** A paste's id on pastebin.com: eight letters or digits. */
 const PASTE_ID = /^[A-Za-z0-9]{8}$/;
-
-/**
- * The message for no quote with the words: `markdown` (as the quote's message is made), with
- * the catalog's "No results for …" kept as its part, for the string review. It is the one
- * line `*No results for …*` then `footer`, unless the words make it split as a quote does.
- */
-function noResultsText(
-	noResults: Plain,
-	footer: string,
-	markdown: string,
-): Text {
-	const parts = joinText(
-		// the quote's emphasis and the footer, as the quote's message has them
-		[
-			userMarkdown("*"),
-			treeText(noResults.node),
-			userMarkdown(`*\n${footer}`),
-		],
-		"",
-	);
-	return treeText({ k: "rendered", node: parts.node, s: markdown });
-}
 
 /**
  * The paste's id from a pastebin.com link (`pastebin.com/<id>` or `/raw/<id>`, with or
@@ -132,7 +108,7 @@ export function runQuoteList(
 			return fail(
 				ctx.t.customCommands.quotes.pasteGone(named(listName), pasteId),
 			);
-		let quotes = escapeEmphasisOnce(await res.text())
+		const quotes = escapeEmphasisOnce(await res.text())
 			.replaceAll("\r", "")
 			.split(query.single ? "\n" : /\n{2,}/)
 			// a quote has a letter, in any alphabet: a line of dashes or a number isn't one
@@ -140,45 +116,43 @@ export function runQuoteList(
 			.filter((q) =>
 				query.search.every((w) => q.toLowerCase().includes(w)),
 			);
-		// none has the words: "No results for …" is the quote
-		const noResults =
-			quotes.length < 1
-				? ctx.t.customCommands.quotes.noResults(query.search.join(" "))
-				: undefined;
-		if (noResults) quotes = [plainOf(noResults)];
-
-		const index = Math.min(
-			Math.max(
-				query.number === undefined
-					? Math.floor(ctx.random() * quotes.length)
-					: query.number - 1,
-				0,
-			),
-			quotes.length - 1,
-		);
-		// quotes isn't empty and index is clamped into it; split returns at least one part
-		const [quote = "", author] = quotes[index]!.split(" - ");
-		const position = `${index + 1}/${quotes.length}`;
+		const q = ctx.t.customCommands.quotes;
+		const how = code(typed);
+		let text: Text;
+		if (!quotes.length) {
+			// none has the words: no number to show
+			text = q.noResults(userPlain(query.search.join(" ")), how);
+		} else {
+			const index = Math.min(
+				Math.max(
+					query.number === undefined
+						? Math.floor(ctx.random() * quotes.length)
+						: query.number - 1,
+					0,
+				),
+				quotes.length - 1,
+			);
+			// index is clamped into quotes; split returns at least one part
+			const [quote = "", author] = quotes[index]!.split(" - ");
+			// the paste's own markdown, each line in the catalog's emphasis
+			const lines = quote
+				.split("\n")
+				.map((l) =>
+					l.trim() ? q.line(userMarkdown(l)) : userMarkdown(l),
+				);
+			text = q.quote(
+				joinText(lines, "\n"),
+				author ? userMarkdown(author) : undefined,
+				index + 1,
+				quotes.length,
+				how,
+			);
+		}
 		const deleteAfterMs = query.quickread ? QUICKREAD_MS : undefined;
-
-		// the paste's own markdown, with its number and how it's typed
-		const footer = `-# ${position} · ${inlineCode(typed)}`;
-		const markdown = `${quote
-			.split("\n")
-			.map((l) => (l.trim() ? `*${l}*` : l))
-			.join("\n")}\n${author ? `— ${author}\n` : ""}${footer}`;
 		// the quote as the list's own message: no "@member," before it
-		return reply(
-			layout([
-				container({}, [
-					textBlock(
-						noResults
-							? noResultsText(noResults, footer, markdown)
-							: userMarkdown(markdown),
-					),
-				]),
-			]),
-			{ deleteAfterMs, asIs: true },
-		);
+		return reply(layout([container({}, [textBlock(text)])]), {
+			deleteAfterMs,
+			asIs: true,
+		});
 	});
 }

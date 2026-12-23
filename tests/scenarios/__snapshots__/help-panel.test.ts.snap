@@ -69,7 +69,7 @@ exports[`help panel > opens on the categories, and each category lists its topic
   -# Welcome messages, buttons that give roles, ranks, and replies of your own.
   **Welcome and goodbye** · /welcome
   -# Post a message when someone joins or leaves the server
-  -# On this server: Welcome: off · Goodbye: off
+  -# On this server: Welcome: not set up · Goodbye: not set up
   **Role buttons** · /rolebuttons
   -# Buttons that give members a role, and panels of buttons
   **Quickrank** · /quickrank

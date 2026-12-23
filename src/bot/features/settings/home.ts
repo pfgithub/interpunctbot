@@ -1,8 +1,10 @@
 // /settings, the one place for everything inter·punct is set up
 // with on a server. The first page lists each area with where it stands (the welcome
 // message's channel, how many ranks, …) and a → button; → turns the same private
-// message into that area's panel, and its "‹ All settings" turns it back. The General page
-// holds the prefix, who sees errors and unknown commands, and fun.
+// message into that area's panel, and its "‹ All settings" turns it back. Areas whose
+// summary has a ⚠️ are listed first, in an orange "Needs fixing" card; an area with no
+// state (Role buttons) is a button under the others. The General page holds the prefix,
+// who sees errors and unknown commands, and fun.
 //
 // Each area's own command stays as a shortcut to its page (/ticket, /quickrank,
 // /autodelete, /pinbottom, /autoban, /savedreplies, /welcome, /rolebuttons,
@@ -11,6 +13,7 @@
 
 import { keysOf } from "../../../lib/safekeys";
 import {
+	ACCENT,
 	code,
 	inlineCode,
 	areaHeader,
@@ -100,6 +103,9 @@ function summaryIn(state: HomeState, d: SettingsArea): TextNode | string {
 	return line;
 }
 
+/** Whether an area's summary says something needs fixing: areas mark that with ⚠️. */
+const needsFixing = (summary: Text) => markdownOf(summary).includes("⚠️");
+
 const areaOfTag = (ctx: GuildCtx, tag: string | undefined) =>
 	ctx.features.settingsAreas.find((a) => a.tag === tag);
 
@@ -146,8 +152,33 @@ export const settingsHome = element<HomeState, HomeMsg, InServer>({
 	requires: manageServer,
 	encode: (msg) => [msg.tag],
 	decode: ([tag]) => (tag === undefined ? undefined : { t: "open", tag }),
-	render: (state, ctx) =>
-		layout<HomeMsg>([
+	render: (state, ctx) => {
+		const areas = ctx.features.settingsAreas;
+		/** an area's line: its name and where it stands, and → */
+		const line = (d: SettingsArea, summary: Text) =>
+			section<HomeMsg>(
+				[
+					ctx.t.settings.home.area(
+						d.icon,
+						localize(d.name, ctx.t),
+						summary,
+					),
+				],
+				button({
+					label: fixedText("→"),
+					on: { t: "open", tag: d.tag },
+				}),
+			);
+		const withState = areas.flatMap((d) =>
+			d.about === undefined
+				? [{ d, summary: storedLine(summaryIn(state, d)) }]
+				: [],
+		);
+		const fixing = withState.filter((a) => needsFixing(a.summary));
+		const others = withState.filter((a) => !fixing.includes(a));
+		const general = others.filter((a) => a.d === generalArea);
+		const stateless = areas.filter((d) => d.about !== undefined);
+		return layout<HomeMsg>([
 			textBlock(
 				ctx.t.settings.home.heading(
 					serverName(ctx),
@@ -157,30 +188,36 @@ export const settingsHome = element<HomeState, HomeMsg, InServer>({
 						: userMarkdown(state.example),
 				),
 			),
-			container<HomeMsg>(
-				{},
-				ctx.features.settingsAreas.flatMap((d) => {
-					return [
-						...(d === generalArea ? [separator()] : []),
-						section<HomeMsg>(
-							[
-								ctx.t.settings.home.area(
-									d.icon,
-									localize(d.name, ctx.t),
-									d.about === undefined
-										? storedLine(summaryIn(state, d))
-										: localize(d.about, ctx.t),
+			...(fixing.length
+				? [
+						container<HomeMsg>({ accent: ACCENT.warning }, [
+							textBlock(ctx.t.settings.home.needsFixing),
+							...fixing.map((a) => line(a.d, a.summary)),
+						]),
+					]
+				: []),
+			container<HomeMsg>({}, [
+				...others
+					.filter((a) => a.d !== generalArea)
+					.map((a) => line(a.d, a.summary)),
+				// no state to show: a button each, a component instead of three
+				...(stateless.length
+					? [
+							row<HomeMsg>(
+								...stateless.map((d) =>
+									button<HomeMsg>({
+										label: localize(d.name, ctx.t),
+										emoji: d.icon,
+										on: { t: "open", tag: d.tag },
+									}),
 								),
-							],
-							button({
-								label: fixedText("→"),
-								on: { t: "open", tag: d.tag },
-							}),
-						),
-					];
-				}),
-			),
-		]),
+							),
+						]
+					: []),
+				...general.flatMap((a) => [separator(), line(a.d, a.summary)]),
+			]),
+		]);
+	},
 	async update(_state, msg, ctx) {
 		const d = areaOfTag(ctx, msg.tag);
 		if (!d) return { response: inactive(ctx.t) };

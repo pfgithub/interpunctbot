@@ -1,13 +1,15 @@
-// `/savedreplies`: a private panel of the server's custom commands, each with an Edit button:
+// `/savedreplies`: a private panel of the server's custom commands, a card each with an Edit
+// button, 5 to a page, and a menu that jumps to one past the first page:
 // - a saved reply shows the start of its text; Edit opens a form with its name and its text
-//   (several lines, or a design code), and an empty text deletes it;
+//   (several lines, or a design code);
 // - a quote list shows its paste on pastebin.com; Edit opens a form with its name and the
-//   paste's link, and an empty link deletes it;
-// - a panel's command (made before /panel, which posts a saved role-button message) shows
-//   the message it posts; Edit renames it, and an empty name deletes it.
-// Add a reply and Add a quote list open the same forms, empty. An answer that can't be a
-// command is kept as a draft (save-reply.ts): its card says what's wrong, and its Edit opens
-// its form with what was typed.
+//   paste's link;
+// - a panel's command (made before /rolebuttons, which posts saved role buttons) shows the
+//   message it posts; Edit renames it.
+// Each Edit form has a "Delete this …" box; a deleted one can be put back with Undo on the
+// next press. Add a reply and Add a quote list open the same forms, empty. An answer that
+// can't be a command is kept as a draft (save-reply.ts): its card says what's wrong, and its
+// Edit opens its form with what was typed. How members use them is in a closed part below.
 
 import { openSettings } from "../settings";
 import {
@@ -17,13 +19,18 @@ import {
 	boxValue,
 	button,
 	callOf,
+	cardList,
+	checkbox,
+	collapsible,
+	jumpPage,
+	type Plain,
+	type Update,
+	userPlain,
 	command,
 	type Command,
-	container,
 	type Design,
 	designHint,
 	element,
-	fitsLimits,
 	type GuildCtx,
 	type InServer,
 	type Input,
@@ -45,7 +52,6 @@ import {
 	userMarkdown,
 	type Catalog,
 	type Ctx,
-	type Text,
 	type TextNode,
 	treeText,
 } from "../../framework";
@@ -58,7 +64,13 @@ import {
 	type Saved,
 	type Typed,
 } from "./save-reply";
-import { loadCustomCommands, type Draft } from "./storage";
+import {
+	draftKey,
+	loadCustomCommands,
+	updateCustomCommands,
+	type Draft,
+	type Stored,
+} from "./storage";
 import { ownGet } from "../../../lib/safekeys";
 import { optional } from "../../../lib/optional";
 import { truncate } from "../../../lib/text";
@@ -86,20 +98,26 @@ type Entry =
 type State = {
 	prefix: string;
 	entries: Entry[];
+	/** the page shown, from 1 (none in a state stored before the list paged: 1) */
+	page?: number;
+	/** the command or draft deleted last, for Undo, until the next press */
+	deleted?: { key: string; entry: Stored };
 };
 
 type Msg =
 	| { t: "add" }
 	| { t: "addList" }
 	| { t: "edit"; i: number }
-	| { t: "settings" };
+	| { t: "settings" }
+	| { t: "page"; to: number }
+	/** the jump menu; `value` is what was chosen (cardList) */
+	| { t: "jump"; value?: string }
+	| { t: "undo" };
 
-/** A message holds at most 40 components: the replies past these are listed by name. */
-const SHOWN = 15;
-/** How many names a line of other replies (or of quote lists and panels) lists. */
-const NAMES_MAX = 20;
-
-async function load(ctx: GuildCtx): Promise<State> {
+async function load(
+	ctx: GuildCtx,
+	more: Pick<State, "page" | "deleted"> = {},
+): Promise<State> {
 	const guild = ctx.guild;
 	const all = await loadCustomCommands(guild.id);
 	const editWith = await callOf(ctx, savedRepliesCommand);
@@ -143,22 +161,11 @@ async function load(ctx: GuildCtx): Promise<State> {
 				nameOf(a).localeCompare(nameOf(b)) ||
 				Number(a.type === "draft") - Number(b.type === "draft"),
 		);
-	return { prefix: await guild.settings.loadPrefix(), entries };
+	return { prefix: await guild.settings.loadPrefix(), entries, ...more };
 }
 
 /** An entry's name: a draft's as it would be stored. */
 const nameOf = (e: Entry) => (e.type === "draft" ? replyName(e.typed) : e.name);
-
-/** "And" the commands as members type them, the first NAMES_MAX of them, then how many more. */
-function andNames(t: Catalog, prefix: string, entries: Entry[]): Text {
-	const names = entries
-		.slice(0, NAMES_MAX)
-		.map((e) => code(typedCommand(prefix, nameOf(e))));
-	return t.customCommands.panel.andOthers(
-		names,
-		entries.length - names.length,
-	);
-}
 
 /** The start of a reply, as a quote. */
 function preview(text: string): string {
@@ -174,85 +181,111 @@ function preview(text: string): string {
 	);
 }
 
-/** An entry's card: its name as members type it, then what it posts. */
-function entryText(t: Catalog, prefix: string, e: Entry): Text {
+/** An entry's card: its name as members type it, then what it posts; a draft's problem. */
+function entryCard(t: Catalog, prefix: string, e: Entry, i: number) {
 	const name = code(typedCommand(prefix, nameOf(e)));
 	const p = t.customCommands.panel;
+	const edit = button<Msg>({ label: p.edit, on: { t: "edit", i } });
 	switch (e.type) {
 		case "reply":
-			return p.reply(name, !!e.design, userMarkdown(preview(e.text)));
+			return {
+				text: p.reply(name, !!e.design, userMarkdown(preview(e.text))),
+				accessory: edit,
+			};
 		case "quotes":
-			return p.quoteList(name, e.pasteId);
+			return { text: p.quoteList(name, e.pasteId), accessory: edit };
 		case "panel":
-			return p.savedPanel(
-				name,
-				e.panelName ? code(e.panelName) : undefined,
-			);
+			return {
+				text: p.savedPanel(
+					name,
+					e.panelName ? code(e.panelName) : undefined,
+				),
+				accessory: edit,
+			};
 		case "draft":
-			return p.draft(
-				name,
-				e.problem && treeText(e.problem),
-				e.value ? userMarkdown(preview(e.value)) : undefined,
-			);
+			return {
+				text: p.draft(
+					name,
+					e.value ? userMarkdown(preview(e.value)) : undefined,
+				),
+				accessory: edit,
+				state: "warning" as const,
+				problem: e.problem
+					? p.draftProblem(treeText(e.problem))
+					: p.draftFixed,
+			};
 	}
 }
 
 function render(state: State, ctx: Ctx) {
-	const entries = state.entries.map((e, i) => ({ e, i }));
-	const firstReply = state.entries.find((e) => e.type === "reply");
 	const p = ctx.t.customCommands.panel;
-	const about = p.about(
-		code(
-			typedCommand(
-				state.prefix,
-				plainOf(firstReply?.name ?? p.sampleName),
-			),
-		),
-	);
-	const hiddenText = (hidden: { e: Entry }[]) =>
-		hidden.length
-			? andNames(
-					ctx.t,
-					state.prefix,
-					hidden.map(({ e }) => e),
-				)
-			: undefined;
-	const panel = (count: number) => {
-		const shown = entries.slice(0, count);
-		const hidden = hiddenText(entries.slice(count));
-		return layout<Msg>([
-			...areaHeader<Msg>(ctx.t, repliesArea, { t: "settings" }, about),
-			container<Msg>({}, [
-				...(entries.length
-					? shown.map(({ e, i }) =>
-							section<Msg>(
-								[entryText(ctx.t, state.prefix, e)],
-								button({ label: p.edit, on: { t: "edit", i } }),
+	const firstReply = state.entries.find((e) => e.type === "reply");
+	const list = cardList<Entry, Msg>(ctx.t, {
+		items: state.entries,
+		page: state.page ?? 1,
+		card: (e, i) => entryCard(ctx.t, state.prefix, e, i),
+		pageTo: (to) => ({ t: "page", to }),
+		jump: {
+			placeholder: p.jump,
+			label: (e) => userPlain(typedCommand(state.prefix, nameOf(e))),
+			on: { t: "jump" },
+		},
+		empty: { things: p.things },
+	});
+	const deleted = state.deleted;
+	return layout<Msg>([
+		...areaHeader<Msg>(ctx.t, repliesArea, { t: "settings" }),
+		...(deleted
+			? [
+					section<Msg>(
+						p.deleted(
+							code(
+								typedCommand(
+									state.prefix,
+									deleted.entry.type === "draft"
+										? replyName(deleted.entry.name)
+										: deleted.key,
+								),
 							),
-						)
-					: [textBlock(p.none)]),
-				...(hidden ? [textBlock(hidden)] : []),
-			]),
-			row<Msg>(
-				button({
-					label: p.addReply,
-					emoji: "➕",
-					style: "primary",
-					on: { t: "add" },
-				}),
-				button({
-					label: p.addList,
-					emoji: "📜",
-					on: { t: "addList" },
-				}),
-			),
-		]);
-	};
-	// as many of the first SHOWN entries as fit in a message with the rest (a reply's start
-	// can be long); the others are listed by name
-	let count = Math.min(SHOWN, entries.length);
-	while (count > 0 && !fitsLimits(panel(count))) count--;
-	return panel(count);
+						),
+						button({
+							label: p.undo,
+							emoji: "↩️",
+							on: { t: "undo" },
+						}),
+					),
+				]
+			: []),
+		...list.blocks,
+		row<Msg>(
+			button({
+				label: p.addReply,
+				emoji: "➕",
+				style: "primary",
+				on: { t: "add" },
+			}),
+			button({
+				label: p.addList,
+				emoji: "📜",
+				on: { t: "addList" },
+			}),
+		),
+		collapsible<Msg>({
+			label: p.howTitle,
+			blocks: [
+				textBlock(
+					p.how(
+						code(
+							typedCommand(
+								state.prefix,
+								plainOf(firstReply?.name ?? p.sampleName),
+							),
+						),
+					),
+				),
+			],
+		}),
+	]);
 }
 
 /** The form that adds a reply, or edits `editing` (its name and text are filled in). */
@@ -265,36 +298,39 @@ function form(t: Catalog, msg: Msg, editing?: Reply) {
 			nameInput(t, editing?.name),
 			labelled({
 				label: p.replyLabel,
-				description: editing ? p.replyAboutEditing : p.replyAbout,
+				description: p.replyAbout,
 				key: "text",
 				input: textInput({
 					style: "paragraph",
-					required: !editing,
 					maxLength: MAX_MODAL_TEXT,
 					...(value ? { value } : {}),
 				}),
 			}),
 			modalText(designHint(t, editing?.text ?? "", editing?.design)),
+			...(editing ? [deleteBox(p.deleteReply)] : []),
 		],
 		on: msg,
 	});
 }
 
 /** The name box of every form: typed after the prefix. */
-function nameInput(t: Catalog, name?: string, required = true) {
+function nameInput(t: Catalog, name?: string) {
 	const p = t.customCommands.panel;
 	return labelled({
 		label: p.name,
-		description: required ? p.nameAbout : p.nameAboutDeletes,
+		description: p.nameAbout,
 		key: "name",
 		input: textInput({
 			maxLength: 32,
 			placeholder: p.sampleName,
-			required,
 			...(name ? { value: name } : {}),
 		}),
 	});
 }
+
+/** An Edit form's box that deletes the command (or draft) instead of saving it. */
+const deleteBox = (label: Plain) =>
+	labelled({ label, key: "delete", input: checkbox() });
 
 /** The form that adds a quote list, or edits one (its name and link are filled in). */
 function listForm(
@@ -309,22 +345,22 @@ function listForm(
 			nameInput(t, editing?.name),
 			labelled({
 				label: p.link,
-				description: editing ? p.linkAboutEditing : p.linkAbout,
+				description: p.linkAbout,
 				key: "link",
 				input: textInput({
-					required: !editing,
 					maxLength: 100,
 					placeholder: p.linkSample,
 					...(editing?.link ? { value: editing.link } : {}),
 				}),
 			}),
 			modalText(p.howTo),
+			...(editing ? [deleteBox(p.deleteList)] : []),
 		],
 		on: msg,
 	});
 }
 
-/** The form that renames a panel's command, or deletes it. */
+/** The form that renames a panel's command, or deletes it (its box). */
 function panelCommandForm(
 	t: Catalog,
 	msg: Msg,
@@ -335,8 +371,9 @@ function panelCommandForm(
 	return modal<Msg>({
 		title: p.editPanel,
 		items: [
-			nameInput(t, name, false),
+			nameInput(t, name),
 			modalText(p.panelAbout(panelName ? code(panelName) : undefined)),
+			deleteBox(p.deletePanel),
 		],
 		on: msg,
 	});
@@ -430,31 +467,142 @@ async function saveForm(
 	};
 }
 
+/** Each press's tag in its custom_id; posted panels keep theirs, so they don't change. */
+const TAG = {
+	add: "a",
+	addList: "l",
+	settings: "s",
+	edit: "e",
+	page: "p",
+	jump: "j",
+	undo: "z",
+} as const;
+
+/** Deletes a command or draft by its key; what was deleted, or undefined if it was gone. */
+async function deleteEntry(
+	guildId: string,
+	key: string,
+): Promise<{ key: string; entry: Stored } | undefined> {
+	return await updateCustomCommands(guildId, (all) => {
+		const entry = ownGet(all, key);
+		if (!entry) return undefined;
+		delete all[key];
+		return { key, entry };
+	});
+}
+
+/**
+ * Undo: the command deleted last is back under its name (a draft under a new key), unless
+ * another command took the name meanwhile.
+ */
+async function undoDelete(
+	ctx: GuildCtx,
+	deleted: { key: string; entry: Stored },
+	page: number | undefined,
+): Promise<Update<State, Msg>> {
+	const back = await updateCustomCommands(ctx.guild.id, (all) => {
+		if (deleted.entry.type === "draft") {
+			all[draftKey(all)] = deleted.entry;
+			return true;
+		}
+		if (Object.hasOwn(all, deleted.key)) return false;
+		all[deleted.key] = deleted.entry;
+		return true;
+	});
+	const state = await load(ctx, { page });
+	return back
+		? { state }
+		: {
+				state,
+				response: warning(
+					ctx.t.customCommands.panel.undoTaken(code(deleted.key)),
+				),
+			};
+}
+
 export const repliesPanel = element<State, Msg, InServer>({
 	kind: "CUSTOMCMDS",
 	home: (ctx) => load(ctx),
 	openedBy: { slash: "savedreplies", text: "savedreplies" },
 	requires: manageServer,
-	encode: (msg) =>
-		msg.t === "edit"
-			? ["e", String(msg.i)]
-			: [msg.t === "add" ? "a" : msg.t === "addList" ? "l" : "s"],
-	decode([tag, i]) {
-		if (tag === "a") return { t: "add" };
-		if (tag === "l") return { t: "addList" };
-		if (tag === "s") return { t: "settings" };
-		const n = Number(i);
-		return tag === "e" && Number.isInteger(n) && n >= 0
-			? { t: "edit", i: n }
-			: undefined;
+	encode(msg) {
+		switch (msg.t) {
+			case "edit":
+				return [TAG.edit, String(msg.i)];
+			case "page":
+				return [TAG.page, String(msg.to)];
+			default:
+				return [TAG[msg.t]];
+		}
+	},
+	decode([tag, a]) {
+		const n = Number(a);
+		const index = Number.isInteger(n) && n >= 0 ? n : undefined;
+		switch (tag) {
+			case TAG.add:
+				return { t: "add" };
+			case TAG.addList:
+				return { t: "addList" };
+			case TAG.settings:
+				return { t: "settings" };
+			case TAG.undo:
+				return { t: "undo" };
+			// the menu's choice comes after its tag
+			case TAG.jump:
+				return { t: "jump", ...optional("value", a) };
+			case TAG.edit:
+				return index === undefined
+					? undefined
+					: { t: "edit", i: index };
+			case TAG.page:
+				return index === undefined || index < 1
+					? undefined
+					: { t: "page", to: index };
+			default:
+				return undefined;
+		}
 	},
 	render,
 	async update(state, msg, ctx) {
-		if (msg.t === "settings") return { response: await openSettings(ctx) };
+		// Undo is for the press right after the delete
+		const page = state.page;
+		switch (msg.t) {
+			case "settings":
+				return { response: await openSettings(ctx) };
+			case "page":
+				return { state: await load(ctx, { page: msg.to }) };
+			case "jump":
+				return {
+					state: await load(ctx, {
+						page: jumpPage(msg.value) ?? page,
+					}),
+				};
+			case "undo":
+				return state.deleted
+					? await undoDelete(ctx, state.deleted, page)
+					: {};
+			default:
+				break;
+		}
 		const entry = msg.t === "edit" ? state.entries[msg.i] : undefined;
 		if (!ctx.input?.fields.has("name")) {
 			const opened = await formFor(ctx, msg, entry);
-			return opened ? { modal: opened } : { state: await load(ctx) };
+			return opened
+				? { modal: opened }
+				: { state: await load(ctx, { page }) };
+		}
+		if (
+			entry &&
+			ctx.input.fields.has("delete") &&
+			ctx.input.checked("delete")
+		) {
+			const deleted = await deleteEntry(ctx.guild.id, entry.name);
+			return deleted
+				? { state: await load(ctx, { page, deleted }) }
+				: {
+						state: await load(ctx, { page }),
+						response: warning(ctx.t.customCommands.whyNot.missing),
+					};
 		}
 		const { outcome, name } = await saveForm(ctx, entry, ctx.input);
 		const why = whyNot(
@@ -463,7 +611,7 @@ export const repliesPanel = element<State, Msg, InServer>({
 			name,
 			await callOf(ctx, savedRepliesCommand),
 		);
-		const next = { state: await load(ctx) };
+		const next = { state: await load(ctx, { page }) };
 		return why ? { ...next, response: warning(why) } : next;
 	},
 });
@@ -489,11 +637,13 @@ async function repliesPage(ctx: GuildCtx): Promise<Response> {
 	return repliesPanel.swapIn(ctx, await load(ctx));
 }
 
+/** How many replies and quote lists, and how many answers don't run yet (⚠️: the hub's Needs fixing). */
 async function repliesSummary(ctx: GuildCtx) {
 	const all = Object.values(await loadCustomCommands(ctx.guild.id));
 	const replies = all.filter((c) => c.type === "reply").length;
 	const lists = all.filter((c) => c.type === "quotes").length;
-	return ctx.t.customCommands.panel.summary(replies, lists);
+	const drafts = all.filter((c) => c.type === "draft").length;
+	return ctx.t.customCommands.panel.summary(replies, lists, drafts);
 }
 
 /** Its part of /settings. */

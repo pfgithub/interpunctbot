@@ -136,7 +136,7 @@ describe("panels on the wire", () => {
 			await settle();
 			const refused = await click(msg, s.alice, id);
 			expect(t.discord.redact(refused.data.content)).toBe(
-				"<:error:0> This button can't give <@&<role:cool>> any more: the member who posted it can no longer give that role.",
+				"<:error:0> This button can't give <@&<role:cool>> anymore, because the member who posted it can no longer give that role.",
 			);
 			// taking the role away is refused too
 			expect(s.guild.members.get(s.alice.id)!.roles).toContain(s.cool.id);
@@ -200,11 +200,11 @@ describe("panels on the wire", () => {
 			expect(answers).toMatchInlineSnapshot(`
 				- "low by admin: You have <@&<role:low>> now. Press the button again to take it off."
 				- "peer by admin: You have <@&<role:peer>> now. Press the button again to take it off."
-				- "admins by admin: <:error:0> This button can't give <@&<role:admins>> any more: the member who posted it can no longer give that role."
-				- "high by admin: <:error:0> This button can't give <@&<role:high>> any more: the member who posted it can no longer give that role."
-				- "high by owner: <:error:0> inter·punct can't give <@&<role:high>>: inter·punct needs Manage Roles, and its highest role must be above that role."
-				- "mods by mod: <:error:0> This button can't give <@&<role:mods>> any more: the member who posted it can no longer give that role."
-				- "cool by alice: <:error:0> This button can't give <@&<role:cool>> any more: the member who posted it can no longer give that role."
+				- "admins by admin: <:error:0> This button can't give <@&<role:admins>> anymore, because the member who posted it can no longer give that role."
+				- "high by admin: <:error:0> This button can't give <@&<role:high>> anymore, because the member who posted it can no longer give that role."
+				- "high by owner: <:error:0> inter·punct can't give <@&<role:high>>. It needs **Manage Roles**, and its highest role must be above that role."
+				- "mods by mod: <:error:0> This button can't give <@&<role:mods>> anymore, because the member who posted it can no longer give that role."
+				- "cool by alice: <:error:0> This button can't give <@&<role:cool>> anymore, because the member who posted it can no longer give that role."
 			`);
 			// one PUT per role given, no reason, nothing else
 			expect(
@@ -281,7 +281,7 @@ describe("panels on the wire", () => {
 				id,
 			);
 			expect(t.discord.redact(r.data.content)).toBe(
-				"<:error:0> This button can't give its role here: the role doesn't exist, or you or inter·punct can't give it.",
+				"<:error:0> This button can't give its role here. The role doesn't exist, or you or inter·punct can't give it.",
 			);
 		});
 

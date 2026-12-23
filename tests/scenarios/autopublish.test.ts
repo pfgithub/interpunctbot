@@ -158,7 +158,7 @@ describe("/autopublish", () => {
 			"inter·punct (only owner, owner used /autopublish):
 			  ## 📣 Publish announcements
 			  -# Every new message in these announcement channels is published to the servers that follow them, the moment it's sent. Messages someone published already are skipped.
-			  Nothing is published automatically: choose channels below.
+			  Nothing is published automatically. Choose channels below.
 			  [‹ Back]
 			  ⟨select: Choose announcement channels⟩"
 		`);
@@ -282,7 +282,7 @@ describe("/autopublish", () => {
 			  ## 📣 Publish announcements
 			  -# Every new message in these announcement channels is published to the servers that follow them, the moment it's sent. Messages someone published already are skipped.
 			  Published: #news
-			  ⚠️ Can't publish others' messages in #news: give @inter·punct **Manage Messages** there
+			  ⚠️ Can't publish others' messages in #news. Give @inter·punct **Manage Messages** there
 			  [‹ Back]
 			  ⟨select: Choose announcement channels⟩"
 		`);
@@ -301,8 +301,8 @@ describe("/autopublish", () => {
 			  ## 📣 Publish announcements
 			  -# Every new message in these announcement channels is published to the servers that follow them, the moment it's sent. Messages someone published already are skipped.
 			  Published: #news, #updates
-			  ⚠️ That channel is gone: remove it from the list
-			  ⚠️ #updates isn't an announcement channel any more: messages there can't be published
+			  ⚠️ That channel is gone. Remove it from the list
+			  ⚠️ #updates isn't an announcement channel anymore, so messages there can't be published
 			  [‹ Back]
 			  ⟨select: Choose announcement channels⟩"
 		`);
@@ -313,17 +313,14 @@ describe("/autopublish", () => {
 		expect(lastMessage(session, "general", "owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used /autodelete):
 			  ## 🗑️ Autodelete
-			  -# 2 rules · ⚠️ 2 need fixing
-			  📣 #news · published automatically
-			  -# Every new message goes to the servers following it
-			  ⚠️ That channel is gone: remove it from the list
-			  📣 #updates · published automatically
-			  -# Every new message goes to the servers following it
-			  ⚠️ #updates isn't an announcement channel any more: messages there can't be published
+			  -# 📣 2 channels published · ⚠️ 2 need fixing
+			  📣 **Published automatically** in #news, #updates
+			  -# Every new message there goes to the servers following it
+			  ⚠️ That channel is gone. Remove it from the list
+			  ⚠️ #updates isn't an announcement channel anymore, so messages there can't be published
 			  [‹ All settings]
 			  [Edit]
-			  [Edit]
-			  [➕ Add a rule] [📣 Publish announcements]"
+			  [➕ Add a rule]"
 		`);
 	});
 
@@ -337,12 +334,12 @@ describe("/autopublish", () => {
 		expect(lastMessage(session, "general", "owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used /autodelete):
 			  ## 🗑️ Autodelete
-			  -# 1 rule
-			  📣 #news · published automatically
-			  -# Every new message goes to the servers following it
+			  -# 📣 1 channel published
+			  📣 **Published automatically** in #news
+			  -# Every new message there goes to the servers following it
 			  [‹ All settings]
 			  [Edit]
-			  [➕ Add a rule] [📣 Publish announcements]"
+			  [➕ Add a rule]"
 		`);
 		await play(session, [{ click: "Edit" }]);
 		expect(lastMessage(session, "general", "owner")).toContain(
@@ -364,7 +361,7 @@ describe("/autopublish", () => {
 		expect(await choose(session, ["news", "updates"]))
 			.toMatchInlineSnapshot(`
 				"inter·punct (only owner, owner used a component):
-				  :warning: A server can have 1 rule: delete the ones you don't use, or ask on [the support server](<https://interpunct.info/support>)."
+				  :warning: A server can have 1 rule. Delete the ones you don't use, or ask on [the support server](<https://interpunct.info/support>)."
 			`);
 		expect(await storedRules(s.guild.id)).toHaveLength(1);
 	});

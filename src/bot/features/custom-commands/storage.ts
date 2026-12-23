@@ -52,7 +52,8 @@ const COMMANDS = recordOf(
  * looked up by user text)
  */
 export type CustomCommands = Infer<typeof COMMANDS>;
-type Stored = CustomCommands[string];
+/** a stored command or draft */
+export type Stored = CustomCommands[string];
 export type Draft = Extract<Stored, { type: "draft" }>;
 /** A command that runs: a saved reply, a quote list or a panel's command. */
 export type CustomCommand = Exclude<Stored, Draft>;

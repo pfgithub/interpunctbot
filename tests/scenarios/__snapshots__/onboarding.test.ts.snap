@@ -40,7 +40,7 @@ inter·punct (only owner, owner used a component):
   ## inter·punct settings
   -# For Book club. Each one's own command opens it too, like /quickrank.
   👋 **Welcome and goodbye**
-  -# Welcome: off · Goodbye: off
+  -# Welcome: not set up · Goodbye: not set up
   🎫 **Tickets**
   -# Off
   ⭐ **Quickrank**
@@ -53,8 +53,6 @@ inter·punct (only owner, owner used a component):
   -# Off
   💬 **Saved replies**
   -# None yet.
-  🔘 **Role buttons**
-  -# Post a message with buttons members press to get roles. To change one: Apps → Edit role buttons on it.
   🏁 **Speedrun**
   -# Off
   ⚙️ **General**
@@ -67,6 +65,6 @@ inter·punct (only owner, owner used a component):
   [→]
   [→]
   [→]
-  [→]
+  [🔘 Role buttons]
   [→]"
 `;

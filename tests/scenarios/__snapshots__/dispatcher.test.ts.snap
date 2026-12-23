@@ -7,10 +7,10 @@ exports[`dispatcher > a help page by its words > \`ip!customcommands\` (a docs p
 Saved replies are your own commands, like \`rules\` or \`faq\`, that reply with a text you write. Quote lists are saved replies that reply with a random quote from a list on pastebin.com.
 
 ### Set it up
-1. Open \`ip!savedreplies\` and press **Add a reply**: give it a name, like rules, and its text, several lines if you like. Or save a good answer you already wrote: right-click it, then Apps → Save as reply.
+1. Open \`ip!savedreplies\` and press **Add a reply**: give it a name, like rules, and its text, several lines if you like. Or save a good answer you already wrote: right-click it (on a phone, hold it), then **Apps** → **Save as reply**.
 2. Anyone can now use it: your server's prefix, then \`rules\`, or \`ip!reply rules\`. \`ip!reply\` on its own lists them.
-3. To answer someone with it, reply to their message with it (Discord's Reply, then \`rules\`), or right-click their message, then Apps → Answer with saved reply. Either way the answer is a reply to their message, so they're notified.
-4. To change or delete one, press **Edit** on it in \`ip!savedreplies\`.
+3. To answer someone with it, reply to their message with it (Discord's Reply, then \`rules\`), or right-click their message (on a phone, hold it), then **Apps** → **Answer with saved reply**. Either way the answer is a reply to their message, so they're notified.
+4. To change one, press **Edit** on it in \`ip!savedreplies\`. To delete it, tick **Delete this reply** in that form. **Undo** puts it back.
 
 ### What members see
 <@<user:bot>> posts the text as you wrote it, as a reply to the message that typed the command. It doesn't ping anyone.

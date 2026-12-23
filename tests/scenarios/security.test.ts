@@ -87,7 +87,7 @@ describe("security audit", () => {
 			nth: 1,
 		});
 		expect(textOf(warning.data)).toContain(
-			"The mentions were taken out: only someone with **Mention Everyone** can put @everyone, @here, members or roles in it.",
+			"The mentions were taken out. Only someone with **Mention Everyone** can put @everyone, @here, members or roles in it.",
 		);
 		await waitForBot(t.discord);
 		const after = t.discord.mark();
@@ -372,11 +372,11 @@ describe("security audit", () => {
 			  "__proto__": {
 			    "command": "(no reply)",
 			    "customCommand": "<:warning:0> \`__proto__\` can't be a command's name. Choose another.
-			-# Kept as you typed it in </savedreplies:<id>>: it doesn't run until that's fixed with its **Edit**.",
+			-# Kept as you typed it in </savedreplies:<id>>. It doesn't run until that's fixed with its **Edit**.",
 			    "duration": "<:error:0> That isn't a unit of time. Use s, m, h, d, w, mo or y, like 10m.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
 			    "list": "<:warning:0> \`__proto__\` can't be a command's name. Choose another.
-			-# Kept as you typed it in </savedreplies:<id>>: it doesn't run until that's fixed with its **Edit**.",
+			-# Kept as you typed it in </savedreplies:<id>>. It doesn't run until that's fixed with its **Edit**.",
 			    "quickrankName": "<:warning:0> \`__proto__\` can't be a name. Choose another.
 			-# What you typed is kept on the page: change it there before you save the rank.",
 			    "rankName": "<:error:0> There's no rank by that name. See the rank names in \`ip!quickrank\`.",
@@ -385,11 +385,11 @@ describe("security audit", () => {
 			  "constructor": {
 			    "command": "<:error:0> There's no command \`ip!constructor\`. To see the commands, use </help:<id>>.",
 			    "customCommand": "<:warning:0> \`constructor\` can't be a command's name. Choose another.
-			-# Kept as you typed it in </savedreplies:<id>>: it doesn't run until that's fixed with its **Edit**.",
+			-# Kept as you typed it in </savedreplies:<id>>. It doesn't run until that's fixed with its **Edit**.",
 			    "duration": "<:error:0> That isn't a unit of time. Use s, m, h, d, w, mo or y, like 10m.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
 			    "list": "<:warning:0> \`constructor\` can't be a command's name. Choose another.
-			-# Kept as you typed it in </savedreplies:<id>>: it doesn't run until that's fixed with its **Edit**.",
+			-# Kept as you typed it in </savedreplies:<id>>. It doesn't run until that's fixed with its **Edit**.",
 			    "quickrankName": "<:warning:0> \`constructor\` can't be a name. Choose another.
 			-# What you typed is kept on the page: change it there before you save the rank.",
 			    "rankName": "<:error:0> There's no rank by that name. See the rank names in \`ip!quickrank\`.",
@@ -400,8 +400,8 @@ describe("security audit", () => {
 			    "customCommand": "(saved)",
 			    "duration": "<:error:0> That isn't a unit of time. Use s, m, h, d, w, mo or y, like 10m.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
-			    "list": "<:warning:0> There's already a command named \`hasownproperty\`: choose another name, or edit that one with </savedreplies:<id>>.
-			-# Kept as you typed it in </savedreplies:<id>>: it doesn't run until that's fixed with its **Edit**.",
+			    "list": "<:warning:0> There's already a command named \`hasownproperty\`. Choose another name, or edit that one in </savedreplies:<id>>.
+			-# Kept as you typed it in </savedreplies:<id>>. It doesn't run until that's fixed with its **Edit**.",
 			    "quickrankName": "(saved)",
 			    "rankName": "<@<user:member>> got <@&<role:gold hasOwnProperty>>, from <@<user:owner>>.",
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
@@ -409,11 +409,11 @@ describe("security audit", () => {
 			  "prototype": {
 			    "command": "<:error:0> There's no command \`ip!prototype\`. To see the commands, use </help:<id>>.",
 			    "customCommand": "<:warning:0> \`prototype\` can't be a command's name. Choose another.
-			-# Kept as you typed it in </savedreplies:<id>>: it doesn't run until that's fixed with its **Edit**.",
+			-# Kept as you typed it in </savedreplies:<id>>. It doesn't run until that's fixed with its **Edit**.",
 			    "duration": "<:error:0> That isn't a unit of time. Use s, m, h, d, w, mo or y, like 10m.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
 			    "list": "<:warning:0> \`prototype\` can't be a command's name. Choose another.
-			-# Kept as you typed it in </savedreplies:<id>>: it doesn't run until that's fixed with its **Edit**.",
+			-# Kept as you typed it in </savedreplies:<id>>. It doesn't run until that's fixed with its **Edit**.",
 			    "quickrankName": "<:warning:0> \`prototype\` can't be a name. Choose another.
 			-# What you typed is kept on the page: change it there before you save the rank.",
 			    "rankName": "<:error:0> There's no rank by that name. See the rank names in \`ip!quickrank\`.",
@@ -424,8 +424,8 @@ describe("security audit", () => {
 			    "customCommand": "(saved)",
 			    "duration": "<:error:0> That isn't a unit of time. Use s, m, h, d, w, mo or y, like 10m.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
-			    "list": "<:warning:0> There's already a command named \`tostring\`: choose another name, or edit that one with </savedreplies:<id>>.
-			-# Kept as you typed it in </savedreplies:<id>>: it doesn't run until that's fixed with its **Edit**.",
+			    "list": "<:warning:0> There's already a command named \`tostring\`. Choose another name, or edit that one in </savedreplies:<id>>.
+			-# Kept as you typed it in </savedreplies:<id>>. It doesn't run until that's fixed with its **Edit**.",
 			    "quickrankName": "(saved)",
 			    "rankName": "<@<user:member>> got <@&<role:gold toString>>, from <@<user:owner>>.",
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",

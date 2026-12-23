@@ -265,7 +265,7 @@ exports[`panel builder: a design as the text > more links than fit 1`] = `
       },
     ],
     "emojis": [],
-    "note": "Only 20 buttons fit: the design's last links were left out.",
+    "note": "Only 20 buttons fit, so the design's last links were left out.",
     "saved": [],
     "text": "Pick a role",
   },
@@ -811,7 +811,7 @@ exports[`panel builder: changing the picked button > role: can't be given 1`] = 
     "message": {
       "rows": undefined,
       "text": Text {
-        "markdown": "inter·punct can't give <@&16>: it isn't below inter·punct's highest role. Drag inter·punct's role above it in Server Settings → Roles.",
+        "markdown": "inter·punct can't give <@&16> because it isn't below inter·punct's highest role. Drag inter·punct's role above it in Server Settings → Roles.",
         "pings": {
           "everyone": false,
           "roles": [],
@@ -879,7 +879,7 @@ exports[`panel builder: changing the picked button > url: bad 1`] = `
     "message": {
       "rows": undefined,
       "text": Text {
-        "markdown": "Invalid URL. URL must start with \`http://\` or \`https://\`
+        "markdown": "That isn't a link. A link starts with \`https://\` or \`http://\`.
 -# The button keeps the link as you typed it, and can't be posted until that's fixed.",
         "pings": {
           "everyone": false,
