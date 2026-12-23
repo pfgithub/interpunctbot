@@ -3,14 +3,18 @@
 
 import {
 	arg,
+	button,
 	callOf,
+	docsUrl,
+	gallery,
+	layout,
+	row,
 	command,
 	nameCommand,
 	emoji,
 	escapeNoPings,
 	fail,
 	fixedText,
-	loadCommandPrefix,
 	mention,
 	noAnswer,
 	reply,
@@ -188,6 +192,9 @@ export const vdb = command({
 	},
 });
 
+/** The cube, as the tutorial's first picture shows it. */
+const CUBE_PICTURE = "https://i.imgur.com/HXoUOPN.png";
+
 export const cube = command({
 	name: "cube",
 	slash: false,
@@ -198,12 +205,22 @@ export const cube = command({
 	},
 	args: {},
 	requires: funOn,
-	run: async (ctx) =>
+	run: (ctx) =>
 		reply(
-			ctx.t.fun.jokes.cube.answer(
-				// the server's prefix, as it is
-				userMarkdown(await loadCommandPrefix(ctx)),
-			),
+			layout([
+				gallery([
+					{
+						url: CUBE_PICTURE,
+						description: ctx.t.fun.jokes.cube.picture,
+					},
+				]),
+				row(
+					button({
+						label: ctx.t.fun.jokes.cube.tutorial,
+						url: docsUrl("/help/tutorial/cube"),
+					}),
+				),
+			]),
 		),
 });
 

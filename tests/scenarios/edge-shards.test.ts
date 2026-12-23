@@ -9,6 +9,7 @@ import { freePort, useBot } from "../harness/bot";
 import { shardOf, snowflake } from "../../sim/fake-discord";
 import { edgeSocketPath } from "../../src/edge-protocol/socket-path";
 import { sleep } from "../../src/lib/sleep";
+import { textOf } from "../harness/layout";
 
 describe("edge with two shards", () => {
 	const t = useBot({ shards: 2 });
@@ -404,14 +405,14 @@ describe("edge with the launcher and two bot processes", () => {
 		t.discord.userSends(channel, member, "ip!stats");
 		const reply = await t.discord.waitForBotMessage(channel, {
 			after: start,
-			match: /Statistics/,
+			matchText: /Statistics/,
 		});
 		// 1 guild on shard 0 (this process), 2 on shard 1 (the other)
-		expect(reply.body.content).toMatch(
+		expect(textOf(reply.body)).toMatch(
 			/\*\*Servers\*\*: 3 total, 1 on this shard/,
 		);
-		expect(reply.body.content).toMatch(/\*\*Shards\*\*: 0: 1, 1: 2/);
+		expect(textOf(reply.body)).toMatch(/\*\*Shards\*\*: 0: 1, 1: 2/);
 		// users: every guild's member count (GUILD_CREATE's member_count), both processes'
-		expect(reply.body.content).toContain(`Serving about ${members} users.`);
+		expect(textOf(reply.body)).toContain(`Serving about ${members} users.`);
 	});
 });

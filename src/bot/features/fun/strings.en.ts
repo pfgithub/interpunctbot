@@ -29,22 +29,14 @@ export const en = defineCatalog({
 		description:
 			"Give someone a certificate-style award with your own text.",
 		examples: ["award {Mention|@owner} best owner"],
-		/** the certificate: each line padded with spaces so the name and the award line up */
-		certificate: (
-			namePad: string,
-			user: Text,
-			awardPad: string,
-			award: Text,
-		) => md`
-**=============== 🏅 =================**
-${namePad}Congratulations ${user},
-               You have been granted the award:
-${awardPad}**${award}**
-            for all your dedication and hard work!
-**===================================**`,
+		/** the certificate: who gets it, and the award (as they typed it) */
+		certificate: (user: Text, award: Text) => md`## 🏅 Award
+Congratulations ${user}, you have been granted the award
+### ${award}
+-# for all your dedication and hard work!`,
 	},
 	eval: {
-		description: "Pretend to run JavaScript; it only knows a few inputs.",
+		description: "Pretend to run JavaScript. It only knows a few inputs.",
 		extendedDescription:
 			"It doesn't run code. It answers 1 + 1, client.guilds.cache.size and a few others, and gives a syntax error for anything else.",
 		examples: ["eval 1 + 1"],
@@ -67,8 +59,8 @@ ${awardPad}**${award}**
 		role: "Count only members with this role",
 		count: (n: number) =>
 			plural(n, {
-				one: md`This server has ${n.toLocaleString("en-US")} member`,
-				other: md`This server has ${n.toLocaleString("en-US")} members`,
+				one: md`This server has ${n.toLocaleString("en-US")} member.`,
+				other: md`This server has ${n.toLocaleString("en-US")} members.`,
 			}),
 		/** members with a role, and their share of the server (0 to 1) */
 		withRole: (n: number, role: Text, share: number) => {
@@ -78,8 +70,8 @@ ${awardPad}**${award}**
 				maximumSignificantDigits: 3,
 			});
 			return plural(n, {
-				one: md`This server has ${n.toLocaleString("en-US")} member with the role ${role} (${written(shown)})`,
-				other: md`This server has ${n.toLocaleString("en-US")} members with the role ${role} (${written(shown)})`,
+				one: md`This server has ${n.toLocaleString("en-US")} member with the role ${role} (${written(shown)}).`,
+				other: md`This server has ${n.toLocaleString("en-US")} members with the role ${role} (${written(shown)}).`,
 			});
 		},
 	},
@@ -87,15 +79,17 @@ ${awardPad}**${award}**
 		description:
 			"Show when someone joined Discord and when they joined this server.",
 		extendedDescription:
-			"The slash form answers only you; the text form answers in the channel. Mentions in the answer don't ping.",
+			"The slash form answers only you, and the text form answers in the channel. Mentions in the answer don't ping. Right-click a member (on a phone, hold their name), then Apps → **User info**, for the same answer, only to you.",
 		examples: ["userinfo {Mention|@owner}"],
 		user: "Who to look up",
 		heading: (user: Text) => md`## Info about ${user}`,
 		/** when, in seconds: Discord shows it relative and absolute, in each reader's time */
-		joinedDiscord: (s: number) => md`Joined Discord <t:${s}:R> <t:${s}>`,
-		joinedServer: (s: number) => md`Joined this server <t:${s}:R> <t:${s}>`,
+		joinedDiscord: (s: number) =>
+			md`Joined Discord <t:${s}:R> · <t:${s}:D>`,
+		joinedServer: (s: number) =>
+			md`Joined this server <t:${s}:R> · <t:${s}:D>`,
 		// prettier-ignore
-		notAMember: md`-# Not a member of this server`,
+		notAMember: md`-# Not a member of this server.`,
 		avatar: "Their avatar",
 	},
 	stats: {
@@ -123,28 +117,27 @@ ${awardPad}**${award}**
 				guilds: number;
 			}[],
 		) =>
-			md`\n> **Shards**: ${processes.map((p) => p.shardIds.join(":") + ": " + p.guilds).join(", ")}`,
+			md`\n**Shards**: ${processes.map((p) => p.shardIds.join(":") + ": " + p.guilds).join(", ")}`,
 		text: (
 			servers: Plain,
 			uptime: Plain,
 			shards: Text | string,
 			ms: number,
 		) =>
-			md`**Statistics**:
-> **Servers**: ${servers}
-> **Uptime**: ${written(uptime)}${shards}
-> **Handled in**: ${ms}ms.`,
+			md`## Statistics
+**Servers**: ${servers}
+**Uptime**: ${written(uptime)}${shards}
+**Handled in**: ${ms}ms`,
 		/** then how long Discord took to show it */
 		took: (stats: Text, duration: Plain | string) =>
-			md`${stats}\n> **Took**: ${duration} to send this message.`,
+			md`${stats}\n**Took**: ${duration} to send this message.`,
 	},
 	inspirobot: {
 		description: "Post a random inspirational poster from inspirobot.me.",
 		extendedDescription: "The text form also answers to inspireme.",
 		examples: ["inspireme"],
-		/** the poster's message has no words: a zero-width space */
-		// prettier-ignore
-		blank: md`\u200B`,
+		/** the poster's alt text: its words are in the picture, which the bot can't read */
+		poster: "A random inspirational poster from inspirobot.me",
 	},
 	jokes: {
 		notFoundDescription: "Ask for a list of commands (it's a joke).",
@@ -227,9 +220,10 @@ Type "apropos word" to search for commands related to "word".
 			description:
 				"Post a picture of a cube, with a link to the cube tutorial.",
 			examples: ["cube"],
-			/** the picture, and the tutorial command with the server's prefix */
-			answer: (prefix: Text) =>
-				md`https://i.imgur.com/HXoUOPN.png\n\n> For more info on making cubes, ${prefix}tutorial cube`,
+			/** the picture's alt text */
+			picture: "A cube rendered in Blender",
+			/** the link to the cube tutorial on the website */
+			tutorial: "Making a cube in Blender",
 		},
 		snek: {
 			description: "Post a snake.",
@@ -239,7 +233,7 @@ Type "apropos word" to search for commands related to "word".
 	},
 	ping: {
 		description:
-			"Check that inter·punct is answering; it replies with Pong.",
+			"Check that inter·punct is answering. It replies with Pong.",
 		examples: ["ping"],
 		// prettier-ignore
 		pong: md`Pong!`,
@@ -302,7 +296,8 @@ Type "apropos word" to search for commands related to "word".
 		extendedDescription:
 			"{Interpunct} replies with a Discord timestamp, which Discord shows in each reader's time zone.",
 		examples: ["time", "time ET"],
-		noTimeZones: "Time zones aren't supported yet: send it without one.",
+		noTimeZones:
+			"Time zones aren't supported yet. Send it without one, and Discord shows the time in each reader's own time zone.",
 		/** now, in seconds: Discord shows it in each reader's time zone */
 		now: (s: number) => md`<t:${s}:F>`,
 	},
@@ -321,7 +316,7 @@ Type "apropos word" to search for commands related to "word".
 	minesweeper: {
 		description:
 			"Post a minesweeper board made of spoilers, to open one square at a time.",
-		extendedDescription: `Tap a square to open it; the top-left corner is open for you. By default the board is 13×15, medium, with emoji. Add any of, in any order:
+		extendedDescription: `Tap a square to open it. The top-left corner is open for you. By default the board is 13×15, medium, with emoji. Add any of, in any order:
 - a difficulty: easy, medium, hard, veryhard, epic or ultra
 - a mine percentage, like 20%
 - a size, like 10x10 (at most 25x25)
@@ -329,13 +324,22 @@ Type "apropos word" to search for commands related to "word".
 - flag: a spoiler after each square, to mark mines
 - group: empty squares next to each other open together
 
-In the slash form, the options are suggested as you type them.
+In the slash form, the difficulty and the theme are choices, and the other options are suggested as you type them. **New board** under a board posts another one like it.
 
 ### Common problems
 - "That board doesn't fit in one message" → Pick the size it suggests, or a smaller one.`,
 		examples: ["minesweeper 3x3 0%"],
 		options:
-			"Any of: a difficulty, a mine percentage like 20%, a size like 10x10, a theme, flag, group",
+			"Any of: a mine percentage like 20%, a size like 10x10, flag, group",
+		difficulty: "How many of the squares are mines",
+		themeOption: "What the squares show",
+		/** the themes, as the slash command's choices */
+		themes: {
+			emojis: "Emojis",
+			numbers: "Numbers",
+			customemojis: "Custom emojis",
+		},
+		newBoard: "New board",
 		unknownOption: (
 			option: string,
 			difficulties: readonly string[],
@@ -365,7 +369,7 @@ In the slash form, the options are suggested as you type them.
 		) =>
 			extras.reduce<Text>(
 				(heading, e) => md`${heading} · ${e}`,
-				md`## 💣 Minesweeper\n-# ${width}×${height} · ${kind} · ${mines} ${mines === 1 ? "mine" : "mines"}`,
+				md`### 💣 Minesweeper\n-# ${width}×${height} · ${kind} · ${mines} ${mines === 1 ? "mine" : "mines"}`,
 			),
 		tooBig: (side: number): Plain =>
 			plain`That board doesn't fit in one message. Try ${side}x${side} or smaller.`,
@@ -373,15 +377,15 @@ In the slash form, the options are suggested as you type them.
 	remindme: {
 		description:
 			"Get a DM from inter·punct with your message after the time you choose.",
-		extendedDescription: `It works only in a server. Press Cancel reminder on the confirmation to cancel it, or see and cancel your reminders with {Command|reminders}. The slash form works even when fun is turned off; the text form doesn't.
+		extendedDescription: `It works only in a server. Press Cancel reminder on the confirmation to cancel it (then Undo, to bring it back), or see and cancel your reminders with {Command|reminders}. The slash form works even when fun is turned off, and the text form doesn't.
 - Slash form: the confirmation is shown only to you.
 - Text form: the reminder links back to your message, and the message is optional.
-- On any message: right-click it (on a phone, hold it), then Apps → **Remind me about this**. A form asks when, and a note; the reminder links to that message.
+- On any message: right-click it (on a phone, hold it), then Apps → **Remind me about this**. A form asks when (in 10 minutes, an hour, tomorrow, a week, or a time you type) and a note. The reminder links to that message.
 
 The reminder is a DM with your message, when and where you set it, and a link back. For a day after it comes, its buttons snooze it for 10 minutes, an hour or a day. Reminders a minute or more ahead survive restarts. A reminder that comes due while {Interpunct} is offline is sent late, with a note saying so.
 
 ### Common problems
-- "Usage: …remindme <time> [message]" (text form) or "error in argument [missing number]" (slash) → Give the time as a number and a unit, like 1h 10m.
+- "Usage: …remindme <time> [message]" (text form), or "… isn't a time from now" → Give the time as a number and a unit, like 1h 10m. In the slash form, the time's suggestions say how long from now each one is.
 - No DM arrived → Allow DMs from server members in a server you share with {Interpunct}.`,
 		examples: ["remindme 1d stretch"],
 		when: "How long from now, like 10m, 2h or 1d 12h",
@@ -392,13 +396,16 @@ The reminder is a DM with your message, when and where you set it, and a link ba
 		set: (s: number) => md`⏰ You'll get a DM <t:${s}:R>, on <t:${s}:f>.`,
 		cancel: "Cancel reminder",
 		cancelWhat: "cancel this reminder",
+		undo: "Undo",
+		cantUndo: (remindme: Text) =>
+			md`This reminder's time has passed, so it can't come back. To set a new one, use ${remindme}.`,
 		// prettier-ignore
 		sentAlready: md`-# This reminder was sent already.`,
 		// prettier-ignore
-		canceled: md`Reminder canceled: it won't be sent. To remind yourself at another time, set a new one.`,
+		canceled: md`Reminder canceled. It won't be sent.`,
 		/** the DM's note when it's sent late: when it was due (in seconds) */
 		late: (s: number) =>
-			md`\n-# Sent late: this reminder was due <t:${s}:R>, while the bot was offline.`,
+			md`\n-# Sent late. This reminder was due <t:${s}:R>, while inter·punct was offline.`,
 		/** the DM's card: what to be reminded of, then when and where it was set */
 		card: (body: Text, foot: Text) => md`## ⏰ Reminder\n${body}${foot}`,
 		// prettier-ignore
@@ -413,11 +420,24 @@ The reminder is a DM with your message, when and where you set it, and a link ba
 		/** Remind me about this (right-click a message, Apps): its form */
 		formTitle: "Remind me about this",
 		whenLabelForm: "When",
+		/** the form's choices of when */
+		presets: {
+			"10m": "In 10 minutes",
+			"1h": "In 1 hour",
+			"1d": "Tomorrow, at this time",
+			"1w": "In 1 week",
+		},
+		typedLabel: "Or a time from now",
 		whenPlaceholder: "1h 30m",
+		// prettier-ignore
+		noWhen: md`Pick when, or type a time from now like \`10m\`, \`2h\` or \`1d 12h\`.`,
+		/** a suggestion for /remindme's time: what's typed, then how long from now */
+		readBack: (typed: string, inWords: Plain): Plain =>
+			plain`${typed} → in ${inWords}`,
 		noteLabel: "Note",
 		noteAbout: "What to remind you about. Empty: the message's first line.",
 		cantReadWhen: (typed: Text) =>
-			md`${typed} isn't a time from now: give a number and a unit, like \`10m\`, \`2h\` or \`1d 12h\`.`,
+			md`${typed} isn't a time from now. Give a number and a unit, like \`10m\`, \`2h\` or \`1d 12h\`.`,
 		goToMessage: "Go to the message",
 		goToChannel: "Go to the channel",
 		snoozeWhat: "snooze this reminder",
@@ -427,29 +447,26 @@ The reminder is a DM with your message, when and where you set it, and a link ba
 		snooze1d: "Snooze 1 day",
 		/** under a snoozed reminder's card: when it comes again (in seconds) */
 		snoozed: (s: number) =>
-			md`-# Snoozed: it comes again <t:${s}:R>, on <t:${s}:f>.`,
+			md`-# Snoozed. It comes again <t:${s}:R>, on <t:${s}:f>.`,
 		/** a snooze pressed after a day, or a second time */
 		// prettier-ignore
-		cantSnooze: md`This reminder can't be snoozed anymore: its buttons work once, for a day after it comes. To be reminded again, set a new one.`,
+		cantSnooze: md`This reminder can't be snoozed anymore. Its buttons work once, for a day after it comes. To be reminded again, set a new one.`,
 	},
 	reminders: {
 		description: "See your reminders in this server, and cancel them.",
 		extendedDescription:
-			"It lists the reminders you set with {Command|remindme} in this server that haven't come yet, soonest first, each with a Cancel button. The slash form is shown only to you.",
+			"It lists the reminders you set with {Command|remindme} in this server that haven't come yet, soonest first, five to a page, each with a Cancel button. The slash form is shown only to you.",
 		examples: ["reminders"],
-		/** the list's heading */
-		// prettier-ignore
-		heading: md`## ⏰ Your reminders here`,
+		/** the list's heading, with how many are waiting */
+		heading: (n: number) => md`## ⏰ Your reminders here · ${n}`,
 		none: (remindme: Text) =>
 			md`You have no reminders waiting in this server. To set one, use ${remindme}.`,
 		/** one reminder: when it comes (in seconds), then what it says */
 		entry: (s: number, body: Text) =>
 			md`<t:${s}:R>, on <t:${s}:f>\n${body}`,
-		/** after the ones shown */
-		more: (n: number) =>
-			md`-# And ${n} more, later. Cancel some of these to see them.`,
 		cancel: "Cancel",
 		cancelWhat: "cancel these reminders",
+		pageWhat: "page through these reminders",
 	},
 	/** the Fun and tutorial pages (docs text) */
 	pages: {
@@ -477,7 +494,7 @@ Fun commands and games are on by default. To turn them off for the whole server:
 
 ### Messages
 {CmdSummary|send}
-Right-click (or tap and hold) a message, then Apps: **Edit message** edits one of {Interpunct}'s messages, **View source** shows a message's source, **Delete from here down** deletes it and every message after it, and **Remind me about this** sets a reminder that links to it.
+Right-click (or tap and hold) a message, then Apps: **Edit message** edits one of {Interpunct}'s messages, **View source** shows a message's source, **Delete from here down** deletes it and every message after it, and **Remind me about this** sets a reminder that links to it. Right-click (or tap and hold) a member, then Apps → **User info**, to see when they joined Discord and this server.
 
 ### Just for fun
 {CmdSummary|ping}

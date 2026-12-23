@@ -253,7 +253,7 @@ describe("timed events maintenance", () => {
 				"<t:TIME:R>",
 			),
 		).toMatch(
-			/\n> hydrate\n-# You set it <t:TIME:R> in <#<channel:config>>\.\n-# Sent late: this reminder was due <t:TIME:R>, while the bot was offline\.$/,
+			/\n> hydrate\n-# You set it <t:TIME:R> in <#<channel:config>>\.\n-# Sent late\. This reminder was due <t:TIME:R>, while inter·punct was offline\.$/,
 		);
 	}, 60_000);
 

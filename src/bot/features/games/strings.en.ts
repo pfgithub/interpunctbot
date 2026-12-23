@@ -34,13 +34,15 @@ export const en = defineCatalog({
 
 ### How to play
 1. Use {Slash|play}. Pick a game, and who to play against if you want someone in particular, then press Start.
-2. {Interpunct} posts the game in the channel with Join and Cancel buttons (and Rules for most games). If you picked someone, only they can join, and they get a ping.
-3. Take turns pressing the buttons on the board. The game says whose turn it is, and in small print what a press does. Only the player whose turn it is can move, but either player can give up at any time.
+2. {Interpunct} posts the game in the channel with Join and Cancel buttons. If you picked someone, only they can join, and they get a ping.
+3. Take turns pressing the buttons on the board. The game says whose turn it is, and in small print what a press does. Only the player whose turn it is can move, but either player can give up at any time from the ⋯ menu.
 4. When the game is over, it says who won and why. Either player can press Rematch to challenge the other again.
+
+Every lobby and board has the game's rules at the bottom. Press Rules to open them. Only you see them open.
 
 To challenge someone straight from the member list or a message of theirs, right-click their name (on a phone, hold it), then Apps → **Challenge to a game**: the same picker, with them as the opponent.
 
-Before anyone joins, the member who started the game (or the member they picked) can press Cancel. To try a game alone, pick yourself as the opponent.
+Before anyone joins, the member who started the game (or the member they picked) can press Cancel. A game that was canceled, or that nobody joined in time, has Post again to start it over. To try a game alone, pick yourself as the opponent.
 
 A game keeps working for 90 days after its last button press. After that, its buttons say they stopped working.
 
@@ -58,8 +60,7 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 - "It's @member's turn." → Wait for the other player to move.
 - "Only @member and @member can play this game." → The game is theirs. Start your own with {Slash|play}.
 - "… challenged …, so only they can join." → The game is for someone else. Start your own with {Slash|play}.
-- "Fun commands and games are turned off on this server." → Ask an admin to turn games on in {Command|settings} → General.
-- Goi needs Use External Emojis in the channel.`,
+- "Fun commands and games are turned off on this server." → Ask an admin to turn games on in {Command|settings} → General.`,
 		more: `### Two-player games
 {CmdSummary|tictactoe}
 {CmdSummary|connect4}
@@ -85,12 +86,12 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 			"Start a game in this channel: pick the game and who to play against.",
 		args: {
 			game: "The game to play",
-			opponent: "Who to play against; leave it out so anyone can join",
+			opponent: "Who to play against, or leave it out so anyone can join",
 			word: "Random word only: your own word instead of a random one, for 5 trophies",
 		},
 		/** a two-player game you can't play against yourself, with you as the opponent */
 		forTwo: (game: Plain | string) =>
-			plain`${game} is for two: pick someone else, or leave opponent out so anyone can join.`,
+			plain`${game} is for two. Pick someone else, or leave opponent out so anyone can join.`,
 		/** an opponent for a game played alone */
 		forOne: (game: Plain | string) =>
 			plain`${game} is for one player, so leave opponent out.`,
@@ -103,11 +104,13 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		/** the picker once its game is posted */
 		started: (game: Plain | string) =>
 			md`### Play a game\nStarted ${game} in this channel.`,
+		/** the link to the game the picker started */
+		goToGame: "Go to the game",
 		/** the picker opened by Challenge to a game (right-click a member, Apps) */
 		challenge: (opponent: Text) =>
 			md`### Challenge ${opponent}\nPick a game, then Start to post it in this channel.`,
 		// prettier-ignore
-		notBots: md`Bots can't play games: challenge a member.`,
+		notBots: md`Bots can't play games. Challenge a member instead.`,
 		pickGame: "Pick a game",
 		anyoneCanJoin: "Anyone can join",
 		start: "Start",
@@ -119,21 +122,24 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 	},
 	/** what every game shares: its buttons, its message and its answers */
 	shared: {
+		/** the label of the part with a game's rules */
 		rules: "Rules",
-		giveUp: "Give Up",
+		/** in the board's ⋯ menu */
+		giveUp: "Give up",
 		rematch: "Rematch",
+		/** the link to the rematch, once it is posted */
+		goToRematch: "Go to the rematch",
 		/** a game's name above its message */
 		heading: (title: Plain) => md`### ${title}`,
 		/** a line in small print */
 		small: (text: string | Text | Plain) => md`-# ${text}`,
+		/** a rematch posted before games kept its link */
 		// prettier-ignore
 		rematchPosted: md`-# A rematch was posted below.`,
 		/** when the last move was made, as Discord's "2 hours ago" */
 		lastMove: (at: Text) => md`-# Last move ${at}`,
 		// prettier-ignore
 		over: md`This game is over.`,
-		/** the link under a game's rules */
-		moreHelp: "More Help",
 	},
 	/** the Give Up confirmation, which only its presser sees (shared/forfeit.ts) */
 	forfeit: {
@@ -150,15 +156,14 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		claimed: md`You claimed the win.`,
 		cantClaim: "The other player moved since, so the game goes on.",
 		noGame: "This game no longer exists.",
-		changed: "The game changed while you pressed: try again.",
+		changed: "The game changed while you pressed. Try again.",
 	},
 	/** how every two-player game starts: its lobby */
 	lobby: {
 		join: "Join",
 		cancel: "Cancel",
-		/** the lobby's message: the game's name, who is in it, and how to win */
-		view: (title: Plain, who: Text, goal: Plain) =>
-			md`### ${title}\n${who}\n-# ${goal}`,
+		/** the lobby's message: the game's name and who is in it */
+		view: (title: Plain, who: Text) => md`### ${title}\n${who}`,
 		wantsToPlay: (host: Text) =>
 			md`${host} wants to play. Anyone can join.`,
 		challenges: (host: Text, invited: Text) =>
@@ -174,6 +179,10 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 			md`Nobody joined in time, so this game closed. To start a game of your own, use ${play}.`,
 		canceledBy: (title: Plain | string, by: Text) =>
 			md`### ${title}\nCanceled by ${by}.`,
+		/** on a closed lobby: a new one, which anyone can join */
+		postAgain: "Post again",
+		/** the link to the lobby Post again opened */
+		goToNew: "Go to the new game",
 		onlyHostCancels: (host: Text) => md`Only ${host} can cancel.`,
 		onlyEitherCancels: (host: Text, invited: Text) =>
 			md`Only ${host} or ${invited} can cancel.`,
@@ -182,7 +191,7 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 			md`${host} challenged ${invited}, so only they can join.`,
 		/** the host's Join on a game you can't play against yourself */
 		forTwo: (title: string) =>
-			md`Wait for someone else to join: ${title.toLowerCase()} is for two.`,
+			md`Wait for someone else to join. ${title} is for two players.`,
 		alreadyIn: "You are already in the game.",
 		playAgainstYourself: "Play against yourself",
 		// the answers to someone who isn't playing
@@ -243,10 +252,12 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		goal: "Get three in a row.",
 		about: "Three in a row on a 3×3 board.",
 		hint: "Press an empty square to put your mark there.",
+		// prettier-ignore
+		rules: md`- Take turns putting your mark on an empty square.\n- Three of your marks in a row (across, down or diagonally) win.\n- A full board with no three in a row is a tie.`,
 		taken: "That square is taken.",
 		docs: {
 			description:
-				"Start a game of tic tac toe against another member. Get three in a row (across, down or diagonally) to win; a full board with no three in a row is a tie. The text command also answers to ttt and tic tac toe.",
+				"Start a game of tic tac toe against another member. Get three in a row (across, down or diagonally) to win. A full board with no three in a row is a tie. The text command also answers to ttt and tic tac toe.",
 			examples: ["tictactoe"],
 		},
 	},
@@ -255,9 +266,8 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		goal: "Get four in a row, in any direction.",
 		about: "Drop pieces, get four in a row.",
 		hint: "Press a column's number to drop your piece into it.",
-		/** the Rules answer */
 		// prettier-ignore
-		rules: md`Try to get 4 in a row in any direction, including diagonal.`,
+		rules: md`- Take turns dropping a piece into a column. It falls to the lowest empty space.\n- Four of your pieces in a row (across, down or diagonally) win.\n- A full board with no four in a row is a tie.`,
 		docs: {
 			description:
 				"Start a game of connect 4 against another member. Press a column number to drop your piece. Get 4 in a row in any direction, including diagonally, to win.",
@@ -273,12 +283,11 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 			"Press an arrow to move the piece, or another number to pick another piece.",
 		hintPick:
 			"Press a piece's number to pick it, then an arrow to move it.",
-		/** the Rules answer */
 		// prettier-ignore
-		rules: md`Try to capture all your opponent's pieces.`,
+		rules: md`- Pieces move one square diagonally forward, onto an empty square.\n- Jump over the other player's piece onto the empty square behind it to capture it. A piece that can jump has to, and it keeps jumping while it can.\n- A piece that reaches the far side becomes a king, which also moves backward.\n- Capture every piece of the other player to win.`,
 		docs: {
 			description:
-				"Start a game of checkers against another member. Capture all your opponent's pieces to win. On your turn, press the number of the piece to move, then an arrow for the direction. The Rules button links to the full rules.",
+				"Start a game of checkers against another member. Capture all your opponent's pieces to win. On your turn, press the number of the piece to move, then an arrow for the direction. The rules are at the bottom of the game.",
 		},
 	},
 	ultimateTicTacToe: {
@@ -291,9 +300,8 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		hintPickSquareOrBack:
 			"Press a square's number to play in the board outlined in yellow. Other board picks another one.",
 		otherBoard: "Other board",
-		/** the Rules answer */
 		// prettier-ignore
-		rules: md`- On your turn, select which board to play on (if you have a choice) and then play your x/o.\n- When you get 3 in a row on a small board, you win that board.\n- To win the game, win 3 small boards in a row (up/down, left/right, or diagonal)\n- The square you play on determines which board your opponent must play on next.`,
+		rules: md`- On your turn, pick the board to play in (when you have a choice), then a square on it.\n- Three in a row on a small board wins that board.\n- Three won boards in a row (across, down or diagonally) win the game.\n- The square you play on decides which board the other player plays in next.`,
 		docs: {
 			description:
 				"Start a game of ultimate tic tac toe: nine small boards inside one big one. On your turn, pick a board (if you have a choice), then a square on it. Three in a row on a small board wins that board, and three won boards in a row win the game. The square you play on decides which board your opponent plays on next. The text command also answers to uttt and ultimate tic tac toe. [Full rules with pictures](https://mathwithbaddrawings.com/2013/06/16/ultimate-tic-tac-toe/)",
@@ -304,9 +312,8 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		goal: "Get three in a row on a board without edges.",
 		about: "Tic tac toe on a board without edges.",
 		hint: "Press an empty square in the middle to put your mark there. Your mark becomes the middle of the next move.",
-		/** the Rules answer */
 		// prettier-ignore
-		rules: md`Try to get three in a row. The place you go becomes the center for next turn.`,
+		rules: md`- Take turns putting your mark in the 3×3 area in the middle.\n- The square you play on becomes the middle of the next move, so the board never runs out.\n- Three of your marks in a row win.\n- A middle with no empty square left is a tie.`,
 		cantPlayThere: "You can't play on that tile.",
 		docs: {
 			description:
@@ -319,28 +326,23 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		goal: "Move the ball one step at a time and get it to your end.",
 		about: "Move the ball one line at a time to your end.",
 		hint: "Press an arrow to move the ball along a new line. A point that has a line already gives you another move.",
-		/** the Rules answer: its heading, who plays toward which end, and the rules */
 		// prettier-ignore
-		rulesTitle: md`== **Paper Soccer** ==`,
-		top: (player: Text) =>
-			md`⬆️ ${player} wins by getting the ball to the **top** of the screen.`,
-		bottom: (player: Text) =>
-			md`⬇️ ${player} wins by getting the ball to the **bottom** of the screen.`,
-		// prettier-ignore
-		rules: md`You cannot move across a line that has already been drawn.\nIf the location you move to already has a line, you get to keep going.\nIf you get the ball stuck, your opponent wins.`,
+		rules: md`- Take turns moving the ball one step, along a line that isn't drawn yet.\n- Landing on a point that already has a line gives you another move.\n- ⬆️ wins by getting the ball to the top end, ⬇️ to the bottom end. The arrows beside the players' names say who is which.\n- If you get the ball stuck, the other player wins.`,
 		docs: {
 			description:
-				"Start a game of paper soccer against another member. Move the ball one step at a time with the arrow buttons. One player wins by reaching the top of the board, the other the bottom; the Rules button says who plays toward which end. You can't move along a line that's already drawn. Landing where a line already is gives you another move, and getting the ball stuck loses. The text command also answers to paper football, soccer and football.",
+				"Start a game of paper soccer against another member. Move the ball one step at a time with the arrow buttons. One player wins by reaching the top of the board, the other the bottom. The arrow beside each player's name says which end they play toward. You can't move along a line that's already drawn. Landing where a line already is gives you another move, and getting the ball stuck loses. The text command also answers to paper football, soccer and football.",
 		},
 	},
 	circleGame: {
 		title: "Circle Game",
 		goal: "Take circles from one row in turn. Whoever takes the last one wins.",
-		about: "Take circles in turn; take the last one to win.",
-		hint: "Take circles from one row: a button's number is how many it takes. Whoever takes the last circle wins.",
+		about: "Take circles in turn. Whoever takes the last one wins.",
+		hint: "Take circles from one row. A button's number is how many it takes.",
+		// prettier-ignore
+		rules: md`- Take turns taking circles from one row, as many as you like.\n- A button's number is how many circles it takes.\n- Whoever takes the last circle wins.`,
 		docs: {
 			description:
-				"Start a circle game: take turns removing circles, and whoever takes the last one wins. The board has rows of 1 to 5 circles. On your turn, take circles from one row: the number on a button is how many you take. The text command also answers to circle game.",
+				"Start a circle game against another member. Take turns removing circles, and whoever takes the last one wins. The board has rows of 1 to 5 circles. On your turn, take circles from one row. The number on a button is how many you take. The text command also answers to circle game.",
 			examples: ["circlegame"],
 		},
 	},
@@ -348,9 +350,8 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		title: "Battleship",
 		goal: "Sink the other player's ships before they sink yours.",
 		about: "Hide your ships and sink theirs.",
-		/** the Rules answer */
 		// prettier-ignore
-		rules: md`Each player places five ships on their own board, which only they see, then presses Ready.\nThen you take turns firing at the other player's board: pick a letter and a number, then press Fire!\nHit every square of a ship to sink it. Sink all five ships to win.`,
+		rules: md`- Each player places five ships on their own board, which only they see, then presses Ready.\n- Then take turns firing at the other player's board. Pick a letter and a number, then press Fire!\n- Hit every square of a ship to sink it. Sink all five ships to win.`,
 		/** the ships of a fleet, by their number */
 		ships: {
 			1: "Carrier",
@@ -360,8 +361,8 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 			5: "Destroyer",
 		},
 		// the public message
-		ready: (player: Text) => md`${player}: ready`,
-		placing: (player: Text) => md`${player}: placing ships`,
+		ready: (player: Text) => md`${player} is ready.`,
+		placing: (player: Text) => md`${player} is placing ships.`,
 		shipsLeft: (a: Text, aLeft: number, b: Text, bLeft: number) =>
 			md`Ships left: ${a} ${aLeft}, ${b} ${bLeft}`,
 		// prettier-ignore
@@ -374,13 +375,13 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		// prettier-ignore
 		bothReady: md`Both players are ready.`,
 		missed: (player: Text, square: string) =>
-			md`${player} fired at ${square}: miss.`,
+			md`${player} fired at ${square} and missed.`,
 		hit: (player: Text, square: string) =>
-			md`${player} fired at ${square}: hit!`,
+			md`${player} fired at ${square} and hit!`,
 		sank: (player: Text, square: string, ship: Plain | string) =>
-			md`${player} fired at ${square}: hit and sank the ${ship}!`,
+			md`${player} fired at ${square} and sank the ${ship}!`,
 		sankLast: (player: Text, square: string, ship: Plain | string) =>
-			md`${player} fired at ${square}: hit and sank the ${ship}, the last ship!`,
+			md`${player} fired at ${square} and sank the ${ship}, the last ship!`,
 		// a player's own board
 		// prettier-ignore
 		yourBoardTitle: md`**Your board**`,
@@ -395,18 +396,24 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 			md`Ready. Waiting for ${opponent} to place their ships.`,
 		/** the ships still to place, by name */
 		placeShips: (left: readonly (Plain | string)[]) =>
-			md`Place your ships: pick a letter and a number, then Place Ship. Left: ${joinPlain(left, ", ")}`,
+			md`Pick a letter and a number, then press Place ship.\nStill to place: ${joinPlain(left, ", ")}.`,
+		/** after Place ship */
 		// prettier-ignore
-		allPlaced: md`Every ship is placed: press Ready.`,
+		pickShip: md`Pick a ship, then an arrow for the way it goes from the square.`,
+		/** their board, before the game starts */
+		// prettier-ignore
+		placeOnYours: md`Go to your board to place your ships.`,
+		// prettier-ignore
+		allPlaced: md`Every ship is placed. Press Ready.`,
 		waitingToFire: (opponent: Text) => md`Waiting for ${opponent} to fire.`,
 		// prettier-ignore
-		yourTurnTheirs: md`Your turn: pick a letter and a number on their board, then Fire!`,
+		yourTurnTheirs: md`It's your turn. Pick a letter and a number on their board, then press Fire!`,
 		// prettier-ignore
-		yourTurnMine: md`Your turn: go to their board to fire.`,
-		back: "< Back",
+		yourTurnMine: md`It's your turn. Go to their board to fire.`,
+		back: "‹ Back",
 		goToTheirs: "Go to their board",
 		goToYours: "Go to your board",
-		placeShip: "Place Ship",
+		placeShip: "Place ship",
 		readyButton: "Ready",
 		fire: "Fire!",
 		refresh: "↻ Refresh",
@@ -417,20 +424,23 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		alreadyFired: "You already fired there.",
 		noGame: "This game no longer exists.",
 		notYourBoard: "This isn't your board.",
-		changed: "The game changed while you pressed: try again.",
+		changed: "The game changed while you pressed. Try again.",
 		/** the boards posted before the game could be played */
 		notYourGame: "This isn't your game.",
 		docs: {
 			description:
 				"Start a game of battleship against another member: sink their ships before they sink yours. The text command also answers to bs.",
 			extendedDescription:
-				"### How to play\n1. After someone joins, press Your board on the game. Only you see your board.\n2. Place each ship: pick a letter and a number, then press Place Ship.\n3. Press Ready.\n4. Take turns firing at the other player's board: pick a letter and a number, then press Fire!\n\nThe game message shows whose turn it is and what each shot hit, never where the ships are.\n\n### Common problems\n- Your board doesn't show the other player's last shot → press ↻ Refresh: only you see your board, so {Interpunct} can't update it until you press a button on it.",
+				"### How to play\n1. After someone joins, press Your board on the game. Only you see your board.\n2. Place each ship. Pick a letter and a number, press Place ship, then pick the ship and the way it goes.\n3. Press Ready.\n4. Take turns firing at the other player's board. Pick a letter and a number, then press Fire!\n\nThe game message shows whose turn it is and what each shot hit, never where the ships are.\n\n### Common problems\n- Your board doesn't show the other player's last shot → press ↻ Refresh. Only you see your board, so {Interpunct} can't update it until you press a button on it.",
 			examples: ["battleship"],
 		},
 	},
 	rockPaperScissors: {
 		title: "Rock Paper Scissors",
-		about: "Both pick at once; the picks show when both are in.",
+		goal: "Pick what beats the other player's pick.",
+		about: "Both pick at once. The picks show when both are in.",
+		// prettier-ignore
+		rules: md`- Both players pick rock, paper or scissors. Picks stay hidden until both have picked, and can't be changed.\n- Rock beats scissors, scissors beat paper, and paper beats rock.\n- The same pick is a tie.`,
 		/** each pick's button, and its name in a sentence */
 		choices: {
 			rock: { label: "Rock", name: "rock" },
@@ -440,8 +450,8 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		/** a player's line: who, and whether they picked (never what) */
 		player: (n: number, player: Text, picked: boolean) =>
 			picked
-				? md`Player ${n}: ${player}, has picked`
-				: md`Player ${n}: ${player}, has not picked yet`,
+				? md`Player ${n}: ${player} has picked.`
+				: md`Player ${n}: ${player} hasn't picked yet.`,
 		// prettier-ignore
 		nobodyYet: md`Player 2: nobody yet. Pick to join.`,
 		invited: (player: Text) => md`Player 2: ${player}, pick to join.`,
@@ -459,15 +469,15 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 			md`You already picked ${choice}. Picks can't be changed.`,
 		docs: {
 			description:
-				"Start a game of rock paper scissors; the first member to pick plays against you. Both players pick rock, paper or scissors with the buttons. Picks stay hidden until both players have picked, and you can't change yours. You need a second member: you can't play against yourself. It works even when fun is turned off in {Command|settings}. The text command also answers to rps.",
+				"Start a game of rock paper scissors. The first member to pick plays against you. Both players pick rock, paper or scissors with the buttons. Picks stay hidden until both players have picked, and you can't change yours. You need a second member, since you can't play against yourself. It works even when fun is turned off in {Command|settings}. The text command also answers to rps.",
 		},
 	},
 	trivia: {
 		title: "Trivia",
-		about: "A question for the whole channel; press your answer before the time is up.",
+		about: "A question for the whole channel. Press your answer before the time is up.",
 		/** the question's category and difficulty (opentdb.com's words) */
 		source: (category: Text, difficulty: Text) =>
-			md`-# ${category} · ${difficulty} · from <https://opentdb.com/>`,
+			md`-# ${category} · ${difficulty} · from [Open Trivia Database](<https://opentdb.com/>)`,
 		head: (source: Text, question: Text) =>
 			md`### Trivia\n${source}\n**${question}**`,
 		/** `at`: when the answers close, in seconds since 1970 */
@@ -488,7 +498,8 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		winners: (winners: Text) => md`🏆 ${winners} got it right.`,
 		// prettier-ignore
 		nobody: md`Nobody got it right.`,
-		another: (play: Text) => md`-# For another question, use ${play}.`,
+		/** under a question's result */
+		another: "Another question",
 		noQuestion:
 			"Couldn't get a trivia question right now. Try again in a few seconds.",
 		closed: (play: Text) =>
@@ -500,7 +511,7 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		changed: (pick: Text) => md`You changed your pick to ${pick}.`,
 		docs: {
 			description:
-				"Ask a multiple-choice trivia question; press your answer within 20 seconds. Questions come from opentdb.com. Anyone in the channel can answer with the answer buttons. Only you see what you picked, and pressing another answer changes it. When the time is up, {Interpunct} shows the correct answer, how many picked each answer, and everyone who got it right, fastest first.",
+				"Ask a multiple-choice trivia question, and press your answer within 20 seconds. Questions come from opentdb.com. **Another question** under the answer asks the next one. Anyone in the channel can answer with the answer buttons. Only you see what you picked, and pressing another answer changes it. When the time is up, {Interpunct} shows the correct answer, how many picked each answer, and everyone who got it right, fastest first.",
 			extendedDescription:
 				'### Common problems\n- "This question has closed." → The time was up, or {Interpunct} restarted. Start another question.\n- "Couldn\'t get a trivia question right now. Try again in a few seconds." → wait a few seconds: opentdb.com limits how often it answers.',
 			examples: ["trivia"],
@@ -527,24 +538,24 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		/** the picture's alt text */
 		picture: "The word to type",
 		typedFirst: (player: Text, word: Text, ms: number) =>
-			md`🏆 ${player} typed **${word}** first, in ${seconds(ms)} seconds, and gets a trophy.`,
+			ms < 100
+				? md`🏆 ${player} typed **${word}** first, in under 0.1 seconds, and gets a trophy.`
+				: md`🏆 ${player} typed **${word}** first, in ${seconds(ms)} seconds, and gets a trophy.`,
 		theirTrophies: (n: number) =>
 			md`-# Their trophies in this server: ${trophyCount(n)}`,
 		nobody: (word: Text) =>
-			md`Time's up: the word was **${word}**. Nobody typed it in time, so inter·punct gets the trophy.`,
+			md`Time's up. The word was **${word}**, and nobody typed it in time, so inter·punct gets the trophy.`,
 		myTrophies: (n: number) =>
 			md`-# inter·punct's trophies in this server: ${trophyCount(n)}`,
 		docs: {
 			description:
-				"Post a random word as an image; the first member to type it wins a trophy. You have 10 seconds, and capitalization doesn't matter. The message says when the time is up. {Interpunct} answers under the picture with who typed it first, or, if nobody typed it in time, with the word, and wins the trophy itself. Trophies are counted per server. A member with 5 trophies can spend them to choose the word: {Slash|play} with the game Random Word and a word (slash only, so nobody sees the word first). The text command also answers to rw, randword and random word.",
+				"Post a random word as an image. The first member to type it wins a trophy. You have 10 seconds, and capitalization doesn't matter. The message says when the time is up. {Interpunct} answers under the picture with who typed it first, or, if nobody typed it in time, with the word, and wins the trophy itself. Trophies are counted per server. A member with 5 trophies can spend them to choose the word: {Slash|play} with the game Random Word and a word (slash only, so nobody sees the word first). The text command also answers to rw, randword and random word.",
 			examples: ["randomword"],
 		},
 	},
 	gettingOverIt: {
 		title: "Getting Over It",
 		about: "Climb a mountain on your own, one random step at a time.",
-		/** what the bot needs Use External Emojis for */
-		play: "play goi",
 		climbs: (player: Text) =>
 			md`-# ${player} climbs: press an arrow to move.`,
 		/** a stored game's level that goi.json doesn't have */
@@ -553,9 +564,7 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		yourOwn: (play: Text) => md`To start your own, use ${play}.`,
 		docs: {
 			description:
-				"Play a text version of Getting Over It with Bennett Foddy on your own. Press the arrows to climb. Each move has a random outcome, and the last five things that happened show on the message. Only the member who started the game can press its buttons; the game names them. {Interpunct} needs Use External Emojis in the channel.",
-			extendedDescription:
-				'### Common problems\n- "inter·punct needs the Use External Emojis permission in this channel to play goi" → give {Interpunct} Use External Emojis in that channel.',
+				"Play a text version of Getting Over It with Bennett Foddy on your own. Press the arrows to climb. Each move has a random outcome, and the last five things that happened show on the message. Only the member who started the game can press its buttons, and the game names them.",
 			examples: ["goi"],
 		},
 	},
@@ -571,7 +580,7 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 		nothingToCalculate: "There is nothing to calculate.",
 		docs: {
 			description:
-				"Open a calculator you use with buttons. It does + - × ÷ and powers (xʸ); ± changes the sign, ⌫ deletes a digit and AC clears. From {Slash|play}, only you see it; the text command posts it in the channel, and only you can press its buttons.",
+				"Open a calculator you use with buttons. It does + - × ÷ and powers (xʸ). ± changes the sign, ⌫ deletes a digit and AC clears. From {Slash|play}, only you see it. The text command posts it in the channel, and only you can press its buttons.",
 			examples: ["calculator"],
 		},
 	},

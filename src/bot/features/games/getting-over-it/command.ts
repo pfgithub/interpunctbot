@@ -7,8 +7,6 @@ export const gettingOverItCommand: GameCommand = {
 	docs: {
 		path: "/help/fun/goi",
 		description: (t) => t.games.gettingOverIt.docs.description,
-		extendedDescription: (t) =>
-			t.games.gettingOverIt.docs.extendedDescription,
 		examples: (t) => t.games.gettingOverIt.docs.examples,
 	},
 };

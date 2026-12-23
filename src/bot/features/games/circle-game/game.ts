@@ -7,16 +7,18 @@ import { GAME_KINDS } from "../shared/kinds";
 import { element, fixedText } from "../../../framework";
 import {
 	type Game,
+	GAME_ACCENT,
 	GAME_USAGE_KEY,
 	GAME_OPENED_BY,
 	buttonNameCodec,
+	giveUpMenu,
 	type GameUpdate,
 	notDrawn,
 	markOfSeat,
 	seatOfMark,
 	otherMark,
 } from "../shared/game";
-import { gameButton, giveUpButton } from "../shared/buttons";
+import { gameButton } from "../shared/buttons";
 import {
 	forfeitPress,
 	joining,
@@ -28,6 +30,8 @@ import {
 	type Joining,
 	type SharedLobby,
 	type Stage,
+	canceledStage,
+	lobbyRules,
 	overStage,
 } from "../shared/lobby";
 import { buttonName, pairOf } from "../shared/button-names";
@@ -52,18 +56,21 @@ export type CircleGameState =
 			lines: Circle[][];
 			player: "O" | "X";
 			players: { O: string; X: string };
-			/** a rematch was posted */
-			rematch?: true;
+			/** a rematch was posted: the link to it (true: posted before links were kept) */
+			rematch?: true | string;
 	  }
-	| { mode: "canceled"; by?: string; expired?: true };
+	| { mode: "canceled"; by?: string; expired?: true; reposted?: string };
 
 const STYLE = { " ": "secondary", X: "primary", O: "accept" } as const;
 /** The colour each player's taken circles show in (STYLE). */
 const COLOR = { X: "🟦", O: "🟩" } as const;
+/** The bar's colour while it's each player's move. */
+const ACCENT = { X: GAME_ACCENT.blue, O: GAME_ACCENT.green } as const;
 
 export const circleGameLobby: SharedLobby<CircleGameState> = {
 	title: (t) => t.games.circleGame.title,
 	goal: (t) => t.games.circleGame.goal,
+	rules: (t) => t.games.circleGame.rules,
 	open: (seat) => ({
 		mode: "joining",
 		...joining(seat),
@@ -125,7 +132,7 @@ export const circleGame: Game<CircleGameState> = element({
 						},
 					),
 				),
-				...(y === 0 && !state.over ? [giveUpButton(t)] : []),
+				...(y === 0 && !state.over ? [giveUpMenu(t)] : []),
 			];
 		});
 		return boardMessage(
@@ -139,6 +146,9 @@ export const circleGame: Game<CircleGameState> = element({
 				]),
 				hint: t.games.circleGame.hint,
 				...(state.moved !== undefined && { moved: state.moved }),
+				...(!state.over && { turnColor: ACCENT[state.player] }),
+				won: true,
+				rules: lobbyRules(t, circleGameLobby),
 			},
 			stage,
 			rows,
@@ -203,8 +213,7 @@ export function circleGameStage(
 	state: CircleGameState,
 ): Stage<CircleGameState> {
 	if (state.mode === "joining") return { is: "joining", seat: seatOf(state) };
-	if (state.mode === "canceled")
-		return { is: "canceled", by: state.by, expired: state.expired };
+	if (state.mode === "canceled") return canceledStage(state);
 	if (!state.over) return { is: "playing" };
 	return overStage(state, [state.players.X, state.players.O]);
 }

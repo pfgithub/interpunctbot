@@ -5,13 +5,14 @@ exports[`games in progress, as stored > draw the board in a box with whose turn 
   "circle game, O to move": {
     "layout": [
       {
+        "accent": 2336090,
         "blocks": [
           {
             "text": Text {
               "markdown": "### Circle Game
 It's <@200>'s turn (🟩).
 -# 🟦 <@100> vs 🟩 <@200>
--# Take circles from one row: a button's number is how many it takes. Whoever takes the last circle wins.",
+-# Take circles from one row. A button's number is how many it takes.",
               "pings": {
                 "everyone": false,
                 "roles": [],
@@ -30,10 +31,18 @@ It's <@200>'s turn (🟩).
                 "type": "button",
               },
               {
-                "label": "Give Up",
-                "on": "give_up",
-                "style": "danger",
-                "type": "button",
+                "groups": [
+                  {
+                    "items": [
+                      {
+                        "danger": true,
+                        "label": "Give up",
+                        "on": "give_up",
+                      },
+                    ],
+                  },
+                ],
+                "type": "overflowMenu",
               },
             ],
             "type": "row",
@@ -83,6 +92,30 @@ It's <@200>'s turn (🟩).
             ],
             "type": "row",
           },
+          {
+            "items": [
+              {
+                "blocks": [
+                  {
+                    "text": Text {
+                      "markdown": "- Take turns taking circles from one row, as many as you like.
+- A button's number is how many circles it takes.
+- Whoever takes the last circle wins.",
+                      "pings": {
+                        "everyone": false,
+                        "roles": [],
+                        "users": [],
+                      },
+                    },
+                    "type": "text",
+                  },
+                ],
+                "description": "Take circles from one row in turn. Whoever takes the last one wins.",
+                "label": "Rules",
+              },
+            ],
+            "type": "collapsible",
+          },
         ],
         "type": "container",
       },
@@ -91,6 +124,7 @@ It's <@200>'s turn (🟩).
   "circle game, given up before gaveUp was stored": {
     "layout": [
       {
+        "accent": 15774258,
         "blocks": [
           {
             "text": Text {
@@ -133,6 +167,11 @@ It's <@200>'s turn (🟩).
                 "style": "secondary",
                 "type": "button",
               },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
               {
                 "label": "Rematch",
                 "on": "rematch",
@@ -142,6 +181,30 @@ It's <@200>'s turn (🟩).
             ],
             "type": "row",
           },
+          {
+            "items": [
+              {
+                "blocks": [
+                  {
+                    "text": Text {
+                      "markdown": "- Take turns taking circles from one row, as many as you like.
+- A button's number is how many circles it takes.
+- Whoever takes the last circle wins.",
+                      "pings": {
+                        "everyone": false,
+                        "roles": [],
+                        "users": [],
+                      },
+                    },
+                    "type": "text",
+                  },
+                ],
+                "description": "Take circles from one row in turn. Whoever takes the last one wins.",
+                "label": "Rules",
+              },
+            ],
+            "type": "collapsible",
+          },
         ],
         "type": "container",
       },
@@ -150,6 +213,7 @@ It's <@200>'s turn (🟩).
   "connect 4, yellow to move": {
     "layout": [
       {
+        "accent": 16705372,
         "blocks": [
           {
             "text": Text {
@@ -228,26 +292,46 @@ It's <@200>'s turn (<:e_y:0>).
                 "style": "secondary",
                 "type": "button",
               },
+              {
+                "groups": [
+                  {
+                    "items": [
+                      {
+                        "danger": true,
+                        "label": "Give up",
+                        "on": "give_up",
+                      },
+                    ],
+                  },
+                ],
+                "type": "overflowMenu",
+              },
             ],
             "type": "row",
           },
           {
-            "row": [
+            "items": [
               {
-                "emoji": "<:rules:0>",
+                "blocks": [
+                  {
+                    "text": Text {
+                      "markdown": "- Take turns dropping a piece into a column. It falls to the lowest empty space.
+- Four of your pieces in a row (across, down or diagonally) win.
+- A full board with no four in a row is a tie.",
+                      "pings": {
+                        "everyone": false,
+                        "roles": [],
+                        "users": [],
+                      },
+                    },
+                    "type": "text",
+                  },
+                ],
+                "description": "Get four in a row, in any direction.",
                 "label": "Rules",
-                "on": "rules",
-                "style": "secondary",
-                "type": "button",
-              },
-              {
-                "label": "Give Up",
-                "on": "give_up",
-                "style": "danger",
-                "type": "button",
               },
             ],
-            "type": "row",
+            "type": "collapsible",
           },
         ],
         "type": "container",
@@ -257,6 +341,7 @@ It's <@200>'s turn (<:e_y:0>).
   "infinite tic tac toe, O to move": {
     "layout": [
       {
+        "accent": 14300988,
         "blocks": [
           {
             "text": Text {
@@ -486,13 +571,46 @@ It's <@200>'s turn (O).
           {
             "row": [
               {
-                "label": "Give Up",
-                "on": "give_up",
-                "style": "danger",
-                "type": "button",
+                "groups": [
+                  {
+                    "items": [
+                      {
+                        "danger": true,
+                        "label": "Give up",
+                        "on": "give_up",
+                      },
+                    ],
+                  },
+                ],
+                "type": "overflowMenu",
               },
             ],
             "type": "row",
+          },
+          {
+            "items": [
+              {
+                "blocks": [
+                  {
+                    "text": Text {
+                      "markdown": "- Take turns putting your mark in the 3×3 area in the middle.
+- The square you play on becomes the middle of the next move, so the board never runs out.
+- Three of your marks in a row win.
+- A middle with no empty square left is a tie.",
+                      "pings": {
+                        "everyone": false,
+                        "roles": [],
+                        "users": [],
+                      },
+                    },
+                    "type": "text",
+                  },
+                ],
+                "description": "Get three in a row on a board without edges.",
+                "label": "Rules",
+              },
+            ],
+            "type": "collapsible",
           },
         ],
         "type": "container",
@@ -502,12 +620,13 @@ It's <@200>'s turn (O).
   "tic tac toe, X to move": {
     "layout": [
       {
+        "accent": 5793266,
         "blocks": [
           {
             "text": Text {
               "markdown": "### Tic Tac Toe
-It's <@100>'s turn (X).
--# X <@100> vs O <@200>
+It's <@100>'s turn (<:ttt_x:0>).
+-# <:ttt_x:0> <@100> vs <:ttt_o:0> <@200>
 -# Press an empty square to put your mark there.",
               "pings": {
                 "everyone": false,
@@ -521,7 +640,8 @@ It's <@100>'s turn (X).
             "row": [
               {
                 "disabled": true,
-                "label": "X",
+                "emoji": "<:ttt_x:0>",
+                "label": "​",
                 "on": "T,0,0",
                 "style": "primary",
                 "type": "button",
@@ -551,7 +671,8 @@ It's <@100>'s turn (X).
               },
               {
                 "disabled": true,
-                "label": "O",
+                "emoji": "<:ttt_o:0>",
+                "label": "​",
                 "on": "T,1,1",
                 "style": "success",
                 "type": "button",
@@ -585,19 +706,46 @@ It's <@100>'s turn (X).
                 "style": "secondary",
                 "type": "button",
               },
+              {
+                "groups": [
+                  {
+                    "items": [
+                      {
+                        "danger": true,
+                        "label": "Give up",
+                        "on": "give_up",
+                      },
+                    ],
+                  },
+                ],
+                "type": "overflowMenu",
+              },
             ],
             "type": "row",
           },
           {
-            "row": [
+            "items": [
               {
-                "label": "Give Up",
-                "on": "give_up",
-                "style": "danger",
-                "type": "button",
+                "blocks": [
+                  {
+                    "text": Text {
+                      "markdown": "- Take turns putting your mark on an empty square.
+- Three of your marks in a row (across, down or diagonally) win.
+- A full board with no three in a row is a tie.",
+                      "pings": {
+                        "everyone": false,
+                        "roles": [],
+                        "users": [],
+                      },
+                    },
+                    "type": "text",
+                  },
+                ],
+                "description": "Get three in a row.",
+                "label": "Rules",
               },
             ],
-            "type": "row",
+            "type": "collapsible",
           },
         ],
         "type": "container",
@@ -607,12 +755,13 @@ It's <@100>'s turn (X).
   "tic tac toe, won with the reason as stored": {
     "layout": [
       {
+        "accent": 15774258,
         "blocks": [
           {
             "text": Text {
               "markdown": "### Tic Tac Toe
 🏆 <@100> won: three in a row.
--# X <@100> vs O <@200>",
+-# <:ttt_x:0> <@100> vs <:ttt_o:0> <@200>",
               "pings": {
                 "everyone": false,
                 "roles": [],
@@ -625,21 +774,24 @@ It's <@100>'s turn (X).
             "row": [
               {
                 "disabled": true,
-                "label": "X",
+                "emoji": "<:ttt_x:0>",
+                "label": "​",
                 "on": "T,0,0",
                 "style": "primary",
                 "type": "button",
               },
               {
                 "disabled": true,
-                "label": "X",
+                "emoji": "<:ttt_x:0>",
+                "label": "​",
                 "on": "T,1,0",
                 "style": "primary",
                 "type": "button",
               },
               {
                 "disabled": true,
-                "label": "X",
+                "emoji": "<:ttt_x:0>",
+                "label": "​",
                 "on": "T,2,0",
                 "style": "primary",
                 "type": "button",
@@ -651,14 +803,16 @@ It's <@100>'s turn (X).
             "row": [
               {
                 "disabled": true,
-                "label": "O",
+                "emoji": "<:ttt_o:0>",
+                "label": "​",
                 "on": "T,0,1",
                 "style": "success",
                 "type": "button",
               },
               {
                 "disabled": true,
-                "label": "O",
+                "emoji": "<:ttt_o:0>",
+                "label": "​",
                 "on": "T,1,1",
                 "style": "success",
                 "type": "button",
@@ -696,6 +850,11 @@ It's <@100>'s turn (X).
                 "style": "secondary",
                 "type": "button",
               },
+            ],
+            "type": "row",
+          },
+          {
+            "row": [
               {
                 "label": "Rematch",
                 "on": "rematch",
@@ -704,6 +863,30 @@ It's <@100>'s turn (X).
               },
             ],
             "type": "row",
+          },
+          {
+            "items": [
+              {
+                "blocks": [
+                  {
+                    "text": Text {
+                      "markdown": "- Take turns putting your mark on an empty square.
+- Three of your marks in a row (across, down or diagonally) win.
+- A full board with no three in a row is a tie.",
+                      "pings": {
+                        "everyone": false,
+                        "roles": [],
+                        "users": [],
+                      },
+                    },
+                    "type": "text",
+                  },
+                ],
+                "description": "Get three in a row.",
+                "label": "Rules",
+              },
+            ],
+            "type": "collapsible",
           },
         ],
         "type": "container",
@@ -905,6 +1088,7 @@ exports[`rock paper scissors' stored rows > render as they always have 1`] = `
   "canceled": {
     "layout": [
       {
+        "accent": 8422542,
         "blocks": [
           {
             "text": Text {
@@ -917,6 +1101,17 @@ Canceled by <@200>.",
               },
             },
             "type": "text",
+          },
+          {
+            "row": [
+              {
+                "label": "Post again",
+                "on": "again",
+                "style": "primary",
+                "type": "button",
+              },
+            ],
+            "type": "row",
           },
         ],
         "type": "container",
@@ -940,7 +1135,7 @@ Canceled by <@200>.",
           },
           {
             "text": Text {
-              "markdown": "Player 1: <@100>, has not picked yet
+              "markdown": "Player 1: <@100> hasn't picked yet.
 Player 2: <@200>, pick to join.",
               "pings": {
                 "everyone": false,
@@ -995,6 +1190,30 @@ Player 2: <@200>, pick to join.",
             ],
             "type": "row",
           },
+          {
+            "items": [
+              {
+                "blocks": [
+                  {
+                    "text": Text {
+                      "markdown": "- Both players pick rock, paper or scissors. Picks stay hidden until both have picked, and can't be changed.
+- Rock beats scissors, scissors beat paper, and paper beats rock.
+- The same pick is a tie.",
+                      "pings": {
+                        "everyone": false,
+                        "roles": [],
+                        "users": [],
+                      },
+                    },
+                    "type": "text",
+                  },
+                ],
+                "description": "Pick what beats the other player's pick.",
+                "label": "Rules",
+              },
+            ],
+            "type": "collapsible",
+          },
         ],
         "type": "container",
       },
@@ -1017,7 +1236,7 @@ Player 2: <@200>, pick to join.",
           },
           {
             "text": Text {
-              "markdown": "Player 1: <@100>, has not picked yet
+              "markdown": "Player 1: <@100> hasn't picked yet.
 Player 2: nobody yet. Pick to join.",
               "pings": {
                 "everyone": false,
@@ -1070,6 +1289,30 @@ Player 2: nobody yet. Pick to join.",
             ],
             "type": "row",
           },
+          {
+            "items": [
+              {
+                "blocks": [
+                  {
+                    "text": Text {
+                      "markdown": "- Both players pick rock, paper or scissors. Picks stay hidden until both have picked, and can't be changed.
+- Rock beats scissors, scissors beat paper, and paper beats rock.
+- The same pick is a tie.",
+                      "pings": {
+                        "everyone": false,
+                        "roles": [],
+                        "users": [],
+                      },
+                    },
+                    "type": "text",
+                  },
+                ],
+                "description": "Pick what beats the other player's pick.",
+                "label": "Rules",
+              },
+            ],
+            "type": "collapsible",
+          },
         ],
         "type": "container",
       },
@@ -1078,6 +1321,7 @@ Player 2: nobody yet. Pick to join.",
   "over": {
     "layout": [
       {
+        "accent": 15774258,
         "blocks": [
           {
             "text": Text {
@@ -1123,6 +1367,30 @@ Player 2: nobody yet. Pick to join.",
             ],
             "type": "row",
           },
+          {
+            "items": [
+              {
+                "blocks": [
+                  {
+                    "text": Text {
+                      "markdown": "- Both players pick rock, paper or scissors. Picks stay hidden until both have picked, and can't be changed.
+- Rock beats scissors, scissors beat paper, and paper beats rock.
+- The same pick is a tie.",
+                      "pings": {
+                        "everyone": false,
+                        "roles": [],
+                        "users": [],
+                      },
+                    },
+                    "type": "text",
+                  },
+                ],
+                "description": "Pick what beats the other player's pick.",
+                "label": "Rules",
+              },
+            ],
+            "type": "collapsible",
+          },
         ],
         "type": "container",
       },
@@ -1131,6 +1399,7 @@ Player 2: nobody yet. Pick to join.",
   "over, rematch posted": {
     "layout": [
       {
+        "accent": 8422542,
         "blocks": [
           {
             "text": Text {
@@ -1176,6 +1445,30 @@ Player 2: nobody yet. Pick to join.",
             },
             "type": "text",
           },
+          {
+            "items": [
+              {
+                "blocks": [
+                  {
+                    "text": Text {
+                      "markdown": "- Both players pick rock, paper or scissors. Picks stay hidden until both have picked, and can't be changed.
+- Rock beats scissors, scissors beat paper, and paper beats rock.
+- The same pick is a tie.",
+                      "pings": {
+                        "everyone": false,
+                        "roles": [],
+                        "users": [],
+                      },
+                    },
+                    "type": "text",
+                  },
+                ],
+                "description": "Pick what beats the other player's pick.",
+                "label": "Rules",
+              },
+            ],
+            "type": "collapsible",
+          },
         ],
         "type": "container",
       },
@@ -1198,7 +1491,7 @@ Player 2: nobody yet. Pick to join.",
           },
           {
             "text": Text {
-              "markdown": "Player 1: <@100>, has picked
+              "markdown": "Player 1: <@100> has picked.
 Player 2: nobody yet. Pick to join.",
               "pings": {
                 "everyone": false,
@@ -1251,6 +1544,30 @@ Player 2: nobody yet. Pick to join.",
             ],
             "type": "row",
           },
+          {
+            "items": [
+              {
+                "blocks": [
+                  {
+                    "text": Text {
+                      "markdown": "- Both players pick rock, paper or scissors. Picks stay hidden until both have picked, and can't be changed.
+- Rock beats scissors, scissors beat paper, and paper beats rock.
+- The same pick is a tie.",
+                      "pings": {
+                        "everyone": false,
+                        "roles": [],
+                        "users": [],
+                      },
+                    },
+                    "type": "text",
+                  },
+                ],
+                "description": "Pick what beats the other player's pick.",
+                "label": "Rules",
+              },
+            ],
+            "type": "collapsible",
+          },
         ],
         "type": "container",
       },
@@ -1273,8 +1590,8 @@ Player 2: nobody yet. Pick to join.",
           },
           {
             "text": Text {
-              "markdown": "Player 1: <@100>, has picked
-Player 2: <@200>, has not picked yet",
+              "markdown": "Player 1: <@100> has picked.
+Player 2: <@200> hasn't picked yet.",
               "pings": {
                 "everyone": false,
                 "roles": [],
@@ -1319,6 +1636,30 @@ Player 2: <@200>, has not picked yet",
               },
             ],
             "type": "row",
+          },
+          {
+            "items": [
+              {
+                "blocks": [
+                  {
+                    "text": Text {
+                      "markdown": "- Both players pick rock, paper or scissors. Picks stay hidden until both have picked, and can't be changed.
+- Rock beats scissors, scissors beat paper, and paper beats rock.
+- The same pick is a tie.",
+                      "pings": {
+                        "everyone": false,
+                        "roles": [],
+                        "users": [],
+                      },
+                    },
+                    "type": "text",
+                  },
+                ],
+                "description": "Pick what beats the other player's pick.",
+                "label": "Rules",
+              },
+            ],
+            "type": "collapsible",
           },
         ],
         "type": "container",

@@ -43,8 +43,12 @@ describe("games on the wire", () => {
 		return { guild, general, alice, bob, carol };
 	}
 
-	/** Everything sent since `mark`, normalised. */
-	const wire = (mark: number) => wireSince(t.discord, mark);
+	/**
+	 * Everything sent since `mark`, normalised: to `channel` if given, so another file's
+	 * game (a trivia question closing) isn't counted.
+	 */
+	const wire = (mark: number, channel?: FakeChannel) =>
+		wireSince(t.discord, mark, channel?.id);
 
 	async function text(channel: FakeChannel, user: FakeUser, cmd: string) {
 		const mark = t.discord.mark();
@@ -60,8 +64,8 @@ describe("games on the wire", () => {
 		buttonsOf(rows).some((c) => c.custom_id?.endsWith("|" + name));
 
 	/**
-	 * A two-player game, start to finish as far as a scripted run goes: rules, a cancel
-	 * by someone else, joining your own game and its copy, joining, a move out of turn, a
+	 * A two-player game, start to finish as far as a scripted run goes: a cancel by
+	 * someone else, joining your own game and its copy, joining, a move out of turn, a
 	 * move, giving up, a stale button.
 	 */
 	async function twoPlayerRun(
@@ -73,12 +77,6 @@ describe("games on the wire", () => {
 		const msg = await text(s.general, s.alice, cmd);
 		const start = rowsOf(msg);
 		const startName = (n: string, alt: string) => (has(start, n) ? n : alt);
-		if (has(start, "rules") || has(start, "RULES"))
-			await click(
-				msg,
-				s.carol,
-				idNamed(start, startName("rules", "RULES")),
-			);
 		await click(msg, s.bob, idNamed(start, startName("end", "CANCEL")));
 		const ownJoin = t.discord.clickButton(
 			msg,
@@ -112,7 +110,7 @@ describe("games on the wire", () => {
 			await click(beforeGiveUp, s.bob, idNamed(after, "give_up"));
 		}
 		await click(beforeMove, s.carol, move.custom_id!);
-		return wire(mark);
+		return wire(mark, s.general);
 	}
 
 	const firstEnabled = (pattern: RegExp) => (rows: FlatRow[]) =>
@@ -177,7 +175,7 @@ describe("games on the wire", () => {
 		for (const label of ["=", "1", "÷", "0", "=", "±", "⌫", "xʸ", "AC"]) {
 			await click(msg, s.alice, idOf(msg, label));
 		}
-		expect(wire(mark)).toMatchSnapshot();
+		expect(wire(mark, s.general)).toMatchSnapshot();
 	});
 
 	it("battleship: join, a board, placing a ship", async () => {
@@ -186,7 +184,6 @@ describe("games on the wire", () => {
 		const msg = await text(s.general, s.alice, "ip!battleship");
 		const press = (on: FakeMessage, who: FakeUser, name: string) =>
 			click(on, who, idNamed(rowsOf(on), name));
-		await press(msg, s.carol, "rules");
 		await press(msg, s.bob, "join");
 		const opened = await press(msg, s.alice, "board");
 		const board = t.discord.existingMessage(
@@ -199,7 +196,7 @@ describe("games on the wire", () => {
 		for (const name of ["num,x,2", "num,y,3", "ships", "ship,2", "put,0,1"])
 			await press(board, s.alice, name);
 		await press(board, s.alice, "view");
-		expect(wire(mark)).toMatchSnapshot();
+		expect(wire(mark, s.general)).toMatchSnapshot();
 	});
 
 	it("goi: the start and someone else's press (moves are random)", async () => {
@@ -207,10 +204,10 @@ describe("games on the wire", () => {
 		const mark = t.discord.mark();
 		const msg = await text(s.general, s.alice, "ip!goi");
 		await click(msg, s.bob, idNamed(rowsOf(msg), "GO_up"));
-		expect(wire(mark)).toMatchSnapshot();
+		expect(wire(mark, s.general)).toMatchSnapshot();
 	});
 
-	it("goi without Use External Emojis: ip!goi and /play goi refuse", async () => {
+	it("goi without Use External Emojis: ip!goi and /play goi still play, on the bot's own emojis", async () => {
 		const guild = t.discord.createGuild({
 			botPermissions:
 				P.ViewChannel |
@@ -229,7 +226,7 @@ describe("games on the wire", () => {
 			{ type: 3, name: "game", value: "goi" },
 		]);
 		await t.discord.waitForInteractionResponse(ix);
-		expect(wire(mark)).toMatchSnapshot();
+		expect(wire(mark, general)).toMatchSnapshot();
 	});
 
 	it("/play: every game's slash form answers with the game", async () => {
@@ -250,7 +247,7 @@ describe("games on the wire", () => {
 				{ type: 3, name: "game", value: game },
 			]);
 			await t.discord.waitForInteractionResponse(ix);
-			out[game] = wire(mark);
+			out[game] = wire(mark, s.general);
 		}
 		expect(out).toMatchSnapshot();
 	});
@@ -263,7 +260,7 @@ describe("games on the wire", () => {
 			{ type: 3, name: "word", value: "banana" },
 		]);
 		await t.discord.waitForInteractionResponse(ix);
-		expect(wire(mark)).toMatchSnapshot();
+		expect(wire(mark, s.general)).toMatchSnapshot();
 	});
 
 	it("/play rock_paper_scissors: join, a third player, can't change, the result", async () => {
@@ -284,7 +281,7 @@ describe("games on the wire", () => {
 		await pick(s.alice, "Rock");
 		// compare without the custom_ids
 		const shown = JSON.parse(
-			JSON.stringify(wire(mark)).replace(
+			JSON.stringify(wire(mark, s.general)).replace(
 				/"custom_id":"[^"]*"/g,
 				'"custom_id":"<rps>"',
 			),

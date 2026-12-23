@@ -82,7 +82,7 @@ describe("trivia, randomword and calculator from /play", () => {
 			.toMatchInlineSnapshot(`
 				"inter·punct (alice used /play):
 				  ### Trivia
-				  -# Science & Nature · easy · from <https://opentdb.com/>
+				  -# Science & Nature · easy · from [Open Trivia Database](<https://opentdb.com/>)
 				  **Water?**
 				  Answers close <time>.
 				  -# Press an answer. Only you see what you picked, and you can change it until the time is up.
@@ -110,14 +110,14 @@ describe("trivia, randomword and calculator from /play", () => {
 		expect(post()).toMatchInlineSnapshot(`
 			"inter·punct (edited, alice used /play):
 			  ### Trivia
-			  -# Science & Nature · easy · from <https://opentdb.com/>
+			  -# Science & Nature · easy · from [Open Trivia Database](<https://opentdb.com/>)
 			  **Water?**
 			  ▫️ 🇦 Air · 0
 			  ▫️ 🇧 Salt · 1
 			  ✅ 🇨 Water · 2
 			  ▫️ 🇩 Wine · 0
 			  🏆 @cara and @bob got it right.
-			  -# For another question, use /play."
+			  [Another question]"
 		`);
 	});
 
@@ -149,12 +149,12 @@ describe("trivia, randomword and calculator from /play", () => {
 		const result = await t.discord.waitForCall(
 			(c) =>
 				c.route === ROUTES.postMessage &&
-				/Nobody typed it/.test(c.body.content),
+				/nobody typed it/.test(c.body.content),
 			{ after: mark, timeout: 5_000 },
 		);
 		// the word and the bot's win in one reply to the picture; nothing pings
 		expect(result.body.content).toMatch(
-			/^Time's up: the word was \*\*.+\*\*\. Nobody typed it in time, so inter·punct gets the trophy\.\n-# inter·punct's trophies in this server: 🏆+$/,
+			/^Time's up\. The word was \*\*.+\*\*, and nobody typed it in time, so inter·punct gets the trophy\.\n-# inter·punct's trophies in this server: 🏆+$/,
 		);
 		const message = t.discord
 			.botMessagesIn(session.channel("games"))

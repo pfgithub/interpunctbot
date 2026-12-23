@@ -213,7 +213,10 @@ describe("games posted before the move to elements", () => {
 			[
 			  "### Tic Tac Toe
 			This game is over.
-			-# X <@<user:alice>> vs O <@<user:bob>>",
+			-# <:ttt_x:0> <@<user:alice>> vs <:ttt_o:0> <@<user:bob>>
+			- Take turns putting your mark on an empty square.
+			- Three of your marks in a row (across, down or diagonally) win.
+			- A full board with no three in a row is a tie.",
 			  "### Tic Tac Toe
 			Canceled.",
 			]

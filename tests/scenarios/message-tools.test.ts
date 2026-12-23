@@ -484,7 +484,7 @@ describe("message tools", () => {
 		) {
 			t.discord.deliverGuild(s.guild);
 			if (!msg) {
-				await run(s.general, s.owner, "ip!cube");
+				await run(s.general, s.owner, "ip!snek");
 				msg = t.discord.botMessagesIn(s.general).at(-1)!;
 			}
 			const id = `EDITMSG|${s.general.id}|${msg.id}`;
@@ -1055,6 +1055,15 @@ describe("message tools", () => {
 				  ],
 				  [
 				    "user",
+				    "User info",
+				    null,
+				    [
+				      0,
+				    ],
+				    "",
+				  ],
+				  [
+				    "user",
 				    "Challenge to a game",
 				    null,
 				    [
@@ -1078,7 +1087,7 @@ describe("message tools", () => {
 		it("Edit message on my message opens the modal, and the submit edits", async () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
-			await run(s.general, s.owner, "ip!cube");
+			await run(s.general, s.owner, "ip!snek");
 			const msg = t.discord.botMessagesIn(s.general).at(-1)!;
 			const modal = await apps(msg, s.owner, "Edit message");
 			expect(modal.type).toBe(9);
@@ -1107,7 +1116,7 @@ describe("message tools", () => {
 				s.member,
 				"some **markdown**",
 			);
-			await run(s.general, s.owner, "ip!cube");
+			await run(s.general, s.owner, "ip!snek");
 			const mine = t.discord.botMessagesIn(s.general).at(-1)!;
 			const answers = [
 				await apps(theirs, s.owner, "Edit message"),
@@ -1197,7 +1206,7 @@ describe("message tools", () => {
 			const mod = t.discord.createUser("mod");
 			s.guild.addMember(mod, [modRole]);
 			t.discord.deliverGuild(s.guild);
-			await run(s.general, s.owner, "ip!cube");
+			await run(s.general, s.owner, "ip!snek");
 			const msg = t.discord.botMessagesIn(s.general).at(-1)!;
 			const id = `MSGACT|edit|${s.general.id}|${msg.id}`;
 			const old = t.discord.botMessageWith(s.general, [id]);
@@ -1216,10 +1225,10 @@ describe("message tools", () => {
 	// ---------------------------------------------------------------- old buttons, other servers
 
 	describe("buttons and modals posted before the port", () => {
-		/** A bot message in s.general (ip!cube). */
+		/** A bot message in s.general (ip!snek). */
 		async function botMessage(s: ReturnType<typeof setup>) {
 			t.discord.deliverGuild(s.guild);
-			await run(s.general, s.owner, "ip!cube");
+			await run(s.general, s.owner, "ip!snek");
 			return t.discord.botMessagesIn(s.general).at(-1)!;
 		}
 

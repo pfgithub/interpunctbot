@@ -566,7 +566,7 @@ describe("styles: samples of every message feature", () => {
 		const join = await press(s, ttt, "Join", s.member);
 		expect(join.r.type).toBe(7);
 		expect(texts(ttt).join("\n")).toContain(
-			`It's <@${s.owner.id}>'s turn (X).`,
+			`It's <@${s.owner.id}>'s turn (<:ttt_x:0>).`,
 		);
 
 		// rock paper scissors: another member joins by picking
@@ -574,7 +574,7 @@ describe("styles: samples of every message feature", () => {
 		const joined = await press(s, rps, "Rock", s.member);
 		expect(joined.r.type).toBe(7);
 		expect(texts(rps).join("\n")).toContain(
-			`Player 2: <@${s.member.id}>, has picked`,
+			`Player 2: <@${s.member.id}> has picked.`,
 		);
 	});
 

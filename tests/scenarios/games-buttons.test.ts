@@ -14,6 +14,7 @@ import {
 	idNamed,
 	idOf,
 	labelRows,
+	partsOf,
 	rowsOf,
 	textOf,
 	type FlatRow,
@@ -170,6 +171,11 @@ describe("button games", () => {
 		};
 	}
 
+	/** The colour of a message's first box's bar. */
+	const accentOf = (body: { components?: unknown[] }) =>
+		(body.components as { accent_color?: number }[] | undefined)?.[0]
+			?.accent_color;
+
 	/** A game's status line: whose turn it is, or how it ended. */
 	const statusLine = (text: string) => text.split("\n")[1];
 
@@ -276,7 +282,7 @@ describe("button games", () => {
 				"The other player moved since, so the game goes on.",
 			);
 			expect(t.discord.redact(textOf(g.msg)).split("\n")[1]).toBe(
-				"It's <@<user:alice>>'s turn (X).",
+				"It's <@<user:alice>>'s turn (<:ttt_x:0>).",
 			);
 		});
 
@@ -321,7 +327,20 @@ describe("button games", () => {
 			expect(t.discord.redact(textOf(g.msg))).toBe(
 				"### Connect 4\nNobody joined in time.",
 			);
-			expect(rowsOf(g.msg)).toEqual([]);
+			expect(labelRows(rowsOf(g.msg))).toEqual(["Post again"]);
+			// Post again opens a new lobby by the presser, which the closed one then links to
+			const again = await click(g.msg, s.bob, idNamed(g.msg, "again"));
+			expect(again.type).toBe(7);
+			expect(labelRows(rowsOf(again.data))).toEqual([
+				"Go to the new game",
+			]);
+			const lobby = t.discord.botMessagesIn(s.general).at(-1)!;
+			expect(t.discord.redact(textOf(lobby)).split("\n")[1]).toBe(
+				"<@<user:bob>> wants to play. Anyone can join.",
+			);
+			expect(rowsOf(again.data)[0]!.components[0]!.url).toBe(
+				`https://discord.com/channels/${s.guild.id}/${s.general.id}/${lobby.id}`,
+			);
 		});
 
 		it("a Join after it closed, before the bot closed it, is too late", async () => {
@@ -367,29 +386,31 @@ describe("button games", () => {
 				`
 				"### Connect 4
 				<@<user:alice>> wants to play. Anyone can join.
-				-# Get four in a row, in any direction.
-				-# Closes <t:…:R> if nobody joins."
+				-# Closes <t:…:R> if nobody joins.
+				- Take turns dropping a piece into a column. It falls to the lowest empty space.
+				- Four of your pieces in a row (across, down or diagonally) win.
+				- A full board with no four in a row is a tie."
 			`,
 			);
 			expect(labelRows(g.rows)).toMatchInlineSnapshot(`
 				[
-				  "Join | Cancel | Rules",
+				  "Join | Cancel",
 				]
 			`);
 		});
 
-		it("rules are an ephemeral reply and don't advance the game", async () => {
+		it("the rules are a part at the bottom of the lobby and the board", async () => {
 			const s = setup();
 			const g = await command(s.general, s.alice, "ip!connect4");
-			const r = await click(g.msg, s.carol, idNamed(g.rows, "rules"));
-			expect(r.type).toBe(4);
-			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
-			expect(textOf(r.data)).toMatchInlineSnapshot(
-				`"Try to get 4 in a row in any direction, including diagonal."`,
-			);
-			// the join button still works
+			const rules = {
+				label: "Rules",
+				description: "Get four in a row, in any direction.",
+				text: "- Take turns dropping a piece into a column. It falls to the lowest empty space.\n- Four of your pieces in a row (across, down or diagonally) win.\n- A full board with no four in a row is a tie.",
+			};
+			expect(partsOf(g.msg)).toEqual([rules]);
 			const joined = await click(g.msg, s.bob, idNamed(g.rows, "join"));
 			expect(joined.type).toBe(7);
+			expect(partsOf(joined.data)).toEqual([rules]);
 		});
 
 		it("only the starter can cancel", async () => {
@@ -406,7 +427,9 @@ describe("button games", () => {
 				"### Checkers
 				Canceled by <@<user:alice>>."
 			`);
-			expect(rowsOf(r.data)).toEqual([]);
+			expect(labelRows(rowsOf(r.data))).toEqual(["Post again"]);
+			// grey: nobody plays it
+			expect(accentOf(r.data)).toBe(0x80848e);
 			// the stored message is updated in place
 			expect(textOf(g.msg)).toBe(textOf(r.data));
 		});
@@ -452,8 +475,10 @@ describe("button games", () => {
 				`
 				"### Tic Tac Toe
 				<@<user:alice>> wants to play. Anyone can join.
-				-# Get three in a row.
-				-# Closes <t:…:R> if nobody joins."
+				-# Closes <t:…:R> if nobody joins.
+				- Take turns putting your mark on an empty square.
+				- Three of your marks in a row (across, down or diagonally) win.
+				- A full board with no three in a row is a tie."
 			`,
 			);
 			expect(labelRows(g.rows)).toMatchInlineSnapshot(`
@@ -467,10 +492,13 @@ describe("button games", () => {
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
 				`
 				"### Tic Tac Toe
-				It's <@<user:alice>>'s turn (X).
-				-# X <@<user:alice>> vs O <@<user:bob>>
+				It's <@<user:alice>>'s turn (<:ttt_x:0>).
+				-# <:ttt_x:0> <@<user:alice>> vs <:ttt_o:0> <@<user:bob>>
 				-# Press an empty square to put your mark there.
-				-# Last move <t:…:R>"
+				-# Last move <t:…:R>
+				- Take turns putting your mark on an empty square.
+				- Three of your marks in a row (across, down or diagonally) win.
+				- A full board with no three in a row is a tie."
 			`,
 			);
 			let rows = rowsOf(r.data);
@@ -478,8 +506,7 @@ describe("button games", () => {
 				[
 				  "· | · | ·",
 				  "· | · | ·",
-				  "· | · | ·",
-				  "Give Up",
+				  "· | · | · | ⋯(Give up)",
 				]
 			`);
 
@@ -500,14 +527,18 @@ describe("button games", () => {
 				`
 				"### Tic Tac Toe
 				🏆 <@<user:alice>> won: three in a row.
-				-# X <@<user:alice>> vs O <@<user:bob>>"
+				-# <:ttt_x:0> <@<user:alice>> vs <:ttt_o:0> <@<user:bob>>
+				- Take turns putting your mark on an empty square.
+				- Three of your marks in a row (across, down or diagonally) win.
+				- A full board with no three in a row is a tie."
 			`,
 			);
 			expect(labelRows(rows)).toMatchInlineSnapshot(`
 				[
-				  "X(off) | X(off) | X(off)",
-				  "O(off) | O(off) | ·(off)",
-				  "·(off) | ·(off) | ·(off) | Rematch",
+				  ":ttt_x:(off) | :ttt_x:(off) | :ttt_x:(off)",
+				  ":ttt_o:(off) | :ttt_o:(off) | ·(off)",
+				  "·(off) | ·(off) | ·(off)",
+				  "Rematch",
 				]
 			`);
 
@@ -528,7 +559,7 @@ describe("button games", () => {
 			const r = await click(lobby, s.carol, idNamed(g.rows, "join"));
 			expect(r.type).toBe(7);
 			expect(t.discord.redact(textOf(r.data))).toContain(
-				"It's <@<user:alice>>'s turn (X).",
+				"It's <@<user:alice>>'s turn (<:ttt_x:0>).",
 			);
 			expect(rowsOf(r.data)[0]!.components[0]!.custom_id).toMatch(
 				/^#0#E\|TTT\|[0-9a-z]+\|1\|/,
@@ -573,7 +604,10 @@ describe("button games", () => {
 				`
 				"### Tic Tac Toe
 				🏆 <@<user:bob>> won: <@<user:alice>> gave up.
-				-# X <@<user:alice>> vs O <@<user:bob>>"
+				-# <:ttt_x:0> <@<user:alice>> vs <:ttt_o:0> <@<user:bob>>
+				- Take turns putting your mark on an empty square.
+				- Three of your marks in a row (across, down or diagonally) win.
+				- A full board with no three in a row is a tie."
 			`,
 			);
 		});
@@ -603,8 +637,14 @@ describe("button games", () => {
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
 				"### Tic Tac Toe
 				It's a tie: all spaces filled.
-				-# X <@<user:alice>> vs O <@<user:bob>>"
+				-# <:ttt_x:0> <@<user:alice>> vs <:ttt_o:0> <@<user:bob>>
+				- Take turns putting your mark on an empty square.
+				- Three of your marks in a row (across, down or diagonally) win.
+				- A full board with no three in a row is a tie."
 			`);
+			// grey for a tie; the player to move's colour before it
+			expect(accentOf(r.data)).toBe(0x80848e);
+			expect(accentOf(g.r.data)).toBe(0x5865f2);
 		});
 
 		it("a taken square can't be pressed", async () => {
@@ -613,9 +653,8 @@ describe("button games", () => {
 			const r = await click(g.msg, s.alice, idNamed(g.rows, "T,1,1"));
 			expect(labelRows(rowsOf(r.data))).toEqual([
 				"· | · | ·",
-				"· | X(off) | ·",
-				"· | · | ·",
-				"Give Up",
+				"· | :ttt_x:(off) | ·",
+				"· | · | · | ⋯(Give up)",
 			]);
 		});
 	});
@@ -638,13 +677,15 @@ describe("button games", () => {
 				<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>
 				-# <:e_r:0> <@<user:alice>> vs <:e_y:0> <@<user:bob>>
 				-# Press a column's number to drop your piece into it.
-				-# Last move <t:…:R>"
+				-# Last move <t:…:R>
+				- Take turns dropping a piece into a column. It falls to the lowest empty space.
+				- Four of your pieces in a row (across, down or diagonally) win.
+				- A full board with no four in a row is a tie."
 			`);
 			expect(labelRows(g.rows)).toMatchInlineSnapshot(`
 				[
 				  "1 | 2 | 3 | 4",
-				  "5 | 6 | 7",
-				  "Rules | Give Up",
+				  "5 | 6 | 7 | ⋯(Give up)",
 				]
 			`);
 
@@ -669,9 +710,12 @@ describe("button games", () => {
 				<:e_r:0><:e_y:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>
 				<:e_r:0><:e_y:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>
 				<:e_r:0><:e_y:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>
-				-# <:e_r:0> <@<user:alice>> vs <:e_y:0> <@<user:bob>>"
+				-# <:e_r:0> <@<user:alice>> vs <:e_y:0> <@<user:bob>>
+				- Take turns dropping a piece into a column. It falls to the lowest empty space.
+				- Four of your pieces in a row (across, down or diagonally) win.
+				- A full board with no four in a row is a tie."
 			`);
-			expect(labelRows(rowsOf(r.data))).toEqual(["Rules | Rematch"]);
+			expect(labelRows(rowsOf(r.data))).toEqual(["Rematch"]);
 			expect(
 				(await savedGame(t.bot, rowsOf(r.data))).state.state.status.s,
 			).toBe("winner");
@@ -712,7 +756,10 @@ describe("button games", () => {
 				<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>
 				<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>
 				<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>
-				-# <:e_r:0> <@<user:alice>> vs <:e_y:0> <@<user:bob>>"
+				-# <:e_r:0> <@<user:alice>> vs <:e_y:0> <@<user:bob>>
+				- Take turns dropping a piece into a column. It falls to the lowest empty space.
+				- Four of your pieces in a row (across, down or diagonally) win.
+				- A full board with no four in a row is a tie."
 			`);
 		});
 
@@ -722,13 +769,8 @@ describe("button games", () => {
 			// bob's client still shows the board before alice gave up
 			const playing = t.discord.olderRender(g.msg);
 			const over = await giveUp(g.msg, s.alice);
-			const r = await click(
-				g.msg,
-				s.bob,
-				idNamed(rowsOf(over.data), "rules"),
-			);
-			// rules still work on a finished game
-			expect(r.type).toBe(4);
+			// the rules stay on a finished game
+			expect(partsOf(over.data).map((p) => p.label)).toEqual(["Rules"]);
 			// a stale move button redraws the finished game
 			const stale = await click(playing, s.bob, idOf(g.rows, "3"));
 			expect(stale.type).toBe(7);
@@ -771,12 +813,16 @@ describe("button games", () => {
 				<:rt:0><:et:0><:rC:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>
 				-# <:rt:0> <@<user:alice>> vs <:bt:0> <@<user:bob>>
 				-# Press a piece's number to pick it, then an arrow to move it.
-				-# Last move <t:…:R>"
+				-# Last move <t:…:R>
+				- Pieces move one square diagonally forward, onto an empty square.
+				- Jump over the other player's piece onto the empty square behind it to capture it. A piece that can jump has to, and it keeps jumping while it can.
+				- A piece that reaches the far side becomes a king, which also moves backward.
+				- Capture every piece of the other player to win."
 			`);
 			expect(labelRows(g.rows)).toMatchInlineSnapshot(`
 				[
-				  "↖(off) | ↗(off) | Rules",
-				  "↙(off) | ↘(off) | Give Up",
+				  "↖(off) | ↗(off)",
+				  "↙(off) | ↘(off) | ⋯(Give up)",
 				  "1(off) | 2(off) | 3 | 4(off)",
 				  "5(off) | 6 | 7(off) | 8(off)",
 				  "9 | A(off) | B(off) | C",
@@ -808,7 +854,11 @@ describe("button games", () => {
 				<:rt:0><:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>
 				-# <:rt:0> <@<user:alice>> vs <:bt:0> <@<user:bob>>
 				-# Press a piece's number to pick it, then an arrow to move it.
-				-# Last move <t:…:R>"
+				-# Last move <t:…:R>
+				- Pieces move one square diagonally forward, onto an empty square.
+				- Jump over the other player's piece onto the empty square behind it to capture it. A piece that can jump has to, and it keeps jumping while it can.
+				- A piece that reaches the far side becomes a king, which also moves backward.
+				- Capture every piece of the other player to win."
 			`);
 
 			// bob, whose turn it is, gives up
@@ -824,9 +874,13 @@ describe("button games", () => {
 				<:rt:0><:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>
 				<:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>
 				<:rt:0><:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>
-				-# <:rt:0> <@<user:alice>> vs <:bt:0> <@<user:bob>>"
+				-# <:rt:0> <@<user:alice>> vs <:bt:0> <@<user:bob>>
+				- Pieces move one square diagonally forward, onto an empty square.
+				- Jump over the other player's piece onto the empty square behind it to capture it. A piece that can jump has to, and it keeps jumping while it can.
+				- A piece that reaches the far side becomes a king, which also moves backward.
+				- Capture every piece of the other player to win."
 			`);
-			expect(labelRows(rowsOf(r.data))).toEqual(["Rules | Rematch"]);
+			expect(labelRows(rowsOf(r.data))).toEqual(["Rematch"]);
 		});
 	});
 
@@ -878,14 +932,18 @@ describe("button games", () => {
 				🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨
 				-# ❎ <@<user:alice>> vs 🅾️ <@<user:bob>>
 				-# Press a board's number to pick the board to play in.
-				-# Last move <t:…:R>"
+				-# Last move <t:…:R>
+				- On your turn, pick the board to play in (when you have a choice), then a square on it.
+				- Three in a row on a small board wins that board.
+				- Three won boards in a row (across, down or diagonally) win the game.
+				- The square you play on decides which board the other player plays in next."
 			`);
 			expect(labelRows(g.rows)).toMatchInlineSnapshot(`
 				[
 				  "1 | 2 | 3",
 				  "4 | 5 | 6",
 				  "7 | 8 | 9",
-				  "Other board(off) | Rules | Give Up",
+				  "Other board(off) | ⋯(Give up)",
 				]
 			`);
 
@@ -897,7 +955,7 @@ describe("button games", () => {
 				  "1 | 2 | 3",
 				  "4 | 5 | 6",
 				  "7 | 8 | 9",
-				  "Other board | Rules | Give Up",
+				  "Other board | ⋯(Give up)",
 				]
 			`);
 			r = await click(g.msg, s.alice, idOf(rowsOf(r.data), "1"));
@@ -920,7 +978,11 @@ describe("button games", () => {
 				⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
 				-# ❎ <@<user:alice>> vs 🅾️ <@<user:bob>>
 				-# Press a square's number to play in the board outlined in yellow.
-				-# Last move <t:…:R>"
+				-# Last move <t:…:R>
+				- On your turn, pick the board to play in (when you have a choice), then a square on it.
+				- Three in a row on a small board wins that board.
+				- Three won boards in a row (across, down or diagonally) win the game.
+				- The square you play on decides which board the other player plays in next."
 			`);
 
 			r = await giveUp(g.msg, s.bob);
@@ -940,18 +1002,28 @@ describe("button games", () => {
 				⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛
 				⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛
 				⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
-				-# ❎ <@<user:alice>> vs 🅾️ <@<user:bob>>"
+				-# ❎ <@<user:alice>> vs 🅾️ <@<user:bob>>
+				- On your turn, pick the board to play in (when you have a choice), then a square on it.
+				- Three in a row on a small board wins that board.
+				- Three won boards in a row (across, down or diagonally) win the game.
+				- The square you play on decides which board the other player plays in next."
 			`);
 		});
 
-		it("the rules include a link button", async () => {
+		it("the bar shows the colour of the player to move, then gold for a win", async () => {
 			const s = setup();
-			const g = await command(s.general, s.alice, "ip!uttt");
-			const r = await click(g.msg, s.bob, idNamed(g.rows, "rules"));
-			expect(rowsOf(r.data)[0]!.components[0]).toMatchObject({
-				style: 5,
-				url: "https://interpunct.info/help/fun/ultimatetictactoe",
-			});
+			const g = await startAndJoin(s, "ip!uttt");
+			// x is green, o red, as their marks on the board
+			expect(accentOf(g.r.data)).toBe(0x23a55a);
+			const picked = await click(g.msg, s.alice, idOf(g.rows, "5"));
+			const moved = await click(
+				g.msg,
+				s.alice,
+				idOf(rowsOf(picked.data), "5"),
+			);
+			expect(accentOf(moved.data)).toBe(0xda373c);
+			const over = await giveUp(g.msg, s.bob);
+			expect(accentOf(over.data)).toBe(0xf0b232);
 		});
 	});
 
@@ -995,13 +1067,16 @@ describe("button games", () => {
 				`
 				"### Infinite Tic Tac Toe
 				<@<user:alice>> wants to play. Anyone can join.
-				-# Get three in a row on a board without edges.
-				-# Closes <t:…:R> if nobody joins."
+				-# Closes <t:…:R> if nobody joins.
+				- Take turns putting your mark in the 3×3 area in the middle.
+				- The square you play on becomes the middle of the next move, so the board never runs out.
+				- Three of your marks in a row win.
+				- A middle with no empty square left is a tie."
 			`,
 			);
 			expect(labelRows(g.rows)).toMatchInlineSnapshot(`
 				[
-				  "Join | Cancel | Rules",
+				  "Join | Cancel",
 				]
 			`);
 			let r = await click(g.msg, s.bob, idOf(g.rows, "Join"));
@@ -1022,7 +1097,11 @@ describe("button games", () => {
 				⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
 				-# X <@<user:alice>> vs O <@<user:bob>>
 				-# Press an empty square in the middle to put your mark there. Your mark becomes the middle of the next move.
-				-# Last move <t:…:R>"
+				-# Last move <t:…:R>
+				- Take turns putting your mark in the 3×3 area in the middle.
+				- The square you play on becomes the middle of the next move, so the board never runs out.
+				- Three of your marks in a row win.
+				- A middle with no empty square left is a tie."
 			`);
 			expect(labelRows(rowsOf(r.data))).toMatchInlineSnapshot(`
 				[
@@ -1031,7 +1110,7 @@ describe("button games", () => {
 				  "·(off) | · | · | · | ·(off)",
 				  "·(off) | · | · | · | ·(off)",
 				  "·(off) | ·(off) | ·(off) | ·(off) | ·(off)",
-				  "Give Up",
+				  "⋯(Give up)",
 				]
 			`);
 
@@ -1058,7 +1137,11 @@ describe("button games", () => {
 				⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
 				-# X <@<user:alice>> vs O <@<user:bob>>
 				-# Press an empty square in the middle to put your mark there. Your mark becomes the middle of the next move.
-				-# Last move <t:…:R>"
+				-# Last move <t:…:R>
+				- Take turns putting your mark in the 3×3 area in the middle.
+				- The square you play on becomes the middle of the next move, so the board never runs out.
+				- Three of your marks in a row win.
+				- A middle with no empty square left is a tie."
 			`);
 			const rows = rowsOf(r.data);
 			const notYourTurn = await click(
@@ -1083,7 +1166,7 @@ describe("button games", () => {
 					?.disabled,
 			).toBe(true);
 			// either player can give up
-			expect(buttonsOf(rows).some((b) => b.label === "Give Up")).toBe(
+			expect(buttonsOf(rows).some((b) => b.label === "Give up")).toBe(
 				true,
 			);
 		});
@@ -1182,7 +1265,7 @@ describe("button games", () => {
 				"POST /interactions/:interaction/:token/callback",
 				300,
 			);
-			// alice clicks ↑ and, before the message has changed, ↗️ on the same buttons
+			// alice clicks ↑ and, before the message has changed, ↗ on the same buttons
 			const first = t.discord.clickButton(
 				g.msg,
 				s.alice,
@@ -1191,7 +1274,7 @@ describe("button games", () => {
 			const second = t.discord.clickButton(
 				g.msg,
 				s.alice,
-				idOf(g.rows, "↗️"),
+				idOf(g.rows, "↗"),
 			);
 			const [r1, r2] = await Promise.all([
 				t.discord.waitForInteractionResponse(first),
@@ -1229,14 +1312,17 @@ describe("button games", () => {
 				⬛⬛⬛<:ps_01100000:0><:ps_01010000:0>
 				-# ⬆️ <@<user:alice>> vs ⬇️ <@<user:bob>>
 				-# Press an arrow to move the ball along a new line. A point that has a line already gives you another move.
-				-# Last move <t:…:R>"
+				-# Last move <t:…:R>
+				- Take turns moving the ball one step, along a line that isn't drawn yet.
+				- Landing on a point that already has a line gives you another move.
+				- ⬆️ wins by getting the ball to the top end, ⬇️ to the bottom end. The arrows beside the players' names say who is which.
+				- If you get the ball stuck, the other player wins."
 			`);
 			expect(labelRows(g.rows)).toMatchInlineSnapshot(`
 				[
-				  "↖ | ↑ | ↗️",
+				  "↖ | ↑ | ↗ | ⋯(Give up)",
 				  "← | ·(off) | →",
 				  "↙ | ↓ | ↘",
-				  "Rules | Give Up",
 				]
 			`);
 
@@ -1258,7 +1344,11 @@ describe("button games", () => {
 				<:ps_00100000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00010000:0>
 				<:ps_01100000:0><:ps_01000000:0><:ps_01000000:0><:ps_00000000:0><:ps_00000000:0><:ps_01000000:0><:ps_01000000:0><:ps_01010000:0>
 				⬛⬛⬛<:ps_01100000:0><:ps_01010000:0>
-				-# ⬆️ <@<user:alice>> vs ⬇️ <@<user:bob>>"
+				-# ⬆️ <@<user:alice>> vs ⬇️ <@<user:bob>>
+				- Take turns moving the ball one step, along a line that isn't drawn yet.
+				- Landing on a point that already has a line gives you another move.
+				- ⬆️ wins by getting the ball to the top end, ⬇️ to the bottom end. The arrows beside the players' names say who is which.
+				- If you get the ball stuck, the other player wins."
 			`);
 		});
 	});
@@ -1267,7 +1357,7 @@ describe("button games", () => {
 		it("getting the ball to your end wins", async () => {
 			const s = setup();
 			const g = await startAndJoin(s, "ip!papersoccer");
-			const texts = await play(g.msg, g.rows, "a↗️ b↖ a↑ b↖ a↑ a↗️", {
+			const texts = await play(g.msg, g.rows, "a↗ b↖ a↑ b↖ a↑ a↗", {
 				a: s.alice,
 				b: s.bob,
 			});
@@ -1302,12 +1392,14 @@ describe("button games", () => {
 	});
 
 	describe("paper soccer rules", () => {
-		it("the second player's line", async () => {
+		it("the arrows by the players' names say which end each plays toward", async () => {
 			const s = setup();
 			const g = await startAndJoin(s, "ip!papersoccer");
-			const r = await click(g.msg, s.carol, idNamed(g.rows, "rules"));
-			expect(t.discord.redact(textOf(r.data))).toContain(
-				"⬇️ <@<user:bob>> wins by getting the ball to the **bottom** of the screen.",
+			expect(t.discord.redact(textOf(g.r.data))).toContain(
+				"-# ⬆️ <@<user:alice>> vs ⬇️ <@<user:bob>>",
+			);
+			expect(partsOf(g.r.data)[0]!.text).toContain(
+				"⬆️ wins by getting the ball to the top end, ⬇️ to the bottom end.",
 			);
 		});
 	});
@@ -1322,20 +1414,25 @@ describe("button games", () => {
 				`
 				"### Circle Game
 				<@<user:alice>> wants to play. Anyone can join.
-				-# Take circles from one row in turn. Whoever takes the last one wins.
-				-# Closes <t:…:R> if nobody joins."
+				-# Closes <t:…:R> if nobody joins.
+				- Take turns taking circles from one row, as many as you like.
+				- A button's number is how many circles it takes.
+				- Whoever takes the last circle wins."
 			`,
 			);
 			expect(t.discord.redact(textOf(g.r.data))).toMatchInlineSnapshot(`
 				"### Circle Game
 				It's <@<user:alice>>'s turn (🟦).
 				-# 🟦 <@<user:alice>> vs 🟩 <@<user:bob>>
-				-# Take circles from one row: a button's number is how many it takes. Whoever takes the last circle wins.
-				-# Last move <t:…:R>"
+				-# Take circles from one row. A button's number is how many it takes.
+				-# Last move <t:…:R>
+				- Take turns taking circles from one row, as many as you like.
+				- A button's number is how many circles it takes.
+				- Whoever takes the last circle wins."
 			`);
 			expect(labelRows(g.rows)).toMatchInlineSnapshot(`
 				[
-				  "·1 | Give Up",
+				  "·1 | ⋯(Give up)",
 				  "·2 | ·1",
 				  "·3 | ·2 | ·1",
 				  "·4 | ·3 | ·2 | ·1",
@@ -1362,7 +1459,10 @@ describe("button games", () => {
 				`
 				"### Circle Game
 				🏆 <@<user:alice>> won: took the last circle.
-				-# 🟦 <@<user:alice>> vs 🟩 <@<user:bob>>"
+				-# 🟦 <@<user:alice>> vs 🟩 <@<user:bob>>
+				- Take turns taking circles from one row, as many as you like.
+				- A button's number is how many circles it takes.
+				- Whoever takes the last circle wins."
 			`,
 			);
 			expect(labelRows(rows)).toMatchInlineSnapshot(`
@@ -1584,7 +1684,7 @@ describe("button games", () => {
 			const g = await legacyBoard(s);
 			expect(labelRows(g.rows)).toMatchInlineSnapshot(`
 				[
-				  "Go to their board | Place Ship(off) | Ready(off)",
+				  "Go to their board | Place ship(off) | Ready(off)",
 				  "A | B | C | D | E",
 				  "F | G | H | I | J",
 				  "1 | 2 | 3 | 4 | 5",
@@ -1616,12 +1716,12 @@ describe("button games", () => {
 			await press("NUM,x,0");
 			await press("NUM,y,0");
 			expect(
-				buttonsOf(rows).find((b) => b.label === "Place Ship")!.disabled,
+				buttonsOf(rows).find((b) => b.label === "Place ship")!.disabled,
 			).toBe(false);
 			await press("SHIPS");
 			expect(labelRows(rows)).toMatchInlineSnapshot(`
 				[
-				  "< Back",
+				  "‹ Back",
 				  "🟫🟫🟫🟫🟫 | 🟩🟩🟩🟩 | 🟧🟧🟧 | 🟪🟪🟪 | 🟥🟥",
 				  "←(off) | ↓(off) | ↑(off) | →(off)",
 				]

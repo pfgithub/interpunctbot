@@ -52,7 +52,7 @@
 				"as": "member",
 				"in": "general",
 				"click": "Cancel reminder",
-				"note": "Canceled, in the same message."
+				"note": "Canceled, in the same message, with Undo in case it was a mistake."
 			}
 		},
 		{

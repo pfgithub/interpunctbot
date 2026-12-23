@@ -12,7 +12,7 @@ exports[`games on the wire > /play rock_paper_scissors: join, a third player, ca
     data: allowed_mentions={"parse":[]} flags=32768
       Container
         TextDisplay content="### Rock Paper Scissors"
-        TextDisplay content="Player 1: <@<user:alice>>, has not picked yet\\nPlayer 2: nobody yet. Pick to join."
+        TextDisplay content="Player 1: <@<user:alice>> hasn't picked yet.\\nPlayer 2: nobody yet. Pick to join."
         TextDisplay content="-# Picks stay hidden until both players have picked."
         TextDisplay content="-# Closes <t:…:R> if nobody joins."
         ActionRow
@@ -20,17 +20,25 @@ exports[`games on the wire > /play rock_paper_scissors: join, a third player, ca
           Button style=Secondary custom_id="<rps>" label="Paper" emoji={"name":"📄"}
           Button style=Secondary custom_id="<rps>" label="Scissors" emoji={"name":"✂️"}
           Button style=Danger custom_id="<rps>" label="Cancel"
+        Collapsible
+          items:
+            - label="Rules" description="Pick what beats the other player's pick."
+              TextDisplay content="- Both players pick rock, paper or scissors. Picks stay hidden until both have picked, and can't be changed.\\n- Rock beats scissors, scissors beat paper, and paper beats rock.\\n- The same pick is a tie."
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
       Container
         TextDisplay content="### Rock Paper Scissors"
-        TextDisplay content="Player 1: <@<user:alice>>, has not picked yet\\nPlayer 2: <@<user:bob>>, has picked"
+        TextDisplay content="Player 1: <@<user:alice>> hasn't picked yet.\\nPlayer 2: <@<user:bob>> has picked."
         TextDisplay content="-# Picks stay hidden until both players have picked."
         ActionRow
           Button style=Secondary custom_id="<rps>" label="Rock" emoji={"name":"🪨"}
           Button style=Secondary custom_id="<rps>" label="Paper" emoji={"name":"📄"}
           Button style=Secondary custom_id="<rps>" label="Scissors" emoji={"name":"✂️"}
+        Collapsible
+          items:
+            - label="Rules" description="Pick what beats the other player's pick."
+              TextDisplay content="- Both players pick rock, paper or scissors. Picks stay hidden until both have picked, and can't be changed.\\n- Rock beats scissors, scissors beat paper, and paper beats rock.\\n- The same pick is a tie."
 - route="POST /webhooks followup" body={"content":"You picked ✂️ Scissors.","allowed_mentions":{"parse":[]},"flags":64}
 - route="POST /interactions callback"
   body: type=4
@@ -44,12 +52,16 @@ exports[`games on the wire > /play rock_paper_scissors: join, a third player, ca
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
+      Container accent_color=15774258
         TextDisplay content="### Rock Paper Scissors"
         TextDisplay content="🏆 <@<user:alice>> won: rock beats scissors."
         TextDisplay content="-# 🪨 <@<user:alice>> vs ✂️ <@<user:bob>>"
         ActionRow
           Button style=Primary custom_id="<rps>" label="Rematch"
+        Collapsible
+          items:
+            - label="Rules" description="Pick what beats the other player's pick."
+              TextDisplay content="- Both players pick rock, paper or scissors. Picks stay hidden until both have picked, and can't be changed.\\n- Rock beats scissors, scissors beat paper, and paper beats rock.\\n- The same pick is a tie."
 `;
 
 exports[`games on the wire > /play: every game's slash form answers with the game 1`] = `
@@ -59,76 +71,92 @@ exports[`games on the wire > /play: every game's slash form answers with the gam
       body: type=4
         data: allowed_mentions={"parse":[]} flags=32768
           Container
-            TextDisplay content="### Tic Tac Toe\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Get three in a row."
-            TextDisplay content="-# Closes <t:…:R> if nobody joins."
+            TextDisplay content="### Tic Tac Toe\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Closes <t:…:R> if nobody joins."
             ActionRow
               Button style=Success custom_id="TTT:0:join" label="Join"
               Button style=Danger custom_id="TTT:0:end" label="Cancel"
+            Collapsible
+              items:
+                - label="Rules" description="Get three in a row."
+                  TextDisplay content="- Take turns putting your mark on an empty square.\\n- Three of your marks in a row (across, down or diagonally) win.\\n- A full board with no three in a row is a tie."
   checkers:
     - route="POST /interactions callback"
       body: type=4
         data: allowed_mentions={"parse":[]} flags=32768
           Container
-            TextDisplay content="### Checkers\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Capture all your opponent's pieces."
-            TextDisplay content="-# Closes <t:…:R> if nobody joins."
+            TextDisplay content="### Checkers\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Closes <t:…:R> if nobody joins."
             ActionRow
               Button style=Success custom_id="CHK:0:join" label="Join"
               Button style=Danger custom_id="CHK:0:end" label="Cancel"
-              Button style=Secondary custom_id="CHK:0:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
+            Collapsible
+              items:
+                - label="Rules" description="Capture all your opponent's pieces."
+                  TextDisplay content="- Pieces move one square diagonally forward, onto an empty square.\\n- Jump over the other player's piece onto the empty square behind it to capture it. A piece that can jump has to, and it keeps jumping while it can.\\n- A piece that reaches the far side becomes a king, which also moves backward.\\n- Capture every piece of the other player to win."
   circlegame:
     - route="POST /interactions callback"
       body: type=4
         data: allowed_mentions={"parse":[]} flags=32768
           Container
-            TextDisplay content="### Circle Game\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Take circles from one row in turn. Whoever takes the last one wins."
-            TextDisplay content="-# Closes <t:…:R> if nobody joins."
+            TextDisplay content="### Circle Game\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Closes <t:…:R> if nobody joins."
             ActionRow
               Button style=Success custom_id="CG:0:join" label="Join"
               Button style=Danger custom_id="CG:0:end" label="Cancel"
+            Collapsible
+              items:
+                - label="Rules" description="Take circles from one row in turn. Whoever takes the last one wins."
+                  TextDisplay content="- Take turns taking circles from one row, as many as you like.\\n- A button's number is how many circles it takes.\\n- Whoever takes the last circle wins."
   papersoccer:
     - route="POST /interactions callback"
       body: type=4
         data: allowed_mentions={"parse":[]} flags=32768
           Container
-            TextDisplay content="### Paper Soccer\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Move the ball one step at a time and get it to your end."
-            TextDisplay content="-# Closes <t:…:R> if nobody joins."
+            TextDisplay content="### Paper Soccer\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Closes <t:…:R> if nobody joins."
             ActionRow
               Button style=Success custom_id="PS2:0:join" label="Join"
               Button style=Danger custom_id="PS2:0:end" label="Cancel"
-              Button style=Secondary custom_id="PS2:0:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
+            Collapsible
+              items:
+                - label="Rules" description="Move the ball one step at a time and get it to your end."
+                  TextDisplay content="- Take turns moving the ball one step, along a line that isn't drawn yet.\\n- Landing on a point that already has a line gives you another move.\\n- ⬆️ wins by getting the ball to the top end, ⬇️ to the bottom end. The arrows beside the players' names say who is which.\\n- If you get the ball stuck, the other player wins."
   ultimatetictactoe:
     - route="POST /interactions callback"
       body: type=4
         data: allowed_mentions={"parse":[]} flags=32768
           Container
-            TextDisplay content="### Ultimate Tic Tac Toe\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Win three small boards in a row."
-            TextDisplay content="-# Closes <t:…:R> if nobody joins."
+            TextDisplay content="### Ultimate Tic Tac Toe\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Closes <t:…:R> if nobody joins."
             ActionRow
               Button style=Success custom_id="UTTT:0:join" label="Join"
               Button style=Danger custom_id="UTTT:0:end" label="Cancel"
-              Button style=Secondary custom_id="UTTT:0:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
+            Collapsible
+              items:
+                - label="Rules" description="Win three small boards in a row."
+                  TextDisplay content="- On your turn, pick the board to play in (when you have a choice), then a square on it.\\n- Three in a row on a small board wins that board.\\n- Three won boards in a row (across, down or diagonally) win the game.\\n- The square you play on decides which board the other player plays in next."
   infinitetictactoe:
     - route="POST /interactions callback"
       body: type=4
         data: allowed_mentions={"parse":[]} flags=32768
           Container
-            TextDisplay content="### Infinite Tic Tac Toe\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Get three in a row on a board without edges."
-            TextDisplay content="-# Closes <t:…:R> if nobody joins."
+            TextDisplay content="### Infinite Tic Tac Toe\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Closes <t:…:R> if nobody joins."
             ActionRow
               Button style=Success custom_id="ITTT:0:join" label="Join"
               Button style=Danger custom_id="ITTT:0:end" label="Cancel"
-              Button style=Secondary custom_id="ITTT:0:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
+            Collapsible
+              items:
+                - label="Rules" description="Get three in a row on a board without edges."
+                  TextDisplay content="- Take turns putting your mark in the 3×3 area in the middle.\\n- The square you play on becomes the middle of the next move, so the board never runs out.\\n- Three of your marks in a row win.\\n- A middle with no empty square left is a tie."
   connect4:
     - route="POST /interactions callback"
       body: type=4
         data: allowed_mentions={"parse":[]} flags=32768
           Container
-            TextDisplay content="### Connect 4\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Get four in a row, in any direction."
-            TextDisplay content="-# Closes <t:…:R> if nobody joins."
+            TextDisplay content="### Connect 4\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Closes <t:…:R> if nobody joins."
             ActionRow
               Button style=Success custom_id="C4:0:join" label="Join"
               Button style=Danger custom_id="C4:0:end" label="Cancel"
-              Button style=Secondary custom_id="C4:0:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
+            Collapsible
+              items:
+                - label="Rules" description="Get four in a row, in any direction."
+                  TextDisplay content="- Take turns dropping a piece into a column. It falls to the lowest empty space.\\n- Four of your pieces in a row (across, down or diagonally) win.\\n- A full board with no four in a row is a tie."
   goi:
     - route="POST /interactions callback"
       body: type=4
@@ -145,36 +173,37 @@ exports[`games on the wire > battleship: join, a board, placing a ship 1`] = `
 - route="POST /channels/:channel/messages"
   body: allowed_mentions={"parse":[]} flags=32768
     Container
-      TextDisplay content="### Battleship\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Sink the other player's ships before they sink yours."
-      TextDisplay content="-# Closes <t:…:R> if nobody joins."
+      TextDisplay content="### Battleship\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Closes <t:…:R> if nobody joins."
       ActionRow
         Button style=Success custom_id="BSG:0:join" label="Join"
         Button style=Danger custom_id="BSG:0:end" label="Cancel"
-        Button style=Secondary custom_id="BSG:0:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
-- route="POST /interactions callback"
-  body: type=4
-    data:
-      content="Each player places five ships on their own board, which only they see, then presses Ready.\\nThen you take turns firing at the other player's board: pick a letter and a number, then press Fire!\\nHit every square of a ship to sink it. Sink all five ships to win."
-      allowed_mentions={"parse":[]}
-      embeds=[]
-      flags=64
+      Collapsible
+        items:
+          - label="Rules" description="Sink the other player's ships before they sink yours."
+            TextDisplay content="- Each player places five ships on their own board, which only they see, then presses Ready.\\n- Then take turns firing at the other player's board. Pick a letter and a number, then press Fire!\\n- Hit every square of a ship to sink it. Sink all five ships to win."
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
       Container
-        TextDisplay content="### Battleship\\nBoth players place their ships.\\n<@<user:alice>>: placing ships\\n<@<user:bob>>: placing ships\\n-# <@<user:alice>> vs <@<user:bob>>\\n-# Press Your board to place your ships. Only you see your board.\\n-# Last move <t:…:R>"
+        TextDisplay content="### Battleship\\nBoth players place their ships.\\n<@<user:alice>> is placing ships.\\n<@<user:bob>> is placing ships.\\n-# <@<user:alice>> vs <@<user:bob>>\\n-# Press Your board to place your ships. Only you see your board.\\n-# Last move <t:…:R>"
         ActionRow
           Button style=Primary custom_id="BSG:1:board" label="Your board"
-          Button style=Secondary custom_id="BSG:1:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
-          Button style=Danger custom_id="BSG:1:give_up" label="Give Up"
+          OverflowMenu
+            groups:
+              -
+                MenuActionItem label="Give up" style=2 custom_id="BSG:1:give_up"
+        Collapsible
+          items:
+            - label="Rules" description="Sink the other player's ships before they sink yours."
+              TextDisplay content="- Each player places five ships on their own board, which only they see, then presses Ready.\\n- Then take turns firing at the other player's board. Pick a letter and a number, then press Fire!\\n- Hit every square of a ship to sink it. Sink all five ships to win."
 - route="POST /interactions callback"
   body: type=4
     data: allowed_mentions={"parse":[]} flags=32832
       Container
-        TextDisplay content="**Your board**\\nPlace your ships: pick a letter and a number, then Place Ship. Left: Carrier, Battleship, Cruiser, Submarine, Destroyer\\n🟦🇦​🇧​🇨​🇩​🇪​🇫​🇬​🇭​🇮​🇯​\\n1️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n2️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n3️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n4️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n5️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n6️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n7️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n8️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n9️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n0️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦"
+        TextDisplay content="**Your board**\\nPick a letter and a number, then press Place ship.\\nStill to place: Carrier, Battleship, Cruiser, Submarine, Destroyer.\\n🟦🇦​🇧​🇨​🇩​🇪​🇫​🇬​🇭​🇮​🇯​\\n1️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n2️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n3️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n4️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n5️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n6️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n7️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n8️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n9️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n0️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦"
         ActionRow
           Button style=Secondary custom_id="BSB:0:view" label="Go to their board"
-          Button style=Primary custom_id="BSB:0:ships" label="Place Ship" disabled=true
+          Button style=Primary custom_id="BSB:0:ships" label="Place ship" disabled=true
           Button style=Success custom_id="BSB:0:ready" label="Ready" disabled=true
           Button style=Secondary custom_id="BSB:0:refresh" label="↻ Refresh"
         ActionRow
@@ -205,10 +234,10 @@ exports[`games on the wire > battleship: join, a board, placing a ship 1`] = `
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
       Container
-        TextDisplay content="**Your board**\\nPlace your ships: pick a letter and a number, then Place Ship. Left: Carrier, Battleship, Cruiser, Submarine, Destroyer\\n🟦🇦​🇧​🟦🇩​🇪​🇫​🇬​🇭​🇮​🇯​\\n1️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n2️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n3️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n4️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n5️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n6️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n7️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n8️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n9️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n0️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦"
+        TextDisplay content="**Your board**\\nPick a letter and a number, then press Place ship.\\nStill to place: Carrier, Battleship, Cruiser, Submarine, Destroyer.\\n🟦🇦​🇧​🟦🇩​🇪​🇫​🇬​🇭​🇮​🇯​\\n1️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n2️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n3️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n4️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n5️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n6️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n7️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n8️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n9️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n0️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦"
         ActionRow
           Button style=Secondary custom_id="BSB:1:view" label="Go to their board"
-          Button style=Primary custom_id="BSB:1:ships" label="Place Ship" disabled=true
+          Button style=Primary custom_id="BSB:1:ships" label="Place ship" disabled=true
           Button style=Success custom_id="BSB:1:ready" label="Ready" disabled=true
           Button style=Secondary custom_id="BSB:1:refresh" label="↻ Refresh"
         ActionRow
@@ -239,10 +268,10 @@ exports[`games on the wire > battleship: join, a board, placing a ship 1`] = `
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
       Container
-        TextDisplay content="**Your board**\\nPlace your ships: pick a letter and a number, then Place Ship. Left: Carrier, Battleship, Cruiser, Submarine, Destroyer\\n🟦🇦​🇧​🟦🇩​🇪​🇫​🇬​🇭​🇮​🇯​\\n1️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n2️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n3️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n🟦⬛⬛🟦⬛⬛⬛⬛⬛⬛⬛\\n5️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n6️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n7️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n8️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n9️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n0️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦"
+        TextDisplay content="**Your board**\\nPick a letter and a number, then press Place ship.\\nStill to place: Carrier, Battleship, Cruiser, Submarine, Destroyer.\\n🟦🇦​🇧​🟦🇩​🇪​🇫​🇬​🇭​🇮​🇯​\\n1️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n2️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n3️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n🟦⬛⬛🟦⬛⬛⬛⬛⬛⬛⬛\\n5️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n6️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n7️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n8️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n9️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦\\n0️⃣🟦🟦⬛🟦🟦🟦🟦🟦🟦🟦"
         ActionRow
           Button style=Secondary custom_id="BSB:2:view" label="Go to their board"
-          Button style=Primary custom_id="BSB:2:ships" label="Place Ship" disabled=false
+          Button style=Primary custom_id="BSB:2:ships" label="Place ship" disabled=false
           Button style=Success custom_id="BSB:2:ready" label="Ready" disabled=true
           Button style=Secondary custom_id="BSB:2:refresh" label="↻ Refresh"
         ActionRow
@@ -273,9 +302,9 @@ exports[`games on the wire > battleship: join, a board, placing a ship 1`] = `
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
       Container
-        TextDisplay content="**Your board**\\nPlace your ships: pick a letter and a number, then Place Ship. Left: Carrier, Battleship, Cruiser, Submarine, Destroyer\\n🟦🇦​🇧​🟦🇩​🇪​🇫​🇬​🇭​🇮​🇯​\\n1️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n2️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n3️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n🟦🟦🟦🔳🟦🟦🟦🟦🟦🟦🟦\\n5️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n6️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n7️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n8️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n9️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n0️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦"
+        TextDisplay content="**Your board**\\nPick a ship, then an arrow for the way it goes from the square.\\n🟦🇦​🇧​🟦🇩​🇪​🇫​🇬​🇭​🇮​🇯​\\n1️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n2️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n3️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n🟦🟦🟦🔳🟦🟦🟦🟦🟦🟦🟦\\n5️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n6️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n7️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n8️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n9️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n0️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦"
         ActionRow
-          Button style=Secondary custom_id="BSB:3:back" label="< Back"
+          Button style=Secondary custom_id="BSB:3:back" label="‹ Back"
         ActionRow
           Button style=Primary custom_id="BSB:3:ship,1" label="🟫🟫🟫🟫🟫" disabled=false
           Button style=Primary custom_id="BSB:3:ship,2" label="🟩🟩🟩🟩" disabled=false
@@ -291,9 +320,9 @@ exports[`games on the wire > battleship: join, a board, placing a ship 1`] = `
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
       Container
-        TextDisplay content="**Your board**\\nPlace your ships: pick a letter and a number, then Place Ship. Left: Carrier, Battleship, Cruiser, Submarine, Destroyer\\n🟦🇦​🇧​🟦🇩​🇪​🇫​🇬​🇭​🇮​🇯​\\n1️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n2️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n3️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n🟦🟦🟦🔳🟦🟦🟦🟦🟦🟦🟦\\n5️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n6️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n7️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n8️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n9️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n0️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦"
+        TextDisplay content="**Your board**\\nPick a ship, then an arrow for the way it goes from the square.\\n🟦🇦​🇧​🟦🇩​🇪​🇫​🇬​🇭​🇮​🇯​\\n1️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n2️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n3️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n🟦🟦🟦🔳🟦🟦🟦🟦🟦🟦🟦\\n5️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n6️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n7️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n8️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n9️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n0️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦"
         ActionRow
-          Button style=Secondary custom_id="BSB:4:back" label="< Back"
+          Button style=Secondary custom_id="BSB:4:back" label="‹ Back"
         ActionRow
           Button style=Primary custom_id="BSB:4:ship,1" label="🟫🟫🟫🟫🟫" disabled=false
           Button style=Success custom_id="BSB:4:ship,2" label="🟩🟩🟩🟩" disabled=true
@@ -308,19 +337,25 @@ exports[`games on the wire > battleship: join, a board, placing a ship 1`] = `
 - route="PATCH /channels/:channel/messages/:message"
   body: content=null embeds=[] allowed_mentions={"parse":[]} flags=32768
     Container
-      TextDisplay content="### Battleship\\nBoth players place their ships.\\n<@<user:alice>>: placing ships\\n<@<user:bob>>: placing ships\\n-# <@<user:alice>> vs <@<user:bob>>\\n-# Press Your board to place your ships. Only you see your board.\\n-# Last move <t:…:R>"
+      TextDisplay content="### Battleship\\nBoth players place their ships.\\n<@<user:alice>> is placing ships.\\n<@<user:bob>> is placing ships.\\n-# <@<user:alice>> vs <@<user:bob>>\\n-# Press Your board to place your ships. Only you see your board.\\n-# Last move <t:…:R>"
       ActionRow
         Button style=Primary custom_id="BSG:2:board" label="Your board"
-        Button style=Secondary custom_id="BSG:2:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
-        Button style=Danger custom_id="BSG:2:give_up" label="Give Up"
+        OverflowMenu
+          groups:
+            -
+              MenuActionItem label="Give up" style=2 custom_id="BSG:2:give_up"
+      Collapsible
+        items:
+          - label="Rules" description="Sink the other player's ships before they sink yours."
+            TextDisplay content="- Each player places five ships on their own board, which only they see, then presses Ready.\\n- Then take turns firing at the other player's board. Pick a letter and a number, then press Fire!\\n- Hit every square of a ship to sink it. Sink all five ships to win."
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
       Container
-        TextDisplay content="**Your board**\\nPlace your ships: pick a letter and a number, then Place Ship. Left: Carrier, Cruiser, Submarine, Destroyer\\n🟦🇦​🇧​🇨​🇩​🇪​🇫​🇬​🇭​🇮​🇯​\\n1️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n2️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n3️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n4️⃣🟦🟦🟩🟦🟦🟦🟦🟦🟦🟦\\n5️⃣🟦🟦🟩🟦🟦🟦🟦🟦🟦🟦\\n6️⃣🟦🟦🟩🟦🟦🟦🟦🟦🟦🟦\\n7️⃣🟦🟦🟩🟦🟦🟦🟦🟦🟦🟦\\n8️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n9️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n0️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦"
+        TextDisplay content="**Your board**\\nPick a letter and a number, then press Place ship.\\nStill to place: Carrier, Cruiser, Submarine, Destroyer.\\n🟦🇦​🇧​🇨​🇩​🇪​🇫​🇬​🇭​🇮​🇯​\\n1️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n2️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n3️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n4️⃣🟦🟦🟩🟦🟦🟦🟦🟦🟦🟦\\n5️⃣🟦🟦🟩🟦🟦🟦🟦🟦🟦🟦\\n6️⃣🟦🟦🟩🟦🟦🟦🟦🟦🟦🟦\\n7️⃣🟦🟦🟩🟦🟦🟦🟦🟦🟦🟦\\n8️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n9️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦\\n0️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦"
         ActionRow
           Button style=Secondary custom_id="BSB:5:view" label="Go to their board"
-          Button style=Primary custom_id="BSB:5:ships" label="Place Ship" disabled=true
+          Button style=Primary custom_id="BSB:5:ships" label="Place ship" disabled=true
           Button style=Success custom_id="BSB:5:ready" label="Ready" disabled=true
           Button style=Secondary custom_id="BSB:5:refresh" label="↻ Refresh"
         ActionRow
@@ -351,34 +386,10 @@ exports[`games on the wire > battleship: join, a board, placing a ship 1`] = `
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
       Container
-        TextDisplay content="**Their board**\\nPlace your ships: pick a letter and a number, then Place Ship. Left: Carrier, Cruiser, Submarine, Destroyer\\n🟦🇦​🇧​🇨​🇩​🇪​🇫​🇬​🇭​🇮​🇯​\\n1️⃣⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n2️⃣⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n3️⃣⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n4️⃣⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n5️⃣⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n6️⃣⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n7️⃣⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n8️⃣⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n9️⃣⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n0️⃣⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛"
+        TextDisplay content="**Their board**\\nGo to your board to place your ships.\\n🟦🇦​🇧​🇨​🇩​🇪​🇫​🇬​🇭​🇮​🇯​\\n1️⃣⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n2️⃣⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n3️⃣⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n4️⃣⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n5️⃣⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n6️⃣⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n7️⃣⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n8️⃣⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n9️⃣⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n0️⃣⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛"
         ActionRow
           Button style=Secondary custom_id="BSB:6:view" label="Go to your board"
           Button style=Secondary custom_id="BSB:6:refresh" label="↻ Refresh"
-        ActionRow
-          Button style=Secondary custom_id="BSB:6:num,x,0" label="A"
-          Button style=Secondary custom_id="BSB:6:num,x,1" label="B"
-          Button style=Secondary custom_id="BSB:6:num,x,2" label="C"
-          Button style=Secondary custom_id="BSB:6:num,x,3" label="D"
-          Button style=Secondary custom_id="BSB:6:num,x,4" label="E"
-        ActionRow
-          Button style=Secondary custom_id="BSB:6:num,x,5" label="F"
-          Button style=Secondary custom_id="BSB:6:num,x,6" label="G"
-          Button style=Secondary custom_id="BSB:6:num,x,7" label="H"
-          Button style=Secondary custom_id="BSB:6:num,x,8" label="I"
-          Button style=Secondary custom_id="BSB:6:num,x,9" label="J"
-        ActionRow
-          Button style=Secondary custom_id="BSB:6:num,y,0" label="1"
-          Button style=Secondary custom_id="BSB:6:num,y,1" label="2"
-          Button style=Secondary custom_id="BSB:6:num,y,2" label="3"
-          Button style=Secondary custom_id="BSB:6:num,y,3" label="4"
-          Button style=Secondary custom_id="BSB:6:num,y,4" label="5"
-        ActionRow
-          Button style=Secondary custom_id="BSB:6:num,y,5" label="6"
-          Button style=Secondary custom_id="BSB:6:num,y,6" label="7"
-          Button style=Secondary custom_id="BSB:6:num,y,7" label="8"
-          Button style=Secondary custom_id="BSB:6:num,y,8" label="9"
-          Button style=Secondary custom_id="BSB:6:num,y,9" label="0"
 `;
 
 exports[`games on the wire > calculator 1`] = `
@@ -660,17 +671,14 @@ exports[`games on the wire > checkers 1`] = `
 - route="POST /channels/:channel/messages"
   body: allowed_mentions={"parse":[]} flags=32768
     Container
-      TextDisplay content="### Checkers\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Capture all your opponent's pieces."
-      TextDisplay content="-# Closes <t:…:R> if nobody joins."
+      TextDisplay content="### Checkers\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Closes <t:…:R> if nobody joins."
       ActionRow
         Button style=Success custom_id="CHK:0:join" label="Join"
         Button style=Danger custom_id="CHK:0:end" label="Cancel"
-        Button style=Secondary custom_id="CHK:0:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
-- route="POST /interactions callback"
-  body: type=4
-    data: content="Try to capture all your opponent's pieces." allowed_mentions={"parse":[]} embeds=[] flags=64
-      ActionRow
-        Button style=Link url="http://www.darkfish.com/checkers/rules.html" label="More Help" disabled=false
+      Collapsible
+        items:
+          - label="Rules" description="Capture all your opponent's pieces."
+            TextDisplay content="- Pieces move one square diagonally forward, onto an empty square.\\n- Jump over the other player's piece onto the empty square behind it to capture it. A piece that can jump has to, and it keeps jumping while it can.\\n- A piece that reaches the far side becomes a king, which also moves backward.\\n- Capture every piece of the other player to win."
 - route="POST /interactions callback"
   body: type=4
     data: content="<:error:0> Only <@<user:alice>> can cancel." allowed_mentions={"parse":[]} flags=64
@@ -684,16 +692,18 @@ exports[`games on the wire > checkers 1`] = `
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
+      Container accent_color=14300988
         TextDisplay content="### Checkers\\nIt's <@<user:alice>>'s turn (<:rt:0>).\\n<:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>\\n<:rt:0><:et:0><:r3:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>\\n<:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>\\n<:rt:0><:et:0><:r6:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>\\n<:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>\\n<:rt:0><:et:0><:r9:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>\\n<:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>\\n<:rt:0><:et:0><:rC:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>\\n-# <:rt:0> <@<user:alice>> vs <:bt:0> <@<user:alice>>\\n-# Press a piece's number to pick it, then an arrow to move it.\\n-# Last move <t:…:R>"
         ActionRow
           Button style=Secondary custom_id="CHK:1:E,↖️" label="↖" disabled=true
           Button style=Secondary custom_id="CHK:1:E,↗️" label="↗" disabled=true
-          Button style=Secondary custom_id="CHK:1:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
         ActionRow
           Button style=Secondary custom_id="CHK:1:E,↙️" label="↙" disabled=true
           Button style=Secondary custom_id="CHK:1:E,↘️" label="↘" disabled=true
-          Button style=Danger custom_id="CHK:1:give_up" label="Give Up"
+          OverflowMenu
+            groups:
+              -
+                MenuActionItem label="Give up" style=2 custom_id="CHK:1:give_up"
         ActionRow
           Button style=Secondary custom_id="CHK:1:E,1️⃣" label="1" disabled=true
           Button style=Secondary custom_id="CHK:1:E,2⃣" label="2" disabled=true
@@ -709,19 +719,25 @@ exports[`games on the wire > checkers 1`] = `
           Button style=Secondary custom_id="CHK:1:E,🇦" label="A" disabled=true
           Button style=Secondary custom_id="CHK:1:E,🇧" label="B" disabled=true
           Button style=Secondary custom_id="CHK:1:E,🇨" label="C" disabled=false
+        Collapsible
+          items:
+            - label="Rules" description="Capture all your opponent's pieces."
+              TextDisplay content="- Pieces move one square diagonally forward, onto an empty square.\\n- Jump over the other player's piece onto the empty square behind it to capture it. A piece that can jump has to, and it keeps jumping while it can.\\n- A piece that reaches the far side becomes a king, which also moves backward.\\n- Capture every piece of the other player to win."
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
+      Container accent_color=14300988
         TextDisplay content="### Checkers\\nIt's <@<user:alice>>'s turn (<:rt:0>).\\n<:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>\\n<:rt:0><:et:0><:r3:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>\\n<:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>\\n<:rt:0><:et:0><:r6:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>\\n<:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>\\n<:rt:0><:et:0><:r9:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>\\n<:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>\\n<:rt:0><:et:0><:rC:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>\\n-# <:rt:0> <@<user:alice>> vs <:bt:0> <@<user:bob>>\\n-# Press a piece's number to pick it, then an arrow to move it.\\n-# Last move <t:…:R>"
         ActionRow
           Button style=Secondary custom_id="CHK:1:E,↖️" label="↖" disabled=true
           Button style=Secondary custom_id="CHK:1:E,↗️" label="↗" disabled=true
-          Button style=Secondary custom_id="CHK:1:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
         ActionRow
           Button style=Secondary custom_id="CHK:1:E,↙️" label="↙" disabled=true
           Button style=Secondary custom_id="CHK:1:E,↘️" label="↘" disabled=true
-          Button style=Danger custom_id="CHK:1:give_up" label="Give Up"
+          OverflowMenu
+            groups:
+              -
+                MenuActionItem label="Give up" style=2 custom_id="CHK:1:give_up"
         ActionRow
           Button style=Secondary custom_id="CHK:1:E,1️⃣" label="1" disabled=true
           Button style=Secondary custom_id="CHK:1:E,2⃣" label="2" disabled=true
@@ -737,6 +753,10 @@ exports[`games on the wire > checkers 1`] = `
           Button style=Secondary custom_id="CHK:1:E,🇦" label="A" disabled=true
           Button style=Secondary custom_id="CHK:1:E,🇧" label="B" disabled=true
           Button style=Secondary custom_id="CHK:1:E,🇨" label="C" disabled=false
+        Collapsible
+          items:
+            - label="Rules" description="Capture all your opponent's pieces."
+              TextDisplay content="- Pieces move one square diagonally forward, onto an empty square.\\n- Jump over the other player's piece onto the empty square behind it to capture it. A piece that can jump has to, and it keeps jumping while it can.\\n- A piece that reaches the far side becomes a king, which also moves backward.\\n- Capture every piece of the other player to win."
 - route="POST /interactions callback"
   body: type=4
     data:
@@ -746,16 +766,18 @@ exports[`games on the wire > checkers 1`] = `
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
+      Container accent_color=14300988
         TextDisplay content="### Checkers\\nIt's <@<user:alice>>'s turn (<:rt:0>).\\n<:et:0><:rt:0><:et:0><:ur:0><:et:0><:bt:0><:et:0><:bt:0>\\n<:rt:0><:et:0><:rs:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>\\n<:et:0><:rt:0><:et:0><:dr:0><:et:0><:bt:0><:et:0><:bt:0>\\n<:rt:0><:et:0><:r6:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>\\n<:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>\\n<:rt:0><:et:0><:r9:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>\\n<:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>\\n<:rt:0><:et:0><:rC:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>\\n-# <:rt:0> <@<user:alice>> vs <:bt:0> <@<user:bob>>\\n-# Press an arrow to move the piece, or another number to pick another piece.\\n-# Last move <t:…:R>"
         ActionRow
           Button style=Secondary custom_id="CHK:2:E,↖️" label="↖" disabled=true
           Button style=Secondary custom_id="CHK:2:E,↗️" label="↗" disabled=false
-          Button style=Secondary custom_id="CHK:2:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
         ActionRow
           Button style=Secondary custom_id="CHK:2:E,↙️" label="↙" disabled=true
           Button style=Secondary custom_id="CHK:2:E,↘️" label="↘" disabled=false
-          Button style=Danger custom_id="CHK:2:give_up" label="Give Up"
+          OverflowMenu
+            groups:
+              -
+                MenuActionItem label="Give up" style=2 custom_id="CHK:2:give_up"
         ActionRow
           Button style=Secondary custom_id="CHK:2:E,1️⃣" label="1" disabled=true
           Button style=Secondary custom_id="CHK:2:E,2⃣" label="2" disabled=true
@@ -771,6 +793,10 @@ exports[`games on the wire > checkers 1`] = `
           Button style=Secondary custom_id="CHK:2:E,🇦" label="A" disabled=true
           Button style=Secondary custom_id="CHK:2:E,🇧" label="B" disabled=true
           Button style=Secondary custom_id="CHK:2:E,🇨" label="C" disabled=false
+        Collapsible
+          items:
+            - label="Rules" description="Capture all your opponent's pieces."
+              TextDisplay content="- Pieces move one square diagonally forward, onto an empty square.\\n- Jump over the other player's piece onto the empty square behind it to capture it. A piece that can jump has to, and it keeps jumping while it can.\\n- A piece that reaches the far side becomes a king, which also moves backward.\\n- Capture every piece of the other player to win."
 - route="POST /interactions callback"
   body: type=4
     data: allowed_mentions={"parse":[]} flags=32832
@@ -780,11 +806,14 @@ exports[`games on the wire > checkers 1`] = `
           Button style=Danger custom_id="GFF:0:give_up" label="Give up"
 - route="PATCH /channels/:channel/messages/:message"
   body: content=null embeds=[] allowed_mentions={"parse":[]} flags=32768
-    Container
+    Container accent_color=15774258
       TextDisplay content="### Checkers\\n🏆 <@<user:bob>> won: <@<user:alice>> gave up.\\n<:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>\\n<:rt:0><:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>\\n<:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>\\n<:rt:0><:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>\\n<:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>\\n<:rt:0><:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>\\n<:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>\\n<:rt:0><:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>\\n-# <:rt:0> <@<user:alice>> vs <:bt:0> <@<user:bob>>"
       ActionRow
-        Button style=Secondary custom_id="CHK:3:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
         Button style=Primary custom_id="CHK:3:rematch" label="Rematch"
+      Collapsible
+        items:
+          - label="Rules" description="Capture all your opponent's pieces."
+            TextDisplay content="- Pieces move one square diagonally forward, onto an empty square.\\n- Jump over the other player's piece onto the empty square behind it to capture it. A piece that can jump has to, and it keeps jumping while it can.\\n- A piece that reaches the far side becomes a king, which also moves backward.\\n- Capture every piece of the other player to win."
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
@@ -793,30 +822,39 @@ exports[`games on the wire > checkers 1`] = `
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
+      Container accent_color=15774258
         TextDisplay content="### Checkers\\n🏆 <@<user:bob>> won: <@<user:alice>> gave up.\\n<:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>\\n<:rt:0><:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>\\n<:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>\\n<:rt:0><:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>\\n<:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>\\n<:rt:0><:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>\\n<:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>\\n<:rt:0><:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>\\n-# <:rt:0> <@<user:alice>> vs <:bt:0> <@<user:bob>>"
         ActionRow
-          Button style=Secondary custom_id="CHK:3:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
           Button style=Primary custom_id="CHK:3:rematch" label="Rematch"
+        Collapsible
+          items:
+            - label="Rules" description="Capture all your opponent's pieces."
+              TextDisplay content="- Pieces move one square diagonally forward, onto an empty square.\\n- Jump over the other player's piece onto the empty square behind it to capture it. A piece that can jump has to, and it keeps jumping while it can.\\n- A piece that reaches the far side becomes a king, which also moves backward.\\n- Capture every piece of the other player to win."
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
+      Container accent_color=15774258
         TextDisplay content="### Checkers\\n🏆 <@<user:bob>> won: <@<user:alice>> gave up.\\n<:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>\\n<:rt:0><:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>\\n<:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>\\n<:rt:0><:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>\\n<:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>\\n<:rt:0><:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>\\n<:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0><:bt:0>\\n<:rt:0><:et:0><:rt:0><:et:0><:et_2:0><:et:0><:bt:0><:et:0>\\n-# <:rt:0> <@<user:alice>> vs <:bt:0> <@<user:bob>>"
         ActionRow
-          Button style=Secondary custom_id="CHK:3:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
           Button style=Primary custom_id="CHK:3:rematch" label="Rematch"
+        Collapsible
+          items:
+            - label="Rules" description="Capture all your opponent's pieces."
+              TextDisplay content="- Pieces move one square diagonally forward, onto an empty square.\\n- Jump over the other player's piece onto the empty square behind it to capture it. A piece that can jump has to, and it keeps jumping while it can.\\n- A piece that reaches the far side becomes a king, which also moves backward.\\n- Capture every piece of the other player to win."
 `;
 
 exports[`games on the wire > circle game 1`] = `
 - route="POST /channels/:channel/messages"
   body: allowed_mentions={"parse":[]} flags=32768
     Container
-      TextDisplay content="### Circle Game\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Take circles from one row in turn. Whoever takes the last one wins."
-      TextDisplay content="-# Closes <t:…:R> if nobody joins."
+      TextDisplay content="### Circle Game\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Closes <t:…:R> if nobody joins."
       ActionRow
         Button style=Success custom_id="CG:0:join" label="Join"
         Button style=Danger custom_id="CG:0:end" label="Cancel"
+      Collapsible
+        items:
+          - label="Rules" description="Take circles from one row in turn. Whoever takes the last one wins."
+            TextDisplay content="- Take turns taking circles from one row, as many as you like.\\n- A button's number is how many circles it takes.\\n- Whoever takes the last circle wins."
 - route="POST /interactions callback"
   body: type=4
     data: content="<:error:0> Only <@<user:alice>> can cancel." allowed_mentions={"parse":[]} flags=64
@@ -830,11 +868,14 @@ exports[`games on the wire > circle game 1`] = `
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
-        TextDisplay content="### Circle Game\\nIt's <@<user:alice>>'s turn (🟦).\\n-# 🟦 <@<user:alice>> vs 🟩 <@<user:alice>>\\n-# Take circles from one row: a button's number is how many it takes. Whoever takes the last circle wins.\\n-# Last move <t:…:R>"
+      Container accent_color=5793266
+        TextDisplay content="### Circle Game\\nIt's <@<user:alice>>'s turn (🟦).\\n-# 🟦 <@<user:alice>> vs 🟩 <@<user:alice>>\\n-# Take circles from one row. A button's number is how many it takes.\\n-# Last move <t:…:R>"
         ActionRow
           Button style=Secondary custom_id="CG:1:C,1,0" label="​1" disabled=false
-          Button style=Danger custom_id="CG:1:give_up" label="Give Up"
+          OverflowMenu
+            groups:
+              -
+                MenuActionItem label="Give up" style=2 custom_id="CG:1:give_up"
         ActionRow
           Button style=Secondary custom_id="CG:1:C,2,1" label="​2" disabled=false
           Button style=Secondary custom_id="CG:1:C,1,1" label="​1" disabled=false
@@ -853,14 +894,21 @@ exports[`games on the wire > circle game 1`] = `
           Button style=Secondary custom_id="CG:1:C,3,4" label="​3" disabled=false
           Button style=Secondary custom_id="CG:1:C,2,4" label="​2" disabled=false
           Button style=Secondary custom_id="CG:1:C,1,4" label="​1" disabled=false
+        Collapsible
+          items:
+            - label="Rules" description="Take circles from one row in turn. Whoever takes the last one wins."
+              TextDisplay content="- Take turns taking circles from one row, as many as you like.\\n- A button's number is how many circles it takes.\\n- Whoever takes the last circle wins."
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
-        TextDisplay content="### Circle Game\\nIt's <@<user:alice>>'s turn (🟦).\\n-# 🟦 <@<user:alice>> vs 🟩 <@<user:bob>>\\n-# Take circles from one row: a button's number is how many it takes. Whoever takes the last circle wins.\\n-# Last move <t:…:R>"
+      Container accent_color=5793266
+        TextDisplay content="### Circle Game\\nIt's <@<user:alice>>'s turn (🟦).\\n-# 🟦 <@<user:alice>> vs 🟩 <@<user:bob>>\\n-# Take circles from one row. A button's number is how many it takes.\\n-# Last move <t:…:R>"
         ActionRow
           Button style=Secondary custom_id="CG:1:C,1,0" label="​1" disabled=false
-          Button style=Danger custom_id="CG:1:give_up" label="Give Up"
+          OverflowMenu
+            groups:
+              -
+                MenuActionItem label="Give up" style=2 custom_id="CG:1:give_up"
         ActionRow
           Button style=Secondary custom_id="CG:1:C,2,1" label="​2" disabled=false
           Button style=Secondary custom_id="CG:1:C,1,1" label="​1" disabled=false
@@ -879,6 +927,10 @@ exports[`games on the wire > circle game 1`] = `
           Button style=Secondary custom_id="CG:1:C,3,4" label="​3" disabled=false
           Button style=Secondary custom_id="CG:1:C,2,4" label="​2" disabled=false
           Button style=Secondary custom_id="CG:1:C,1,4" label="​1" disabled=false
+        Collapsible
+          items:
+            - label="Rules" description="Take circles from one row in turn. Whoever takes the last one wins."
+              TextDisplay content="- Take turns taking circles from one row, as many as you like.\\n- A button's number is how many circles it takes.\\n- Whoever takes the last circle wins."
 - route="POST /interactions callback"
   body: type=4
     data:
@@ -888,11 +940,14 @@ exports[`games on the wire > circle game 1`] = `
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
-        TextDisplay content="### Circle Game\\nIt's <@<user:bob>>'s turn (🟩).\\n-# 🟦 <@<user:alice>> vs 🟩 <@<user:bob>>\\n-# Take circles from one row: a button's number is how many it takes. Whoever takes the last circle wins.\\n-# Last move <t:…:R>"
+      Container accent_color=2336090
+        TextDisplay content="### Circle Game\\nIt's <@<user:bob>>'s turn (🟩).\\n-# 🟦 <@<user:alice>> vs 🟩 <@<user:bob>>\\n-# Take circles from one row. A button's number is how many it takes.\\n-# Last move <t:…:R>"
         ActionRow
           Button style=Secondary custom_id="CG:2:C,1,0" label="​1" disabled=false
-          Button style=Danger custom_id="CG:2:give_up" label="Give Up"
+          OverflowMenu
+            groups:
+              -
+                MenuActionItem label="Give up" style=2 custom_id="CG:2:give_up"
         ActionRow
           Button style=Secondary custom_id="CG:2:C,2,1" label="​2" disabled=false
           Button style=Secondary custom_id="CG:2:C,1,1" label="​1" disabled=false
@@ -911,6 +966,10 @@ exports[`games on the wire > circle game 1`] = `
           Button style=Secondary custom_id="CG:2:C,2,4" label="​2" disabled=false
           Button style=Secondary custom_id="CG:2:C,1,4" label="​1" disabled=false
           Button style=Primary custom_id="CG:2:C,0,4" label="​" disabled=true
+        Collapsible
+          items:
+            - label="Rules" description="Take circles from one row in turn. Whoever takes the last one wins."
+              TextDisplay content="- Take turns taking circles from one row, as many as you like.\\n- A button's number is how many circles it takes.\\n- Whoever takes the last circle wins."
 - route="POST /interactions callback"
   body: type=4
     data: allowed_mentions={"parse":[]} flags=32832
@@ -920,7 +979,7 @@ exports[`games on the wire > circle game 1`] = `
           Button style=Danger custom_id="GFF:0:give_up" label="Give up"
 - route="PATCH /channels/:channel/messages/:message"
   body: content=null embeds=[] allowed_mentions={"parse":[]} flags=32768
-    Container
+    Container accent_color=15774258
       TextDisplay content="### Circle Game\\n🏆 <@<user:bob>> won: <@<user:alice>> gave up.\\n-# 🟦 <@<user:alice>> vs 🟩 <@<user:bob>>"
       ActionRow
         Button style=Secondary custom_id="CG:3:C,1,0" label="​1" disabled=true
@@ -944,6 +1003,10 @@ exports[`games on the wire > circle game 1`] = `
         Button style=Primary custom_id="CG:3:C,0,4" label="​" disabled=true
       ActionRow
         Button style=Primary custom_id="CG:3:rematch" label="Rematch"
+      Collapsible
+        items:
+          - label="Rules" description="Take circles from one row in turn. Whoever takes the last one wins."
+            TextDisplay content="- Take turns taking circles from one row, as many as you like.\\n- A button's number is how many circles it takes.\\n- Whoever takes the last circle wins."
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
@@ -952,7 +1015,7 @@ exports[`games on the wire > circle game 1`] = `
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
+      Container accent_color=15774258
         TextDisplay content="### Circle Game\\n🏆 <@<user:bob>> won: <@<user:alice>> gave up.\\n-# 🟦 <@<user:alice>> vs 🟩 <@<user:bob>>"
         ActionRow
           Button style=Secondary custom_id="CG:3:C,1,0" label="​1" disabled=true
@@ -976,10 +1039,14 @@ exports[`games on the wire > circle game 1`] = `
           Button style=Primary custom_id="CG:3:C,0,4" label="​" disabled=true
         ActionRow
           Button style=Primary custom_id="CG:3:rematch" label="Rematch"
+        Collapsible
+          items:
+            - label="Rules" description="Take circles from one row in turn. Whoever takes the last one wins."
+              TextDisplay content="- Take turns taking circles from one row, as many as you like.\\n- A button's number is how many circles it takes.\\n- Whoever takes the last circle wins."
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
+      Container accent_color=15774258
         TextDisplay content="### Circle Game\\n🏆 <@<user:bob>> won: <@<user:alice>> gave up.\\n-# 🟦 <@<user:alice>> vs 🟩 <@<user:bob>>"
         ActionRow
           Button style=Secondary custom_id="CG:3:C,1,0" label="​1" disabled=true
@@ -1003,21 +1070,24 @@ exports[`games on the wire > circle game 1`] = `
           Button style=Primary custom_id="CG:3:C,0,4" label="​" disabled=true
         ActionRow
           Button style=Primary custom_id="CG:3:rematch" label="Rematch"
+        Collapsible
+          items:
+            - label="Rules" description="Take circles from one row in turn. Whoever takes the last one wins."
+              TextDisplay content="- Take turns taking circles from one row, as many as you like.\\n- A button's number is how many circles it takes.\\n- Whoever takes the last circle wins."
 `;
 
 exports[`games on the wire > connect 4 1`] = `
 - route="POST /channels/:channel/messages"
   body: allowed_mentions={"parse":[]} flags=32768
     Container
-      TextDisplay content="### Connect 4\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Get four in a row, in any direction."
-      TextDisplay content="-# Closes <t:…:R> if nobody joins."
+      TextDisplay content="### Connect 4\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Closes <t:…:R> if nobody joins."
       ActionRow
         Button style=Success custom_id="C4:0:join" label="Join"
         Button style=Danger custom_id="C4:0:end" label="Cancel"
-        Button style=Secondary custom_id="C4:0:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
-- route="POST /interactions callback"
-  body: type=4
-    data: content="Try to get 4 in a row in any direction, including diagonal." allowed_mentions={"parse":[]} embeds=[] flags=64
+      Collapsible
+        items:
+          - label="Rules" description="Get four in a row, in any direction."
+            TextDisplay content="- Take turns dropping a piece into a column. It falls to the lowest empty space.\\n- Four of your pieces in a row (across, down or diagonally) win.\\n- A full board with no four in a row is a tie."
 - route="POST /interactions callback"
   body: type=4
     data: content="<:error:0> Only <@<user:alice>> can cancel." allowed_mentions={"parse":[]} flags=64
@@ -1031,7 +1101,7 @@ exports[`games on the wire > connect 4 1`] = `
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
+      Container accent_color=14300988
         TextDisplay content="### Connect 4\\nIt's <@<user:alice>>'s turn (<:e_r:0>).\\n<:number1:0><:number2:0><:number3:0><:number4:0><:number5:0><:number6:0><:number7:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n-# <:e_r:0> <@<user:alice>> vs <:e_y:0> <@<user:alice>>\\n-# Press a column's number to drop your piece into it.\\n-# Last move <t:…:R>"
         ActionRow
           Button style=Secondary custom_id="C4:1:E,1️⃣" label="1" disabled=false
@@ -1042,13 +1112,18 @@ exports[`games on the wire > connect 4 1`] = `
           Button style=Secondary custom_id="C4:1:E,5⃣" label="5" disabled=false
           Button style=Secondary custom_id="C4:1:E,6⃣" label="6" disabled=false
           Button style=Secondary custom_id="C4:1:E,7⃣" label="7" disabled=false
-        ActionRow
-          Button style=Secondary custom_id="C4:1:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
-          Button style=Danger custom_id="C4:1:give_up" label="Give Up"
+          OverflowMenu
+            groups:
+              -
+                MenuActionItem label="Give up" style=2 custom_id="C4:1:give_up"
+        Collapsible
+          items:
+            - label="Rules" description="Get four in a row, in any direction."
+              TextDisplay content="- Take turns dropping a piece into a column. It falls to the lowest empty space.\\n- Four of your pieces in a row (across, down or diagonally) win.\\n- A full board with no four in a row is a tie."
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
+      Container accent_color=14300988
         TextDisplay content="### Connect 4\\nIt's <@<user:alice>>'s turn (<:e_r:0>).\\n<:number1:0><:number2:0><:number3:0><:number4:0><:number5:0><:number6:0><:number7:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n-# <:e_r:0> <@<user:alice>> vs <:e_y:0> <@<user:bob>>\\n-# Press a column's number to drop your piece into it.\\n-# Last move <t:…:R>"
         ActionRow
           Button style=Secondary custom_id="C4:1:E,1️⃣" label="1" disabled=false
@@ -1059,9 +1134,14 @@ exports[`games on the wire > connect 4 1`] = `
           Button style=Secondary custom_id="C4:1:E,5⃣" label="5" disabled=false
           Button style=Secondary custom_id="C4:1:E,6⃣" label="6" disabled=false
           Button style=Secondary custom_id="C4:1:E,7⃣" label="7" disabled=false
-        ActionRow
-          Button style=Secondary custom_id="C4:1:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
-          Button style=Danger custom_id="C4:1:give_up" label="Give Up"
+          OverflowMenu
+            groups:
+              -
+                MenuActionItem label="Give up" style=2 custom_id="C4:1:give_up"
+        Collapsible
+          items:
+            - label="Rules" description="Get four in a row, in any direction."
+              TextDisplay content="- Take turns dropping a piece into a column. It falls to the lowest empty space.\\n- Four of your pieces in a row (across, down or diagonally) win.\\n- A full board with no four in a row is a tie."
 - route="POST /interactions callback"
   body: type=4
     data:
@@ -1071,7 +1151,7 @@ exports[`games on the wire > connect 4 1`] = `
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
+      Container accent_color=16705372
         TextDisplay content="### Connect 4\\nIt's <@<user:bob>>'s turn (<:e_y:0>).\\n<:number1:0><:number2:0><:number3:0><:number4:0><:number5:0><:number6:0><:number7:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_r:0><:e_w:0><:e_w:0><:e_w:0>\\n-# <:e_r:0> <@<user:alice>> vs <:e_y:0> <@<user:bob>>\\n-# Press a column's number to drop your piece into it.\\n-# Last move <t:…:R>"
         ActionRow
           Button style=Secondary custom_id="C4:2:E,1️⃣" label="1" disabled=false
@@ -1082,9 +1162,14 @@ exports[`games on the wire > connect 4 1`] = `
           Button style=Secondary custom_id="C4:2:E,5⃣" label="5" disabled=false
           Button style=Secondary custom_id="C4:2:E,6⃣" label="6" disabled=false
           Button style=Secondary custom_id="C4:2:E,7⃣" label="7" disabled=false
-        ActionRow
-          Button style=Secondary custom_id="C4:2:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
-          Button style=Danger custom_id="C4:2:give_up" label="Give Up"
+          OverflowMenu
+            groups:
+              -
+                MenuActionItem label="Give up" style=2 custom_id="C4:2:give_up"
+        Collapsible
+          items:
+            - label="Rules" description="Get four in a row, in any direction."
+              TextDisplay content="- Take turns dropping a piece into a column. It falls to the lowest empty space.\\n- Four of your pieces in a row (across, down or diagonally) win.\\n- A full board with no four in a row is a tie."
 - route="POST /interactions callback"
   body: type=4
     data: allowed_mentions={"parse":[]} flags=32832
@@ -1094,11 +1179,14 @@ exports[`games on the wire > connect 4 1`] = `
           Button style=Danger custom_id="GFF:0:give_up" label="Give up"
 - route="PATCH /channels/:channel/messages/:message"
   body: content=null embeds=[] allowed_mentions={"parse":[]} flags=32768
-    Container
+    Container accent_color=15774258
       TextDisplay content="### Connect 4\\n🏆 <@<user:bob>> won: <@<user:alice>> gave up.\\n<:number1:0><:number2:0><:number3:0><:number4:0><:number5:0><:number6:0><:number7:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_r:0><:e_w:0><:e_w:0><:e_w:0>\\n-# <:e_r:0> <@<user:alice>> vs <:e_y:0> <@<user:bob>>"
       ActionRow
-        Button style=Secondary custom_id="C4:3:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
         Button style=Primary custom_id="C4:3:rematch" label="Rematch"
+      Collapsible
+        items:
+          - label="Rules" description="Get four in a row, in any direction."
+            TextDisplay content="- Take turns dropping a piece into a column. It falls to the lowest empty space.\\n- Four of your pieces in a row (across, down or diagonally) win.\\n- A full board with no four in a row is a tie."
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
@@ -1107,33 +1195,45 @@ exports[`games on the wire > connect 4 1`] = `
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
+      Container accent_color=15774258
         TextDisplay content="### Connect 4\\n🏆 <@<user:bob>> won: <@<user:alice>> gave up.\\n<:number1:0><:number2:0><:number3:0><:number4:0><:number5:0><:number6:0><:number7:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_r:0><:e_w:0><:e_w:0><:e_w:0>\\n-# <:e_r:0> <@<user:alice>> vs <:e_y:0> <@<user:bob>>"
         ActionRow
-          Button style=Secondary custom_id="C4:3:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
           Button style=Primary custom_id="C4:3:rematch" label="Rematch"
+        Collapsible
+          items:
+            - label="Rules" description="Get four in a row, in any direction."
+              TextDisplay content="- Take turns dropping a piece into a column. It falls to the lowest empty space.\\n- Four of your pieces in a row (across, down or diagonally) win.\\n- A full board with no four in a row is a tie."
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
+      Container accent_color=15774258
         TextDisplay content="### Connect 4\\n🏆 <@<user:bob>> won: <@<user:alice>> gave up.\\n<:number1:0><:number2:0><:number3:0><:number4:0><:number5:0><:number6:0><:number7:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0><:e_w:0>\\n<:e_w:0><:e_w:0><:e_w:0><:e_r:0><:e_w:0><:e_w:0><:e_w:0>\\n-# <:e_r:0> <@<user:alice>> vs <:e_y:0> <@<user:bob>>"
         ActionRow
-          Button style=Secondary custom_id="C4:3:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
           Button style=Primary custom_id="C4:3:rematch" label="Rematch"
+        Collapsible
+          items:
+            - label="Rules" description="Get four in a row, in any direction."
+              TextDisplay content="- Take turns dropping a piece into a column. It falls to the lowest empty space.\\n- Four of your pieces in a row (across, down or diagonally) win.\\n- A full board with no four in a row is a tie."
 `;
 
-exports[`games on the wire > goi without Use External Emojis: ip!goi and /play goi refuse 1`] = `
+exports[`games on the wire > goi without Use External Emojis: ip!goi and /play goi still play, on the bot's own emojis 1`] = `
 - route="POST /channels/:channel/messages"
-  body:
-    content="❌ inter·punct needs the **Use External Emojis** permission in this channel to play goi. Give it to inter·punct's role in the channel's permissions, then try again."
-    allowed_mentions={"parse":[]}
-    message_reference={"message_id":"<id>","fail_if_not_exists":false}
+  body: allowed_mentions={"parse":[]} flags=32768
+    Container
+      TextDisplay content="### Getting Over It\\n<:sky:0><:sky:0><:sky:0><:sky:0>\\n<:sky:0>🌲<:normalcharacter:0><:tree:0>\\n<:ocean:0><:sand:0><:sand:0><:sand:0>\\n-# <@<user:alice>> climbs: press an arrow to move."
+      ActionRow
+        Button style=Secondary custom_id="GOI:0:GO_left" label="←" disabled=false
+        Button style=Secondary custom_id="GOI:0:GO_up" label="↑" disabled=false
+        Button style=Secondary custom_id="GOI:0:GO_right" label="→" disabled=false
 - route="POST /interactions callback"
   body: type=4
-    data:
-      content="<:error:0> inter·punct needs the **Use External Emojis** permission in this channel to play goi. Give it to inter·punct's role in the channel's permissions, then try again."
-      allowed_mentions={"parse":[]}
-      flags=64
+    data: allowed_mentions={"parse":[]} flags=32768
+      Container
+        TextDisplay content="### Getting Over It\\n<:sky:0><:sky:0><:sky:0><:sky:0>\\n<:sky:0>🌲<:normalcharacter:0><:tree:0>\\n<:ocean:0><:sand:0><:sand:0><:sand:0>\\n-# <@<user:alice>> climbs: press an arrow to move."
+        ActionRow
+          Button style=Secondary custom_id="GOI:0:GO_left" label="←" disabled=false
+          Button style=Secondary custom_id="GOI:0:GO_up" label="↑" disabled=false
+          Button style=Secondary custom_id="GOI:0:GO_right" label="→" disabled=false
 `;
 
 exports[`games on the wire > goi: the start and someone else's press (moves are random) 1`] = `
@@ -1157,19 +1257,14 @@ exports[`games on the wire > infinite tic tac toe 1`] = `
 - route="POST /channels/:channel/messages"
   body: allowed_mentions={"parse":[]} flags=32768
     Container
-      TextDisplay content="### Infinite Tic Tac Toe\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Get three in a row on a board without edges."
-      TextDisplay content="-# Closes <t:…:R> if nobody joins."
+      TextDisplay content="### Infinite Tic Tac Toe\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Closes <t:…:R> if nobody joins."
       ActionRow
         Button style=Success custom_id="ITTT:0:join" label="Join"
         Button style=Danger custom_id="ITTT:0:end" label="Cancel"
-        Button style=Secondary custom_id="ITTT:0:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
-- route="POST /interactions callback"
-  body: type=4
-    data:
-      content="Try to get three in a row. The place you go becomes the center for next turn."
-      allowed_mentions={"parse":[]}
-      embeds=[]
-      flags=64
+      Collapsible
+        items:
+          - label="Rules" description="Get three in a row on a board without edges."
+            TextDisplay content="- Take turns putting your mark in the 3×3 area in the middle.\\n- The square you play on becomes the middle of the next move, so the board never runs out.\\n- Three of your marks in a row win.\\n- A middle with no empty square left is a tie."
 - route="POST /interactions callback"
   body: type=4
     data: content="<:error:0> Only <@<user:alice>> can cancel." allowed_mentions={"parse":[]} flags=64
@@ -1183,7 +1278,7 @@ exports[`games on the wire > infinite tic tac toe 1`] = `
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
+      Container accent_color=2336090
         TextDisplay content="### Infinite Tic Tac Toe\\nIt's <@<user:alice>>'s turn (X).\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬜⬜⬜⬛⬛⬛⬛\\n⬛⬛⬛⬛⬜⬜⬜⬛⬛⬛⬛\\n⬛⬛⬛⬛⬜⬜⬜⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n-# X <@<user:alice>> vs O <@<user:alice>>\\n-# Press an empty square in the middle to put your mark there. Your mark becomes the middle of the next move.\\n-# Last move <t:…:R>"
         ActionRow
           Button style=Secondary custom_id="ITTT:1:TILE,-2,-2" label="​" disabled=true
@@ -1216,11 +1311,18 @@ exports[`games on the wire > infinite tic tac toe 1`] = `
           Button style=Secondary custom_id="ITTT:1:TILE,1,2" label="​" disabled=true
           Button style=Secondary custom_id="ITTT:1:TILE,2,2" label="​" disabled=true
         ActionRow
-          Button style=Danger custom_id="ITTT:1:give_up" label="Give Up"
+          OverflowMenu
+            groups:
+              -
+                MenuActionItem label="Give up" style=2 custom_id="ITTT:1:give_up"
+        Collapsible
+          items:
+            - label="Rules" description="Get three in a row on a board without edges."
+              TextDisplay content="- Take turns putting your mark in the 3×3 area in the middle.\\n- The square you play on becomes the middle of the next move, so the board never runs out.\\n- Three of your marks in a row win.\\n- A middle with no empty square left is a tie."
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
+      Container accent_color=2336090
         TextDisplay content="### Infinite Tic Tac Toe\\nIt's <@<user:alice>>'s turn (X).\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬜⬜⬜⬛⬛⬛⬛\\n⬛⬛⬛⬛⬜⬜⬜⬛⬛⬛⬛\\n⬛⬛⬛⬛⬜⬜⬜⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n-# X <@<user:alice>> vs O <@<user:bob>>\\n-# Press an empty square in the middle to put your mark there. Your mark becomes the middle of the next move.\\n-# Last move <t:…:R>"
         ActionRow
           Button style=Secondary custom_id="ITTT:1:TILE,-2,-2" label="​" disabled=true
@@ -1253,7 +1355,14 @@ exports[`games on the wire > infinite tic tac toe 1`] = `
           Button style=Secondary custom_id="ITTT:1:TILE,1,2" label="​" disabled=true
           Button style=Secondary custom_id="ITTT:1:TILE,2,2" label="​" disabled=true
         ActionRow
-          Button style=Danger custom_id="ITTT:1:give_up" label="Give Up"
+          OverflowMenu
+            groups:
+              -
+                MenuActionItem label="Give up" style=2 custom_id="ITTT:1:give_up"
+        Collapsible
+          items:
+            - label="Rules" description="Get three in a row on a board without edges."
+              TextDisplay content="- Take turns putting your mark in the 3×3 area in the middle.\\n- The square you play on becomes the middle of the next move, so the board never runs out.\\n- Three of your marks in a row win.\\n- A middle with no empty square left is a tie."
 - route="POST /interactions callback"
   body: type=4
     data:
@@ -1263,7 +1372,7 @@ exports[`games on the wire > infinite tic tac toe 1`] = `
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
+      Container accent_color=14300988
         TextDisplay content="### Infinite Tic Tac Toe\\nIt's <@<user:bob>>'s turn (O).\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬜⬜⬜⬛⬛⬛⬛\\n⬛⬛⬛⬛⬜❎⬜⬛⬛⬛⬛\\n⬛⬛⬛⬛⬜⬜⬜⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n-# X <@<user:alice>> vs O <@<user:bob>>\\n-# Press an empty square in the middle to put your mark there. Your mark becomes the middle of the next move.\\n-# Last move <t:…:R>"
         ActionRow
           Button style=Secondary custom_id="ITTT:2:TILE,-2,-2" label="​" disabled=true
@@ -1296,7 +1405,14 @@ exports[`games on the wire > infinite tic tac toe 1`] = `
           Button style=Secondary custom_id="ITTT:2:TILE,1,2" label="​" disabled=true
           Button style=Secondary custom_id="ITTT:2:TILE,2,2" label="​" disabled=true
         ActionRow
-          Button style=Danger custom_id="ITTT:2:give_up" label="Give Up"
+          OverflowMenu
+            groups:
+              -
+                MenuActionItem label="Give up" style=2 custom_id="ITTT:2:give_up"
+        Collapsible
+          items:
+            - label="Rules" description="Get three in a row on a board without edges."
+              TextDisplay content="- Take turns putting your mark in the 3×3 area in the middle.\\n- The square you play on becomes the middle of the next move, so the board never runs out.\\n- Three of your marks in a row win.\\n- A middle with no empty square left is a tie."
 - route="POST /interactions callback"
   body: type=4
     data: allowed_mentions={"parse":[]} flags=32832
@@ -1306,7 +1422,7 @@ exports[`games on the wire > infinite tic tac toe 1`] = `
           Button style=Danger custom_id="GFF:0:give_up" label="Give up"
 - route="PATCH /channels/:channel/messages/:message"
   body: content=null embeds=[] allowed_mentions={"parse":[]} flags=32768
-    Container
+    Container accent_color=15774258
       TextDisplay content="### Infinite Tic Tac Toe\\n🏆 <@<user:bob>> won: <@<user:alice>> gave up.\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬜⬜⬜⬛⬛⬛⬛\\n⬛⬛⬛⬛⬜❎⬜⬛⬛⬛⬛\\n⬛⬛⬛⬛⬜⬜⬜⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n-# X <@<user:alice>> vs O <@<user:bob>>"
       ActionRow
         Button style=Secondary custom_id="ITTT:3:TILE,-2,-2" label="​" disabled=true
@@ -1340,6 +1456,10 @@ exports[`games on the wire > infinite tic tac toe 1`] = `
         Button style=Secondary custom_id="ITTT:3:TILE,2,2" label="​" disabled=true
       ActionRow
         Button style=Primary custom_id="ITTT:3:rematch" label="Rematch"
+      Collapsible
+        items:
+          - label="Rules" description="Get three in a row on a board without edges."
+            TextDisplay content="- Take turns putting your mark in the 3×3 area in the middle.\\n- The square you play on becomes the middle of the next move, so the board never runs out.\\n- Three of your marks in a row win.\\n- A middle with no empty square left is a tie."
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
@@ -1348,7 +1468,7 @@ exports[`games on the wire > infinite tic tac toe 1`] = `
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
+      Container accent_color=15774258
         TextDisplay content="### Infinite Tic Tac Toe\\n🏆 <@<user:bob>> won: <@<user:alice>> gave up.\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬜⬜⬜⬛⬛⬛⬛\\n⬛⬛⬛⬛⬜❎⬜⬛⬛⬛⬛\\n⬛⬛⬛⬛⬜⬜⬜⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n-# X <@<user:alice>> vs O <@<user:bob>>"
         ActionRow
           Button style=Secondary custom_id="ITTT:3:TILE,-2,-2" label="​" disabled=true
@@ -1382,10 +1502,14 @@ exports[`games on the wire > infinite tic tac toe 1`] = `
           Button style=Secondary custom_id="ITTT:3:TILE,2,2" label="​" disabled=true
         ActionRow
           Button style=Primary custom_id="ITTT:3:rematch" label="Rematch"
+        Collapsible
+          items:
+            - label="Rules" description="Get three in a row on a board without edges."
+              TextDisplay content="- Take turns putting your mark in the 3×3 area in the middle.\\n- The square you play on becomes the middle of the next move, so the board never runs out.\\n- Three of your marks in a row win.\\n- A middle with no empty square left is a tie."
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
+      Container accent_color=15774258
         TextDisplay content="### Infinite Tic Tac Toe\\n🏆 <@<user:bob>> won: <@<user:alice>> gave up.\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬜⬜⬜⬛⬛⬛⬛\\n⬛⬛⬛⬛⬜❎⬜⬛⬛⬛⬛\\n⬛⬛⬛⬛⬜⬜⬜⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n-# X <@<user:alice>> vs O <@<user:bob>>"
         ActionRow
           Button style=Secondary custom_id="ITTT:3:TILE,-2,-2" label="​" disabled=true
@@ -1419,25 +1543,24 @@ exports[`games on the wire > infinite tic tac toe 1`] = `
           Button style=Secondary custom_id="ITTT:3:TILE,2,2" label="​" disabled=true
         ActionRow
           Button style=Primary custom_id="ITTT:3:rematch" label="Rematch"
+        Collapsible
+          items:
+            - label="Rules" description="Get three in a row on a board without edges."
+              TextDisplay content="- Take turns putting your mark in the 3×3 area in the middle.\\n- The square you play on becomes the middle of the next move, so the board never runs out.\\n- Three of your marks in a row win.\\n- A middle with no empty square left is a tie."
 `;
 
 exports[`games on the wire > paper soccer 1`] = `
 - route="POST /channels/:channel/messages"
   body: allowed_mentions={"parse":[]} flags=32768
     Container
-      TextDisplay content="### Paper Soccer\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Move the ball one step at a time and get it to your end."
-      TextDisplay content="-# Closes <t:…:R> if nobody joins."
+      TextDisplay content="### Paper Soccer\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Closes <t:…:R> if nobody joins."
       ActionRow
         Button style=Success custom_id="PS2:0:join" label="Join"
         Button style=Danger custom_id="PS2:0:end" label="Cancel"
-        Button style=Secondary custom_id="PS2:0:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
-- route="POST /interactions callback"
-  body: type=4
-    data:
-      content="== **Paper Soccer** ==\\nYou cannot move across a line that has already been drawn.\\nIf the location you move to already has a line, you get to keep going.\\nIf you get the ball stuck, your opponent wins."
-      allowed_mentions={"parse":[]}
-      embeds=[]
-      flags=64
+      Collapsible
+        items:
+          - label="Rules" description="Move the ball one step at a time and get it to your end."
+            TextDisplay content="- Take turns moving the ball one step, along a line that isn't drawn yet.\\n- Landing on a point that already has a line gives you another move.\\n- ⬆️ wins by getting the ball to the top end, ⬇️ to the bottom end. The arrows beside the players' names say who is which.\\n- If you get the ball stuck, the other player wins."
 - route="POST /interactions callback"
   body: type=4
     data: content="<:error:0> Only <@<user:alice>> can cancel." allowed_mentions={"parse":[]} flags=64
@@ -1456,7 +1579,11 @@ exports[`games on the wire > paper soccer 1`] = `
         ActionRow
           Button style=Secondary custom_id="PS2:1:E,↖️" label="↖" disabled=false
           Button style=Secondary custom_id="PS2:1:E,⬆️" label="↑" disabled=false
-          Button style=Secondary custom_id="PS2:1:E,↗️" label="↗️" disabled=false
+          Button style=Secondary custom_id="PS2:1:E,↗️" label="↗" disabled=false
+          OverflowMenu
+            groups:
+              -
+                MenuActionItem label="Give up" style=2 custom_id="PS2:1:give_up"
         ActionRow
           Button style=Secondary custom_id="PS2:1:E,⬅️" label="←" disabled=false
           Button style=Secondary custom_id="PS2:1:none" label="​" disabled=true
@@ -1465,9 +1592,10 @@ exports[`games on the wire > paper soccer 1`] = `
           Button style=Secondary custom_id="PS2:1:E,↙️" label="↙" disabled=false
           Button style=Secondary custom_id="PS2:1:E,⬇️" label="↓" disabled=false
           Button style=Secondary custom_id="PS2:1:E,↘️" label="↘" disabled=false
-        ActionRow
-          Button style=Secondary custom_id="PS2:1:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
-          Button style=Danger custom_id="PS2:1:give_up" label="Give Up"
+        Collapsible
+          items:
+            - label="Rules" description="Move the ball one step at a time and get it to your end."
+              TextDisplay content="- Take turns moving the ball one step, along a line that isn't drawn yet.\\n- Landing on a point that already has a line gives you another move.\\n- ⬆️ wins by getting the ball to the top end, ⬇️ to the bottom end. The arrows beside the players' names say who is which.\\n- If you get the ball stuck, the other player wins."
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
@@ -1476,7 +1604,11 @@ exports[`games on the wire > paper soccer 1`] = `
         ActionRow
           Button style=Secondary custom_id="PS2:1:E,↖️" label="↖" disabled=false
           Button style=Secondary custom_id="PS2:1:E,⬆️" label="↑" disabled=false
-          Button style=Secondary custom_id="PS2:1:E,↗️" label="↗️" disabled=false
+          Button style=Secondary custom_id="PS2:1:E,↗️" label="↗" disabled=false
+          OverflowMenu
+            groups:
+              -
+                MenuActionItem label="Give up" style=2 custom_id="PS2:1:give_up"
         ActionRow
           Button style=Secondary custom_id="PS2:1:E,⬅️" label="←" disabled=false
           Button style=Secondary custom_id="PS2:1:none" label="​" disabled=true
@@ -1485,9 +1617,10 @@ exports[`games on the wire > paper soccer 1`] = `
           Button style=Secondary custom_id="PS2:1:E,↙️" label="↙" disabled=false
           Button style=Secondary custom_id="PS2:1:E,⬇️" label="↓" disabled=false
           Button style=Secondary custom_id="PS2:1:E,↘️" label="↘" disabled=false
-        ActionRow
-          Button style=Secondary custom_id="PS2:1:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
-          Button style=Danger custom_id="PS2:1:give_up" label="Give Up"
+        Collapsible
+          items:
+            - label="Rules" description="Move the ball one step at a time and get it to your end."
+              TextDisplay content="- Take turns moving the ball one step, along a line that isn't drawn yet.\\n- Landing on a point that already has a line gives you another move.\\n- ⬆️ wins by getting the ball to the top end, ⬇️ to the bottom end. The arrows beside the players' names say who is which.\\n- If you get the ball stuck, the other player wins."
 - route="POST /interactions callback"
   body: type=4
     data:
@@ -1502,7 +1635,11 @@ exports[`games on the wire > paper soccer 1`] = `
         ActionRow
           Button style=Secondary custom_id="PS2:2:E,↖️" label="↖" disabled=false
           Button style=Secondary custom_id="PS2:2:E,⬆️" label="↑" disabled=false
-          Button style=Secondary custom_id="PS2:2:E,↗️" label="↗️" disabled=false
+          Button style=Secondary custom_id="PS2:2:E,↗️" label="↗" disabled=false
+          OverflowMenu
+            groups:
+              -
+                MenuActionItem label="Give up" style=2 custom_id="PS2:2:give_up"
         ActionRow
           Button style=Secondary custom_id="PS2:2:E,⬅️" label="←" disabled=false
           Button style=Secondary custom_id="PS2:2:none" label="​" disabled=true
@@ -1511,9 +1648,10 @@ exports[`games on the wire > paper soccer 1`] = `
           Button style=Secondary custom_id="PS2:2:E,↙️" label="↙" disabled=false
           Button style=Secondary custom_id="PS2:2:E,⬇️" label="↓" disabled=true
           Button style=Secondary custom_id="PS2:2:E,↘️" label="↘" disabled=false
-        ActionRow
-          Button style=Secondary custom_id="PS2:2:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
-          Button style=Danger custom_id="PS2:2:give_up" label="Give Up"
+        Collapsible
+          items:
+            - label="Rules" description="Move the ball one step at a time and get it to your end."
+              TextDisplay content="- Take turns moving the ball one step, along a line that isn't drawn yet.\\n- Landing on a point that already has a line gives you another move.\\n- ⬆️ wins by getting the ball to the top end, ⬇️ to the bottom end. The arrows beside the players' names say who is which.\\n- If you get the ball stuck, the other player wins."
 - route="POST /interactions callback"
   body: type=4
     data: allowed_mentions={"parse":[]} flags=32832
@@ -1523,11 +1661,14 @@ exports[`games on the wire > paper soccer 1`] = `
           Button style=Danger custom_id="GFF:0:give_up" label="Give up"
 - route="PATCH /channels/:channel/messages/:message"
   body: content=null embeds=[] allowed_mentions={"parse":[]} flags=32768
-    Container
+    Container accent_color=15774258
       TextDisplay content="### Paper Soccer\\n🏆 <@<user:bob>> won: <@<user:alice>> gave up.\\n⬛⬛⬛<:ps_00101000:0><:ps_00011000:0>\\n<:ps_00101000:0><:ps_00001000:0><:ps_00001000:0><:ps_00000000:0><:ps_00000000:0><:ps_00001000:0><:ps_00001000:0><:ps_00011000:0>\\n<:ps_00100000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00010000:0>\\n<:ps_00100000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00010000:0>\\n<:ps_00100000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000002:0><:ps_00000001:0><:ps_00000000:0><:ps_00000000:0><:ps_00010000:0>\\n<:ps_00100000:0><:ps_00000000:0><:ps_00000000:0><:ps_00010004:0><:ps_00100003:0><:ps_00000000:0><:ps_00000000:0><:ps_00010000:0>\\n<:ps_00100000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00010000:0>\\n<:ps_00100000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00010000:0>\\n<:ps_00100000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00010000:0>\\n<:ps_00100000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00010000:0>\\n<:ps_01100000:0><:ps_01000000:0><:ps_01000000:0><:ps_00000000:0><:ps_00000000:0><:ps_01000000:0><:ps_01000000:0><:ps_01010000:0>\\n⬛⬛⬛<:ps_01100000:0><:ps_01010000:0>\\n-# ⬆️ <@<user:alice>> vs ⬇️ <@<user:bob>>"
       ActionRow
-        Button style=Secondary custom_id="PS2:3:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
         Button style=Primary custom_id="PS2:3:rematch" label="Rematch"
+      Collapsible
+        items:
+          - label="Rules" description="Move the ball one step at a time and get it to your end."
+            TextDisplay content="- Take turns moving the ball one step, along a line that isn't drawn yet.\\n- Landing on a point that already has a line gives you another move.\\n- ⬆️ wins by getting the ball to the top end, ⬇️ to the bottom end. The arrows beside the players' names say who is which.\\n- If you get the ball stuck, the other player wins."
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
@@ -1536,19 +1677,25 @@ exports[`games on the wire > paper soccer 1`] = `
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
+      Container accent_color=15774258
         TextDisplay content="### Paper Soccer\\n🏆 <@<user:bob>> won: <@<user:alice>> gave up.\\n⬛⬛⬛<:ps_00101000:0><:ps_00011000:0>\\n<:ps_00101000:0><:ps_00001000:0><:ps_00001000:0><:ps_00000000:0><:ps_00000000:0><:ps_00001000:0><:ps_00001000:0><:ps_00011000:0>\\n<:ps_00100000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00010000:0>\\n<:ps_00100000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00010000:0>\\n<:ps_00100000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000002:0><:ps_00000001:0><:ps_00000000:0><:ps_00000000:0><:ps_00010000:0>\\n<:ps_00100000:0><:ps_00000000:0><:ps_00000000:0><:ps_00010004:0><:ps_00100003:0><:ps_00000000:0><:ps_00000000:0><:ps_00010000:0>\\n<:ps_00100000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00010000:0>\\n<:ps_00100000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00010000:0>\\n<:ps_00100000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00010000:0>\\n<:ps_00100000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00010000:0>\\n<:ps_01100000:0><:ps_01000000:0><:ps_01000000:0><:ps_00000000:0><:ps_00000000:0><:ps_01000000:0><:ps_01000000:0><:ps_01010000:0>\\n⬛⬛⬛<:ps_01100000:0><:ps_01010000:0>\\n-# ⬆️ <@<user:alice>> vs ⬇️ <@<user:bob>>"
         ActionRow
-          Button style=Secondary custom_id="PS2:3:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
           Button style=Primary custom_id="PS2:3:rematch" label="Rematch"
+        Collapsible
+          items:
+            - label="Rules" description="Move the ball one step at a time and get it to your end."
+              TextDisplay content="- Take turns moving the ball one step, along a line that isn't drawn yet.\\n- Landing on a point that already has a line gives you another move.\\n- ⬆️ wins by getting the ball to the top end, ⬇️ to the bottom end. The arrows beside the players' names say who is which.\\n- If you get the ball stuck, the other player wins."
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
+      Container accent_color=15774258
         TextDisplay content="### Paper Soccer\\n🏆 <@<user:bob>> won: <@<user:alice>> gave up.\\n⬛⬛⬛<:ps_00101000:0><:ps_00011000:0>\\n<:ps_00101000:0><:ps_00001000:0><:ps_00001000:0><:ps_00000000:0><:ps_00000000:0><:ps_00001000:0><:ps_00001000:0><:ps_00011000:0>\\n<:ps_00100000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00010000:0>\\n<:ps_00100000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00010000:0>\\n<:ps_00100000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000002:0><:ps_00000001:0><:ps_00000000:0><:ps_00000000:0><:ps_00010000:0>\\n<:ps_00100000:0><:ps_00000000:0><:ps_00000000:0><:ps_00010004:0><:ps_00100003:0><:ps_00000000:0><:ps_00000000:0><:ps_00010000:0>\\n<:ps_00100000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00010000:0>\\n<:ps_00100000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00010000:0>\\n<:ps_00100000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00010000:0>\\n<:ps_00100000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00000000:0><:ps_00010000:0>\\n<:ps_01100000:0><:ps_01000000:0><:ps_01000000:0><:ps_00000000:0><:ps_00000000:0><:ps_01000000:0><:ps_01000000:0><:ps_01010000:0>\\n⬛⬛⬛<:ps_01100000:0><:ps_01010000:0>\\n-# ⬆️ <@<user:alice>> vs ⬇️ <@<user:bob>>"
         ActionRow
-          Button style=Secondary custom_id="PS2:3:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
           Button style=Primary custom_id="PS2:3:rematch" label="Rematch"
+        Collapsible
+          items:
+            - label="Rules" description="Move the ball one step at a time and get it to your end."
+              TextDisplay content="- Take turns moving the ball one step, along a line that isn't drawn yet.\\n- Landing on a point that already has a line gives you another move.\\n- ⬆️ wins by getting the ball to the top end, ⬇️ to the bottom end. The arrows beside the players' names say who is which.\\n- If you get the ball stuck, the other player wins."
 `;
 
 exports[`games on the wire > rock paper scissors keeps working after a restart; a libfancy button has expired 1`] = `
@@ -1562,23 +1709,30 @@ kind="callback" type=4
 
 exports[`games on the wire > rock paper scissors ties 1`] = `
 allowed_mentions={"parse":[],"users":[],"roles":[]} flags=32768
-  Container
+  Container accent_color=8422542
     TextDisplay content="### Rock Paper Scissors"
     TextDisplay content="It's a tie: you both picked scissors."
     TextDisplay content="-# ✂️ <@<user:alice>> vs ✂️ <@<user:bob>>"
     ActionRow
       Button style=Primary custom_id="#0#E|RPS|<id>|2|rematch" label="Rematch"
+    Collapsible
+      items:
+        - label="Rules" description="Pick what beats the other player's pick."
+          TextDisplay content="- Both players pick rock, paper or scissors. Picks stay hidden until both have picked, and can't be changed.\\n- Rock beats scissors, scissors beat paper, and paper beats rock.\\n- The same pick is a tie."
 `;
 
 exports[`games on the wire > tic tac toe 1`] = `
 - route="POST /channels/:channel/messages"
   body: allowed_mentions={"parse":[]} flags=32768
     Container
-      TextDisplay content="### Tic Tac Toe\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Get three in a row."
-      TextDisplay content="-# Closes <t:…:R> if nobody joins."
+      TextDisplay content="### Tic Tac Toe\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Closes <t:…:R> if nobody joins."
       ActionRow
         Button style=Success custom_id="TTT:0:join" label="Join"
         Button style=Danger custom_id="TTT:0:end" label="Cancel"
+      Collapsible
+        items:
+          - label="Rules" description="Get three in a row."
+            TextDisplay content="- Take turns putting your mark on an empty square.\\n- Three of your marks in a row (across, down or diagonally) win.\\n- A full board with no three in a row is a tie."
 - route="POST /interactions callback"
   body: type=4
     data: content="<:error:0> Only <@<user:alice>> can cancel." allowed_mentions={"parse":[]} flags=64
@@ -1592,8 +1746,8 @@ exports[`games on the wire > tic tac toe 1`] = `
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
-        TextDisplay content="### Tic Tac Toe\\nIt's <@<user:alice>>'s turn (X).\\n-# X <@<user:alice>> vs O <@<user:alice>>\\n-# Press an empty square to put your mark there.\\n-# Last move <t:…:R>"
+      Container accent_color=5793266
+        TextDisplay content="### Tic Tac Toe\\nIt's <@<user:alice>>'s turn (<:ttt_x:0>).\\n-# <:ttt_x:0> <@<user:alice>> vs <:ttt_o:0> <@<user:alice>>\\n-# Press an empty square to put your mark there.\\n-# Last move <t:…:R>"
         ActionRow
           Button style=Secondary custom_id="TTT:1:T,0,0" label="​"
           Button style=Secondary custom_id="TTT:1:T,1,0" label="​"
@@ -1606,13 +1760,19 @@ exports[`games on the wire > tic tac toe 1`] = `
           Button style=Secondary custom_id="TTT:1:T,0,2" label="​"
           Button style=Secondary custom_id="TTT:1:T,1,2" label="​"
           Button style=Secondary custom_id="TTT:1:T,2,2" label="​"
-        ActionRow
-          Button style=Danger custom_id="TTT:1:give_up" label="Give Up"
+          OverflowMenu
+            groups:
+              -
+                MenuActionItem label="Give up" style=2 custom_id="TTT:1:give_up"
+        Collapsible
+          items:
+            - label="Rules" description="Get three in a row."
+              TextDisplay content="- Take turns putting your mark on an empty square.\\n- Three of your marks in a row (across, down or diagonally) win.\\n- A full board with no three in a row is a tie."
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
-        TextDisplay content="### Tic Tac Toe\\nIt's <@<user:alice>>'s turn (X).\\n-# X <@<user:alice>> vs O <@<user:bob>>\\n-# Press an empty square to put your mark there.\\n-# Last move <t:…:R>"
+      Container accent_color=5793266
+        TextDisplay content="### Tic Tac Toe\\nIt's <@<user:alice>>'s turn (<:ttt_x:0>).\\n-# <:ttt_x:0> <@<user:alice>> vs <:ttt_o:0> <@<user:bob>>\\n-# Press an empty square to put your mark there.\\n-# Last move <t:…:R>"
         ActionRow
           Button style=Secondary custom_id="TTT:1:T,0,0" label="​"
           Button style=Secondary custom_id="TTT:1:T,1,0" label="​"
@@ -1625,8 +1785,14 @@ exports[`games on the wire > tic tac toe 1`] = `
           Button style=Secondary custom_id="TTT:1:T,0,2" label="​"
           Button style=Secondary custom_id="TTT:1:T,1,2" label="​"
           Button style=Secondary custom_id="TTT:1:T,2,2" label="​"
-        ActionRow
-          Button style=Danger custom_id="TTT:1:give_up" label="Give Up"
+          OverflowMenu
+            groups:
+              -
+                MenuActionItem label="Give up" style=2 custom_id="TTT:1:give_up"
+        Collapsible
+          items:
+            - label="Rules" description="Get three in a row."
+              TextDisplay content="- Take turns putting your mark on an empty square.\\n- Three of your marks in a row (across, down or diagonally) win.\\n- A full board with no three in a row is a tie."
 - route="POST /interactions callback"
   body: type=4
     data:
@@ -1636,22 +1802,28 @@ exports[`games on the wire > tic tac toe 1`] = `
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
-        TextDisplay content="### Tic Tac Toe\\nIt's <@<user:bob>>'s turn (O).\\n-# X <@<user:alice>> vs O <@<user:bob>>\\n-# Press an empty square to put your mark there.\\n-# Last move <t:…:R>"
+      Container accent_color=2336090
+        TextDisplay content="### Tic Tac Toe\\nIt's <@<user:bob>>'s turn (<:ttt_o:0>).\\n-# <:ttt_x:0> <@<user:alice>> vs <:ttt_o:0> <@<user:bob>>\\n-# Press an empty square to put your mark there.\\n-# Last move <t:…:R>"
         ActionRow
           Button style=Secondary custom_id="TTT:2:T,0,0" label="​"
           Button style=Secondary custom_id="TTT:2:T,1,0" label="​"
           Button style=Secondary custom_id="TTT:2:T,2,0" label="​"
         ActionRow
           Button style=Secondary custom_id="TTT:2:T,0,1" label="​"
-          Button style=Primary custom_id="TTT:2:T,1,1" label="X" disabled=true
+          Button style=Primary custom_id="TTT:2:T,1,1" label="​" emoji={"id":"0","name":"ttt_x","animated":false} disabled=true
           Button style=Secondary custom_id="TTT:2:T,2,1" label="​"
         ActionRow
           Button style=Secondary custom_id="TTT:2:T,0,2" label="​"
           Button style=Secondary custom_id="TTT:2:T,1,2" label="​"
           Button style=Secondary custom_id="TTT:2:T,2,2" label="​"
-        ActionRow
-          Button style=Danger custom_id="TTT:2:give_up" label="Give Up"
+          OverflowMenu
+            groups:
+              -
+                MenuActionItem label="Give up" style=2 custom_id="TTT:2:give_up"
+        Collapsible
+          items:
+            - label="Rules" description="Get three in a row."
+              TextDisplay content="- Take turns putting your mark on an empty square.\\n- Three of your marks in a row (across, down or diagonally) win.\\n- A full board with no three in a row is a tie."
 - route="POST /interactions callback"
   body: type=4
     data: allowed_mentions={"parse":[]} flags=32832
@@ -1661,21 +1833,26 @@ exports[`games on the wire > tic tac toe 1`] = `
           Button style=Danger custom_id="GFF:0:give_up" label="Give up"
 - route="PATCH /channels/:channel/messages/:message"
   body: content=null embeds=[] allowed_mentions={"parse":[]} flags=32768
-    Container
-      TextDisplay content="### Tic Tac Toe\\n🏆 <@<user:bob>> won: <@<user:alice>> gave up.\\n-# X <@<user:alice>> vs O <@<user:bob>>"
+    Container accent_color=15774258
+      TextDisplay content="### Tic Tac Toe\\n🏆 <@<user:bob>> won: <@<user:alice>> gave up.\\n-# <:ttt_x:0> <@<user:alice>> vs <:ttt_o:0> <@<user:bob>>"
       ActionRow
         Button style=Secondary custom_id="TTT:3:T,0,0" label="​" disabled=true
         Button style=Secondary custom_id="TTT:3:T,1,0" label="​" disabled=true
         Button style=Secondary custom_id="TTT:3:T,2,0" label="​" disabled=true
       ActionRow
         Button style=Secondary custom_id="TTT:3:T,0,1" label="​" disabled=true
-        Button style=Primary custom_id="TTT:3:T,1,1" label="X" disabled=true
+        Button style=Primary custom_id="TTT:3:T,1,1" label="​" emoji={"id":"0","name":"ttt_x","animated":false} disabled=true
         Button style=Secondary custom_id="TTT:3:T,2,1" label="​" disabled=true
       ActionRow
         Button style=Secondary custom_id="TTT:3:T,0,2" label="​" disabled=true
         Button style=Secondary custom_id="TTT:3:T,1,2" label="​" disabled=true
         Button style=Secondary custom_id="TTT:3:T,2,2" label="​" disabled=true
+      ActionRow
         Button style=Primary custom_id="TTT:3:rematch" label="Rematch"
+      Collapsible
+        items:
+          - label="Rules" description="Get three in a row."
+            TextDisplay content="- Take turns putting your mark on an empty square.\\n- Three of your marks in a row (across, down or diagonally) win.\\n- A full board with no three in a row is a tie."
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
@@ -1684,60 +1861,63 @@ exports[`games on the wire > tic tac toe 1`] = `
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
-        TextDisplay content="### Tic Tac Toe\\n🏆 <@<user:bob>> won: <@<user:alice>> gave up.\\n-# X <@<user:alice>> vs O <@<user:bob>>"
+      Container accent_color=15774258
+        TextDisplay content="### Tic Tac Toe\\n🏆 <@<user:bob>> won: <@<user:alice>> gave up.\\n-# <:ttt_x:0> <@<user:alice>> vs <:ttt_o:0> <@<user:bob>>"
         ActionRow
           Button style=Secondary custom_id="TTT:3:T,0,0" label="​" disabled=true
           Button style=Secondary custom_id="TTT:3:T,1,0" label="​" disabled=true
           Button style=Secondary custom_id="TTT:3:T,2,0" label="​" disabled=true
         ActionRow
           Button style=Secondary custom_id="TTT:3:T,0,1" label="​" disabled=true
-          Button style=Primary custom_id="TTT:3:T,1,1" label="X" disabled=true
+          Button style=Primary custom_id="TTT:3:T,1,1" label="​" emoji={"id":"0","name":"ttt_x","animated":false} disabled=true
           Button style=Secondary custom_id="TTT:3:T,2,1" label="​" disabled=true
         ActionRow
           Button style=Secondary custom_id="TTT:3:T,0,2" label="​" disabled=true
           Button style=Secondary custom_id="TTT:3:T,1,2" label="​" disabled=true
           Button style=Secondary custom_id="TTT:3:T,2,2" label="​" disabled=true
+        ActionRow
           Button style=Primary custom_id="TTT:3:rematch" label="Rematch"
+        Collapsible
+          items:
+            - label="Rules" description="Get three in a row."
+              TextDisplay content="- Take turns putting your mark on an empty square.\\n- Three of your marks in a row (across, down or diagonally) win.\\n- A full board with no three in a row is a tie."
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
-        TextDisplay content="### Tic Tac Toe\\n🏆 <@<user:bob>> won: <@<user:alice>> gave up.\\n-# X <@<user:alice>> vs O <@<user:bob>>"
+      Container accent_color=15774258
+        TextDisplay content="### Tic Tac Toe\\n🏆 <@<user:bob>> won: <@<user:alice>> gave up.\\n-# <:ttt_x:0> <@<user:alice>> vs <:ttt_o:0> <@<user:bob>>"
         ActionRow
           Button style=Secondary custom_id="TTT:3:T,0,0" label="​" disabled=true
           Button style=Secondary custom_id="TTT:3:T,1,0" label="​" disabled=true
           Button style=Secondary custom_id="TTT:3:T,2,0" label="​" disabled=true
         ActionRow
           Button style=Secondary custom_id="TTT:3:T,0,1" label="​" disabled=true
-          Button style=Primary custom_id="TTT:3:T,1,1" label="X" disabled=true
+          Button style=Primary custom_id="TTT:3:T,1,1" label="​" emoji={"id":"0","name":"ttt_x","animated":false} disabled=true
           Button style=Secondary custom_id="TTT:3:T,2,1" label="​" disabled=true
         ActionRow
           Button style=Secondary custom_id="TTT:3:T,0,2" label="​" disabled=true
           Button style=Secondary custom_id="TTT:3:T,1,2" label="​" disabled=true
           Button style=Secondary custom_id="TTT:3:T,2,2" label="​" disabled=true
+        ActionRow
           Button style=Primary custom_id="TTT:3:rematch" label="Rematch"
+        Collapsible
+          items:
+            - label="Rules" description="Get three in a row."
+              TextDisplay content="- Take turns putting your mark on an empty square.\\n- Three of your marks in a row (across, down or diagonally) win.\\n- A full board with no three in a row is a tie."
 `;
 
 exports[`games on the wire > ultimate tic tac toe 1`] = `
 - route="POST /channels/:channel/messages"
   body: allowed_mentions={"parse":[]} flags=32768
     Container
-      TextDisplay content="### Ultimate Tic Tac Toe\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Win three small boards in a row."
-      TextDisplay content="-# Closes <t:…:R> if nobody joins."
+      TextDisplay content="### Ultimate Tic Tac Toe\\n<@<user:alice>> wants to play. Anyone can join.\\n-# Closes <t:…:R> if nobody joins."
       ActionRow
         Button style=Success custom_id="UTTT:0:join" label="Join"
         Button style=Danger custom_id="UTTT:0:end" label="Cancel"
-        Button style=Secondary custom_id="UTTT:0:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
-- route="POST /interactions callback"
-  body: type=4
-    data:
-      content="- On your turn, select which board to play on (if you have a choice) and then play your x/o.\\n- When you get 3 in a row on a small board, you win that board.\\n- To win the game, win 3 small boards in a row (up/down, left/right, or diagonal)\\n- The square you play on determines which board your opponent must play on next."
-      allowed_mentions={"parse":[]}
-      embeds=[]
-      flags=64
-      ActionRow
-        Button style=Link url="https://interpunct.info/help/fun/ultimatetictactoe" label="More Help" disabled=false
+      Collapsible
+        items:
+          - label="Rules" description="Win three small boards in a row."
+            TextDisplay content="- On your turn, pick the board to play in (when you have a choice), then a square on it.\\n- Three in a row on a small board wins that board.\\n- Three won boards in a row (across, down or diagonally) win the game.\\n- The square you play on decides which board the other player plays in next."
 - route="POST /interactions callback"
   body: type=4
     data: content="<:error:0> Only <@<user:alice>> can cancel." allowed_mentions={"parse":[]} flags=64
@@ -1751,7 +1931,7 @@ exports[`games on the wire > ultimate tic tac toe 1`] = `
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
+      Container accent_color=2336090
         TextDisplay content="### Ultimate Tic Tac Toe\\nIt's <@<user:alice>>'s turn (❎).\\n🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨\\n🟨1️⃣1️⃣1️⃣⬛2⃣2⃣2⃣⬛3⃣3⃣3⃣🟨\\n🟨1️⃣1️⃣1️⃣⬛2⃣2⃣2⃣⬛3⃣3⃣3⃣🟨\\n🟨1️⃣1️⃣1️⃣⬛2⃣2⃣2⃣⬛3⃣3⃣3⃣🟨\\n🟨⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛🟨\\n🟨4⃣4⃣4⃣⬛5⃣5⃣5⃣⬛6⃣6⃣6⃣🟨\\n🟨4⃣4⃣4⃣⬛5⃣5⃣5⃣⬛6⃣6⃣6⃣🟨\\n🟨4⃣4⃣4⃣⬛5⃣5⃣5⃣⬛6⃣6⃣6⃣🟨\\n🟨⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛🟨\\n🟨7⃣7⃣7⃣⬛8⃣8⃣8⃣⬛9⃣9⃣9⃣🟨\\n🟨7⃣7⃣7⃣⬛8⃣8⃣8⃣⬛9⃣9⃣9⃣🟨\\n🟨7⃣7⃣7⃣⬛8⃣8⃣8⃣⬛9⃣9⃣9⃣🟨\\n🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨\\n-# ❎ <@<user:alice>> vs 🅾️ <@<user:alice>>\\n-# Press a board's number to pick the board to play in.\\n-# Last move <t:…:R>"
         ActionRow
           Button style=Primary custom_id="UTTT:1:E,1️⃣" label="1" disabled=false
@@ -1767,12 +1947,18 @@ exports[`games on the wire > ultimate tic tac toe 1`] = `
           Button style=Primary custom_id="UTTT:1:E,9⃣" label="9" disabled=false
         ActionRow
           Button style=Primary custom_id="UTTT:1:E,↩️" label="Other board" disabled=true
-          Button style=Secondary custom_id="UTTT:1:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
-          Button style=Danger custom_id="UTTT:1:give_up" label="Give Up"
+          OverflowMenu
+            groups:
+              -
+                MenuActionItem label="Give up" style=2 custom_id="UTTT:1:give_up"
+        Collapsible
+          items:
+            - label="Rules" description="Win three small boards in a row."
+              TextDisplay content="- On your turn, pick the board to play in (when you have a choice), then a square on it.\\n- Three in a row on a small board wins that board.\\n- Three won boards in a row (across, down or diagonally) win the game.\\n- The square you play on decides which board the other player plays in next."
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
+      Container accent_color=2336090
         TextDisplay content="### Ultimate Tic Tac Toe\\nIt's <@<user:alice>>'s turn (❎).\\n🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨\\n🟨1️⃣1️⃣1️⃣⬛2⃣2⃣2⃣⬛3⃣3⃣3⃣🟨\\n🟨1️⃣1️⃣1️⃣⬛2⃣2⃣2⃣⬛3⃣3⃣3⃣🟨\\n🟨1️⃣1️⃣1️⃣⬛2⃣2⃣2⃣⬛3⃣3⃣3⃣🟨\\n🟨⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛🟨\\n🟨4⃣4⃣4⃣⬛5⃣5⃣5⃣⬛6⃣6⃣6⃣🟨\\n🟨4⃣4⃣4⃣⬛5⃣5⃣5⃣⬛6⃣6⃣6⃣🟨\\n🟨4⃣4⃣4⃣⬛5⃣5⃣5⃣⬛6⃣6⃣6⃣🟨\\n🟨⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛🟨\\n🟨7⃣7⃣7⃣⬛8⃣8⃣8⃣⬛9⃣9⃣9⃣🟨\\n🟨7⃣7⃣7⃣⬛8⃣8⃣8⃣⬛9⃣9⃣9⃣🟨\\n🟨7⃣7⃣7⃣⬛8⃣8⃣8⃣⬛9⃣9⃣9⃣🟨\\n🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨\\n-# ❎ <@<user:alice>> vs 🅾️ <@<user:bob>>\\n-# Press a board's number to pick the board to play in.\\n-# Last move <t:…:R>"
         ActionRow
           Button style=Primary custom_id="UTTT:1:E,1️⃣" label="1" disabled=false
@@ -1788,8 +1974,14 @@ exports[`games on the wire > ultimate tic tac toe 1`] = `
           Button style=Primary custom_id="UTTT:1:E,9⃣" label="9" disabled=false
         ActionRow
           Button style=Primary custom_id="UTTT:1:E,↩️" label="Other board" disabled=true
-          Button style=Secondary custom_id="UTTT:1:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
-          Button style=Danger custom_id="UTTT:1:give_up" label="Give Up"
+          OverflowMenu
+            groups:
+              -
+                MenuActionItem label="Give up" style=2 custom_id="UTTT:1:give_up"
+        Collapsible
+          items:
+            - label="Rules" description="Win three small boards in a row."
+              TextDisplay content="- On your turn, pick the board to play in (when you have a choice), then a square on it.\\n- Three in a row on a small board wins that board.\\n- Three won boards in a row (across, down or diagonally) win the game.\\n- The square you play on decides which board the other player plays in next."
 - route="POST /interactions callback"
   body: type=4
     data:
@@ -1799,7 +1991,7 @@ exports[`games on the wire > ultimate tic tac toe 1`] = `
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
+      Container accent_color=2336090
         TextDisplay content="### Ultimate Tic Tac Toe\\nIt's <@<user:alice>>'s turn (❎).\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬛⬛⬛🟨🟨🟨🟨🟨⬛⬛⬛⬛\\n⬛⬜⬜⬜🟨1️⃣2⃣3⃣🟨⬜⬜⬜⬛\\n⬛⬜⬜⬜🟨4⃣5⃣6⃣🟨⬜⬜⬜⬛\\n⬛⬜⬜⬜🟨7⃣8⃣9⃣🟨⬜⬜⬜⬛\\n⬛⬛⬛⬛🟨🟨🟨🟨🟨⬛⬛⬛⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n-# ❎ <@<user:alice>> vs 🅾️ <@<user:bob>>\\n-# Press a square's number to play in the board outlined in yellow. Other board picks another one.\\n-# Last move <t:…:R>"
         ActionRow
           Button style=Secondary custom_id="UTTT:2:E,1️⃣" label="1" disabled=false
@@ -1815,8 +2007,14 @@ exports[`games on the wire > ultimate tic tac toe 1`] = `
           Button style=Secondary custom_id="UTTT:2:E,9⃣" label="9" disabled=false
         ActionRow
           Button style=Primary custom_id="UTTT:2:E,↩️" label="Other board" disabled=false
-          Button style=Secondary custom_id="UTTT:2:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
-          Button style=Danger custom_id="UTTT:2:give_up" label="Give Up"
+          OverflowMenu
+            groups:
+              -
+                MenuActionItem label="Give up" style=2 custom_id="UTTT:2:give_up"
+        Collapsible
+          items:
+            - label="Rules" description="Win three small boards in a row."
+              TextDisplay content="- On your turn, pick the board to play in (when you have a choice), then a square on it.\\n- Three in a row on a small board wins that board.\\n- Three won boards in a row (across, down or diagonally) win the game.\\n- The square you play on decides which board the other player plays in next."
 - route="POST /interactions callback"
   body: type=4
     data: allowed_mentions={"parse":[]} flags=32832
@@ -1826,11 +2024,14 @@ exports[`games on the wire > ultimate tic tac toe 1`] = `
           Button style=Danger custom_id="GFF:0:give_up" label="Give up"
 - route="PATCH /channels/:channel/messages/:message"
   body: content=null embeds=[] allowed_mentions={"parse":[]} flags=32768
-    Container
+    Container accent_color=15774258
       TextDisplay content="### Ultimate Tic Tac Toe\\n🏆 <@<user:bob>> won: <@<user:alice>> gave up.\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n-# ❎ <@<user:alice>> vs 🅾️ <@<user:bob>>"
       ActionRow
-        Button style=Secondary custom_id="UTTT:3:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
         Button style=Primary custom_id="UTTT:3:rematch" label="Rematch"
+      Collapsible
+        items:
+          - label="Rules" description="Win three small boards in a row."
+            TextDisplay content="- On your turn, pick the board to play in (when you have a choice), then a square on it.\\n- Three in a row on a small board wins that board.\\n- Three won boards in a row (across, down or diagonally) win the game.\\n- The square you play on decides which board the other player plays in next."
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
@@ -1839,19 +2040,25 @@ exports[`games on the wire > ultimate tic tac toe 1`] = `
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
+      Container accent_color=15774258
         TextDisplay content="### Ultimate Tic Tac Toe\\n🏆 <@<user:bob>> won: <@<user:alice>> gave up.\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n-# ❎ <@<user:alice>> vs 🅾️ <@<user:bob>>"
         ActionRow
-          Button style=Secondary custom_id="UTTT:3:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
           Button style=Primary custom_id="UTTT:3:rematch" label="Rematch"
+        Collapsible
+          items:
+            - label="Rules" description="Win three small boards in a row."
+              TextDisplay content="- On your turn, pick the board to play in (when you have a choice), then a square on it.\\n- Three in a row on a small board wins that board.\\n- Three won boards in a row (across, down or diagonally) win the game.\\n- The square you play on decides which board the other player plays in next."
 - route="POST /interactions callback"
   body: type=7
     data: allowed_mentions={"parse":[]} flags=32768
-      Container
+      Container accent_color=15774258
         TextDisplay content="### Ultimate Tic Tac Toe\\n🏆 <@<user:bob>> won: <@<user:alice>> gave up.\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛\\n⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛\\n-# ❎ <@<user:alice>> vs 🅾️ <@<user:bob>>"
         ActionRow
-          Button style=Secondary custom_id="UTTT:3:rules" label="Rules" emoji={"id":"0","name":"rules","animated":false}
           Button style=Primary custom_id="UTTT:3:rematch" label="Rematch"
+        Collapsible
+          items:
+            - label="Rules" description="Win three small boards in a row."
+              TextDisplay content="- On your turn, pick the board to play in (when you have a choice), then a square on it.\\n- Three in a row on a small board wins that board.\\n- Three won boards in a row (across, down or diagonally) win the game.\\n- The square you play on decides which board the other player plays in next."
 `;
 
 exports[`the game commands' text forms > /play with fun turned off 1`] = `

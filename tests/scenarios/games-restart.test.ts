@@ -105,7 +105,7 @@ describe("games after a restart", () => {
 			  "GOI": "4 <:error:0> Only <@<user:alice>> can play this game. To start your own, use </play:<id>>.",
 			  "ITTT": "7 ### Infinite Tic Tac Toe",
 			  "PS2": "7 ### Paper Soccer",
-			  "RPS": "7 Player 1: <@<user:alice>>, has not picked yet",
+			  "RPS": "7 Player 1: <@<user:alice>> hasn't picked yet.",
 			  "TTT": "7 ### Tic Tac Toe",
 			  "UTTT": "7 ### Ultimate Tic Tac Toe",
 			}
@@ -142,13 +142,13 @@ describe("games after a restart", () => {
 		const r = await click(msg, s.bob, join);
 		expect(r.type).toBe(7);
 		expect(t.discord.redact(textOf(r.data))).toContain(
-			"It's <@<user:alice>>'s turn (X).",
+			"It's <@<user:alice>>'s turn (<:ttt_x:0>).",
 		);
 		// and its buttons act
 		const moved = await click(msg, s.alice, buttonsOf(msg)[0]!.custom_id!);
 		expect(moved.type).toBe(7);
 		expect(t.discord.redact(textOf(moved.data))).toContain(
-			"It's <@<user:bob>>'s turn (O).",
+			"It's <@<user:bob>>'s turn (<:ttt_o:0>).",
 		);
 	});
 });

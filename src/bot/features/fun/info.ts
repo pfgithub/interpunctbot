@@ -24,9 +24,16 @@ import {
 	type Catalog,
 	type Command,
 	type Ctx,
+	type Text,
 	funOn,
+	userCommand,
 } from "../../framework";
-import { everyoneRole, snowflakeTime } from "../../../lib/snowflake";
+import {
+	everyoneRole,
+	snowflakeTime,
+	type GuildId,
+	type UserId,
+} from "../../../lib/snowflake";
 
 const log = logger("stats");
 
@@ -88,32 +95,39 @@ export const userinfo = command({
 	},
 	args: { user: arg.user({ description: (t) => t.fun.userinfo.user }) },
 	requires: { ...funOn, guild: true },
-	async run(ctx, { user }) {
-		const member = await ctx.discord.member(ctx.guild.id, user.id); // requires.guild
-		const t = ctx.t.fun.userinfo;
-		const lines = [
-			t.heading(mention({ user: user.id, ping: false })),
-			t.joinedDiscord(seconds(snowflakeTime(user.id))),
-			// someone who isn't in the server has no join date
-			member ? t.joinedServer(seconds(member.joinedAt)) : t.notAMember,
-		];
-		const avatar = (member?.user ?? (await ctx.discord.user(user.id)))
-			?.avatarUrl;
-		const card = layout([
-			container({}, [
-				avatar
-					? section(
-							lines,
-							thumbnail(avatar, { description: t.avatar }),
-						)
-					: textBlock(joinText(lines, "\n")),
-			]),
-		]);
-		return reply(card, {
-			visibility: ctx.surface === "text" ? "public" : "private",
-		});
-	},
+	run: (ctx, { user }) => userCard(ctx, ctx.guild.id, user.id),
 });
+
+/** Apps → User info on a member: the same card, only for you. */
+export const userinfoAction = userCommand({
+	name: "User info",
+	requires: { ...funOn, guild: true },
+	run: (ctx, user) => userCard(ctx, ctx.guild.id, user.id),
+});
+
+/** When someone joined Discord and this server, with their avatar. */
+async function userCard(ctx: Ctx, guildId: GuildId, userId: UserId) {
+	const member = await ctx.discord.member(guildId, userId);
+	const t = ctx.t.fun.userinfo;
+	const lines = [
+		t.heading(mention({ user: userId, ping: false })),
+		t.joinedDiscord(seconds(snowflakeTime(userId))),
+		// someone who isn't in the server has no join date
+		member ? t.joinedServer(seconds(member.joinedAt)) : t.notAMember,
+	];
+	const avatar = (member?.user ?? (await ctx.discord.user(userId)))
+		?.avatarUrl;
+	const card = layout([
+		container({}, [
+			avatar
+				? section(lines, thumbnail(avatar, { description: t.avatar }))
+				: textBlock(joinText(lines, "\n")),
+		]),
+	]);
+	return reply(card, {
+		visibility: ctx.surface === "text" ? "public" : "private",
+	});
+}
 
 /** Every bot process's numbers; undefined if the launcher doesn't answer. */
 async function totals(
@@ -179,18 +193,23 @@ export function statsCommand(
 				shards,
 				ctx.now() - asked,
 			);
-			return reply(text, {
+			const card = (shown: Text) =>
+				layout([container({}, [textBlock(shown)])]);
+			return reply(card(text), {
 				// then how long Discord took to show it
 				onSent: async (sent) =>
-					await ctx.discord.edit(sent.channelId, sent.messageId, {
-						text: t.took(
-							text,
-
-							ctx.t.framework.format.duration(
-								snowflakeTime(sent.messageId) - asked,
+					await ctx.discord.edit(
+						sent.channelId,
+						sent.messageId,
+						card(
+							t.took(
+								text,
+								ctx.t.framework.format.duration(
+									snowflakeTime(sent.messageId) - asked,
+								),
 							),
 						),
-					}),
+					),
 			});
 		},
 	});

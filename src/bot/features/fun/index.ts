@@ -20,19 +20,22 @@ import { bubblewrap, needle } from "./spoilers";
 import { small, tiny } from "./text";
 import { color, time } from "./tools";
 import { evalCommand } from "./eval";
-import { members, statsCommand, userinfo } from "./info";
-import { minesweeper } from "./minesweeper";
+import { members, statsCommand, userinfo, userinfoAction } from "./info";
+import { minesweeper, newBoard } from "./minesweeper";
 import { docsPages } from "./docs";
 import {
 	cancelReminder,
+	canceledReminder,
 	dropReminder,
 	reminder,
 	reminders,
 	remindAbout,
 	remindAboutRoute,
 	remindme,
+	remindersPage,
 	snoozable,
 	snoozeReminder,
+	undoCancel,
 } from "./remindme";
 
 /**
@@ -75,14 +78,18 @@ export function fun({
 			minesweeper,
 			evalCommand,
 		],
-		timedEvents: [reminder, snoozable],
+		timedEvents: [reminder, snoozable, canceledReminder],
 		routes: [
 			cancelReminder,
+			undoCancel,
 			dropReminder,
+			remindersPage,
 			snoozeReminder,
 			remindAboutRoute,
+			newBoard,
 		],
 		messageCommands: [remindAbout],
+		userCommands: [userinfoAction],
 		docsPages,
 	};
 }

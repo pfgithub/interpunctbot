@@ -45,4 +45,6 @@ export const ROUTE_PREFIXES = {
 	expiredRockPaperScissors: "fancylib",
 	/** `TRIVIA|<question>|<answer>`: a trivia question's answer, while it takes answers */
 	triviaAnswer: "TRIVIA",
+	/** `TRIVIA_AGAIN`: Another question, under a question's result */
+	triviaAgain: "TRIVIA_AGAIN",
 } as const;

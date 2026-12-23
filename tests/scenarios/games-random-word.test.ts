@@ -91,7 +91,7 @@ describe("random word", () => {
 			t.discord
 				.redact(congrats.body.content)
 				.replace(word, "<word>")
-				.replace(/in [\d.]+ seconds/, "in N seconds"),
+				.replace(/in (under )?[\d.]+ seconds/, "in N seconds"),
 		).toMatchInlineSnapshot(
 			`"🏆 <@<user:owner>> typed **<word>** first, in N seconds, and gets a trophy."`,
 		);
@@ -111,7 +111,7 @@ describe("random word", () => {
 		const { word, start } = await startRandomWord(s);
 		await t.discord.waitForBotMessage(s.general, {
 			after: start + 1,
-			match: /Nobody typed it in time/,
+			match: /nobody typed it in time/,
 			timeout: 5_000,
 		});
 		const posted = t.discord
@@ -121,7 +121,7 @@ describe("random word", () => {
 		expect(posted).toHaveLength(2);
 		expect(posted[1]).toMatch(
 			new RegExp(
-				`^Time's up: the word was \\*\\*${word}\\*\\*\\. Nobody typed it in time, so inter·punct gets the trophy\\.\\n-# inter·punct's trophies in this server: 🏆+$`,
+				`^Time's up\\. The word was \\*\\*${word}\\*\\*, and nobody typed it in time, so inter·punct gets the trophy\\.\\n-# inter·punct's trophies in this server: 🏆+$`,
 			),
 		);
 	});
@@ -140,7 +140,7 @@ describe("random word", () => {
 				t.discord
 					.redact(congrats.body.content)
 					.replace(word, "<word>")
-					.replace(/in [\d.]+ seconds/, "in N seconds"),
+					.replace(/in (under )?[\d.]+ seconds/, "in N seconds"),
 			);
 		}
 		// from the second, the answer counts the member's trophies

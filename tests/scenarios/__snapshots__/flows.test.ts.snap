@@ -433,13 +433,13 @@ inter·punct:
 exports[`demo flows > story-fun.json (after) 1`] = `
 "#general
 inter·punct (member used /members):
-  This server has 1 member with the role @Readers (20.0%)
+  This server has 1 member with the role @Readers (20.0%).
 inter·punct (only mod, mod used /userinfo):
   ## Info about @newbie
-  Joined Discord <time> <time>
-  Joined this server <time> <time>
+  Joined Discord <time> · <time>
+  Joined this server <time> · <time>
 inter·punct (member used /minesweeper):
-  ## 💣 Minesweeper
+  ### 💣 Minesweeper
   -# 8×8 · easy (5% mines) · 3 mines
   ⬜​⬜​⬜​⬜​⬜​⬜​⬜​⬜
   ⬜​⬜​⬜​⬜​⬜​1️⃣​1️⃣​1️⃣
@@ -449,6 +449,7 @@ inter·punct (member used /minesweeper):
   ⬜​⬜​⬜​⬜​⬜​⬜​1️⃣​||💥||
   ⬜​⬜​⬜​⬜​⬜​⬜​2️⃣​||2️⃣||
   ⬜​⬜​⬜​⬜​⬜​⬜​1️⃣​||💥||
+  [💣 New board]
 member:
   ip!color #ff8800
 inter·punct:
@@ -465,6 +466,7 @@ exports[`demo flows > story-games.json (after) 1`] = `
 inter·punct (only alice, edited, alice used /play):
   ### Play a game
   Started Connect 4 in this channel.
+  [Go to the game](<https://discord.com/channels/<guild:Gaming>/<channel:games>/<id>>)
 inter·punct (edited):
   ### Connect 4
   🏆 @bob won: @alice gave up.
@@ -476,8 +478,11 @@ inter·punct (edited):
   :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
   :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
   -# :e_r: @alice vs :e_y: @bob
-  -# A rematch was posted below.
-  [:rules: Rules]
+  [collapsible: Rules]
+  - Take turns dropping a piece into a column. It falls to the lowest empty space.
+  - Four of your pieces in a row (across, down or diagonally) win.
+  - A full board with no four in a row is a tie.
+  [Go to the rematch](<https://discord.com/channels/<guild:Gaming>/<channel:games>/<id>>)
 inter·punct (only cara, cara used a component):
   :error: @alice challenged @bob, so only they can join.
 inter·punct (only alice, edited, alice used a component):
@@ -495,9 +500,12 @@ inter·punct (edited):
   -# :e_r: @bob vs :e_y: @alice
   -# Press a column's number to drop your piece into it.
   -# Last move <time>
+  [collapsible: Rules]
+  - Take turns dropping a piece into a column. It falls to the lowest empty space.
+  - Four of your pieces in a row (across, down or diagonally) win.
+  - A full board with no four in a row is a tie.
   [1] [2] [3] [4]
-  [5] [6] [7]
-  [:rules: Rules] [Give Up]"
+  [5] [6] [7] ⟨⋯ [Give up]⟩"
 `;
 
 exports[`demo flows > story-games-play.json (after) 1`] = `
@@ -505,39 +513,46 @@ exports[`demo flows > story-games-play.json (after) 1`] = `
 inter·punct (edited, alice used /play):
   ### Tic Tac Toe
   🏆 @alice won: three in a row.
-  -# X @alice vs O @bob
-  -# A rematch was posted below.
-  [O](off) [O](off) [X](off)
-  [​](off) [X](off) [​](off)
-  [X](off) [​](off) [​](off)
+  -# :ttt_x: @alice vs :ttt_o: @bob
+  [collapsible: Rules]
+  - Take turns putting your mark on an empty square.
+  - Three of your marks in a row (across, down or diagonally) win.
+  - A full board with no three in a row is a tie.
+  [:ttt_o: ​](off) [:ttt_o: ​](off) [:ttt_x: ​](off)
+  [​](off) [:ttt_x: ​](off) [​](off)
+  [:ttt_x: ​](off) [​](off) [​](off)
+  [Go to the rematch](<https://discord.com/channels/<guild:Gaming>/<channel:games>/<id>>)
 inter·punct (only bob, bob used a component):
   :error: It's @alice's turn. Wait for them to move. If they haven't moved <time>, you can claim the win.
 inter·punct (only cara, cara used a component):
   :error: Only @alice and @bob can play this game. To start a game of your own, use /play.
 inter·punct (edited):
   ### Tic Tac Toe
-  It's @bob's turn (X).
-  -# X @bob vs O @alice
+  It's @bob's turn (:ttt_x:).
+  -# :ttt_x: @bob vs :ttt_o: @alice
   -# Press an empty square to put your mark there.
   -# Last move <time>
+  [collapsible: Rules]
+  - Take turns putting your mark on an empty square.
+  - Three of your marks in a row (across, down or diagonally) win.
+  - A full board with no three in a row is a tie.
   [​] [​] [​]
   [​] [​] [​]
-  [​] [​] [​]
-  [Give Up]"
+  [​] [​] [​] ⟨⋯ [Give up]⟩"
 `;
 
 exports[`demo flows > story-games-solo.json (after) 1`] = `
 "#games
 inter·punct (edited, alice used /play):
   ### Trivia
-  -# Science & Nature · easy · from <https://opentdb.com/>
+  -# Science & Nature · easy · from [Open Trivia Database](<https://opentdb.com/>)
   **Which planet is closest to the Sun?**
   ▫️ 🇦 Earth · 0
   ▫️ 🇧 Mars · 0
   ✅ 🇨 Mercury · 2
   ▫️ 🇩 Venus · 0
   🏆 @cara and @bob got it right.
-  -# For another question, use /play.
+  [Another question]
 inter·punct (only bob, bob used a component):
   You picked 🇩 Venus. You can change it until the time is up.
 inter·punct (only cara, cara used a component):
@@ -562,11 +577,12 @@ inter·punct (only owner, edited, owner used /help):
   @inter·punct has games your members play right in a channel. Most are for two players: one member starts a game, and someone else joins it.
   ### How to play
   1. Use /play. Pick a game, and who to play against if you want someone in particular, then press Start.
-  2. @inter·punct posts the game in the channel with Join and Cancel buttons (and Rules for most games). If you picked someone, only they can join, and they get a ping.
-  3. Take turns pressing the buttons on the board. The game says whose turn it is, and in small print what a press does. Only the player whose turn it is can move, but either player can give up at any time.
+  2. @inter·punct posts the game in the channel with Join and Cancel buttons. If you picked someone, only they can join, and they get a ping.
+  3. Take turns pressing the buttons on the board. The game says whose turn it is, and in small print what a press does. Only the player whose turn it is can move, but either player can give up at any time from the ⋯ menu.
   4. When the game is over, it says who won and why. Either player can press Rematch to challenge the other again.
+  Every lobby and board has the game's rules at the bottom. Press Rules to open them. Only you see them open.
   To challenge someone straight from the member list or a message of theirs, right-click their name (on a phone, hold it), then Apps → **Challenge to a game**: the same picker, with them as the opponent.
-  Before anyone joins, the member who started the game (or the member they picked) can press Cancel. To try a game alone, pick yourself as the opponent.
+  Before anyone joins, the member who started the game (or the member they picked) can press Cancel. A game that was canceled, or that nobody joined in time, has Post again to start it over. To try a game alone, pick yourself as the opponent.
   A game keeps working for 90 days after its last button press. After that, its buttons say they stopped working.
   ### The games and their text commands
   Two players: \`ip!tictactoe\`, \`ip!connect4\`, \`ip!checkers\`, \`ip!ultimatetictactoe\`, \`ip!infinitetictactoe\`, \`ip!papersoccer\`, \`ip!circlegame\`, \`ip!battleship\`, \`ip!rock_paper_scissors\`
@@ -581,7 +597,6 @@ inter·punct (only owner, edited, owner used /help):
   - "Only @member and @member can play this game." → The game is theirs. Start your own with /play.
   - "… challenged …, so only they can join." → The game is for someone else. Start your own with /play.
   - "Fun commands and games are turned off on this server." → Ask an admin to turn games on in \`/settings\` → General.
-  - Goi needs Use External Emojis in the channel.
   [More on the website](<https://interpunct.info/help/games#more>)
   ⟨select: Jump to a topic⟩
   [‹ Back] [📣 Share]
@@ -617,11 +632,12 @@ inter·punct (owner used a component):
   @inter·punct has games your members play right in a channel. Most are for two players: one member starts a game, and someone else joins it.
   ### How to play
   1. Use /play. Pick a game, and who to play against if you want someone in particular, then press Start.
-  2. @inter·punct posts the game in the channel with Join and Cancel buttons (and Rules for most games). If you picked someone, only they can join, and they get a ping.
-  3. Take turns pressing the buttons on the board. The game says whose turn it is, and in small print what a press does. Only the player whose turn it is can move, but either player can give up at any time.
+  2. @inter·punct posts the game in the channel with Join and Cancel buttons. If you picked someone, only they can join, and they get a ping.
+  3. Take turns pressing the buttons on the board. The game says whose turn it is, and in small print what a press does. Only the player whose turn it is can move, but either player can give up at any time from the ⋯ menu.
   4. When the game is over, it says who won and why. Either player can press Rematch to challenge the other again.
+  Every lobby and board has the game's rules at the bottom. Press Rules to open them. Only you see them open.
   To challenge someone straight from the member list or a message of theirs, right-click their name (on a phone, hold it), then Apps → **Challenge to a game**: the same picker, with them as the opponent.
-  Before anyone joins, the member who started the game (or the member they picked) can press Cancel. To try a game alone, pick yourself as the opponent.
+  Before anyone joins, the member who started the game (or the member they picked) can press Cancel. A game that was canceled, or that nobody joined in time, has Post again to start it over. To try a game alone, pick yourself as the opponent.
   A game keeps working for 90 days after its last button press. After that, its buttons say they stopped working.
   ### The games and their text commands
   Two players: \`ip!tictactoe\`, \`ip!connect4\`, \`ip!checkers\`, \`ip!ultimatetictactoe\`, \`ip!infinitetictactoe\`, \`ip!papersoccer\`, \`ip!circlegame\`, \`ip!battleship\`, \`ip!rock_paper_scissors\`
@@ -636,7 +652,6 @@ inter·punct (owner used a component):
   - "Only @member and @member can play this game." → The game is theirs. Start your own with /play.
   - "… challenged …, so only they can join." → The game is for someone else. Start your own with /play.
   - "Fun commands and games are turned off on this server." → Ask an admin to turn games on in \`/settings\` → General.
-  - Goi needs Use External Emojis in the channel.
   -# Shared by @owner from /help
   [More on the website](<https://interpunct.info/help/games#more>)
 inter·punct (only member, member used /help):
@@ -952,7 +967,8 @@ inter·punct:
 exports[`demo flows > story-reminders.json (after) 1`] = `
 "#general
 inter·punct (only member, edited, member used /remindme):
-  Reminder canceled: it won't be sent. To remind yourself at another time, set a new one.
+  Reminder canceled. It won't be sent.
+  [↩️ Undo]
 inter·punct (only member, member used /remindme):
   ⏰ You'll get a DM <time>, on <time>.
   [Cancel reminder]"

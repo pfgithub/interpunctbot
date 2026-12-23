@@ -1,6 +1,6 @@
 // inspirobot: a random poster from inspirobot.me.
 
-import { command, reply, funOn } from "../../framework";
+import { command, funOn, gallery, layout, reply } from "../../framework";
 
 /** How long each request to inspirobot may take. */
 const INSPIROBOT_TIMEOUT_MS = 15_000;
@@ -65,11 +65,28 @@ export const inspirobot = command({
 		});
 		if (!api.ok) throw new Error(`inspirobot: HTTP ${api.status}`);
 		const url = await api.text();
-		return reply({
-			text: ctx.t.fun.inspirobot.blank,
-			files: [
-				{ name: "inspiration.png", data: await inspirobotImage(url) },
-			],
-		});
+		const poster = ctx.t.fun.inspirobot.poster;
+		return reply(
+			layout(
+				[
+					gallery([
+						{
+							url: "attachment://inspiration.png",
+							description: poster,
+						},
+					]),
+				],
+				{
+					files: [
+						{
+							name: "inspiration.png",
+							data: await inspirobotImage(url),
+							contentType: "image/png",
+							description: poster,
+						},
+					],
+				},
+			),
+		);
 	},
 });

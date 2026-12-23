@@ -61,11 +61,17 @@ import {
 	code,
 	labelled,
 	messageCommand,
+	itemCard,
+	pageButtons,
+	pageOf,
+	CARD_PAGE_SIZE,
+	radioGroup,
 	textInput,
 	warning,
 	type Modal,
 } from "../../framework";
 import { durationFromSlash } from "../../framework/duration";
+import type { Arg } from "../../framework/args/core";
 import { DAY, HOUR, MINUTE } from "../../../lib/time-units";
 import { markdownOf } from "../../framework";
 
@@ -222,11 +228,24 @@ export const snoozable = timedEvent<Reminder>({
 	run: async () => {},
 });
 
+/**
+ * A canceled reminder, kept until it would have come, so Undo can bring it back; nothing
+ * happens when it comes.
+ */
+export const canceledReminder = timedEvent<Reminder>({
+	kind: "remind_canceled",
+	parse: (data) => REMINDER(data, "canceled reminder", []),
+	run: async () => {},
+});
+
 /** The key of a member's reminder set at `setAt` (base 36): what Cancel reminder cancels. */
 const reminderKey = (userId: string, setAt: string) =>
 	`REMINDME:${userId}:${setAt}`;
 /** The start of the keys of a member's reminders. */
 const remindersOf = (userId: string) => `REMINDME:${userId}:`;
+/** The key of a canceled reminder's copy, for Undo. */
+const undoKey = (userId: string, setAt: string) =>
+	`REMINDUNDO:${userId}:${setAt}`;
 /** The key of a sent reminder's snoozable copy. */
 const snoozeKey = (userId: string, setAt: string) =>
 	`REMINDSNOOZE:${userId}:${setAt}`;
@@ -274,13 +293,74 @@ export const cancelReminder = route({
 	async handle(ctx, { user, setAt }): Promise<Response> {
 		if (ctx.user.id !== user)
 			return fail(onlyFor(ctx.t, user, ctx.t.fun.remindme.cancelWhat));
+		const tr = ctx.t.fun.remindme;
 		const key = reminderKey(user, setAt);
-		if (!(await ctx.isScheduled(key)))
-			return update(layout([textBlock(ctx.t.fun.remindme.sentAlready)]));
+		const waiting = (await ctx.findScheduled(reminder, key)).find(
+			(r) => r.key === key,
+		);
+		if (!waiting) return update(layout([textBlock(tr.sentAlready)]));
 		await ctx.cancelScheduled(key);
-		return update(layout([textBlock(ctx.t.fun.remindme.canceled)]));
+		// kept until it would have come, for Undo
+		await ctx.schedule(canceledReminder, waiting.payload, {
+			in: Math.max(0, waiting.due - ctx.now()),
+			key: undoKey(user, setAt),
+		});
+		return update(
+			layout([
+				section(
+					tr.canceled,
+					button({
+						label: tr.undo,
+						emoji: "↩️",
+						style: "secondary",
+						customId: undoCancel.id(user, setAt),
+					}),
+				),
+			]),
+		);
 	},
 });
+
+/**
+ * Undo, after Cancel reminder: `<user>|<when it was set, base 36>`. The reminder comes when
+ * it was going to, and the confirmation is shown again.
+ */
+export const undoCancel = route({
+	prefix: "REMINDUNDO",
+	requires: { guild: true },
+	parse: ([user, setAt]) =>
+		user && setAt ? { user: user as UserId, setAt } : undefined,
+	async handle(ctx, { user, setAt }): Promise<Response> {
+		const tr = ctx.t.fun.remindme;
+		if (ctx.user.id !== user)
+			return fail(onlyFor(ctx.t, user, tr.cancelWhat));
+		const key = undoKey(user, setAt);
+		const kept = (await ctx.findScheduled(canceledReminder, key)).find(
+			(r) => r.key === key,
+		);
+		if (!kept) return fail(tr.cantUndo(slashMention("remindme")));
+		await ctx.cancelScheduled(key);
+		await ctx.schedule(reminder, kept.payload, {
+			in: Math.max(0, kept.due - ctx.now()),
+			key: reminderKey(user, setAt),
+		});
+		return update(confirmation(ctx, kept.due, setAt));
+	},
+});
+
+/** When the reminder comes (ms), and Cancel reminder. */
+function confirmation(ctx: GuildCtx, at: number, setAt: string) {
+	return layout([
+		textBlock(ctx.t.fun.remindme.set(seconds(at))),
+		row(
+			button({
+				label: ctx.t.fun.remindme.cancel,
+				style: "secondary",
+				customId: cancelReminder.id(ctx.user.id, setAt),
+			}),
+		),
+	]);
+}
 
 /**
  * Schedules the reminder and answers with when it comes and Cancel reminder.
@@ -305,24 +385,36 @@ async function setReminder(
 		},
 		{ in: inMs, key: reminderKey(ctx.user.id, setAt) },
 	);
-	const at = now + inMs;
-	return reply(
-		layout([
-			textBlock(ctx.t.fun.remindme.set(seconds(at))),
-			row(
-				button({
-					label: ctx.t.fun.remindme.cancel,
-					style: "secondary",
-					customId: cancelReminder.id(ctx.user.id, setAt),
-				}),
-			),
-		]),
-		{ visibility },
-	);
+	return reply(confirmation(ctx, now + inMs, setAt), { visibility });
 }
 
 const channelLink = (ctx: GuildCtx) =>
 	`https://discord.com/channels/${ctx.guild.id}/${ctx.channelId}`;
+
+/**
+ * `when`'s suggestions, each read back as how long from now: "2h → in 2 hours". Discord
+ * doesn't tell the bot the member's time zone, so it can't say the clock time.
+ */
+function readBack(when: Arg<number>): Arg<number> {
+	const suggest = when.autocomplete;
+	if (!suggest) return when;
+	return {
+		...when,
+		autocomplete: async (typed, ctx) =>
+			(await suggest(typed, ctx)).map((c) => {
+				const r = durationFromSlash(c.value);
+				return "ms" in r
+					? {
+							name: ctx.t.fun.remindme.readBack(
+								c.value,
+								ctx.t.framework.format.duration(r.ms),
+							),
+							value: c.value,
+						}
+					: c;
+			}),
+	};
+}
 
 export const remindme = command({
 	name: "remindme",
@@ -337,9 +429,11 @@ export const remindme = command({
 		examples: (t) => t.fun.remindme.examples,
 	},
 	args: {
-		when: arg.duration({
-			description: (t) => t.fun.remindme.when,
-		}),
+		when: readBack(
+			arg.duration({
+				description: (t) => t.fun.remindme.when,
+			}),
+		),
 		message: arg.words({
 			description: (t) => t.fun.remindme.message,
 		}),
@@ -363,7 +457,16 @@ export const remindme = command({
 /** Characters of the note on Remind me about this; the message's first line if it has none. */
 const NOTE_LENGTH = 1000;
 
-/** Apps → Remind me about this: a form asking when, and a note. */
+/** Remind me about this's choices of when, by their value in the form. */
+const PRESETS = [
+	["10m", 10 * MINUTE],
+	["1h", HOUR],
+	["1d", DAY],
+	["1w", 7 * DAY],
+] as const;
+const PRESET_MS: ReadonlyMap<string, number> = new Map(PRESETS);
+
+/** Apps → Remind me about this: a form asking when (a choice, or typed), and a note. */
 export const remindAbout = messageCommand({
 	name: "Remind me about this",
 	// timed events belong to a server, as /remindme's do
@@ -376,9 +479,21 @@ export const remindAbout = messageCommand({
 			items: [
 				labelled({
 					label: tr.whenLabelForm,
+					key: "preset",
+					input: radioGroup({
+						required: false,
+						options: PRESETS.map(([value]) => ({
+							value,
+							label: tr.presets[value],
+						})),
+					}),
+				}),
+				labelled({
+					label: tr.typedLabel,
 					description: tr.when,
 					key: "when",
 					input: textInput({
+						required: false,
 						maxLength: 100,
 						placeholder: tr.whenPlaceholder,
 					}),
@@ -410,8 +525,12 @@ export const remindAboutRoute = route({
 			: undefined,
 	async handle(ctx, { channel, message }): Promise<Response> {
 		const tr = ctx.t.fun.remindme;
-		const typed = ctx.input?.text("when") ?? "";
-		const when = durationFromSlash(typed);
+		// a typed time wins over the choice
+		const typed = (ctx.input?.text("when") ?? "").trim();
+		const preset = ctx.input?.choice("preset");
+		const picked = preset ? PRESET_MS.get(preset) : undefined;
+		if (!typed && picked === undefined) return warning(tr.noWhen);
+		const when = typed ? durationFromSlash(typed) : { ms: picked! };
 		if (!("ms" in when)) return warning(tr.cantReadWhen(code(typed)));
 		const note = (ctx.input?.text("note") ?? "").trim();
 		const m = note
@@ -429,8 +548,6 @@ export const remindAboutRoute = route({
 	},
 });
 
-/** At most this many reminders in the list, each a section with its Cancel button. */
-const LISTED = 10;
 /** A reminder's text in the list: its first line, cut to this many characters. */
 const LISTED_TEXT = 100;
 
@@ -446,47 +563,71 @@ function listedText(t: Catalog, r: Reminder) {
 	return userMarkdown(quoted(cut));
 }
 
-/** The member's waiting reminders in this server, soonest first, each with Cancel. */
-async function remindersList(ctx: GuildCtx) {
+/**
+ * The member's waiting reminders in this server, soonest first, a card each with Cancel, in
+ * pages of 5 (`page` from 1; one past the end shows the last).
+ */
+async function remindersList(ctx: GuildCtx, page = 1) {
 	const t = ctx.t.fun.reminders;
 	const waiting = await ctx.findScheduled(reminder, remindersOf(ctx.user.id));
 	if (!waiting.length)
 		return layout([textBlock(t.none(slashMention("remindme")))]);
-	const shown = waiting.slice(0, LISTED);
+	const shown = pageOf(waiting, page, CARD_PAGE_SIZE);
 	return layout([
-		container({}, [
-			textBlock(t.heading),
-			...shown.map(({ key, due, payload }) =>
-				section(
-					t.entry(seconds(due), listedText(ctx.t, payload)),
-					button({
-						label: t.cancel,
-						style: "secondary",
-						customId: dropReminder.id(
-							ctx.user.id,
-							key.slice(remindersOf(ctx.user.id).length),
-						),
-					}),
-				),
-			),
-			...(waiting.length > shown.length
-				? [textBlock(t.more(waiting.length - shown.length))]
-				: []),
-		]),
+		textBlock(t.heading(waiting.length)),
+		...shown.items.map(({ key, due, payload }) =>
+			itemCard<never>({
+				text: t.entry(seconds(due), listedText(ctx.t, payload)),
+				accessory: button({
+					label: t.cancel,
+					style: "secondary",
+					customId: dropReminder.id(
+						ctx.user.id,
+						key.slice(remindersOf(ctx.user.id).length),
+						String(shown.page),
+					),
+				}),
+			}),
+		),
+		...pageButtons(ctx.t, shown.page, shown.pages, (n) =>
+			remindersPage.id(ctx.user.id, String(n)),
+		),
 	]);
 }
 
-/** Cancel in the list: `<user>|<when it was set, base 36>`; the list is shown again. */
+/** A page's number from a custom_id: 1 if it isn't one. */
+const pageNumber = (s: string | undefined) =>
+	s && /^\d+$/.test(s) ? Number(s) : 1;
+
+/**
+ * Cancel in the list: `<user>|<when it was set, base 36>|<page>`; that page of the list is
+ * shown again.
+ */
 export const dropReminder = route({
 	prefix: "REMINDDROP",
 	requires: { guild: true },
-	parse: ([user, setAt]) =>
-		user && setAt ? { user: user as UserId, setAt } : undefined,
-	async handle(ctx, { user, setAt }): Promise<Response> {
+	parse: ([user, setAt, page]) =>
+		user && setAt
+			? { user: user as UserId, setAt, page: pageNumber(page) }
+			: undefined,
+	async handle(ctx, { user, setAt, page }): Promise<Response> {
 		if (ctx.user.id !== user)
 			return fail(onlyFor(ctx.t, user, ctx.t.fun.reminders.cancelWhat));
 		await ctx.cancelScheduled(reminderKey(user, setAt));
-		return update(await remindersList(ctx));
+		return update(await remindersList(ctx, page));
+	},
+});
+
+/** Previous and Next in the list: `<user>|<page>`. */
+export const remindersPage = route({
+	prefix: "REMINDPAGE",
+	requires: { guild: true },
+	parse: ([user, page]) =>
+		user ? { user: user as UserId, page: pageNumber(page) } : undefined,
+	async handle(ctx, { user, page }): Promise<Response> {
+		if (ctx.user.id !== user)
+			return fail(onlyFor(ctx.t, user, ctx.t.fun.reminders.pageWhat));
+		return update(await remindersList(ctx, page));
 	},
 });
 

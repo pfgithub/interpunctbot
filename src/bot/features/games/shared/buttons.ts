@@ -6,7 +6,6 @@ import {
 	fixedText,
 	plainOf,
 	type Button,
-	type Catalog,
 	type PlainLike,
 } from "../../../framework";
 
@@ -37,15 +36,5 @@ export function gameButton(
 	});
 }
 
-/** The rules emoji, on the games' rules buttons. */
+/** The rules emoji (the style guide's samples show it on a Rules button). */
 export const rulesEmoji = () => emoji("rules");
-
-/** The games' Rules button (pressing it is the game's `rules` button). */
-export const rulesButton = (t: Catalog) =>
-	gameButton("rules", t.games.shared.rules, "secondary", {
-		emoji: rulesEmoji(),
-	});
-
-/** The games' Give Up button (pressing it is the game's `give_up` button). */
-export const giveUpButton = (t: Catalog) =>
-	gameButton("give_up", t.games.shared.giveUp, "deny");

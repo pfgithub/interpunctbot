@@ -42,20 +42,16 @@ import {
 	GAVE_UP_REASON,
 	GAME_USAGE_KEY,
 	GAME_OPENED_BY,
-	answerPrivately,
+	OLD_RULES_BUTTON,
 	buttonNameCodec,
 	gameMessage,
+	giveUpMenu,
 	refuse,
 	type Game,
 	type GameUpdate,
 	notDrawn,
 } from "../shared/game";
-import {
-	gameButton,
-	rulesButton,
-	giveUpButton,
-	type ButtonStyle,
-} from "../shared/buttons";
+import { gameButton, type ButtonStyle } from "../shared/buttons";
 import {
 	forfeitPress,
 	joining,
@@ -67,6 +63,8 @@ import {
 	type Joining,
 	type SharedLobby,
 	type Stage,
+	canceledStage,
+	lobbyRules,
 	overStage,
 } from "../shared/lobby";
 import {
@@ -129,7 +127,7 @@ type Last =
 
 export type BattleshipState =
 	| ({ phase: "joining" } & Joining)
-	| { phase: "canceled"; by?: string; expired?: true }
+	| { phase: "canceled"; by?: string; expired?: true; reposted?: string }
 	| {
 			phase: "placing" | "playing" | "over";
 			players: [string, string];
@@ -145,8 +143,8 @@ export type BattleshipState =
 			moved?: number;
 			/** the public message, edited when a player acts on their board */
 			message?: { channel: ChannelId; id: MessageId };
-			/** the game is over and a rematch was posted */
-			rematch?: true;
+			/** the game is over and a rematch was posted: the link to it (true: posted before links were kept) */
+			rematch?: true | string;
 	  };
 type Started = Extract<BattleshipState, { players: unknown }>;
 
@@ -226,10 +224,22 @@ function lastText(t: Catalog, last: Last): Text {
 	}
 }
 
+/**
+ * The last thing that happened, as the game shows it: "Both players are ready." stays only
+ * until the first shot, or the end of a game given up before it.
+ */
+const shownLast = (
+	phase: Started["phase"],
+	last: Last | undefined,
+): Last | undefined =>
+	phase === "over" && typeof last === "object" && last.said === "bothReady"
+		? undefined
+		: last;
+
 export const battleshipLobby: SharedLobby<BattleshipState> = {
 	title: (t) => t.games.battleship.title,
 	goal: (t) => t.games.battleship.goal,
-	rules: true,
+	rules: (t) => t.games.battleship.rules,
 	forTwo: true,
 	open: (seat) => ({
 		phase: "joining",
@@ -253,8 +263,7 @@ export function battleshipStage(
 ): Stage<BattleshipState> {
 	if (state.phase === "joining")
 		return { is: "joining", seat: seatOf(state) };
-	if (state.phase === "canceled")
-		return { is: "canceled", by: state.by, expired: state.expired };
+	if (state.phase === "canceled") return canceledStage(state);
 	if (state.phase !== "over") return { is: "playing" };
 	return overStage(state, state.players);
 }
@@ -269,7 +278,8 @@ function renderGame(state: BattleshipState, ctx: Ctx) {
 		return stageView(t, battleshipLobby, stage)!;
 	const [a, b] = state.players;
 	const lines: Text[] = [];
-	if (state.last) lines.push(lastText(t, state.last));
+	const last = shownLast(state.phase, state.last);
+	if (last) lines.push(lastText(t, last));
 	if (state.phase === "placing")
 		for (const seat of [0, 1] as const) {
 			const player = at(state.players[seat]);
@@ -277,7 +287,8 @@ function renderGame(state: BattleshipState, ctx: Ctx) {
 				state.ready[seat] ? bt.ready(player) : bt.placing(player),
 			);
 		}
-	if (state.phase !== "placing")
+	// a game given up before both were ready has no ships to count
+	if (state.phase !== "placing" && state.ready[0] && state.ready[1])
 		lines.push(
 			bt.shipsLeft(
 				at(a),
@@ -300,8 +311,7 @@ function renderGame(state: BattleshipState, ctx: Ctx) {
 	const rows = [
 		[
 			gameButton("board", bt.yourBoard, "primary"),
-			rulesButton(t),
-			...(state.phase === "over" ? [] : [giveUpButton(t)]),
+			...(state.phase === "over" ? [] : [giveUpMenu(t)]),
 		],
 	];
 	return boardMessage(
@@ -313,6 +323,8 @@ function renderGame(state: BattleshipState, ctx: Ctx) {
 			players: playersLine(t, [{ id: a }, { id: b }]),
 			hint: state.phase === "placing" ? bt.hintPlace : bt.hintFire,
 			...(state.moved !== undefined && { moved: state.moved }),
+			won: true,
+			rules: lobbyRules(t, battleshipLobby),
 		},
 		stage,
 		rows,
@@ -329,8 +341,7 @@ export const battleship: Game<BattleshipState> = element({
 	render: renderGame,
 	async update(state, name, ctx): Promise<GameUpdate<BattleshipState>> {
 		const by = ctx.user.id;
-		if (name === "rules")
-			return answerPrivately(ctx.t.games.battleship.rules);
+		if (name === OLD_RULES_BUTTON) return { state };
 		const shared = await stagePress(ctx, {
 			game: battleship,
 			lobby: battleshipLobby,
@@ -457,6 +468,8 @@ function status(t: Catalog, s: BattleshipPlayerBoardState): Text {
 	}
 	if (v.phase === "placing") {
 		if (v.ready[0]) return bt.waitingToPlace(opponent);
+		if (s.view === "theirs") return bt.placeOnYours;
+		if (s.placing) return bt.pickShip;
 		const left = FLEET.filter((ship) => !placed(v.mine).has(ship));
 		return left.length
 			? bt.placeShips(left.map((ship) => bt.ships[ship]))
@@ -485,12 +498,13 @@ function shipButtonStyle(
 function renderBoard(s: BattleshipPlayerBoardState, ctx: Ctx) {
 	const t = ctx.t;
 	const bt = t.games.battleship;
+	const last = shownLast(s.seen.phase, s.seen.last);
 	const content = joinText(
 		[
 			s.view === "mine" ? bt.yourBoardTitle : bt.theirBoardTitle,
 			status(t, s),
 			// what happened is said for everyone: in the server's language
-			...(s.seen.last ? [lastText(ctx.guildT, s.seen.last)] : []),
+			...(last ? [lastText(ctx.guildT, last)] : []),
 			drawPlayerGrid(s),
 		],
 		"\n",
@@ -571,12 +585,16 @@ function renderBoard(s: BattleshipPlayerBoardState, ctx: Ctx) {
 		);
 	const five = (mode: "x" | "y", from: number) =>
 		[0, 1, 2, 3, 4].map((i) => axis(mode, from + i));
+	// the crosshair is for Place Ship on your board and Fire on theirs: elsewhere, and once
+	// the game is over, the board has no aim buttons
+	const aiming =
+		(s.view === "mine" && v.phase === "placing" && !v.ready[0]) ||
+		(s.view === "theirs" && v.phase === "playing");
 	return gameMessage(content, [
 		actions,
-		five("x", 0),
-		five("x", 5),
-		five("y", 0),
-		five("y", 5),
+		...(aiming
+			? [five("x", 0), five("x", 5), five("y", 0), five("y", 5)]
+			: []),
 	]);
 }
 

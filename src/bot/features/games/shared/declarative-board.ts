@@ -6,11 +6,12 @@ import type {
 	Catalog,
 	Ctx,
 	Layout,
+	LayoutRow,
 	PlainLike,
 	TextLike,
 } from "../../../framework";
 import { gameButton, type ButtonStyle } from "./buttons";
-import { gameMessage, type GameUpdate } from "./game";
+import { gameMessage, type GameMessageOpts, type GameUpdate } from "./game";
 
 export type BoardButton<S> = {
 	label: PlainLike;
@@ -25,6 +26,9 @@ export type BoardButton<S> = {
 export type DeclarativeBoard<S> = {
 	content: TextLike;
 	rows: BoardButton<S>[][];
+	/** rows after the board's, whose presses the element's own update answers */
+	more?: LayoutRow<string>[];
+	opts?: GameMessageOpts;
 };
 
 /**
@@ -43,16 +47,22 @@ export function declarativeBoard<S, P extends S = S>(
 			const b = build(state, ctx.guildT);
 			return gameMessage(
 				b.content,
-				b.rows.map((r) =>
-					r.map((x) =>
-						gameButton(x.name, x.label, x.style, {
-							...(x.disabled !== undefined && {
-								disabled: x.disabled,
+				[
+					...b.rows.map((r) =>
+						r.map((x) =>
+							gameButton(x.name, x.label, x.style, {
+								...(x.disabled !== undefined && {
+									disabled: x.disabled,
+								}),
+								...(x.emoji !== undefined && {
+									emoji: x.emoji,
+								}),
 							}),
-							...(x.emoji !== undefined && { emoji: x.emoji }),
-						}),
+						),
 					),
-				),
+					...(b.more ?? []),
+				],
+				b.opts,
 			);
 		},
 		async update(state, name, ctx) {

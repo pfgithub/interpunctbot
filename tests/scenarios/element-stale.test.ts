@@ -229,7 +229,7 @@ describe("a press on an element that can't act", () => {
 		const r = await click(lobby, s.bob, join);
 		expect(shown(r).split("\n").slice(0, 2)).toEqual([
 			"7 ### Tic Tac Toe",
-			"It's <@<user:alice>>'s turn (X).",
+			"It's <@<user:alice>>'s turn (<:ttt_x:0>).",
 		]);
 		// the redrawn buttons act after the restart
 		const tile = componentsOf(msg).find((c) => c.type === 2)!;
@@ -253,7 +253,10 @@ describe("a press on an element that can't act", () => {
 			shown(await click(old, s.bob, legacy))
 				.split("\n")
 				.slice(0, 2),
-		).toEqual(["7 ### Tic Tac Toe", "It's <@<user:alice>>'s turn (X)."]);
+		).toEqual([
+			"7 ### Tic Tac Toe",
+			"It's <@<user:alice>>'s turn (<:ttt_x:0>).",
+		]);
 		expect((await click(old, s.bob, odd)).type).toBe(7);
 	});
 });

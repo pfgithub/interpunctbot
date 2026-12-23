@@ -5,7 +5,13 @@ import { useBot } from "../harness/bot";
 import type { FakeChannel, FakeUser } from "../../sim/fake-discord";
 import { postsAnswering } from "../harness/conversation";
 import { stringOption } from "../harness/slash-options";
-import { idByLabelOrName, textOf } from "../harness/layout";
+import {
+	buttonsOf,
+	idByLabelOrName,
+	idOf,
+	labelRows,
+	textOf,
+} from "../harness/layout";
 import { sleep } from "../../src/lib/sleep";
 import { ROUTES } from "../../sim/fake-discord/route-names";
 
@@ -13,6 +19,30 @@ const EPHEMERAL = 1 << 6;
 const COMPONENTS_V2 = 1 << 15;
 const stableTimes = (s: string) =>
 	s.replace(/<t:\d+(:\w)?>/g, (_m, f) => `<t:TIME${f ?? ""}>`);
+
+/** The media in a layout's galleries: their URLs and alt text. */
+function galleryOf(body: { components?: unknown }) {
+	const found: { url: string; description?: string }[] = [];
+	const walk = (c: unknown): void => {
+		if (!c || typeof c !== "object") return;
+		const o = c as {
+			type?: number;
+			items?: { media: { url: string }; description?: string }[];
+			components?: unknown[];
+		};
+		if (o.type === 12)
+			for (const i of o.items ?? [])
+				found.push({
+					url: i.media.url,
+					...(i.description === undefined
+						? {}
+						: { description: i.description }),
+				});
+		for (const k of o.components ?? []) walk(k);
+	};
+	for (const c of (body.components as unknown[] | undefined) ?? []) walk(c);
+	return found;
+}
 
 describe("fun commands", () => {
 	const t = useBot({
@@ -153,10 +183,10 @@ describe("fun commands", () => {
 		expect(stats.split("\n").map((l) => l.replace(/\d[\d,.:hms]*/g, "N")))
 			.toMatchInlineSnapshot(`
 				[
-				  "**Statistics**:",
-				  "> **Servers**: N total, N on this shard. Serving about N users.",
-				  "> **Uptime**: N",
-				  "> **Handled in**: N",
+				  "## Statistics",
+				  "**Servers**: N total, N on this shard. Serving about N users.",
+				  "**Uptime**: N",
+				  "**Handled in**: N",
 				]
 			`);
 	});
@@ -240,7 +270,7 @@ describe("fun commands", () => {
 		).toMatchSnapshot();
 	});
 
-	it("award pads by the member's server nickname, or the username", async () => {
+	it("award names the member, in the server or not", async () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const member = t.discord.createUser("member");
@@ -354,7 +384,7 @@ describe("fun commands", () => {
 		expect(out).toMatchSnapshot();
 		const board = (await run(s.general, s.member, "ip!minesweeper"))[0]!;
 		const [heading, about, ...rows] = board.split("\n");
-		expect(heading).toBe("## 💣 Minesweeper");
+		expect(heading).toBe("### 💣 Minesweeper");
 		expect(about).toMatch(/^-# 13×15 · medium \(15% mines\) · \d+ mines$/);
 		expect(rows).toHaveLength(15);
 	});
@@ -469,13 +499,18 @@ describe("fun commands", () => {
 			);
 		const form = await apps();
 		expect(form.type).toBe(9);
-		const submit = async (when: string, note: string) =>
+		const submit = async (
+			when: string,
+			note: string,
+			preset: string | null = null,
+		) =>
 			await t.discord.waitForInteractionResponse(
 				t.discord.submitLabelledModal(
 					s.general,
 					s.member,
 					form.data.custom_id,
 					{
+						preset: { type: 21, value: preset },
 						when: { type: 4, value: when },
 						note: { type: 4, value: note },
 					},
@@ -483,8 +518,19 @@ describe("fun commands", () => {
 			);
 		const refused = await submit("soon", "");
 		expect(t.discord.redact(textOf(refused.data))).toMatchInlineSnapshot(
-			`"<:warning:0> \`soon\` isn't a time from now: give a number and a unit, like \`10m\`, \`2h\` or \`1d 12h\`."`,
+			`"<:warning:0> \`soon\` isn't a time from now. Give a number and a unit, like \`10m\`, \`2h\` or \`1d 12h\`."`,
 		);
+		// neither a choice nor a typed time
+		const none = await submit("", "");
+		expect(t.discord.redact(textOf(none.data))).toMatchInlineSnapshot(
+			`"<:warning:0> Pick when, or type a time from now like \`10m\`, \`2h\` or \`1d 12h\`."`,
+		);
+		// a choice alone: in an hour
+		const before = Date.now();
+		const preset = await submit("", "", "1h");
+		const due = Number(/<t:(\d+):R>/.exec(textOf(preset.data))?.[1]);
+		expect(due * 1000).toBeGreaterThanOrEqual(before + 3_600_000 - 1000);
+		expect(due * 1000).toBeLessThanOrEqual(Date.now() + 3_600_000 + 1000);
 		const start = t.discord.mark();
 		const confirm = await submit("1s", "");
 		expect(confirm.data.flags & 64).toBe(64);
@@ -546,7 +592,7 @@ describe("fun commands", () => {
 			const confirm = await setReminder(s, "5s");
 			const r = await press(confirm, s.member);
 			expect(textOf(r.data)).toMatchInlineSnapshot(
-				`"Reminder canceled: it won't be sent. To remind yourself at another time, set a new one."`,
+				`"Reminder canceled. It won't be sent."`,
 			);
 			const pending = await t.bot.query(
 				"select key from timed_events where key like ? and completed = 0",
@@ -558,6 +604,31 @@ describe("fun commands", () => {
 			expect(
 				t.discord.botMessagesIn(t.discord.dmChannelFor(s.member)),
 			).toEqual([]);
+		});
+
+		it("Undo after Cancel reminder brings it back, due when it was", async () => {
+			const s = await setup();
+			const confirm = await setReminder(s, "2h");
+			const keyAndDue = async () =>
+				await t.bot.query(
+					"select key, due_at from timed_events where key like ? and completed = 0",
+					[`REMINDME:${s.member.id}:%`],
+				);
+			const set = await keyAndDue();
+			const canceled = await press(confirm, s.member);
+			expect(buttonsOf(canceled.data).map((b) => b.label)).toEqual([
+				"Undo",
+			]);
+			expect(await keyAndDue()).toEqual([]);
+			const undone = await t.discord.waitForInteractionResponse(
+				t.discord.clickButton(confirm, s.member, idOf(confirm, "Undo")),
+			);
+			expect(
+				stableTimes(t.discord.redact(textOf(undone.data))),
+			).toMatchInlineSnapshot(
+				`"⏰ You'll get a DM <t:TIME:R>, on <t:TIME:f>."`,
+			);
+			expect(await keyAndDue()).toEqual(set);
 		});
 
 		it("only the setter can cancel it", async () => {
@@ -633,7 +704,7 @@ describe("fun commands", () => {
 			expect(list.data.flags).toBe(EPHEMERAL | COMPONENTS_V2);
 			expect(stableTimes(textOf(t.discord.redact(list.data))))
 				.toMatchInlineSnapshot(`
-					"## ⏰ Your reminders here
+					"## ⏰ Your reminders here · 2
 					<t:TIME:R>, on <t:TIME:f>
 					> drink water…
 					<t:TIME:R>, on <t:TIME:f>
@@ -648,13 +719,81 @@ describe("fun commands", () => {
 			const after = await t.discord.waitForInteractionResponse(ix);
 			expect(stableTimes(textOf(t.discord.redact(after.data))))
 				.toMatchInlineSnapshot(`
-					"## ⏰ Your reminders here
+					"## ⏰ Your reminders here · 1
 					<t:TIME:R>, on <t:TIME:f>
 					> stretch"
 				`);
 			expect(await pendingKeys(`REMINDME:${s.member.id}:`)).toHaveLength(
 				1,
 			);
+		});
+
+		it("/reminders shows five at a time, with Previous and Next", async () => {
+			const s = await setup();
+			for (let i = 1; i <= 7; i++)
+				await t.discord.waitForInteractionResponse(
+					t.discord.slashCommand(s.general, s.member, "remindme", [
+						stringOption("when", `${i}h`),
+						stringOption("message", `number ${i}`),
+					]),
+				);
+			const listIx = t.discord.slashCommand(
+				s.general,
+				s.member,
+				"reminders",
+			);
+			const list = await t.discord.waitForInteractionResponse(listIx);
+			const quoted = (body: Parameters<typeof textOf>[0]) =>
+				textOf(body).match(/^> .*$/gm) ?? [];
+			expect(quoted(list.data)).toEqual([
+				"> number 1",
+				"> number 2",
+				"> number 3",
+				"> number 4",
+				"> number 5",
+			]);
+			expect(textOf(list.data)).toMatch(/^## ⏰ Your reminders here · 7/);
+			expect(labelRows(list.data).at(-1)).toBe(
+				"Previous(off) | Page 1 of 2(off) | Next",
+			);
+			const listed = t.discord.replyMessage(listIx);
+			const next = await t.discord.waitForInteractionResponse(
+				t.discord.clickButton(listed, s.member, idOf(listed, "Next")),
+			);
+			expect(quoted(next.data)).toEqual(["> number 6", "> number 7"]);
+			// Cancel on the second page shows that page again
+			const cancel = await t.discord.waitForInteractionResponse(
+				t.discord.clickButton(
+					listed,
+					s.member,
+					idByLabelOrName(listed, "Cancel"),
+				),
+			);
+			expect(quoted(cancel.data)).toEqual(["> number 7"]);
+		});
+
+		it("/remindme's time suggestions say how long from now", async () => {
+			const s = await setup();
+			const start = t.discord.mark();
+			t.discord.autocomplete(s.general, s.member, "remindme", [
+				{ type: 3, name: "when", value: "2h", focused: true },
+			]);
+			const call = await t.discord.waitForCall(
+				(c) => c.route === ROUTES.callback,
+				{ after: start },
+			);
+			expect(
+				(call.body.data.choices as { name: string }[]).map(
+					(c) => c.name,
+				),
+			).toMatchInlineSnapshot(`
+				[
+				  "2h → in 2 hours",
+				  "2h 10sec → in 2 hours, 10 seconds",
+				  "2h 3min → in 2 hours, 3 minutes",
+				  "2h 2hr → in 4 hours",
+				]
+			`);
 		});
 
 		it("the DM's snooze buttons send it again later, once", async () => {
@@ -697,7 +836,7 @@ describe("fun commands", () => {
 					"## ⏰ Reminder
 					> stretch
 					-# You set it <t:TIME:R> in <#<channel:general>>.
-					-# Snoozed: it comes again <t:TIME:R>, on <t:TIME:f>."
+					-# Snoozed. It comes again <t:TIME:R>, on <t:TIME:f>."
 				`);
 			expect(await pendingKeys(`REMINDSNOOZE:${s.member.id}:`)).toEqual(
 				[],
@@ -707,7 +846,7 @@ describe("fun commands", () => {
 			);
 			const again = await press("Snooze 10 min", older);
 			expect(textOf(again.data)).toMatchInlineSnapshot(
-				`"<:error:0> This reminder can't be snoozed anymore: its buttons work once, for a day after it comes. To be reminded again, set a new one."`,
+				`"<:error:0> This reminder can't be snoozed anymore. Its buttons work once, for a day after it comes. To be reminded again, set a new one."`,
 			);
 		});
 	});
@@ -749,7 +888,7 @@ describe("fun commands", () => {
 		);
 		const start = t.discord.mark();
 		t.discord.autocomplete(s.general, s.member, "minesweeper", [
-			{ type: 3, name: "options", value: "10x10 ha", focused: true },
+			{ type: 3, name: "options", value: "10x10 fl", focused: true },
 		]);
 		const call = await t.discord.waitForCall(
 			(c) => c.route === ROUTES.callback,
@@ -759,8 +898,25 @@ describe("fun commands", () => {
 			(call.body.data.choices as { name: string }[]).map((c) => c.name),
 		).toMatchInlineSnapshot(`
 			[
-			  "10x10 hard",
+			  "10x10 flag",
 			]
+		`);
+	});
+
+	it("Apps → User info on a member: the same card, only for you", async () => {
+		const s = await setup();
+		const r = await t.discord.waitForInteractionResponse(
+			t.discord.userCommand(s.general, s.owner, s.member, "User info"),
+		);
+		expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
+		expect(
+			t.discord
+				.redact(textOf(r.data))
+				.replace(/<t:\d+(:[RD])?>/g, "<t:…$1>"),
+		).toMatchInlineSnapshot(`
+			"## Info about <@<user:owner>>
+			Joined Discord <t:…:R> · <t:…:D>
+			Joined this server <t:…:R> · <t:…:D>"
 		`);
 	});
 
@@ -772,12 +928,42 @@ describe("fun commands", () => {
 		const reply = (
 			await run(s.general, s.member, `ip!userinfo <@${outsider.id}>`)
 		)[0]!;
-		expect(reply.replace(/<t:\d+(:R)?>/g, "<t:…$1>"))
+		expect(reply.replace(/<t:\d+(:[RD])?>/g, "<t:…$1>"))
 			.toMatchInlineSnapshot(`
 				"## Info about <@<user:outsider>>
-				Joined Discord <t:…:R> <t:…>
-				-# Not a member of this server"
+				Joined Discord <t:…:R> · <t:…:D>
+				-# Not a member of this server."
 			`);
+	});
+
+	it("/minesweeper: the difficulty and the theme are choices; New board posts another like it", async () => {
+		const s = await setup();
+		// the heading's two lines; how many mines is random
+		const heading = (body: Parameters<typeof textOf>[0]) =>
+			textOf(body)
+				.replace(/\d+ mines?\b/, "N mines")
+				.split("\n")
+				.slice(0, 2);
+		const ix = t.discord.slashCommand(s.general, s.member, "minesweeper", [
+			stringOption("difficulty", "easy"),
+			stringOption("theme", "numbers"),
+			stringOption("options", "4x3"),
+		]);
+		const r = await t.discord.waitForInteractionResponse(ix);
+		expect(heading(r.data)).toEqual([
+			"### 💣 Minesweeper",
+			"-# 4×3 · easy (5% mines) · N mines · numbers theme",
+		]);
+		const board = t.discord.replyMessage(ix);
+		const again = await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(board, s.owner, idOf(board, "New board")),
+		);
+		expect(heading(again.data)).toEqual([
+			"### 💣 Minesweeper",
+			"-# 4×3 · easy (5% mines) · N mines · numbers theme",
+		]);
+		// a new message, not the old board changed
+		expect(again.type).toBe(4);
 	});
 
 	it("minesweeper one square high or wide", async () => {
@@ -788,14 +974,14 @@ describe("fun commands", () => {
 			"ip!minesweeper 30x1 0% numbers",
 		);
 		expect(high).toMatchInlineSnapshot(`
-			"## 💣 Minesweeper
+			"### 💣 Minesweeper
 			-# 25×1 · 0% mines · 0 mines · numbers theme
 			 \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` "
 		`);
 		expect(await run(s.general, s.member, "ip!minesweeper 1x2 0% numbers"))
 			.toMatchInlineSnapshot(`
 				[
-				  "## 💣 Minesweeper
+				  "### 💣 Minesweeper
 				-# 1×2 · 0% mines · 0 mines · numbers theme
 				 \` \` 
 				 \` \` ",
@@ -826,7 +1012,7 @@ describe("fun commands", () => {
 		`);
 	});
 
-	it("botdev, notdev and cube name the server's prefix", async () => {
+	it("botdev and notdev name the server's prefix", async () => {
 		const s = await setup({ prefix: "!" });
 		expect(await run(s.general, s.member, "!botdev"))
 			.toMatchInlineSnapshot(`
@@ -840,13 +1026,23 @@ describe("fun commands", () => {
 				  "<:error:0> Command \`notdev\` not found, type \`!botdev\` for a list of commands.",
 				]
 			`);
-		expect(await run(s.general, s.member, "!cube")).toMatchInlineSnapshot(`
-			[
-			  "https://i.imgur.com/HXoUOPN.png
+	});
 
-			> For more info on making cubes, !tutorial cube",
-			]
-		`);
+	it("cube: the picture with its alt text, and a link to the tutorial", async () => {
+		const s = await setup();
+		const [body] = await sends(s.general, s.member, "ip!cube");
+		expect(galleryOf(body)).toEqual([
+			{
+				url: "https://i.imgur.com/HXoUOPN.png",
+				description: "A cube rendered in Blender",
+			},
+		]);
+		expect(buttonsOf(body).map((b) => [b.label, b.url])).toEqual([
+			[
+				"Making a cube in Blender",
+				"https://interpunct.info/help/tutorial/cube",
+			],
+		]);
 	});
 
 	it("members: several roles with one name, and a role id", async () => {
@@ -858,21 +1054,21 @@ describe("fun commands", () => {
 		expect(await run(s.general, s.member, "ip!members twin"))
 			.toMatchInlineSnapshot(`
 				[
-				  "This server has 2 members with the role @twin (40.0%)
-				This server has 1 member with the role @twin (20.0%)",
+				  "This server has 2 members with the role @twin (40.0%).
+				This server has 1 member with the role @twin (20.0%).",
 				]
 			`);
 		expect(await run(s.general, s.member, `ip!members ${b.id}`))
 			.toMatchInlineSnapshot(`
 				[
-				  "This server has 1 member with the role @twin (20.0%)",
+				  "This server has 1 member with the role @twin (20.0%).",
 				]
 			`);
 		expect(await run(s.general, s.member, "ip!members @twin"))
 			.toMatchInlineSnapshot(`
 				[
-				  "This server has 2 members with the role @twin (40.0%)
-				This server has 1 member with the role @twin (20.0%)",
+				  "This server has 2 members with the role @twin (40.0%).
+				This server has 1 member with the role @twin (20.0%).",
 				]
 			`);
 	});
@@ -882,7 +1078,7 @@ describe("fun commands", () => {
 		const one = s.guild.addRole("one");
 		s.guild.addMember(t.discord.createUser("x"), [one]);
 		expect(await run(s.general, s.member, "ip!members one")).toEqual([
-			"This server has 1 member with the role @one (25.0%)",
+			"This server has 1 member with the role @one (25.0%).",
 		]);
 	});
 
@@ -892,13 +1088,13 @@ describe("fun commands", () => {
 		expect(await run(s.general, s.member, "ip!members @everyone"))
 			.toMatchInlineSnapshot(`
 				[
-				  "This server has 4 members with the role @every​one (100%)",
+				  "This server has 4 members with the role @every​one (100%).",
 				]
 			`);
 		expect(await run(s.general, s.member, `ip!members ${s.guild.id}`))
 			.toMatchInlineSnapshot(`
 				[
-				  "This server has 4 members with the role @every​one (100%)",
+				  "This server has 4 members with the role @every​one (100%).",
 				]
 			`);
 	});
@@ -971,13 +1167,10 @@ describe("fun commands", () => {
 			),
 		).toMatchInlineSnapshot(`
 			[
-			  "
-			**=============== 🏅 =================**
-			                         Congratulations <@<user:owner>>,
-			               You have been granted the award:
-			                                 **best owner**
-			            for all your dedication and hard work!
-			**===================================**",
+			  "## 🏅 Award
+			Congratulations <@<user:owner>>, you have been granted the award
+			### best owner
+			-# for all your dedication and hard work!",
 			]
 		`);
 	});
@@ -995,7 +1188,6 @@ describe("fun commands", () => {
 
 	it("cube / snek / botdev / play / accept all", async () => {
 		const s = await setup();
-		expect(await run(s.general, s.member, "ip!cube")).toMatchSnapshot();
 		expect(await run(s.general, s.member, "ip!snek")).toMatchSnapshot();
 		expect(await run(s.general, s.member, "ip!botdev")).toMatchSnapshot();
 		expect(
@@ -1017,13 +1209,13 @@ describe("fun commands", () => {
 			expect(await run(s.general, s.member, "ip!members"))
 				.toMatchInlineSnapshot(`
 					[
-					  "This server has 4 members",
+					  "This server has 4 members.",
 					]
 				`);
 			expect(await run(s.general, s.member, "ip!members cool"))
 				.toMatchInlineSnapshot(`
 					[
-					  "This server has 1 member with the role @cool (25.0%)",
+					  "This server has 1 member with the role @cool (25.0%).",
 					]
 				`);
 			// a member joining after delivery is counted
@@ -1031,7 +1223,7 @@ describe("fun commands", () => {
 			expect(await run(s.general, s.member, `ip!members <@&${cool.id}>`))
 				.toMatchInlineSnapshot(`
 					[
-					  "This server has 2 members with the role @cool (40.0%)",
+					  "This server has 2 members with the role @cool (40.0%).",
 					]
 				`);
 		});
@@ -1043,11 +1235,11 @@ describe("fun commands", () => {
 				s.member,
 				`ip!userinfo <@${s.owner.id}>`,
 			);
-			expect(out.replace(/<t:\d+(:R)?>/g, "<t:…$1>"))
+			expect(out.replace(/<t:\d+(:[RD])?>/g, "<t:…$1>"))
 				.toMatchInlineSnapshot(`
 					"## Info about <@<user:owner>>
-					Joined Discord <t:…:R> <t:…>
-					Joined this server <t:…:R> <t:…>"
+					Joined Discord <t:…:R> · <t:…:D>
+					Joined this server <t:…:R> · <t:…:D>"
 				`);
 		});
 
@@ -1061,10 +1253,10 @@ describe("fun commands", () => {
 					.map((l: string) => l.replace(/\d[\d,.:hms]*/g, "N")),
 			).toMatchInlineSnapshot(`
 				[
-				  "**Statistics**:",
-				  "> **Servers**: N total, N on this shard (id N). Serving about N users.",
-				  "> **Uptime**: N",
-				  "> **Handled in**: N",
+				  "## Statistics",
+				  "**Servers**: N total, N on this shard (id N). Serving about N users.",
+				  "**Uptime**: N",
+				  "**Handled in**: N",
 				]
 			`);
 			// then edits in how long sending took
@@ -1072,8 +1264,8 @@ describe("fun commands", () => {
 				start,
 				(c) => c.method === "PATCH",
 			)[0]!;
-			expect(edit.body.content).toMatch(
-				/> \*\*Took\*\*: .* to send this message\.$/,
+			expect(textOf(edit.body)).toMatch(
+				/\n\*\*Took\*\*: .* to send this message\.$/,
 			);
 		});
 
@@ -1084,7 +1276,7 @@ describe("fun commands", () => {
 			expect(await run(s.general, s.member, "ip!time ET"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<:error:0> Time zones aren't supported yet: send it without one.",
+					  "<:error:0> Time zones aren't supported yet. Send it without one, and Discord shows the time in each reader's own time zone.",
 					]
 				`);
 		});
@@ -1143,9 +1335,13 @@ describe("fun commands", () => {
 		const call = await t.discord.waitForBotMessage(s.general, {
 			after: start,
 		});
-		expect(t.discord.redact(call.body.content)).toMatchInlineSnapshot(
-			`"​"`,
-		);
+		// the poster in a gallery, with alt text
+		expect(galleryOf(call.body)).toEqual([
+			{
+				url: "attachment://inspiration.png",
+				description: "A random inspirational poster from inspirobot.me",
+			},
+		]);
 		expect(
 			call.body._files.map((f: any) => [f.filename, f.content]),
 		).toEqual([["inspiration.png", "JPEG"]]);
@@ -1256,7 +1452,7 @@ describe("fun commands, with seeded randomness, and while starting", () => {
 		const [stats = ""] = (
 			await postsAnswering(t.discord, s.general, s.member, "ip!stats")
 		).map((c) => t.discord.redact(textOf(c.body)));
-		expect(stats.split("\n")[2]).toBe("> **Uptime**: not ready yet");
+		expect(stats.split("\n")[2]).toBe("**Uptime**: not ready yet");
 		// the server is back: the bot is ready
 		waiting.guild.unavailable = false;
 		t.discord.botRejoinsGuild(waiting.guild);

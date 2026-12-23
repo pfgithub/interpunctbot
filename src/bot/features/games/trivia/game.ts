@@ -14,6 +14,7 @@ import {
 	container,
 	fail,
 	fixedText,
+	funOn,
 	joinText,
 	layout,
 	mention,
@@ -175,7 +176,13 @@ function questionView(
 	return layout([
 		container({}, [
 			textBlock(joinText([head, ...list, who], "\n")),
-			textBlock(tr.another(slashMention("play"))),
+			row(
+				button({
+					label: tr.another,
+					style: "primary",
+					customId: ROUTE_PREFIXES.triviaAgain,
+				}),
+			),
 		]),
 	]);
 }
@@ -302,4 +309,16 @@ export const triviaAnswerRoute = (rounds: TriviaRounds) =>
 				{ visibility: "private" },
 			);
 		},
+	});
+
+/**
+ * Another question, under a question's result: a new question in the channel, as
+ * `/play game:trivia` asks one. Fun commands and games turned off turn it off too.
+ */
+export const triviaAgainRoute = (rounds: TriviaRounds) =>
+	route({
+		prefix: ROUTE_PREFIXES.triviaAgain,
+		parse: () => ({}),
+		requires: funOn,
+		handle: async (ctx) => await trivia(ctx, rounds),
 	});

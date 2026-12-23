@@ -13,10 +13,14 @@ import {
 } from "../../sim/fake-discord";
 
 const EPHEMERAL = 1 << 6;
+/** the rules, in the part at the bottom of the lobby and the game */
+const RULES =
+	"- Each player places five ships on their own board, which only they see, then presses Ready.\n- Then take turns firing at the other player's board. Pick a letter and a number, then press Fire!\n- Hit every square of a ship to sink it. Sink all five ships to win.";
 const SHIP_COLORS = /[🟫🟩🟪]/u;
 /** the lobby (shared/lobby.ts) alice opens */
 const LOBBY =
-	"### Battleship\n<@<user:alice>> wants to play. Anyone can join.\n-# Sink the other player's ships before they sink yours.\n-# Closes <t:…:R> if nobody joins.";
+	"### Battleship\n<@<user:alice>> wants to play. Anyone can join.\n-# Closes <t:…:R> if nobody joins.\n" +
+	RULES;
 
 describe("battleship", () => {
 	const t = useBot();
@@ -120,22 +124,21 @@ describe("battleship", () => {
 		const s = setup();
 		const game = await start(s.general, s.alice);
 		expect(t.discord.redact(textOf(game))).toBe(LOBBY);
-		expect(buttonsOf(game).map((b) => b.label)).toEqual([
-			"Join",
-			"Cancel",
-			"Rules",
-		]);
+		expect(buttonsOf(game).map((b) => b.label)).toEqual(["Join", "Cancel"]);
 		const own = await press(game, s.alice, "join");
-		expect(textOf(own.data)).toMatch(/battleship is for two/);
+		expect(textOf(own.data)).toMatch(/Battleship is for two players\./);
 		await press(game, s.bob, "join");
 		expect(t.discord.redact(textOf(game))).toMatchInlineSnapshot(`
 			"### Battleship
 			Both players place their ships.
-			<@<user:alice>>: placing ships
-			<@<user:bob>>: placing ships
+			<@<user:alice>> is placing ships.
+			<@<user:bob>> is placing ships.
 			-# <@<user:alice>> vs <@<user:bob>>
 			-# Press Your board to place your ships. Only you see your board.
-			-# Last move <t:…:R>"
+			-# Last move <t:…:R>
+			- Each player places five ships on their own board, which only they see, then presses Ready.
+			- Then take turns firing at the other player's board. Pick a letter and a number, then press Fire!
+			- Hit every square of a ship to sink it. Sink all five ships to win."
 		`);
 
 		const outsider = await press(game, s.carol, "board");
@@ -146,7 +149,8 @@ describe("battleship", () => {
 		const aliceBoard = await openBoard(game, s.alice);
 		expect(t.discord.redact(textOf(aliceBoard))).toMatchInlineSnapshot(`
 			"**Your board**
-			Place your ships: pick a letter and a number, then Place Ship. Left: Carrier, Battleship, Cruiser, Submarine, Destroyer
+			Pick a letter and a number, then press Place ship.
+			Still to place: Carrier, Battleship, Cruiser, Submarine, Destroyer.
 			🟦🇦​🇧​🇨​🇩​🇪​🇫​🇬​🇭​🇮​🇯​
 			1️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦
 			2️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦
@@ -167,11 +171,14 @@ describe("battleship", () => {
 		expect(t.discord.redact(textOf(game))).toMatchInlineSnapshot(`
 			"### Battleship
 			Both players place their ships.
-			<@<user:alice>>: ready
-			<@<user:bob>>: placing ships
+			<@<user:alice>> is ready.
+			<@<user:bob>> is placing ships.
 			-# <@<user:alice>> vs <@<user:bob>>
 			-# Press Your board to place your ships. Only you see your board.
-			-# Last move <t:…:R>"
+			-# Last move <t:…:R>
+			- Each player places five ships on their own board, which only they see, then presses Ready.
+			- Then take turns firing at the other player's board. Pick a letter and a number, then press Fire!
+			- Hit every square of a ship to sink it. Sink all five ships to win."
 		`);
 		expect(textOf(game)).not.toMatch(SHIP_COLORS);
 
@@ -188,12 +195,15 @@ describe("battleship", () => {
 			Ships left: <@<user:alice>> 5, <@<user:bob>> 5
 			-# <@<user:alice>> vs <@<user:bob>>
 			-# Press Your board to fire. Only you see your board.
-			-# Last move <t:…:R>"
+			-# Last move <t:…:R>
+			- Each player places five ships on their own board, which only they see, then presses Ready.
+			- Then take turns firing at the other player's board. Pick a letter and a number, then press Fire!
+			- Hit every square of a ship to sink it. Sink all five ships to win."
 		`);
 
 		// alice's board, open since before bob was ready, shows it is her turn
 		expect(t.discord.redact(textOf(aliceBoard)).split("\n")[1]).toBe(
-			"Your turn: go to their board to fire.",
+			"It's your turn. Go to their board to fire.",
 		);
 		await press(aliceBoard, s.alice, "view");
 		expect(t.discord.redact(textOf(aliceBoard)).split("\n")[0]).toBe(
@@ -228,24 +238,26 @@ describe("battleship", () => {
 		}
 		expect(results.filter((r) => /sank/.test(r))).toMatchInlineSnapshot(`
 			[
-			  "<@<user:alice>> fired at E1: hit and sank the Carrier!",
-			  "<@<user:alice>> fired at D2: hit and sank the Battleship!",
-			  "<@<user:alice>> fired at C3: hit and sank the Cruiser!",
-			  "<@<user:alice>> fired at C4: hit and sank the Submarine!",
-			  "<@<user:alice>> fired at B5: hit and sank the Destroyer, the last ship!",
+			  "<@<user:alice>> fired at E1 and sank the Carrier!",
+			  "<@<user:alice>> fired at D2 and sank the Battleship!",
+			  "<@<user:alice>> fired at C3 and sank the Cruiser!",
+			  "<@<user:alice>> fired at C4 and sank the Submarine!",
+			  "<@<user:alice>> fired at B5 and sank the Destroyer, the last ship!",
 			]
 		`);
 		expect(t.discord.redact(textOf(game))).toMatchInlineSnapshot(`
 			"### Battleship
 			🏆 <@<user:alice>> won: sank every ship.
-			<@<user:alice>> fired at B5: hit and sank the Destroyer, the last ship!
+			<@<user:alice>> fired at B5 and sank the Destroyer, the last ship!
 			Ships left: <@<user:alice>> 5, <@<user:bob>> 0
-			-# <@<user:alice>> vs <@<user:bob>>"
+			-# <@<user:alice>> vs <@<user:bob>>
+			- Each player places five ships on their own board, which only they see, then presses Ready.
+			- Then take turns firing at the other player's board. Pick a letter and a number, then press Fire!
+			- Hit every square of a ship to sink it. Sink all five ships to win."
 		`);
 		// a finished game offers a rematch
 		expect(buttonsOf(game).map((b) => b.label)).toEqual([
 			"Your board",
-			"Rules",
 			"Rematch",
 		]);
 		expect(t.discord.redact(textOf(aliceBoard)).split("\n")[1]).toBe(
@@ -260,16 +272,9 @@ describe("battleship", () => {
 		expect(textOf(bobBoard)).toMatch(/❎/);
 	});
 
-	it("giving up, and the rules", async () => {
+	it("giving up before both are ready: no ships to count", async () => {
 		const s = setup();
 		const game = await start(s.general, s.alice);
-		const rules = await press(game, s.carol, "rules");
-		expect(rules.data.flags & EPHEMERAL).toBe(EPHEMERAL);
-		expect(textOf(rules.data)).toMatchInlineSnapshot(`
-			"Each player places five ships on their own board, which only they see, then presses Ready.
-			Then you take turns firing at the other player's board: pick a letter and a number, then press Fire!
-			Hit every square of a ship to sink it. Sink all five ships to win."
-		`);
 		await press(game, s.bob, "join");
 		const { offer, answer } = await giveUp(game, s.bob);
 		expect(textOf(offer.data)).toBe(
@@ -280,6 +285,13 @@ describe("battleship", () => {
 		expect(t.discord.redact(textOf(game)).split("\n")[1]).toBe(
 			"🏆 <@<user:alice>> won: <@<user:bob>> gave up.",
 		);
+		expect(textOf(game)).not.toMatch(/Ships left/);
+		// a board on a finished game has no aim buttons, which would do nothing
+		const board = await openBoard(game, s.alice);
+		expect(buttonsOf(board).map((b) => b.label)).toEqual([
+			"Go to their board",
+			"↻ Refresh",
+		]);
 	});
 
 	it("after a failed edit of the game's message, a press redraws it", async () => {
@@ -302,11 +314,14 @@ describe("battleship", () => {
 		expect(t.discord.redact(textOf(game))).toMatchInlineSnapshot(`
 			"### Battleship
 			Both players place their ships.
-			<@<user:alice>>: placing ships
-			<@<user:bob>>: placing ships
+			<@<user:alice>> is placing ships.
+			<@<user:bob>> is placing ships.
 			-# <@<user:alice>> vs <@<user:bob>>
 			-# Press Your board to place your ships. Only you see your board.
-			-# Last move <t:…:R>"
+			-# Last move <t:…:R>
+			- Each player places five ships on their own board, which only they see, then presses Ready.
+			- Then take turns firing at the other player's board. Pick a letter and a number, then press Fire!
+			- Hit every square of a ship to sink it. Sink all five ships to win."
 		`);
 		// and its buttons work again
 		const board = await press(game, s.bob, "board");
@@ -389,7 +404,7 @@ describe("battleship", () => {
 		for (const r of lost) {
 			expect(r.data.flags).toBe(EPHEMERAL);
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
-				`"<:error:0> The game changed while you pressed: try again."`,
+				`"<:error:0> The game changed while you pressed. Try again."`,
 			);
 		}
 		// every press that placed its ship stored it; the others changed nothing
@@ -486,11 +501,14 @@ describe("battleship", () => {
 		expect(t.discord.redact(textOf(game))).toMatchInlineSnapshot(`
 			"### Battleship
 			It's <@<user:alice>>'s turn.
-			<@<user:bob>> fired at J10: miss.
+			<@<user:bob>> fired at J10 and missed.
 			Ships left: <@<user:alice>> 5, <@<user:bob>> 5
 			-# <@<user:alice>> vs <@<user:bob>>
 			-# Press Your board to fire. Only you see your board.
-			-# Last move <t:…:R>"
+			-# Last move <t:…:R>
+			- Each player places five ships on their own board, which only they see, then presses Ready.
+			- Then take turns firing at the other player's board. Pick a letter and a number, then press Fire!
+			- Hit every square of a ship to sink it. Sink all five ships to win."
 		`);
 	});
 
