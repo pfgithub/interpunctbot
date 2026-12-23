@@ -350,6 +350,6 @@ describe("text-only arguments", () => {
 					? (s.respond as { data: { content: string } }).data.content
 					: (s as { body: { content: string } }).body.content,
 			),
-		).toEqual(["none", "<@30>, abc def", "<@30>, none"]);
+		).toEqual(["none", "abc def", "none"]);
 	});
 });

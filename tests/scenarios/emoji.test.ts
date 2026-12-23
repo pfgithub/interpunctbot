@@ -146,8 +146,7 @@ describe("emoji", () => {
 		const s = setup();
 		expect(await cmd(s.channel, s.owner, `ip!emoji ${s.emoji.id}`))
 			.toMatchInlineSnapshot(`
-				"<@<user:owner>>, 
-				## <:pog:<emoji:pog>> \`:pog:\`
+				"## <:pog:<emoji:pog>> \`:pog:\`
 				Everyone can use it.
 				-# Members with any of the roles can use it, in messages and reactions. Nobody chosen: everyone can."
 			`);
@@ -165,9 +164,9 @@ describe("emoji", () => {
 			replies.push(await cmd(s.channel, s.member, text));
 		expect(replies).toMatchInlineSnapshot(`
 			[
-			  "<@<user:member>>, \`ip!emoji restrict\` has a new home. Who can use an emoji is in one place now: </emoji:<id>> with the emoji shows its roles, and a role menu there changes them.",
-			  "<@<user:member>>, \`ip!emoji unrestrict\` has a new home. Who can use an emoji is in one place now: </emoji:<id>> with the emoji shows its roles, and a role menu there changes them.",
-			  "<@<user:member>>, \`ip!emoji inspect\` has a new home. Who can use an emoji is in one place now: </emoji:<id>> with the emoji shows its roles, and a role menu there changes them.",
+			  "\`ip!emoji restrict\` has a new home. Who can use an emoji is in one place now: </emoji:<id>> with the emoji shows its roles, and a role menu there changes them.",
+			  "\`ip!emoji unrestrict\` has a new home. Who can use an emoji is in one place now: </emoji:<id>> with the emoji shows its roles, and a role menu there changes them.",
+			  "\`ip!emoji inspect\` has a new home. Who can use an emoji is in one place now: </emoji:<id>> with the emoji shows its roles, and a role menu there changes them.",
 			]
 		`);
 		expect(
@@ -184,16 +183,16 @@ describe("emoji", () => {
 			await cmd(dm, s.member, `ip!emoji ${s.emoji.id}`),
 		]).toMatchInlineSnapshot(`
 			[
-			  "<@<user:owner>>, <:error:0> This needs a custom emoji from this server. Pick it from the emoji menu or use its ID.
+			  "<:error:0> This needs a custom emoji from this server. Pick it from the emoji menu or use its ID.
 			Usage: \`ip!emoji <emoji>\`
 			For example: \`ip!emoji :pog:\`
 			[Help: emoji](<https://interpunct.info/help/emoji/emoji>)",
-			  "<@<user:owner>>, <:error:0> The emoji is missing.
+			  "<:error:0> The emoji is missing.
 			This needs a custom emoji from this server. Pick it from the emoji menu or use its ID.
 			Usage: \`ip!emoji <emoji>\`
 			For example: \`ip!emoji :pog:\`
 			[Help: emoji](<https://interpunct.info/help/emoji/emoji>)",
-			  "<@<user:member>>, <:error:0> You can only use \`ip!emoji\` in a server, not in DMs.",
+			  "<:error:0> You can only use \`ip!emoji\` in a server, not in DMs.",
 			]
 		`);
 	});

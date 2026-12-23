@@ -414,6 +414,9 @@ async function deleteNow(
 			);
 		},
 		visibility,
+		{
+			commandDeleted: toDelete.some((m) => m.id === ctx.textMessage?.id),
+		},
 	);
 }
 

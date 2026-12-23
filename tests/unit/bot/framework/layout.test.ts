@@ -158,10 +158,10 @@ describe("layouts", () => {
 			l.layout.map((b) =>
 				b.type === "text" ? markdownOf(b.text) : b.type,
 			);
-		const prefix = raw("<@1>, ");
+		const prefix = raw("");
 		expect(
 			texts(prefixLayout(layout([textBlock("Saved.")]), prefix)),
-		).toEqual(["<@1>, Saved."]);
+		).toEqual(["Saved."]);
 		expect(
 			texts(
 				prefixLayout(
@@ -169,7 +169,7 @@ describe("layouts", () => {
 					prefix,
 				),
 			),
-		).toEqual(["<@1>, ", "## Settings\nx"]);
+		).toEqual(["", "## Settings\nx"]);
 	});
 
 	it("clear a legacy message's content and embeds when they upgrade it", () => {
@@ -371,18 +371,19 @@ describe("layout replies", () => {
 		});
 	});
 
-	it("on a text command: the author's mention in the first text block, in a new one if needed", async () => {
+	it("on a text command: a reply to the command, the marker in the first text block", async () => {
 		const { sent, text } = await fwHarness([feature]);
 		await text("card");
 		expect(sent).toEqual([
 			{
 				send: "20",
 				body: expect.objectContaining({
-					components: [
-						{ type: 10, content: "<@30>, " },
-						expect.objectContaining({ type: 9 }),
-					],
+					components: [expect.objectContaining({ type: 9 })],
 					flags: V2,
+					message_reference: {
+						message_id: "50",
+						fail_if_not_exists: false,
+					},
 				}),
 				files: [],
 			},
@@ -391,7 +392,7 @@ describe("layout replies", () => {
 		expect(
 			(sent[1] as { body: { components: { content: string }[] } }).body
 				.components[0]!.content,
-		).toBe("<@30>, <:success:0> shown <@9>");
+		).toBe("<:success:0> shown <@9>");
 	});
 
 	it("an edit with a layout clears a legacy message's content and embeds; a legacy edit doesn't", () => {

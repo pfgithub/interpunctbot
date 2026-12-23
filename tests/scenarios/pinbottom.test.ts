@@ -502,7 +502,7 @@ describe("pinbottom", () => {
 		);
 		const reply = await t.discord.waitForBotMessage(dm, { after: start });
 		expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:error:0> You can only use \`ip!pinbottom\` in a server, not in DMs."`,
+			`"<:error:0> You can only use \`ip!pinbottom\` in a server, not in DMs."`,
 		);
 	}, 30_000);
 
@@ -516,9 +516,8 @@ describe("pinbottom", () => {
 			"owner:
 			  ip!pinbottom #other rules
 			inter·punct:
-			  @owner, :warning: What you typed after \`pinbottom\` wasn't saved: messages pinned at the bottom are set here now.
+			  :warning: What you typed after \`pinbottom\` wasn't saved: messages pinned at the bottom are set here now.
 			inter·punct:
-			  @owner,
 			  ## 📌 Pinned at the bottom
 			  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds, or the wait you choose).
 			  -# None yet. Rules or a how-to that should never scroll away go well here.
@@ -574,7 +573,7 @@ describe("pinbottom", () => {
 			"member:
 			  ip!pinbottom #other hi
 			inter·punct:
-			  @member, :error: You need the **Manage Server** permission to use \`ip!pinbottom\`."
+			  :error: You need the **Manage Server** permission to use \`ip!pinbottom\`."
 		`);
 	}, 30_000);
 });

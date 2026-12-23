@@ -50,10 +50,10 @@ describe("debug commands", () => {
 	it("success and error answer with their marker", async () => {
 		const s = setup();
 		expect(await run(s.general, s.member, "ip!success")).toEqual([
-			"<@<user:member>>, <:success:0> success",
+			"<:success:0> success",
 		]);
 		expect(await run(s.general, s.member, "ip!error")).toEqual([
-			"<@<user:member>>, <:error:0> failure",
+			"<:error:0> failure",
 		]);
 	});
 
@@ -64,7 +64,7 @@ describe("debug commands", () => {
 			["ip!setautodeletelimit 1 5", "setautodeletelimit"],
 		])
 			expect(await run(s.general, s.owner, cmd!)).toEqual([
-				`<@<user:owner>>, <:error:0> Only the bot's owner can use \`ip!${name}\`.`,
+				`<:error:0> Only the bot's owner can use \`ip!${name}\`.`,
 			]);
 	});
 
@@ -78,7 +78,7 @@ describe("debug commands", () => {
 				`ip!setautodeletelimit ${other.guild.id} 5`,
 			),
 		).toEqual([
-			"<@<id>>, <:success:0> Autodelete limit for [<guild:test guild>] updated from [30] to [5]",
+			"<:success:0> Autodelete limit for [<guild:test guild>] updated from [30] to [5]",
 		]);
 		const [row] = await t.bot.query(
 			"select autodelete_limit from guilds where id = ?",
@@ -137,16 +137,16 @@ describe("the old log commands", () => {
 		const gone =
 			"isn't a command anymore. inter·punct stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.";
 		expect(await run(s.general, s.owner, "ip!downloadLog")).toEqual([
-			`<@<user:owner>>, \`ip!downloadlog\` ${gone}`,
+			`\`ip!downloadlog\` ${gone}`,
 		]);
 		expect(await run(s.general, s.owner, "ip!resetlog")).toEqual([
-			`<@<user:owner>>, \`ip!resetlog\` ${gone}`,
+			`\`ip!resetlog\` ${gone}`,
 		]);
 		expect(await run(s.general, s.member, "ip!log reset")).toEqual([
-			`<@<user:member>>, \`ip!log reset\` ${gone}`,
+			`\`ip!log reset\` ${gone}`,
 		]);
 		expect(await run(s.general, s.owner, "ip!log disable")).toEqual([
-			`<@<user:owner>>, \`ip!log disable\` ${gone}`,
+			`\`ip!log disable\` ${gone}`,
 		]);
 		const [row] = await t.bot.query<{ logging: string }>(
 			"select logging from guilds where id = ?",
@@ -164,7 +164,7 @@ describe("warn eventually", () => {
 		const s = setup();
 		const start = t.discord.mark();
 		expect(await run(s.general, s.member, "ip!warn eventually")).toEqual([
-			"<@<user:member>>, <:warning:0> warning",
+			"<:warning:0> warning",
 		]);
 		expect(
 			t.discord
@@ -224,7 +224,7 @@ describe("what the bot lacks in the channel", () => {
 		await t.discord.waitForBotMessage(general, { after: start });
 		const test = t.discord.botMessagesIn(general).at(-1)!;
 		expect(t.discord.redact(textOf(test))).toMatchInlineSnapshot(`
-			"<@<user:member>>, <:warning:0> inter·punct is online and can reply here.
+			"<:warning:0> inter·punct is online and can reply here.
 			In this channel inter·punct doesn't have:
 			- **Manage Messages**, for autodelete and purge
 			-# Give them to inter·punct's role in Server Settings → Roles, or in this channel's permissions."

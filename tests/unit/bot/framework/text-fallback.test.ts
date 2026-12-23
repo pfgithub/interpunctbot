@@ -45,8 +45,12 @@ describe("text fallbacks", () => {
 				send: "20",
 				body: {
 					components: [],
-					content: "<@30>, hi <@30>, rules now",
+					content: "hi <@30>, rules now",
 					allowed_mentions: { parse: [], users: [], roles: [] },
+					message_reference: {
+						message_id: "50",
+						fail_if_not_exists: false,
+					},
 				},
 				files: [],
 			},
@@ -90,8 +94,8 @@ describe("text fallbacks", () => {
 		const texts = h.sent.map((s) =>
 			"send" in s ? (s.body as { content: string }).content : s,
 		);
-		expect(texts[0]).toMatch(/^<@30>, <:error:\d+> no args$/);
-		expect(texts[1]).toMatch(/^<@30>, <:error:\d+> thrown$/);
+		expect(texts[0]).toMatch(/^<:error:\d+> no args$/);
+		expect(texts[1]).toMatch(/^<:error:\d+> thrown$/);
 		expect(texts[2]).toMatch(/Something went wrong|error/i);
 		expect(h.reports).toHaveLength(1);
 		expect(h.reports[0]!.slice(0, 2)).toEqual(["10", "fallback:failing"]);

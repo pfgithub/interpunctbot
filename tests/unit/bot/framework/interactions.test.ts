@@ -286,7 +286,7 @@ describe("interaction dispatch", () => {
 		const { fw, sentMessages } = await setup();
 		await fw.runText(fw.textCommand("t echo")!, "", textMsg, "ip!");
 		expect(sentMessages.map((m) => markdownOf(m.msg.text))).toEqual([
-			"<@30>, ip!t echo with a.png",
+			"ip!t echo with a.png",
 		]);
 	});
 

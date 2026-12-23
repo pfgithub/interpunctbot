@@ -93,10 +93,10 @@ describe("settings", () => {
 				replies.push(await cmd(s, s.owner, text));
 			expect(replies).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, \`ip!set prefix\` has a new home. Open </settings:<id>>, then **General**.",
-				  "<@<user:owner>>, \`ip!set prefix\` has a new home. Open </settings:<id>>, then **General**.",
-				  "<@<user:owner>>, \`ip!prefix\` has a new home. Open </settings:<id>>, then **General**.",
-				  "<@<user:owner>>, \`ip!prefix\` has a new home. Open </settings:<id>>, then **General**.",
+				  "\`ip!set prefix\` has a new home. Open </settings:<id>>, then **General**.",
+				  "\`ip!set prefix\` has a new home. Open </settings:<id>>, then **General**.",
+				  "\`ip!prefix\` has a new home. Open </settings:<id>>, then **General**.",
+				  "\`ip!prefix\` has a new home. Open </settings:<id>>, then **General**.",
 				]
 			`);
 			expect(await cmd(s, s.member, "ip!test")).toMatch(
@@ -116,7 +116,7 @@ describe("settings", () => {
 			expect(
 				await cmd(s, s.owner, "hey bot set prefix"),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, \`hey bot set prefix\` has a new home. Open </settings:<id>>, then **General**."`,
+				`"\`hey bot set prefix\` has a new home. Open </settings:<id>>, then **General**."`,
 			);
 		}, 60_000);
 
@@ -159,7 +159,7 @@ describe("settings", () => {
 			expect(
 				await cmd(s, s.member, `ip!set managebotrole <@&${role.id}>`),
 			).toMatchInlineSnapshot(
-				`"<@<user:member>>, \`ip!set managebotrole\` isn't a command anymore. There's no bot manager role: changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."`,
+				`"\`ip!set managebotrole\` isn't a command anymore. There's no bot manager role: changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."`,
 			);
 			expect(await column(s.guild.id, "manage_bot_role")).toBeFalsy();
 		});
@@ -176,7 +176,7 @@ describe("settings", () => {
 			t.discord.deliverGuild(guild);
 			const s = { channel };
 			expect(await cmd(s, manager, "ip!settings")).toMatchInlineSnapshot(
-				`"<@<user:manager>>, <:error:0> inter·punct's bot manager role was removed, so @bot managers no longer lets you use \`ip!settings\`. You need **Manage Server** now: a server admin gives permissions to roles in Server Settings → Roles."`,
+				`"<:error:0> inter·punct's bot manager role was removed, so @bot managers no longer lets you use \`ip!settings\`. You need **Manage Server** now: a server admin gives permissions to roles in Server Settings → Roles."`,
 			);
 		});
 	});
@@ -196,12 +196,12 @@ describe("settings", () => {
 				replies.push(await cmd(s, s.owner, text));
 			expect(replies).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, \`ip!set showerrors\` has a new home. Open </settings:<id>>, then **General**.",
-				  "<@<user:owner>>, \`ip!set show errors\` has a new home. Open </settings:<id>>, then **General**.",
-				  "<@<user:owner>>, \`ip!set showunknowncommand\` has a new home. Open </settings:<id>>, then **General**.",
-				  "<@<user:owner>>, \`ip!set show unknown command\` has a new home. Open </settings:<id>>, then **General**.",
-				  "<@<user:owner>>, \`ip!settings unknownCommandMessages\` has a new home. Open </settings:<id>>, then **General**.",
-				  "<@<user:owner>>, \`ip!settings commandFailureMessages\` has a new home. Open </settings:<id>>, then **General**.",
+				  "\`ip!set showerrors\` has a new home. Open </settings:<id>>, then **General**.",
+				  "\`ip!set show errors\` has a new home. Open </settings:<id>>, then **General**.",
+				  "\`ip!set showunknowncommand\` has a new home. Open </settings:<id>>, then **General**.",
+				  "\`ip!set show unknown command\` has a new home. Open </settings:<id>>, then **General**.",
+				  "\`ip!settings unknownCommandMessages\` has a new home. Open </settings:<id>>, then **General**.",
+				  "\`ip!settings commandFailureMessages\` has a new home. Open </settings:<id>>, then **General**.",
 				]
 			`);
 			expect(await column(s.guild.id, "command_errors")).toBeFalsy();
@@ -263,7 +263,7 @@ describe("settings", () => {
 			expect(
 				await cmd(s, s.owner, "ip!nosuchcommand"),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:0> There's no command \`ip!nosuchcommand\`. To see the commands, use </help:<id>>."`,
+				`"<:error:0> There's no command \`ip!nosuchcommand\`. To see the commands, use </help:<id>>."`,
 			);
 		}, 60_000);
 
@@ -294,17 +294,17 @@ describe("settings", () => {
 				replies.push(await cmd({ channel: dm }, s.member, text));
 			expect(replies).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, \`set prefix\` has a new home. Open </settings:<id>>, then **General**.",
-				  "<@<user:member>>, \`prefix\` has a new home. Open </settings:<id>>, then **General**.",
-				  "<@<user:member>>, \`set managebotrole\` isn't a command anymore. There's no bot manager role: changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles.",
-				  "<@<user:member>>, \`set showerrors\` has a new home. Open </settings:<id>>, then **General**.",
-				  "<@<user:member>>, \`set showunknowncommand\` has a new home. Open </settings:<id>>, then **General**.",
-				  "<@<user:member>>, \`fun\` has a new home. Open </settings:<id>>, then **General**.",
-				  "<@<user:member>>, \`autoban add\` has a new home. Autoban words are in one place now: </autoban:<id>> lists them, adds some and removes some.",
-				  "<@<user:member>>, \`autoban list\` has a new home. Autoban words are in one place now: </autoban:<id>> lists them, adds some and removes some.",
-				  "<@<user:member>>, \`autoban clear\` has a new home. Autoban words are in one place now: </autoban:<id>> lists them, adds some and removes some.",
-				  "<@<user:member>>, <:error:0> You can only use \`ip!settings\` in a server, not in DMs.",
-				  "<@<user:member>>, <:error:0> You can only use \`ip!autoban\` in a server, not in DMs.",
+				  "\`set prefix\` has a new home. Open </settings:<id>>, then **General**.",
+				  "\`prefix\` has a new home. Open </settings:<id>>, then **General**.",
+				  "\`set managebotrole\` isn't a command anymore. There's no bot manager role: changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles.",
+				  "\`set showerrors\` has a new home. Open </settings:<id>>, then **General**.",
+				  "\`set showunknowncommand\` has a new home. Open </settings:<id>>, then **General**.",
+				  "\`fun\` has a new home. Open </settings:<id>>, then **General**.",
+				  "\`autoban add\` has a new home. Autoban words are in one place now: </autoban:<id>> lists them, adds some and removes some.",
+				  "\`autoban list\` has a new home. Autoban words are in one place now: </autoban:<id>> lists them, adds some and removes some.",
+				  "\`autoban clear\` has a new home. Autoban words are in one place now: </autoban:<id>> lists them, adds some and removes some.",
+				  "<:error:0> You can only use \`ip!settings\` in a server, not in DMs.",
+				  "<:error:0> You can only use \`ip!autoban\` in a server, not in DMs.",
 				]
 			`);
 		});
@@ -336,7 +336,7 @@ describe("settings", () => {
 				guild.owner,
 				"ip!settings",
 			);
-			expect(page.split("\n").slice(1, 21)).toMatchInlineSnapshot(`
+			expect(page.split("\n").slice(0, 20)).toMatchInlineSnapshot(`
 				[
 				  "## inter·punct settings",
 				  "-# For test guild. Each one's own command opens it too, like </quickrank:<id>>.",
@@ -393,7 +393,7 @@ describe("settings", () => {
 			expect(
 				await cmd(s, s.owner, "ip!fun disable"),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, \`ip!fun\` has a new home. Open </settings:<id>>, then **General**."`,
+				`"\`ip!fun\` has a new home. Open </settings:<id>>, then **General**."`,
 			);
 			expect(await column(s.guild.id, "fun_enabled")).toBeFalsy();
 		});

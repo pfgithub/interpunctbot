@@ -167,7 +167,7 @@ describe("speedrun", () => {
 	it("commands need a game to be chosen first", async () => {
 		const s = await play([]);
 		expect(await text(s, "member", "ip!wr")).toMatchInlineSnapshot(
-			`"<@<user:member>>, <:error:0> This server has no speedrun.com game yet. Someone with Manage Server can choose one in </speedrun-setup:<id>>."`,
+			`"<:error:0> This server has no speedrun.com game yet. Someone with Manage Server can choose one in </speedrun-setup:<id>>."`,
 		);
 	});
 
@@ -322,9 +322,9 @@ describe("speedrun", () => {
 			replies.push(await text(s, "owner", cmd));
 		expect(replies).toMatchInlineSnapshot(`
 			[
-			  "<@<user:owner>>, \`ip!speedrun set\` has a new home. The speedrun.com game is chosen in one place now: </speedrun-setup:<id>>, with **Choose a game**, the Default category menu and **Turn off**.",
-			  "<@<user:owner>>, \`ip!speedrun disable\` has a new home. The speedrun.com game is chosen in one place now: </speedrun-setup:<id>>, with **Choose a game**, the Default category menu and **Turn off**.",
-			  "<@<user:owner>>, \`ip!speedrun rules\` has a new home. A category's rules are under </speedrun wr:<id>>: press **Rules** on its answer.",
+			  "\`ip!speedrun set\` has a new home. The speedrun.com game is chosen in one place now: </speedrun-setup:<id>>, with **Choose a game**, the Default category menu and **Turn off**.",
+			  "\`ip!speedrun disable\` has a new home. The speedrun.com game is chosen in one place now: </speedrun-setup:<id>>, with **Choose a game**, the Default category menu and **Turn off**.",
+			  "\`ip!speedrun rules\` has a new home. A category's rules are under </speedrun wr:<id>>: press **Rules** on its answer.",
 			]
 		`);
 		expect(await stored(s)).toEqual({
@@ -359,7 +359,7 @@ describe("speedrun", () => {
 			expect(
 				await text(s, "member", "ip!wr chapter 1"),
 			).toMatchInlineSnapshot(
-				`"<@<user:member>>, <:error:0> The game has no category called chapter 1. Its categories are: Any%, All Red Berries."`,
+				`"<:error:0> The game has no category called chapter 1. Its categories are: Any%, All Red Berries."`,
 			);
 		});
 
@@ -367,8 +367,7 @@ describe("speedrun", () => {
 			const s = await play(SET_GAME);
 			expect(await text(s, "member", "ip!leaderboard"))
 				.toMatchInlineSnapshot(`
-					"<@<user:member>>, 
-					## 🏆 Any%
+					"## 🏆 Any%
 					1. [27m:05.500s](https://www.speedrun.com/celeste/run/run1) [Fast](https://www.speedrun.com/user/Fast) 🇨🇦
 					2. [1h:02m:03.250s](https://www.speedrun.com/celeste/run/run2) [Slower](https://www.speedrun.com/user/Slower)"
 				`);
@@ -392,13 +391,13 @@ describe("speedrun", () => {
 			expect(
 				await text(s, "member", "ip!leaderboard 5"),
 			).toMatchInlineSnapshot(
-				`"<@<user:member>>, <:error:0> Nobody is in 5th place in Any%."`,
+				`"<:error:0> Nobody is in 5th place in Any%."`,
 			);
 			for (const place of ["0", "1.5"])
 				expect(
 					await text(s, "member", "ip!leaderboard " + place),
 				).toMatchInlineSnapshot(
-					`"<@<user:member>>, <:error:0> A place is a whole number from 1, like </speedrun leaderboard:<id>> \`place:2\`."`,
+					`"<:error:0> A place is a whole number from 1, like </speedrun leaderboard:<id>> \`place:2\`."`,
 				);
 		});
 
@@ -431,7 +430,7 @@ describe("speedrun", () => {
 			expect(
 				await text(s, "member", "ip!pb nobody"),
 			).toMatchInlineSnapshot(
-				`"<@<user:member>>, <:error:0> nobody has no run in Any%. Give their speedrun.com username."`,
+				`"<:error:0> nobody has no run in Any%. Give their speedrun.com username."`,
 			);
 		});
 
@@ -453,9 +452,9 @@ describe("speedrun", () => {
 			const top = await text(s, "member", "ip!leaderboard");
 			expect(top.split("\n").slice(0, 3)).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, ",
 				  "## 🏆 Any%",
 				  "1. [25m:00.000s](https://www.speedrun.com/celeste/run/run1) an unknown runner",
+				  "2. [26m:40.000s](https://www.speedrun.com/celeste/run/run2) [Slower](https://www.speedrun.com/user/Slower)",
 				]
 			`);
 			expect(top.split("\n").at(-1)).toMatchInlineSnapshot(
@@ -470,10 +469,9 @@ describe("speedrun", () => {
 			});
 			expect(await text(empty, "member", "ip!leaderboard"))
 				.toMatchInlineSnapshot(`
-				"<@<user:member>>, 
-				## 🏆 Any%
-				-# No runs yet."
-			`);
+					"## 🏆 Any%
+					-# No runs yet."
+				`);
 		});
 
 		it("Rules on a category without rules says so", async () => {
@@ -545,7 +543,7 @@ describe("speedrun", () => {
 		expect(
 			await replyTo(t.discord, general, guild.owner, "sr speedrun set x"),
 		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, \`sr speedrun set\` has a new home. The speedrun.com game is chosen in one place now: </speedrun-setup:<id>>, with **Choose a game**, the Default category menu and **Turn off**."`,
+			`"\`sr speedrun set\` has a new home. The speedrun.com game is chosen in one place now: </speedrun-setup:<id>>, with **Choose a game**, the Default category menu and **Turn off**."`,
 		);
 	});
 
@@ -555,7 +553,7 @@ describe("speedrun", () => {
 		expect(
 			await replyTo(t.discord, dm, s.user("member"), "ip!wr"),
 		).toMatchInlineSnapshot(
-			`"<@<user:member>>, <:error:0> You can only use \`ip!wr\` in a server, not in DMs."`,
+			`"<:error:0> You can only use \`ip!wr\` in a server, not in DMs."`,
 		);
 	});
 });

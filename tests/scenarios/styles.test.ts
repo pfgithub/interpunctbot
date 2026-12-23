@@ -242,11 +242,9 @@ describe("styles: samples of every message feature", () => {
 		expect(msgs[4]!.flags & (1 << 2)).toBe(0);
 		expect(msgs[5]!.flags & (1 << 2)).toBe(1 << 2); // no previews
 		expect(calls[6]!.body.poll.answers).toHaveLength(3);
-		expect(msgs[7]!.content).toMatch(
-			new RegExp(`^<@${s.owner.id}>, <:warning:\\d+> Saved`),
-		);
+		expect(msgs[7]!.content).toMatch(new RegExp(`^<:warning:\\d+> Saved`));
 		expect(msgs[8]!.content).toMatch(
-			new RegExp(`^<@${s.owner.id}>, <:success:\\d+> The prefix is now`),
+			new RegExp(`^<:success:\\d+> The prefix is now`),
 		);
 	});
 
@@ -612,7 +610,7 @@ describe("styles: samples of every message feature", () => {
 
 		const failure = await post(s, "ip!styles errors failure", 1);
 		expect(failure.msgs[0]!.content).toMatch(
-			new RegExp(`^<@${s.owner.id}>, <:error:\\d+> There's no rule 7`),
+			new RegExp(`^<:error:\\d+> There's no rule 7`),
 		);
 		const text = await post(s, "ip!styles errors internal", 1);
 		expect(text.msgs[0]!.content).toMatch(

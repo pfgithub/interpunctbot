@@ -153,7 +153,7 @@ describe("fun commands", () => {
 		expect(stats.split("\n").map((l) => l.replace(/\d[\d,.:hms]*/g, "N")))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, **Statistics**:",
+				  "**Statistics**:",
 				  "> **Servers**: N total, N on this shard. Serving about N users.",
 				  "> **Uptime**: N",
 				  "> **Handled in**: N",
@@ -263,19 +263,19 @@ describe("fun commands", () => {
 		expect(await run(s.general, s.member, "ip!tiny *a* _b_ `c`"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, \\*ᵃ\\* \\_ᵇ\\_ \\\`ᶜ\\\`",
+				  "\\*ᵃ\\* \\_ᵇ\\_ \\\`ᶜ\\\`",
 				]
 			`);
 		expect(await run(s.general, s.member, "ip!small *a* <@&1>"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, \\*ᴀ\\* \\<@&1\\>",
+				  "\\*ᴀ\\* \\<@&1\\>",
 				]
 			`);
 		expect(await run(s.general, s.member, "ip!color *red*"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:0> \\*red\\* isn't a hex color. Give one like #ff8800 or #f80.",
+				  "<:error:0> \\*red\\* isn't a hex color. Give one like #ff8800 or #f80.",
 				]
 			`);
 	});
@@ -321,9 +321,7 @@ describe("fun commands", () => {
 	it("needle and bubblewrap: one needle, one Pöp", async () => {
 		const s = await setup();
 		const needle = (await run(s.general, s.member, "ip!needle"))[0]!;
-		expect(
-			needle.startsWith("<@<user:member>>, Find the needle (|):\n"),
-		).toBe(true);
+		expect(needle.startsWith("Find the needle (|):\n")).toBe(true);
 		const hay = needle.split("\n")[1]!;
 		expect(hay.match(/\|\| \|\|/g)).toHaveLength(189);
 		expect(hay.match(/\|\|\|\|\|/g)).toHaveLength(1);
@@ -332,7 +330,7 @@ describe("fun commands", () => {
 
 		const wrap = (await run(s.general, s.member, "ip!bubblewrap"))[0]!;
 		const [head, ...rows] = wrap.split("\n");
-		expect(head).toBe("<@<user:member>>, \u200b");
+		expect(head).toBe("\u200b");
 		expect(rows).toHaveLength(10);
 		for (const row of rows) expect(row.split(" ")).toHaveLength(8);
 		expect(wrap.match(/\|\|Pöp\|\|/g)).toHaveLength(1);
@@ -372,7 +370,7 @@ describe("fun commands", () => {
 		])
 			out[cmd] = (await run(s.general, s.member, "ip!eval " + cmd)).map(
 				// the servers this bot process has
-				(r) => r.replace(/^(<@<user:member>>, )\d+$/, "$1N"),
+				(r) => r.replace(/^\d+$/, "N"),
 			);
 		expect(out).toMatchSnapshot();
 	});
@@ -419,7 +417,7 @@ describe("fun commands", () => {
 		expect(
 			stableTimes(textOf(t.discord.redact(confirm.body))),
 		).toMatchInlineSnapshot(
-			`"<@<user:member>>, ⏰ You'll get a DM <t:TIME:R>, on <t:TIME:f>."`,
+			`"⏰ You'll get a DM <t:TIME:R>, on <t:TIME:f>."`,
 		);
 		const dm = t.discord.dmChannelFor(s.member);
 		const sent = await t.discord.waitForBotMessage(dm, {
@@ -719,14 +717,13 @@ describe("fun commands", () => {
 		expect(await run(s.general, s.member, "ip!color orange"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:0> orange isn't a hex color. Give one like #ff8800 or #f80.",
+				  "<:error:0> orange isn't a hex color. Give one like #ff8800 or #f80.",
 				]
 			`);
 		expect(await run(s.general, s.member, "ip!color #f80"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, 
-				## #ff8800
+				  "## #ff8800
 				Red 255 · green 136 · blue 0",
 				]
 			`);
@@ -734,7 +731,7 @@ describe("fun commands", () => {
 		expect(await run(s.general, s.member, "ip!play tictactoe"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, To play a game, use </play:<id>>. To pretend to play a song, give its name: \`ip!play never gonna give you up\`",
+				  "To play a game, use </play:<id>>. To pretend to play a song, give its name: \`ip!play never gonna give you up\`",
 				]
 			`);
 	});
@@ -748,7 +745,7 @@ describe("fun commands", () => {
 			"ip!minesweeper 25x25 customemojis",
 		);
 		expect(refused).toMatch(
-			/^<@<user:member>>, <:error:0> That board doesn't fit in one message\. Try (\d+)x\1 or smaller\.$/,
+			/^<:error:0> That board doesn't fit in one message\. Try (\d+)x\1 or smaller\.$/,
 		);
 		const start = t.discord.mark();
 		t.discord.autocomplete(s.general, s.member, "minesweeper", [
@@ -777,8 +774,7 @@ describe("fun commands", () => {
 		)[0]!;
 		expect(reply.replace(/<t:\d+(:R)?>/g, "<t:…$1>"))
 			.toMatchInlineSnapshot(`
-				"<@<user:member>>, 
-				## Info about <@<user:outsider>>
+				"## Info about <@<user:outsider>>
 				Joined Discord <t:…:R> <t:…>
 				-# Not a member of this server"
 			`);
@@ -835,18 +831,18 @@ describe("fun commands", () => {
 		expect(await run(s.general, s.member, "!botdev"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:0> Command \`botdev\` not found, type \`!notdev\` for a list of commands.",
+				  "<:error:0> Command \`botdev\` not found, type \`!notdev\` for a list of commands.",
 				]
 			`);
 		expect(await run(s.general, s.member, "!notdev"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:0> Command \`notdev\` not found, type \`!botdev\` for a list of commands.",
+				  "<:error:0> Command \`notdev\` not found, type \`!botdev\` for a list of commands.",
 				]
 			`);
 		expect(await run(s.general, s.member, "!cube")).toMatchInlineSnapshot(`
 			[
-			  "<@<user:member>>, https://i.imgur.com/HXoUOPN.png
+			  "https://i.imgur.com/HXoUOPN.png
 
 			> For more info on making cubes, !tutorial cube",
 			]
@@ -862,20 +858,20 @@ describe("fun commands", () => {
 		expect(await run(s.general, s.member, "ip!members twin"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, This server has 2 members with the role @twin (40.0%)
+				  "This server has 2 members with the role @twin (40.0%)
 				This server has 1 member with the role @twin (20.0%)",
 				]
 			`);
 		expect(await run(s.general, s.member, `ip!members ${b.id}`))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, This server has 1 member with the role @twin (20.0%)",
+				  "This server has 1 member with the role @twin (20.0%)",
 				]
 			`);
 		expect(await run(s.general, s.member, "ip!members @twin"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, This server has 2 members with the role @twin (40.0%)
+				  "This server has 2 members with the role @twin (40.0%)
 				This server has 1 member with the role @twin (20.0%)",
 				]
 			`);
@@ -886,7 +882,7 @@ describe("fun commands", () => {
 		const one = s.guild.addRole("one");
 		s.guild.addMember(t.discord.createUser("x"), [one]);
 		expect(await run(s.general, s.member, "ip!members one")).toEqual([
-			"<@<user:member>>, This server has 1 member with the role @one (25.0%)",
+			"This server has 1 member with the role @one (25.0%)",
 		]);
 	});
 
@@ -896,13 +892,13 @@ describe("fun commands", () => {
 		expect(await run(s.general, s.member, "ip!members @everyone"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, This server has 4 members with the role @every​one (100%)",
+				  "This server has 4 members with the role @every​one (100%)",
 				]
 			`);
 		expect(await run(s.general, s.member, `ip!members ${s.guild.id}`))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, This server has 4 members with the role @every​one (100%)",
+				  "This server has 4 members with the role @every​one (100%)",
 				]
 			`);
 	});
@@ -949,15 +945,20 @@ describe("fun commands", () => {
 		expect(await run(s.general, s.member, "ip!tiny Hello World"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, ᴴᵉˡˡᵒ ᵂᵒʳˡᵈ",
+				  "ᴴᵉˡˡᵒ ᵂᵒʳˡᵈ",
 				]
 			`);
 		expect(await run(s.general, s.member, "ip!small Hello World"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, Hᴇʟʟᴏ Wᴏʀʟᴅ",
+				  "Hᴇʟʟᴏ Wᴏʀʟᴅ",
 				]
 			`);
+		// nothing to rewrite: a usage error, not an empty reply
+		for (const name of ["tiny", "small"])
+			expect((await run(s.general, s.member, "ip!" + name))[0]).toContain(
+				"The text is missing.",
+			);
 	});
 
 	it("award", async () => {
@@ -970,7 +971,7 @@ describe("fun commands", () => {
 			),
 		).toMatchInlineSnapshot(`
 			[
-			  "<@<user:member>>, 
+			  "
 			**=============== 🏅 =================**
 			                         Congratulations <@<user:owner>>,
 			               You have been granted the award:
@@ -986,8 +987,7 @@ describe("fun commands", () => {
 		expect(await run(s.general, s.member, "ip!color #ff8800"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, 
-				## #ff8800
+				  "## #ff8800
 				Red 255 · green 136 · blue 0",
 				]
 			`);
@@ -1016,24 +1016,24 @@ describe("fun commands", () => {
 			// owner, bot, member, other
 			expect(await run(s.general, s.member, "ip!members"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, This server has 4 members",
-				]
-			`);
+					[
+					  "This server has 4 members",
+					]
+				`);
 			expect(await run(s.general, s.member, "ip!members cool"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, This server has 1 member with the role @cool (25.0%)",
-				]
-			`);
+					[
+					  "This server has 1 member with the role @cool (25.0%)",
+					]
+				`);
 			// a member joining after delivery is counted
 			s.guild.addMember(t.discord.createUser("late"), [cool]);
 			expect(await run(s.general, s.member, `ip!members <@&${cool.id}>`))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, This server has 2 members with the role @cool (40.0%)",
-				]
-			`);
+					[
+					  "This server has 2 members with the role @cool (40.0%)",
+					]
+				`);
 		});
 
 		it("userinfo", async () => {
@@ -1045,8 +1045,7 @@ describe("fun commands", () => {
 			);
 			expect(out.replace(/<t:\d+(:R)?>/g, "<t:…$1>"))
 				.toMatchInlineSnapshot(`
-					"<@<user:member>>, 
-					## Info about <@<user:owner>>
+					"## Info about <@<user:owner>>
 					Joined Discord <t:…:R> <t:…>
 					Joined this server <t:…:R> <t:…>"
 				`);
@@ -1062,7 +1061,7 @@ describe("fun commands", () => {
 					.map((l: string) => l.replace(/\d[\d,.:hms]*/g, "N")),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, **Statistics**:",
+				  "**Statistics**:",
 				  "> **Servers**: N total, N on this shard (id N). Serving about N users.",
 				  "> **Uptime**: N",
 				  "> **Handled in**: N",
@@ -1081,11 +1080,11 @@ describe("fun commands", () => {
 		it("time", async () => {
 			const s = await setup();
 			const [out] = await run(s.general, s.member, "ip!time");
-			expect(out).toMatch(/^<@<user:member>>, <t:\d+:F>$/);
+			expect(out).toMatch(/^<t:\d+:F>$/);
 			expect(await run(s.general, s.member, "ip!time ET"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> Time zones aren't supported yet: send it without one.",
+					  "<:error:0> Time zones aren't supported yet: send it without one.",
 					]
 				`);
 		});
@@ -1121,10 +1120,10 @@ describe("fun commands", () => {
 			`);
 			expect(await run(s.general, s.member, "ip!notdev"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:error:0> Command \`notdev\` not found, type \`ip!botdev\` for a list of commands.",
-				]
-			`);
+					[
+					  "<:error:0> Command \`notdev\` not found, type \`ip!botdev\` for a list of commands.",
+					]
+				`);
 		});
 	});
 
@@ -1145,7 +1144,7 @@ describe("fun commands", () => {
 			after: start,
 		});
 		expect(t.discord.redact(call.body.content)).toMatchInlineSnapshot(
-			`"<@<user:member>>, ​"`,
+			`"​"`,
 		);
 		expect(
 			call.body._files.map((f: any) => [f.filename, f.content]),
@@ -1235,10 +1234,10 @@ describe("fun commands, with seeded randomness, and while starting", () => {
 				answers.push(t.discord.redact(textOf(c.body)));
 		expect(answers).toMatchInlineSnapshot(`
 			[
-			  "<@<user:member>>, Ping!",
-			  "<@<user:member>>, Ping!",
-			  "<@<user:member>>, Ping!",
-			  "<@<user:member>>, \\*misses\\*",
+			  "Ping!",
+			  "Ping!",
+			  "Ping!",
+			  "\\*misses\\*",
 			]
 		`);
 	});

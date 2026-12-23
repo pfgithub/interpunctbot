@@ -7,6 +7,8 @@ import {
 	reply,
 	userMarkdown,
 	funOn,
+	usageFail,
+	type Command,
 } from "../../framework";
 
 /** Rewrites each letter of `from` as the letter at the same place in `to`. */
@@ -27,7 +29,7 @@ const smallCaps = letterMap(
 	"ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀsᴛᴜᴠᴡxʏᴢ",
 );
 
-export const tiny = command({
+export const tiny: Command = command({
 	name: "tiny",
 	slash: false,
 	docs: {
@@ -37,12 +39,17 @@ export const tiny = command({
 	},
 	args: { text: arg.words({}) },
 	requires: funOn,
-	// the member's text, escaped so it pings nobody, then rewritten
-	run: (_ctx, { text }) =>
-		reply(userMarkdown(superscript(escapeNoPings(text)))),
+	// the member's text, escaped so it pings nobody, then rewritten; nothing to rewrite
+	// is a missing argument
+	run: async (ctx, { text }) =>
+		text
+			? reply(userMarkdown(superscript(escapeNoPings(text))))
+			: await usageFail(ctx, tiny, (t) =>
+					t.framework.args.missing("text"),
+				),
 });
 
-export const small = command({
+export const small: Command = command({
 	name: "small",
 	slash: false,
 	docs: {
@@ -52,7 +59,12 @@ export const small = command({
 	},
 	args: { text: arg.words({}) },
 	requires: funOn,
-	// the member's text, escaped so it pings nobody, then rewritten
-	run: (_ctx, { text }) =>
-		reply(userMarkdown(smallCaps(escapeNoPings(text)))),
+	// the member's text, escaped so it pings nobody, then rewritten; nothing to rewrite
+	// is a missing argument
+	run: async (ctx, { text }) =>
+		text
+			? reply(userMarkdown(smallCaps(escapeNoPings(text))))
+			: await usageFail(ctx, small, (t) =>
+					t.framework.args.missing("text"),
+				),
 });

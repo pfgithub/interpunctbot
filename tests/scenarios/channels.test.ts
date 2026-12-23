@@ -148,13 +148,13 @@ describe("channel management", () => {
 			expect(await run(s.general, s.owner, "ip!purge 0"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> The count must be at least 1.",
+					  "<:error:0> The count must be at least 1.",
 					]
 				`);
 			expect(await run(s.general, s.owner, "ip!purge 101"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> The count must be between 1 and 100.",
+					  "<:error:0> The count must be between 1 and 100.",
 					]
 				`);
 		});
@@ -164,7 +164,7 @@ describe("channel management", () => {
 			expect(await run(s.general, s.member, "ip!purge 2"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> You need the **Manage Messages** permission in this channel to use \`ip!purge\`.",
+					  "<:error:0> You need the **Manage Messages** permission in this channel to use \`ip!purge\`.",
 					]
 				`);
 		});
@@ -220,8 +220,7 @@ describe("channel management", () => {
 			const start = t.discord.mark();
 			const { confirm, command } = await ask(s, 2);
 			expect(t.discord.redact(confirm.text)).toMatchInlineSnapshot(`
-				"<@<user:owner>>, 
-				**Delete the last 2 messages in this channel?**
+				"**Delete the last 2 messages in this channel?**
 				Pinned messages are kept. Your command message is one of them. You can't undo this.
 				-# **Don't ask again** does it now, and next time does it without asking."
 			`);
@@ -262,8 +261,7 @@ describe("channel management", () => {
 				s.owner,
 			);
 			expect(t.discord.redact(confirm.text)).toMatchInlineSnapshot(`
-				"<@<user:owner>>, 
-				**Delete the matching messages among the last 10 messages in this channel?**
+				"**Delete the matching messages among the last 10 messages in this channel?**
 				Only messages from <@<user:member>>.
 				Only messages containing “DISCORD.GG”.
 				Pinned messages are kept. Your command message is one of them. You can't undo this.
@@ -523,7 +521,7 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:success:0> Slowmode in <#<channel:other>> is 2 seconds now.",
+				  "<:success:0> Slowmode in <#<channel:other>> is 2 seconds now.",
 				]
 			`);
 			const patch = t.discord.callsSince(
@@ -557,10 +555,10 @@ describe("channel management", () => {
 			const start = t.discord.mark();
 			expect(await run(general, mod, `ip!slowmode 5s <#${locked.id}>`))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:mod>>, <:error:0> You need permission to Manage Channels in <#<channel:locked>> to set its slowmode.",
-				]
-			`);
+					[
+					  "<:error:0> You need permission to Manage Channels in <#<channel:locked>> to set its slowmode.",
+					]
+				`);
 			expect(
 				t.discord.callsSince(
 					start,
@@ -582,7 +580,7 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:success:0> Slowmode in <#<channel:other>> is 45 minutes now.",
+				  "<:success:0> Slowmode in <#<channel:other>> is 45 minutes now.",
 				]
 			`);
 			expect(
@@ -603,7 +601,7 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:0> You need the **Manage Channels** permission to use \`ip!slowmode\`.",
+				  "<:error:0> You need the **Manage Channels** permission to use \`ip!slowmode\`.",
 				]
 			`);
 		});
@@ -621,7 +619,7 @@ describe("channel management", () => {
 			);
 			expect(out).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:success:0> Sent in <#<channel:other>> and <#<channel:third>>.",
+				  "<:success:0> Sent in <#<channel:other>> and <#<channel:third>>.",
 				]
 			`);
 			const sent = t.discord.callsSince(
@@ -669,7 +667,7 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:warning:0> Sent in <#<channel:other>>.
+				  "<:warning:0> Sent in <#<channel:other>>.
 				inter·punct can't send messages in <#<channel:locked>>: give it **Send Messages** there, or choose another channel.",
 				]
 			`);
@@ -696,7 +694,7 @@ describe("channel management", () => {
 			expect(await run(general, mod, `ip!send <#${staff.id}> hi`))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:mod>>, <:error:0> You can't send messages in <#<channel:staff>>, so inter·punct won't post there for you: choose another channel.",
+					  "<:error:0> You can't send messages in <#<channel:staff>>, so inter·punct won't post there for you: choose another channel.",
 					]
 				`);
 			expect(
@@ -711,7 +709,7 @@ describe("channel management", () => {
 			expect(await run(s.general, s.owner, "ip!send hi"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, Press **Write** to write the message and choose the channels; inter·punct posts it there.",
+					  "Press **Write** to write the message and choose the channels; inter·punct posts it there.",
 					]
 				`);
 		});
@@ -723,7 +721,7 @@ describe("channel management", () => {
 			expect(await run(s.general, s.member, "ip!spoiler secret"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> Attach an image.",
+					  "<:error:0> Attach an image.",
 					]
 				`);
 		});
@@ -804,7 +802,7 @@ describe("channel management", () => {
 				expect(
 					t.discord.redact(reply.body.content),
 				).toMatchInlineSnapshot(
-					`"<@<user:member>>, <:error:0> That file is too big to post again: 25 MB at most."`,
+					`"<:error:0> That file is too big to post again: 25 MB at most."`,
 				);
 				expect(cmd.deleted).toBe(false);
 			});
@@ -823,7 +821,7 @@ describe("channel management", () => {
 				after: start,
 			});
 			expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-				`"<@<user:member>>, <:error:0> Attach only one image."`,
+				`"<:error:0> Attach only one image."`,
 			);
 		});
 
@@ -840,7 +838,7 @@ describe("channel management", () => {
 			expect(await run(general, member, "ip!spoiler secret"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> inter·punct needs the **Manage Messages** permission in this channel to use \`ip!spoiler\`. Give it to inter·punct's role in the channel's permissions, then try again.",
+					  "<:error:0> inter·punct needs the **Manage Messages** permission in this channel to use \`ip!spoiler\`. Give it to inter·punct's role in the channel's permissions, then try again.",
 					]
 				`);
 		});
@@ -976,7 +974,7 @@ describe("channel management", () => {
 				match: /permissions/,
 			});
 			expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:0> inter·punct needs the **Manage Messages** permission in this channel to use \`ip!purge\`. Give it to inter·punct's role in the channel's permissions, then try again."`,
+				`"<:error:0> inter·punct needs the **Manage Messages** permission in this channel to use \`ip!purge\`. Give it to inter·punct's role in the channel's permissions, then try again."`,
 			);
 			expect(t.discord.botMessagesIn(general)).toHaveLength(1);
 			expect(
@@ -1237,10 +1235,10 @@ describe("channel management", () => {
 			}
 			expect(await run(news, s.owner, "ip!slowmode 5s"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:error:0> Discord has no slowmode in announcement channels or categories.",
-				]
-			`);
+					[
+					  "<:error:0> Discord has no slowmode in announcement channels or categories.",
+					]
+				`);
 		});
 
 		it("0s turns it off; the audit log names who set it", async () => {
@@ -1254,7 +1252,7 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:success:0> Slowmode in <#<channel:other>> is off now.",
+				  "<:success:0> Slowmode in <#<channel:other>> is off now.",
 				]
 			`);
 			const patch = t.discord.callsSince(
@@ -1287,9 +1285,7 @@ describe("channel management", () => {
 					s.owner,
 					`ip!slowmode 6h 1s <#${s.other.id}>`,
 				),
-			).toEqual([
-				"<@<user:owner>>, <:error:0> Slowmode can be at most 6 hours.",
-			]);
+			).toEqual(["<:error:0> Slowmode can be at most 6 hours."]);
 			expect(
 				await run(
 					s.general,
@@ -1297,7 +1293,7 @@ describe("channel management", () => {
 					`ip!slowmode 6h <#${s.other.id}>`,
 				),
 			).toEqual([
-				"<@<user:owner>>, <:success:0> Slowmode in <#<channel:other>> is 6 hours now.",
+				"<:success:0> Slowmode in <#<channel:other>> is 6 hours now.",
 			]);
 			expect(
 				t.discord
@@ -1450,7 +1446,7 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, \`ip!slowmode set\` has a new home. Use </slowmode:<id>> in the channel, with the time.",
+				  "\`ip!slowmode set\` has a new home. Use </slowmode:<id>> in the channel, with the time.",
 				]
 			`);
 		});
@@ -1478,7 +1474,7 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:0> <#<channel:voice>> isn't a text channel: choose another channel.
+				  "<:error:0> <#<channel:voice>> isn't a text channel: choose another channel.
 				inter·punct can't send messages in <#<channel:locked>>: give it **Send Messages** there, or choose another channel.",
 				]
 			`);
@@ -1505,14 +1501,14 @@ describe("channel management", () => {
 				await run(s.general, s.member, `ip!send <#${s.other.id}> hi`),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:0> You need the **Manage Messages** permission to use \`ip!send\`.",
+				  "<:error:0> You need the **Manage Messages** permission to use \`ip!send\`.",
 				]
 			`);
 			const dm = t.discord.dmChannelFor(s.member);
 			expect(await run(dm, s.member, `ip!send <#${s.other.id}> hi`))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> You can only use \`ip!send\` in a server, not in DMs.",
+					  "<:error:0> You can only use \`ip!send\` in a server, not in DMs.",
 					]
 				`);
 		});
@@ -1526,7 +1522,7 @@ describe("channel management", () => {
 			expect(await run(s.general, s.owner, `ip!send <#${theirs.id}> hi`))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, Press **Write** to write the message and choose the channels; inter·punct posts it there.",
+					  "Press **Write** to write the message and choose the channels; inter·punct posts it there.",
 					]
 				`);
 			expect(
@@ -1571,7 +1567,7 @@ describe("channel management", () => {
 			expect(await run(s.general, s.member, "ip!settings logging"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, \`ip!settings logging\` isn't a command anymore. inter·punct stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.",
+					  "\`ip!settings logging\` isn't a command anymore. inter·punct stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.",
 					]
 				`);
 		});

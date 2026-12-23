@@ -272,7 +272,7 @@ describe("message tools", () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
 			expect(await run(s.general, s.owner, "ip!send")).toEqual([
-				"<@<user:owner>>, Press **Write** to write the message and choose the channels; inter·punct posts it there.",
+				"Press **Write** to write the message and choose the channels; inter·punct posts it there.",
 			]);
 			const msg = t.discord.botMessagesIn(s.general).at(-1)!;
 			const button = buttonsOf(msg)[0]!;
@@ -288,7 +288,7 @@ describe("message tools", () => {
 			expect(await run(s.general, s.member, "ip!send"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> You need the **Manage Messages** permission to use \`ip!send\`.",
+					  "<:error:0> You need the **Manage Messages** permission to use \`ip!send\`.",
 					]
 				`);
 			const pressed = await t.discord.waitForInteractionResponse(
@@ -815,11 +815,11 @@ describe("message tools", () => {
 			replies.push(...(await run(channel, s.owner, cmd)));
 		expect(replies).toMatchInlineSnapshot(`
 			[
-			  "<@<user:owner>>, \`ip!sendmsg\` has a new home. Use </send:<id>>: it opens a form for the message and the channels.",
-			  "<@<user:owner>>, \`ip!editmsg\` has a new home. To edit a message inter·punct sent, right-click it (on a phone, hold it), then **Apps** → **Edit message**.",
-			  "<@<user:owner>>, \`ip!updatemsg\` has a new home. To edit a message inter·punct sent, right-click it (on a phone, hold it), then **Apps** → **Edit message**.",
-			  "<@<user:owner>>, \`ip!viewmsgsource\` has a new home. To see a message's text with its formatting, right-click it (on a phone, hold it), then **Apps** → **View source**.",
-			  "<@<user:owner>>, \`editmsg\` has a new home. To edit a message inter·punct sent, right-click it (on a phone, hold it), then **Apps** → **Edit message**.",
+			  "\`ip!sendmsg\` has a new home. Use </send:<id>>: it opens a form for the message and the channels.",
+			  "\`ip!editmsg\` has a new home. To edit a message inter·punct sent, right-click it (on a phone, hold it), then **Apps** → **Edit message**.",
+			  "\`ip!updatemsg\` has a new home. To edit a message inter·punct sent, right-click it (on a phone, hold it), then **Apps** → **Edit message**.",
+			  "\`ip!viewmsgsource\` has a new home. To see a message's text with its formatting, right-click it (on a phone, hold it), then **Apps** → **View source**.",
+			  "\`editmsg\` has a new home. To edit a message inter·punct sent, right-click it (on a phone, hold it), then **Apps** → **Edit message**.",
 			]
 		`);
 	});

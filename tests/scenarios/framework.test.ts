@@ -163,10 +163,10 @@ describe("command framework", () => {
 	it("one definition answers text and slash, with escaped text", async () => {
 		const s = setup();
 		expect(await text(s.general, s.member, "ip!fwtest echo *hi*")).toBe(
-			"<@<user:member>>, \\*hi\\*, said text",
+			"\\*hi\\*, said text",
 		);
 		expect(await text(s.general, s.member, "ip!fwtest say hey")).toBe(
-			"<@<user:member>>, hey, said text",
+			"hey, said text",
 		);
 		const res = await slash(
 			s.general,
@@ -185,28 +185,28 @@ describe("command framework", () => {
 		const s = setup();
 		expect(await text(s.general, s.member, "ip!fwtest echo"))
 			.toMatchInlineSnapshot(`
-				"<@<user:member>>, <:error:0> The word is missing.
+				"<:error:0> The word is missing.
 				This needs a word.
 				Usage: \`ip!fwtest echo <word>\`
 				[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>)"
 			`);
 		expect(await text(s.general, s.member, "ip!fwtest echo a b"))
 			.toMatchInlineSnapshot(`
-				"<@<user:member>>, <:error:0> There's more after the last option than the command takes.
+				"<:error:0> There's more after the last option than the command takes.
 				Usage: \`ip!fwtest echo <word>\`
 				[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>)"
 			`);
 		// the same as another feature's command (slowmode)
 		expect(await text(s.general, s.owner, "ip!slowmode 5s nowhere"))
 			.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:0> This needs a channel. Type # and pick the channel, or use its ID.
+				"<:error:0> This needs a channel. Type # and pick the channel, or use its ID.
 				Usage: \`ip!slowmode <time> [channel]\`
 				For example: \`ip!slowmode 45 minutes\`
 				[Help: slowmode](<https://interpunct.info/help/channels/slowmode>)"
 			`);
 		expect(await text(s.general, s.owner, "ip!fwtest channel nowhere 1h"))
 			.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:0> This needs a channel. Type # and pick the channel, or use its ID.
+				"<:error:0> This needs a channel. Type # and pick the channel, or use its ID.
 				Usage: \`ip!fwtest channel <#channel> <time>\`
 				[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>)"
 			`);
@@ -217,7 +217,7 @@ describe("command framework", () => {
 				`ip!fwtest channel <#${s.other.id}> 5 parsecs`,
 			),
 		).toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:error:0> That isn't a unit of time. Use s, m, h, d, w, mo or y, like 10m.
+			"<:error:0> That isn't a unit of time. Use s, m, h, d, w, mo or y, like 10m.
 			Usage: \`ip!fwtest channel <#channel> <time>\`
 			[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>)"
 		`);
@@ -227,10 +227,10 @@ describe("command framework", () => {
 		const s = setup();
 		const cmd = `ip!fwtest channel <#${s.other.id}> 1h`;
 		expect(await text(s.general, s.member, cmd)).toBe(
-			"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use `ip!fwtest channel`.",
+			"<:error:0> You need the **Manage Server** permission to use `ip!fwtest channel`.",
 		);
 		expect(await text(s.general, s.owner, cmd)).toBe(
-			"<@<user:owner>>, <#<channel:other>> 3600000ms",
+			"<#<channel:other>> 3600000ms",
 		);
 		const botRole = s.guild.botRole;
 		s.other.permission_overwrites.push({
@@ -251,7 +251,7 @@ describe("command framework", () => {
 			})),
 		});
 		expect(await text(s.general, s.owner, cmd)).toBe(
-			"<@<user:owner>>, <:error:0> inter·punct needs the **Manage Messages** permission in <#<channel:other>> to use `ip!fwtest channel`. Give it to inter·punct's role in the channel's permissions, then try again.",
+			"<:error:0> inter·punct needs the **Manage Messages** permission in <#<channel:other>> to use `ip!fwtest channel`. Give it to inter·punct's role in the channel's permissions, then try again.",
 		);
 		const { option, resolved } = channelOption(s.other);
 		const res = await slash(
@@ -315,7 +315,7 @@ describe("command framework", () => {
 	it("a persistent element: buttons and a modal update its stored state", async () => {
 		const s = setup();
 		expect(await text(s.general, s.member, "ip!fwtest counter")).toBe(
-			"<@<user:member>>, **Count**: 0",
+			"**Count**: 0",
 		);
 		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
 		const first = idOf(msg, "+1");
@@ -467,7 +467,7 @@ describe("command framework", () => {
 			flags: 64,
 		});
 		expect(await text(s.general, s.member, "ip!fwtest fail")).toBe(
-			"<@<user:member>>, <:error:0> That didn't work.",
+			"<:error:0> That didn't work.",
 		);
 
 		const crash = await slash(s.general, s.member, ["fwtest", "crash"]);
@@ -483,7 +483,7 @@ describe("command framework", () => {
 				"`<code>`",
 			),
 		).toMatchInlineSnapshot(
-			`"<@<user:member>>, <:error:0> Something went wrong on inter·punct's side, and it couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: \`<code>\`. [Support server](<https://interpunct.info/support>)"`,
+			`"<:error:0> Something went wrong on inter·punct's side, and it couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: \`<code>\`. [Support server](<https://interpunct.info/support>)"`,
 		);
 		// one report per surface (the stacks differ), written after the reply
 		await vi.waitFor(async () => {
@@ -535,9 +535,7 @@ describe("command framework", () => {
 		const reply = await t.discord.waitForBotMessage(general, {
 			after: start,
 		});
-		expect(t.discord.redact(reply.body.content)).toBe(
-			"<@<user:member>>, after, said text",
-		);
+		expect(t.discord.redact(reply.body.content)).toBe("after, said text");
 		// the hidden error's only sign: ❌ on the member's message
 		await t.discord.waitForCall(
 			(c) =>
@@ -551,7 +549,7 @@ describe("command framework", () => {
 	it("a success tone looks like Info.success on both surfaces", async () => {
 		const s = setup();
 		expect(await text(s.general, s.member, "ip!fwtest save")).toBe(
-			"<@<user:member>>, <:success:0> Saved.",
+			"<:success:0> Saved.",
 		);
 		const res = await slash(s.general, s.member, ["fwtest", "save"]);
 		expect(res.data.content).toBe("<:success:0> Saved.");

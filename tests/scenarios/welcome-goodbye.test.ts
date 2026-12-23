@@ -619,8 +619,7 @@ describe("welcome / goodbye messages", () => {
 			after: start,
 		});
 		expect(t.discord.redact(textOf(panel.body))).toMatchInlineSnapshot(`
-			"<@<user:owner>>, 
-			👋 Welcome · <#<channel:system>>
+			"👋 Welcome · <#<channel:system>>
 			-# Hi inter·punct!
 			🚪 Goodbye · Off
 			-# Nothing is posted when someone leaves."
@@ -759,8 +758,7 @@ describe("welcome / goodbye messages", () => {
 				.redact(textOf(await openPanel(s)))
 				.replace(/<t:\d+:R>/g, "<t:…:R>");
 		expect(await card()).toMatchInlineSnapshot(`
-			"<@<user:owner>>, 
-			👋 Welcome · <#<channel:welcome>>
+			"👋 Welcome · <#<channel:welcome>>
 			-# Welcome <@<user:bot>>
 			⚠️ inter·punct can't send messages in <#<channel:welcome>>: give it **Send Messages** there, or choose another channel. 2 members joined without it since <t:…:R>
 			🚪 Goodbye · Off
@@ -777,8 +775,7 @@ describe("welcome / goodbye messages", () => {
 		s.guild.setOverwrites(s.welcome, []);
 		await waitForBot(t.discord);
 		expect(await card()).toMatchInlineSnapshot(`
-			"<@<user:owner>>, 
-			👋 Welcome · <#<channel:welcome>>
+			"👋 Welcome · <#<channel:welcome>>
 			-# Welcome <@<user:bot>>
 			⚠️ 2 members joined without it since <t:…:R>. inter·punct can post in <#<channel:welcome>> now, so the next one gets it
 			🚪 Goodbye · Off
@@ -787,8 +784,7 @@ describe("welcome / goodbye messages", () => {
 		await join(s, s.welcome, "third");
 		await waitForBot(t.discord);
 		expect(await card()).toMatchInlineSnapshot(`
-			"<@<user:owner>>, 
-			👋 Welcome · <#<channel:welcome>>
+			"👋 Welcome · <#<channel:welcome>>
 			-# Welcome <@<user:bot>>
 			🚪 Goodbye · Off
 			-# Nothing is posted when someone leaves."
@@ -814,8 +810,7 @@ describe("welcome / goodbye messages", () => {
 				.redact(textOf(await openPanel(s)))
 				.replace(/<t:\d+:R>/g, "<t:…:R>"),
 		).toMatchInlineSnapshot(`
-			"<@<user:owner>>, 
-			👋 Welcome · <#<channel:welcome>>
+			"👋 Welcome · <#<channel:welcome>>
 			-# Welcome <@<user:bot>>
 			⚠️ A member joined without it <t:…:R>: Discord didn't let inter·punct post in <#<channel:welcome>>. Check that inter·punct has **View Channel** and **Send Messages** there
 			🚪 Goodbye · Off
@@ -864,7 +859,7 @@ describe("welcome / goodbye messages", () => {
 		s.guild.addMember(member);
 		const reply = await openPanel(s, member);
 		expect(t.discord.redact(textOf(reply))).toMatchInlineSnapshot(
-			`"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use \`ip!welcome\`."`,
+			`"<:error:0> You need the **Manage Server** permission to use \`ip!welcome\`."`,
 		);
 	});
 
@@ -936,7 +931,7 @@ describe("welcome / goodbye messages", () => {
 		t.discord.userSends(dm, s.owner, "ip!welcome");
 		const reply = await t.discord.waitForBotMessage(dm, { after: start });
 		expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:error:0> You can only use \`ip!welcome\` in a server, not in DMs."`,
+			`"<:error:0> You can only use \`ip!welcome\` in a server, not in DMs."`,
 		);
 	});
 
@@ -990,10 +985,10 @@ describe("welcome / goodbye messages", () => {
 		}
 		expect(said).toMatchInlineSnapshot(`
 			[
-			  "<@<user:owner>>, \`ip!messages set welcome\` has a new home. The welcome and goodbye messages are set up in one place now: </welcome:<id>>, then **Edit** on the message.",
-			  "<@<user:owner>>, \`ip!messages remove goodbye\` has a new home. The welcome and goodbye messages are set up in one place now: </welcome:<id>>, then **Edit** on the message.",
-			  "<@<user:owner>>, \`ip!settings events welcome\` has a new home. The welcome and goodbye messages are set up in one place now: </welcome:<id>>, then **Edit** on the message.",
-			  "<@<user:owner>>, \`ip!messages\` has a new home. The welcome and goodbye messages are set up in </welcome:<id>>.",
+			  "\`ip!messages set welcome\` has a new home. The welcome and goodbye messages are set up in one place now: </welcome:<id>>, then **Edit** on the message.",
+			  "\`ip!messages remove goodbye\` has a new home. The welcome and goodbye messages are set up in one place now: </welcome:<id>>, then **Edit** on the message.",
+			  "\`ip!settings events welcome\` has a new home. The welcome and goodbye messages are set up in one place now: </welcome:<id>>, then **Edit** on the message.",
+			  "\`ip!messages\` has a new home. The welcome and goodbye messages are set up in </welcome:<id>>.",
 			]
 		`);
 		// and nothing was saved

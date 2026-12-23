@@ -45,8 +45,7 @@ describe("help", () => {
 
 	it("ip!help purge", async () => {
 		expect(await text(setup(), "ip!help purge")).toMatchInlineSnapshot(`
-			"<@<user:member>>,
-			### purge
+			"### purge
 			Usage: \`ip!purge <message count> [member] [bots] [contains text]\`
 			Permissions: You need Manage Messages in the channel. inter·punct needs Manage Messages.
 			Delete the last messages in this channel, skipping pinned ones; filter by member, bots or text.
@@ -78,8 +77,7 @@ describe("help", () => {
 		t.discord.deliverGuild(guild);
 		const s = { guild, general, member };
 		expect(await text(s, "?help purge")).toMatchInlineSnapshot(`
-			"<@<user:member>>,
-			### purge
+			"### purge
 			Usage: \`?purge <message count> [member] [bots] [contains text]\`
 			Permissions: You need Manage Messages in the channel. inter·punct needs Manage Messages.
 			Delete the last messages in this channel, skipping pinned ones; filter by member, bots or text.
@@ -137,7 +135,7 @@ describe("help", () => {
 		expect(await slash(s, "ip!purge")).toBe(purge);
 		expect(await slash(s, "IP!Purge")).toBe(purge);
 		expect(await slash(s, "pls purge")).toBe(purge);
-		expect((await text(s, "pls help /purge")).split("\n")[1]).toBe(
+		expect((await text(s, "pls help /purge")).split("\n")[0]).toBe(
 			"### purge",
 		);
 	});
@@ -172,7 +170,7 @@ describe("help", () => {
 
 	it("ip!help for an unknown page", async () => {
 		expect(await text(setup(), "ip!help nonsense")).toMatchInlineSnapshot(`
-			"<@<user:member>>, <:error:0> That help page could not be found. To see every topic, use \`ip!help\`.
+			"<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.
 			More info:
 			- help: \`ip!help help help\` — Show help for a command or topic, or the list of topics. Give a command name, like \`purge\` or \`slowmode\`, or a topic, like \`autodelete\`. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.
 			> More Info: <https://interpunct.info/errors/help-path-not-found>"
@@ -182,8 +180,7 @@ describe("help", () => {
 	it("ip!help finds docs paths, topics, and commands in any case", async () => {
 		const s = setup();
 		expect(await text(s, "ip!help /arg/word")).toMatchInlineSnapshot(`
-			"<@<user:member>>,
-			## Words
+			"## Words
 			Some values are one word: everything up to the next space.
 			### Errors
 			- This needs a word. — \`ip!help /arg/word/not-found\`
@@ -192,8 +189,7 @@ describe("help", () => {
 			[‹ Back] [📣 Share]"
 		`);
 		expect(await text(s, "ip!help log")).toMatchInlineSnapshot(`
-			"<@<user:member>>,
-			## Logging (removed)
+			"## Logging (removed)
 			<@<user:bot>> no longer keeps a log of your server's messages. Logging was removed because of changes to Discord's policies. If you need a message log, use another bot.
 			Questions? Ask on the support server: <https://interpunct.info/support>
 			[On the website](<https://interpunct.info/help/log?syntax=text>)
@@ -201,8 +197,7 @@ describe("help", () => {
 			[‹ Back] [📣 Share]"
 		`);
 		expect(await text(s, "ip!help INVITE")).toMatchInlineSnapshot(`
-			"<@<user:member>>,
-			### invite
+			"### invite
 			Usage: \`ip!invite\`
 			Get the link to add inter·punct to a server.
 			**you**: ip!invite
@@ -263,8 +258,7 @@ describe("help", () => {
 		t.discord.userSends(dm, s.member, "ip!help invite");
 		const msg = await t.discord.waitForBotMessage(dm, { after: start });
 		expect(t.discord.redact(layoutText(msg.body))).toMatchInlineSnapshot(`
-			"<@<user:member>>,
-			### invite
+			"### invite
 			Usage: \`invite\`
 			Get the link to add inter·punct to a server.
 			**you**: invite

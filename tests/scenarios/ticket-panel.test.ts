@@ -73,7 +73,7 @@ describe("tickets", () => {
 	it("a member without the permissions can't use the ticket panel; the old setup commands say where they went", async () => {
 		const s = await setup();
 		expect(await cmd(s, "ip!ticket", s.member)).toMatchInlineSnapshot(
-			`"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use \`ip!ticket\`."`,
+			`"<:error:0> You need the **Manage Server** permission to use \`ip!ticket\`."`,
 		);
 		const slash = t.discord.slashCommand(s.config, s.member, "ticket");
 		expect(
@@ -567,7 +567,7 @@ describe("tickets", () => {
 		const admin = t.discord.createUser("admin");
 		s.guild.addMember(admin, [s.guild.addRole("admins", Perm.ManageGuild)]);
 		expect(await cmd(s, "ip!ticket", admin)).toMatchInlineSnapshot(
-			`"<@<user:admin>>, <:error:0> You need the **Manage Channels** permission to use \`ip!ticket\`."`,
+			`"<:error:0> You need the **Manage Channels** permission to use \`ip!ticket\`."`,
 		);
 		expect(
 			t.discord.channelNamed(s.guild, "ticket-transcripts"),

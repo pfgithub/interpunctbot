@@ -58,12 +58,12 @@ describe("withWarnings", () => {
 		await text("refused");
 		await text("plain");
 		expect(contents(sent)).toEqual([
-			"<@30>, <:warning:0> first <b>",
-			"<@30>, <:warning:0> `second`",
-			"<@30>, <:success:0> done",
-			"<@30>, <:warning:0> careful",
-			"<@30>, <:error:0> no",
-			"<@30>, only this",
+			"<:warning:0> first <b>",
+			"<:warning:0> `second`",
+			"<:success:0> done",
+			"<:warning:0> careful",
+			"<:error:0> no",
+			"only this",
 		]);
 	});
 

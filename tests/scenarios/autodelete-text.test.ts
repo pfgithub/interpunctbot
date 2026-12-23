@@ -84,7 +84,6 @@ describe("autodelete (text)", () => {
 			expect(lastMessage(session, "config", "owner"))
 				.toMatchInlineSnapshot(`
 					"inter·punct:
-					  @owner,
 					  ## 🗑️ Autodelete
 					  -# No rules yet.
 					  [‹ All settings]
@@ -103,7 +102,6 @@ describe("autodelete (text)", () => {
 			expect(lastMessage(session, "config", "owner"))
 				.toMatchInlineSnapshot(`
 					"inter·punct:
-					  @owner,
 					  ## 🗑️ Autodelete
 					  -# 1 rule
 					  #auto · after 5 minutes
@@ -137,12 +135,12 @@ describe("autodelete (text)", () => {
 			expect(
 				await say(s.config, s.admin, "ip!autodelete"),
 			).toMatchInlineSnapshot(
-				`"<@<user:admin>>, <:error:0> You need the **Manage Messages** permission to use \`ip!autodelete\`."`,
+				`"<:error:0> You need the **Manage Messages** permission to use \`ip!autodelete\`."`,
 			);
 			expect(
 				await say(s.config, s.channelMod, "ip!autodelete list"),
 			).toMatchInlineSnapshot(
-				`"<@<user:channel-mod>>, <:error:0> You need the **Manage Server** permission to use \`ip!autodelete list\`."`,
+				`"<:error:0> You need the **Manage Server** permission to use \`ip!autodelete list\`."`,
 			);
 			expect(await say(s.config, s.member, "ip!autodelete")).toContain(
 				"You need the **Manage Server** permission",
@@ -184,12 +182,12 @@ describe("autodelete (text)", () => {
 				`!autodelete add 1s channel <#${s.auto.id}>`,
 			),
 		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, \`!autodelete add\` has a new home. Autodelete rules are set up in one place now: </autodelete:<id>>, then **Add a rule**, or **Edit** on a rule to change or remove it."`,
+			`"\`!autodelete add\` has a new home. Autodelete rules are set up in one place now: </autodelete:<id>>, then **Add a rule**, or **Edit** on a rule to change or remove it."`,
 		);
 		expect(
 			await say(s.config, s.owner, "!autodelete remove 1"),
 		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, \`!autodelete remove\` has a new home. Autodelete rules are set up in one place now: </autodelete:<id>>, then **Add a rule**, or **Edit** on a rule to change or remove it."`,
+			`"\`!autodelete remove\` has a new home. Autodelete rules are set up in one place now: </autodelete:<id>>, then **Add a rule**, or **Edit** on a rule to change or remove it."`,
 		);
 		expect(await storedRules(s.guild.id)).toEqual([]);
 	});
@@ -200,12 +198,12 @@ describe("autodelete (text)", () => {
 		expect(
 			await say(s.config, s.owner, "ip!autodelete restrict 1 @muted"),
 		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, \`ip!autodelete restrict\` isn't a command anymore. It was never finished. To delete the messages of members with a role, add a role rule in the \`autodelete\` panel."`,
+			`"\`ip!autodelete restrict\` isn't a command anymore. It was never finished. To delete the messages of members with a role, add a role rule in the \`autodelete\` panel."`,
 		);
 		expect(
 			await say(s.config, s.owner, "ip!autodelete bypass 1 @muted"),
 		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, \`ip!autodelete bypass\` isn't a command anymore. It was never finished. Members with Manage Messages in a channel can keep a message by putting \`{{DoNotDelete}}\` in it."`,
+			`"\`ip!autodelete bypass\` isn't a command anymore. It was never finished. Members with Manage Messages in a channel can keep a message by putting \`{{DoNotDelete}}\` in it."`,
 		);
 	});
 });

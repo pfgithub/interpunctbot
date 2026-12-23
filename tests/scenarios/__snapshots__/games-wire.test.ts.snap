@@ -1125,8 +1125,9 @@ exports[`games on the wire > connect 4 1`] = `
 exports[`games on the wire > goi without Use External Emojis: ip!goi and /play goi refuse 1`] = `
 - route="POST /channels/:channel/messages"
   body:
-    content="<@<user:alice>>, ❌ inter·punct needs the **Use External Emojis** permission in this channel to play goi. Give it to inter·punct's role in the channel's permissions, then try again."
+    content="❌ inter·punct needs the **Use External Emojis** permission in this channel to play goi. Give it to inter·punct's role in the channel's permissions, then try again."
     allowed_mentions={"parse":[]}
+    message_reference={"message_id":"<id>","fail_if_not_exists":false}
 - route="POST /interactions callback"
   body: type=4
     data:
@@ -1874,29 +1875,29 @@ goi="<board>"
 `;
 
 exports[`the game commands' text forms > with fun turned off 1`] = `
-ip!tictactoe="<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
-ip!circlegame="<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
-ip!papersoccer="<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
-ip!ultimatetictactoe="<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
-ip!infinitetictactoe="<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
-ip!connect4="<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
-ip!checkers="<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
-ip!calculator="<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
-ip!battleship="<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
-ip!goi="<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
-ip!trivia="<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
-ip!randomword="<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
+ip!tictactoe="<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
+ip!circlegame="<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
+ip!papersoccer="<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
+ip!ultimatetictactoe="<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
+ip!infinitetictactoe="<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
+ip!connect4="<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
+ip!checkers="<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
+ip!calculator="<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
+ip!battleship="<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
+ip!goi="<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
+ip!trivia="<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
+ip!randomword="<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
 `;
 
 exports[`the game commands' text forms > with words after the name 1`] = `
-ip!tictactoe extra words="<@<user:alice>>, <:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!tictactoe\`\\nFor example: \`ip!tictactoe\`\\n[Help: tictactoe](<https://interpunct.info/help/fun/tictactoe>)"
-ip!circlegame extra words="<@<user:alice>>, <:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!circlegame\`\\nFor example: \`ip!circlegame\`\\n[Help: circlegame](<https://interpunct.info/help/fun/circlegame>)"
-ip!papersoccer extra words="<@<user:alice>>, <:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!papersoccer\`\\n[Help: papersoccer](<https://interpunct.info/help/fun/papersoccer>)"
-ip!ultimatetictactoe extra words="<@<user:alice>>, <:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!ultimatetictactoe\`\\n[Help: ultimatetictactoe](<https://interpunct.info/help/fun/ultimatetictactoe>)"
+ip!tictactoe extra words="<:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!tictactoe\`\\nFor example: \`ip!tictactoe\`\\n[Help: tictactoe](<https://interpunct.info/help/fun/tictactoe>)"
+ip!circlegame extra words="<:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!circlegame\`\\nFor example: \`ip!circlegame\`\\n[Help: circlegame](<https://interpunct.info/help/fun/circlegame>)"
+ip!papersoccer extra words="<:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!papersoccer\`\\n[Help: papersoccer](<https://interpunct.info/help/fun/papersoccer>)"
+ip!ultimatetictactoe extra words="<:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!ultimatetictactoe\`\\n[Help: ultimatetictactoe](<https://interpunct.info/help/fun/ultimatetictactoe>)"
 ip!infinitetictactoe extra words="<board>"
 ip!connect4 extra words="<board>"
 ip!checkers extra words="<board>"
-ip!calculator extra words="<@<user:alice>>, <:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!calculator\`\\nFor example: \`ip!calculator\`\\n[Help: calculator](<https://interpunct.info/help/fun/calculator>)"
+ip!calculator extra words="<:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!calculator\`\\nFor example: \`ip!calculator\`\\n[Help: calculator](<https://interpunct.info/help/fun/calculator>)"
 ip!battleship extra words="<board>"
-ip!goi extra words="<@<user:alice>>, <:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!goi\`\\nFor example: \`ip!goi\`\\n[Help: goi](<https://interpunct.info/help/fun/goi>)"
+ip!goi extra words="<:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!goi\`\\nFor example: \`ip!goi\`\\n[Help: goi](<https://interpunct.info/help/fun/goi>)"
 `;

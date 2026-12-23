@@ -304,7 +304,7 @@ describe("random word", () => {
 		expect(await run(s.general, s.member, "ip!randomword banana"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:0> There's more after the last option than the command takes.
+				  "<:error:0> There's more after the last option than the command takes.
 				Usage: \`ip!randomword\`
 				For example: \`ip!randomword\`
 				[Help: randomword](<https://interpunct.info/help/fun/randomword>)",

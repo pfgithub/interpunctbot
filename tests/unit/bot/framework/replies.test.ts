@@ -41,7 +41,7 @@ describe("onSent and replyTo", () => {
 			{
 				send: "20",
 				body: expect.objectContaining({
-					content: "<@30>, <:success:0> first",
+					content: "<:success:0> first",
 				}),
 				files: [],
 			},
@@ -59,7 +59,7 @@ describe("onSent and replyTo", () => {
 		expect(h.sent).toMatchObject([
 			{
 				body: {
-					content: "<@30>, hi",
+					content: "hi",
 					message_reference: {
 						message_id: "50",
 						fail_if_not_exists: false,

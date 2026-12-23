@@ -3,98 +3,98 @@
 exports[`fun commands > argument errors 1`] = `
 {
   "accept all now": [
-    "<@<user:member>>, <:error:0> There's more after the last option than the command takes.
+    "<:error:0> There's more after the last option than the command takes.
 Usage: \`ip!accept all\`
 For example: \`ip!accept all\`
 [Help: accept all](<https://interpunct.info/help/fun/accept-all>)",
   ],
   "award": [
-    "<@<user:member>>, <:error:0> The user is missing.
+    "<:error:0> The user is missing.
 This needs a user. Type @ and pick them, or use their user ID.
 Usage: \`ip!award <user> <award>\`
 For example: \`ip!award @owner best owner\`
 [Help: award](<https://interpunct.info/help/fun/award>)",
   ],
   "award <@<user:owner>>": [
-    "<@<user:member>>, <:error:0> Usage: \`ip!award <user> <award>\` (<https://interpunct.info/help/fun/award>)",
+    "<:error:0> Usage: \`ip!award <user> <award>\` (<https://interpunct.info/help/fun/award>)",
   ],
   "award nobody best": [
-    "<@<user:member>>, <:error:0> This needs a user. Type @ and pick them, or use their user ID.
+    "<:error:0> This needs a user. Type @ and pick them, or use their user ID.
 Usage: \`ip!award <user> <award>\`
 For example: \`ip!award @owner best owner\`
 [Help: award](<https://interpunct.info/help/fun/award>)",
   ],
   "color": [
-    "<@<user:member>>, <:error:0> The hex code is missing.
+    "<:error:0> The hex code is missing.
 This needs a word.
 Usage: \`ip!color <hex code>\`
 For example: \`ip!color #ff8800\`
 [Help: color](<https://interpunct.info/help/fun/color>)",
   ],
   "cube x": [
-    "<@<user:member>>, <:error:0> There's more after the last option than the command takes.
+    "<:error:0> There's more after the last option than the command takes.
 Usage: \`ip!cube\`
 For example: \`ip!cube\`
 [Help: cube](<https://interpunct.info/help/fun/cube>)",
   ],
   "members nosuchrole": [
-    "<@<user:member>>, <:error:0> Couldn't find that role. Mention it, type its exact name, or use its ID.
+    "<:error:0> Couldn't find that role. Mention it, type its exact name, or use its ID.
 Usage: \`ip!members [role]\`
 For example: \`ip!members\`
 [Help: members](<https://interpunct.info/help/fun/members>)",
   ],
   "minesweeper huge": [
-    "<@<user:member>>, <:error:0> There's no option huge. Options: a difficulty (easy, medium, hard, veryhard, epic, ultra), a mine percentage like 20%, a size like 10x10, a theme (numbers, customemojis, emojis), flag, group.
+    "<:error:0> There's no option huge. Options: a difficulty (easy, medium, hard, veryhard, epic, ultra), a mine percentage like 20%, a size like 10x10, a theme (numbers, customemojis, emojis), flag, group.
 Usage: \`ip!minesweeper [options]\`
 For example: \`ip!minesweeper 3x3 0%\`
 [Help: minesweeper](<https://interpunct.info/help/fun/minesweeper>)",
   ],
   "ping now": [
-    "<@<user:member>>, <:error:0> There's more after the last option than the command takes.
+    "<:error:0> There's more after the last option than the command takes.
 Usage: \`ip!ping\`
 For example: \`ip!ping\`
 [Help: ping](<https://interpunct.info/help/fun/ping>)",
   ],
   "play": [
-    "<@<user:member>>, To play a game, use </play:<id>>. To pretend to play a song, give its name: \`ip!play never gonna give you up\`",
+    "To play a game, use </play:<id>>. To pretend to play a song, give its name: \`ip!play never gonna give you up\`",
   ],
   "remindme": [
-    "<@<user:member>>, <:error:0> The time is missing.
+    "<:error:0> The time is missing.
 This needs a length of time, like 10s, 5m or 1h.
 Usage: \`ip!remindme <time> [message]\`
 For example: \`ip!remindme 1d stretch\`
 [Help: remindme](<https://interpunct.info/help/fun/remindme>)",
   ],
   "remindme soon x": [
-    "<@<user:member>>, <:error:0> This needs a length of time, like 10s, 5m or 1h.
+    "<:error:0> This needs a length of time, like 10s, 5m or 1h.
 Usage: \`ip!remindme <time> [message]\`
 For example: \`ip!remindme 1d stretch\`
 [Help: remindme](<https://interpunct.info/help/fun/remindme>)",
   ],
   "small": [
-    "<@<user:member>>, ",
+    "",
   ],
   "stats now": [
-    "<@<user:member>>, <:error:0> There's more after the last option than the command takes.
+    "<:error:0> There's more after the last option than the command takes.
 Usage: \`ip!stats\`
 For example: \`ip!stats\`
 [Help: stats](<https://interpunct.info/help/fun/stats>)",
   ],
   "time ET": [
-    "<@<user:member>>, <:error:0> Time zones aren't supported yet: send it without one.",
+    "<:error:0> Time zones aren't supported yet: send it without one.",
   ],
   "tiny": [
-    "<@<user:member>>, ",
+    "",
   ],
   "userinfo": [
-    "<@<user:member>>, <:error:0> The user is missing.
+    "<:error:0> The user is missing.
 This needs a user. Type @ and pick them, or use their user ID.
 Usage: \`ip!userinfo <user>\`
 For example: \`ip!userinfo @owner\`
 [Help: userinfo](<https://interpunct.info/help/fun/userinfo>)",
   ],
   "userinfo nobody": [
-    "<@<user:member>>, <:error:0> This needs a user. Type @ and pick them, or use their user ID.
+    "<:error:0> This needs a user. Type @ and pick them, or use their user ID.
 Usage: \`ip!userinfo <user>\`
 For example: \`ip!userinfo @owner\`
 [Help: userinfo](<https://interpunct.info/help/fun/userinfo>)",
@@ -104,7 +104,7 @@ For example: \`ip!userinfo @owner\`
 
 exports[`fun commands > award pads by the member's server nickname, or the username 1`] = `
 [
-  "<@<user:owner>>, 
+  "
 **=============== 🏅 =================**
         Congratulations <@<user:member>>,
                You have been granted the award:
@@ -116,7 +116,7 @@ exports[`fun commands > award pads by the member's server nickname, or the usern
 
 exports[`fun commands > award pads by the member's server nickname, or the username 2`] = `
 [
-  "<@<user:owner>>, 
+  "
 **=============== 🏅 =================**
                       Congratulations <@<user:outsider>>,
                You have been granted the award:
@@ -128,7 +128,7 @@ exports[`fun commands > award pads by the member's server nickname, or the usern
 
 exports[`fun commands > cube / snek / botdev / play / accept all 1`] = `
 [
-  "<@<user:member>>, https://i.imgur.com/HXoUOPN.png
+  "https://i.imgur.com/HXoUOPN.png
 
 > For more info on making cubes, ip!tutorial cube",
 ]
@@ -136,13 +136,13 @@ exports[`fun commands > cube / snek / botdev / play / accept all 1`] = `
 
 exports[`fun commands > cube / snek / botdev / play / accept all 2`] = `
 [
-  "<@<user:member>>, <:snakehead:0> <:donotridesnake:0>",
+  "<:snakehead:0> <:donotridesnake:0>",
 ]
 `;
 
 exports[`fun commands > cube / snek / botdev / play / accept all 3`] = `
 [
-  "<@<user:member>>, <:error:0> Command \`botdev\` not found, type \`ip!notdev\` for a list of commands.",
+  "<:error:0> Command \`botdev\` not found, type \`ip!notdev\` for a list of commands.",
 ]
 `;
 
@@ -156,23 +156,23 @@ exports[`fun commands > cube / snek / botdev / play / accept all 4`] = `
 
 exports[`fun commands > cube / snek / botdev / play / accept all 5`] = `
 [
-  "<@<user:member>>, <:success:0> You made the right choice!",
+  "<:success:0> You made the right choice!",
 ]
 `;
 
 exports[`fun commands > eval knows a few inputs 1`] = `
 {
   "\`1 + 1\`": [
-    "<@<user:member>>, N",
+    "N",
   ],
   "client.guilds.cache.size": [
-    "<@<user:member>>, N",
+    "N",
   ],
   "client.token": [
-    "<@<user:member>>, <:error:0> no",
+    "<:error:0> no",
   ],
   "process.exit()": [
-    "<@<user:member>>, <:error:0> \`\`\`diff
+    "<:error:0> \`\`\`diff
 - SyntaxError: expected expression, got ')'
 \`\`\`",
   ],
@@ -189,9 +189,13 @@ exports[`fun commands > eval message.reply: replies to the message, then edits i
         "users": [],
       },
       "components": [],
-      "content": "<@<user:member>>, <a:loading:0> Promise { <state>: "pending" }",
+      "content": "<a:loading:0> Promise { <state>: "pending" }",
+      "message_reference": {
+        "fail_if_not_exists": false,
+        "message_id": "<id>",
+      },
     },
-    "refersToCommand": false,
+    "refersToCommand": true,
     "route": "POST /channels/:channel/messages",
   },
   {
@@ -230,76 +234,76 @@ exports[`fun commands > eval message.reply: replies to the message, then edits i
 exports[`fun commands > every text command refuses when fun is off; /ping too, /remindme doesn't 1`] = `
 {
   "accept all": [
-    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+    "<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   ],
   "award <@<user:owner>> best": [
-    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+    "<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   ],
   "botdev": [
-    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+    "<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   ],
   "bubblewrap": [
-    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+    "<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   ],
   "color #fff": [
-    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+    "<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   ],
   "cube": [
-    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+    "<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   ],
   "eval 1 + 1": [
-    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+    "<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   ],
   "inspirobot": [
-    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+    "<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   ],
   "load done": [
-    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+    "<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   ],
   "members": [
-    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+    "<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   ],
   "minesweeper": [
-    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+    "<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   ],
   "needle": [
-    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+    "<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   ],
   "notdev": [
-    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+    "<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   ],
   "ping": [
-    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+    "<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   ],
   "play a song": [
-    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+    "<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   ],
   "pong": [
-    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+    "<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   ],
   "remindme 1h x": [
-    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+    "<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   ],
   "small a": [
-    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+    "<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   ],
   "snek": [
-    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+    "<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   ],
   "stats": [
-    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+    "<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   ],
   "time": [
-    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+    "<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   ],
   "tiny a": [
-    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+    "<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   ],
   "userinfo <@<user:owner>>": [
-    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+    "<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   ],
   "vdb": [
-    "<@<user:member>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
+    "<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General.",
   ],
 }
 `;
@@ -307,13 +311,11 @@ exports[`fun commands > every text command refuses when fun is off; /ping too, /
 exports[`fun commands > help pages 1`] = `
 {
   "/help/tutorial": [
-    "<@<user:member>>, 
-## Tutorials
+    "## Tutorials
 - cube: \`ip!help tutorial cube\` — making a cube in blender",
   ],
   "/help/tutorial/cube": [
-    "<@<user:member>>, 
-## Making a cube in blender
+    "## Making a cube in blender
 Making cubes in blender is easy and fun!
 
 screenshot: <https://i.imgur.com/HXoUOPN.png>
@@ -347,8 +349,7 @@ screenshot: <https://i.imgur.com/KnYCPJW.png>
 Looking a bit noisy? Enable denoise in the Layer Properties tab. Taking too long? Decrease the resolution in the Output Properties tab.",
   ],
   "eval": [
-    "<@<user:member>>, 
-### eval
+    "### eval
 Usage: \`ip!eval <code>\`
 
 Pretend to run JavaScript; it only knows a few inputs.
@@ -358,8 +359,7 @@ It doesn't run code. It answers 1 + 1, client.guilds.cache.size and a few others
 **you**: ip!eval 1 + 1",
   ],
   "fun": [
-    "<@<user:member>>, 
-## Fun
+    "## Fun
 <@<user:bot>> has small commands for your members: some useful, like reminders, and some just for fun. For games, see \`ip!help games\`.
 
 ### Turning fun off
@@ -397,8 +397,7 @@ Right-click (or tap and hold) a message, then Apps: **Edit message** edits one o
 - A reminder never arrived: <@<user:bot>> sends reminders by DM, so you need DMs from server members allowed in a server you share with <@<user:bot>>.",
   ],
   "members": [
-    "<@<user:member>>, 
-### members
+    "### members
 Usage: \`ip!members [role]\`
 
 Count the members of this server, or the members who have a role.
@@ -409,8 +408,7 @@ With a role, it also shows what share of the server has it. If several roles hav
 **you**: ip!members @cool",
   ],
   "minesweeper": [
-    "<@<user:member>>, 
-### minesweeper
+    "### minesweeper
 Usage: \`ip!minesweeper [options]\`
 
 Post a minesweeper board made of spoilers, to open one square at a time.
@@ -431,8 +429,7 @@ In the slash form, the options are suggested as you type them.
 **you**: ip!minesweeper 3x3 0%",
   ],
   "ping": [
-    "<@<user:member>>, 
-### ping
+    "### ping
 Usage: \`ip!ping\`
 
 Check that inter·punct is answering; it replies with Pong.
@@ -440,8 +437,7 @@ Check that inter·punct is answering; it replies with Pong.
 **you**: ip!ping",
   ],
   "remindme": [
-    "<@<user:member>>, 
-### remindme
+    "### remindme
 Usage: \`ip!remindme <time> [message]\`
 
 Get a DM from inter·punct with your message after the time you choose.
@@ -465,18 +461,18 @@ The reminder is a DM with your message, when and where you set it, and a link ba
 exports[`fun commands > in DMs 1`] = `
 {
   "award <@<user:owner>> best": [
-    "<@<user:member>>, <:error:0> You can only use \`ip!award\` in a server, not in DMs.",
+    "<:error:0> You can only use \`ip!award\` in a server, not in DMs.",
   ],
   "botdev": [
-    "<@<user:member>>, <:error:0> Command \`botdev\` not found, type \`notdev\` for a list of commands.",
+    "<:error:0> Command \`botdev\` not found, type \`notdev\` for a list of commands.",
   ],
   "cube": [
-    "<@<user:member>>, https://i.imgur.com/HXoUOPN.png
+    "https://i.imgur.com/HXoUOPN.png
 
 > For more info on making cubes, tutorial cube",
   ],
   "members": [
-    "<@<user:member>>, <:error:0> You can only use \`ip!members\` in a server, not in DMs.",
+    "<:error:0> You can only use \`ip!members\` in a server, not in DMs.",
   ],
   "minesweeper 2x2": [
     "## 💣 Minesweeper
@@ -485,25 +481,25 @@ exports[`fun commands > in DMs 1`] = `
 ⬜​⬜",
   ],
   "ping": [
-    "<@<user:member>>, (the answer or a miss)",
+    "(the answer or a miss)",
   ],
   "pong": [
-    "<@<user:member>>, (the answer or a miss)",
+    "(the answer or a miss)",
   ],
   "remindme": [
-    "<@<user:member>>, <:error:0> You can only use \`ip!remindme\` in a server, not in DMs.",
+    "<:error:0> You can only use \`ip!remindme\` in a server, not in DMs.",
   ],
   "remindme 1h x": [
-    "<@<user:member>>, <:error:0> You can only use \`ip!remindme\` in a server, not in DMs.",
+    "<:error:0> You can only use \`ip!remindme\` in a server, not in DMs.",
   ],
   "time": [
-    "<@<user:member>>, <t:TIME:F>",
+    "<t:TIME:F>",
   ],
   "tiny a": [
-    "<@<user:member>>, ᵃ",
+    "ᵃ",
   ],
   "userinfo <@<user:owner>>": [
-    "<@<user:member>>, <:error:0> You can only use \`ip!userinfo\` in a server, not in DMs.",
+    "<:error:0> You can only use \`ip!userinfo\` in a server, not in DMs.",
   ],
 }
 `;
@@ -574,13 +570,17 @@ exports[`fun commands > what the raw sends allow to ping 4`] = `
       "users": [],
     },
     "components": [],
-    "content": "<@<user:member>>, 
+    "content": "
 **=============== 🏅 =================**
                          Congratulations <@<user:owner>>,
                You have been granted the award:
                                         **you**
             for all your dedication and hard work!
 **===================================**",
+    "message_reference": {
+      "fail_if_not_exists": false,
+      "message_id": "<id>",
+    },
   },
 ]
 `;

@@ -2,8 +2,7 @@
 
 exports[`misc commands > about / invite 1`] = `
 [
-  "<@<user:member>>,
-## About inter·punct
+  "## About inter·punct
 <@<user:bot>> is a Discord bot that helps you run a server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. To see everything it can do, use \`ip!help\`.
 ### Add it to your server
 [Invite inter·punct](<https://interpunct.info/invite>).
@@ -20,8 +19,7 @@ Ask on [the support server](<https://interpunct.info/support>).
 
 exports[`misc commands > help (top level) 1`] = `
 [
-  "<@<user:member>>,
-## inter·punct help
+  "## inter·punct help
 inter·punct helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Pick a topic, or type </help:<id>> and a command's name.
 ⚙️ **Set up**
 -# Add inter·punct, give it what it needs, and choose how it works on your server.
@@ -41,8 +39,7 @@ inter·punct helps you run a Discord server: tickets, autodelete rules, role but
 
 exports[`misc commands > help for a command 1`] = `
 [
-  "<@<user:member>>,
-### purge
+  "### purge
 Usage: \`ip!purge <message count> [member] [bots] [contains text]\`
 Permissions: You need Manage Messages in the channel. inter·punct needs Manage Messages.
 Delete the last messages in this channel, skipping pinned ones; filter by member, bots or text.

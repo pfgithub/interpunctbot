@@ -34,13 +34,37 @@ describe("text commands", () => {
 			after: start,
 		});
 		expect(reply.body.content).toBe(
-			`<@${member.id}>, <:success:0> inter·punct is online and can reply.`,
+			`<:success:0> inter·punct is online and can reply.`,
 		);
+		// a reply to the command, which doesn't ping its author
+		expect(reply.body.message_reference).toEqual({
+			message_id: expect.any(String),
+			fail_if_not_exists: false,
+		});
 		expect(reply.body.allowed_mentions).toEqual({
 			parse: [],
 			users: [],
 			roles: [],
 		});
+	});
+
+	it("without Read Message History, the answer names the author instead of replying", async () => {
+		const { channel, member } = setup({
+			botPermissions:
+				Perm.ViewChannel |
+				Perm.SendMessages |
+				Perm.EmbedLinks |
+				Perm.AddReactions |
+				Perm.UseExternalEmojis,
+			everyonePermissions: Perm.ViewChannel | Perm.SendMessages,
+		});
+		const start = t.discord.mark();
+		t.discord.userSends(channel, member, "ip!ping");
+		const reply = await t.discord.waitForBotMessage(channel, {
+			after: start,
+		});
+		expect(reply.body.content).toMatch(new RegExp(`^<@${member.id}>, `));
+		expect(reply.body.message_reference).toBeUndefined();
 	});
 
 	it("falls back to a plain ✅ without the external emoji permission", async () => {
@@ -61,7 +85,7 @@ describe("text commands", () => {
 			after: start,
 		});
 		expect(reply.body.content).toMatch(
-			/^<@\d+>, ✅ inter·punct is online and can reply/,
+			/^✅ inter·punct is online and can reply/,
 		);
 	});
 
@@ -90,7 +114,7 @@ describe("text commands", () => {
 			after: start,
 		});
 		expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-			`"<@<user:member>>, <:error:0> There's no command \`ip!definitelynotacommand\`. To see the commands, use </help:<id>>."`,
+			`"<:error:0> There's no command \`ip!definitelynotacommand\`. To see the commands, use </help:<id>>."`,
 		);
 	});
 
@@ -102,7 +126,7 @@ describe("text commands", () => {
 			after: start,
 		});
 		expect(t.discord.redact(reply.body.content)).toBe(
-			"<@<user:member>>, <:error:0> There's no command `ip!purg`. Did you mean `ip!purge`? To see the commands, use </help:<id>>.",
+			"<:error:0> There's no command `ip!purg`. Did you mean `ip!purge`? To see the commands, use </help:<id>>.",
 		);
 	});
 
@@ -147,7 +171,7 @@ describe("text commands", () => {
 			after: start,
 		});
 		expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-			`"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use \`ip!settings\`."`,
+			`"<:error:0> You need the **Manage Server** permission to use \`ip!settings\`."`,
 		);
 		// nor through someone else's panel: General's → (the "g" button) checks the presser
 		const panel = await openSettings(channel, owner);

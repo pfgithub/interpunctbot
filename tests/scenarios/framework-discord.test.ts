@@ -50,13 +50,13 @@ describe("framework: newer Discord features", () => {
 		return await t.discord.waitForInteractionResponse(ix);
 	}
 
-	it("a layout reply on a text command: v2 flag, no content, the author's mention in the first text", async () => {
+	it("a layout reply on a text command: v2 flag, no content, the marker in the first text", async () => {
 		const s = setup();
 		const msg = await text(s, "ip!fwnew card");
 		expect(msg.flags & V2).toBe(V2);
 		expect(msg.content).toBe("");
 		expect(texts(msg)).toEqual([
-			`<@${s.owner.id}>, <:success:0> A card for <@1>`,
+			`<:success:0> A card for <@1>`,
 			"**bold**",
 		]);
 	});
@@ -143,7 +143,7 @@ describe("framework: newer Discord features", () => {
 		const s = setup();
 		const start = t.discord.mark();
 		const reply = await text(s, "ip!fwnew relay", /Relayed/);
-		expect(reply.content).toBe(`<@${s.owner.id}>, Relayed.`);
+		expect(reply.content).toBe(`Relayed.`);
 		const edited = t.discord
 			.botMessagesIn(s.general)
 			.find((m) => m.flags & V2 && texts(m)[0] === "A card for <@1>")!;

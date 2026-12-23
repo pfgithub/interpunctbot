@@ -4,7 +4,6 @@ exports[`help as the website shows it > example about.json 1`] = `
 "you:
   ip!about
 inter·punct:
-  @you,
   ## About inter·punct
   @inter·punct is a Discord bot that helps you run a server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. To see everything it can do, use \`ip!help\`.
   ### Add it to your server
@@ -23,7 +22,7 @@ exports[`help as the website shows it > example accept-all.json 1`] = `
 "you:
   ip!accept all
 inter·punct:
-  @you, :success: You made the right choice!"
+  :success: You made the right choice!"
 `;
 
 exports[`help as the website shows it > example autoban.json 1`] = `
@@ -93,7 +92,6 @@ exports[`help as the website shows it > example award.json 1`] = `
 "you:
   ip!award @owner best owner
 inter·punct:
-  @you,
   **=============== 🏅 =================**
                            Congratulations @owner,
                  You have been granted the award:
@@ -120,14 +118,14 @@ exports[`help as the website shows it > example botdev.json 1`] = `
 "you:
   ip!botdev
 inter·punct:
-  @you, :error: Command \`botdev\` not found, type \`ip!notdev\` for a list of commands."
+  :error: Command \`botdev\` not found, type \`ip!notdev\` for a list of commands."
 `;
 
 exports[`help as the website shows it > example bubblewrap.json 1`] = `
 "you:
   ip!bubblewrap
 inter·punct:
-  @you, ​
+  ​
   ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pöp|| ||Pop|| ||Pop||
   ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop||
   ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop||
@@ -232,7 +230,6 @@ exports[`help as the website shows it > example color.json 1`] = `
 "you:
   ip!color #ff8800
 inter·punct:
-  @you,
   ## #ff8800
   Red 255 · green 136 · blue 0"
 `;
@@ -285,7 +282,7 @@ exports[`help as the website shows it > example cube.json 1`] = `
 "you:
   ip!cube
 inter·punct:
-  @you, https://i.imgur.com/HXoUOPN.png
+  https://i.imgur.com/HXoUOPN.png
   > For more info on making cubes, ip!tutorial cube"
 `;
 
@@ -321,7 +318,7 @@ exports[`help as the website shows it > example eval.json 1`] = `
 "you:
   ip!eval 1 + 1
 inter·punct:
-  @you, 2"
+  2"
 `;
 
 exports[`help as the website shows it > example goi.json 1`] = `
@@ -375,7 +372,6 @@ exports[`help as the website shows it > example help-text.json 1`] = `
 "you:
   ip!help purge
 inter·punct:
-  @you,
   ### purge
   Usage: \`ip!purge <message count> [member] [bots] [contains text]\`
   Permissions: You need Manage Messages in the channel. inter·punct needs Manage Messages.
@@ -440,7 +436,7 @@ exports[`help as the website shows it > example inspirobot.json 1`] = `
 "you:
   ip!inspirobot
 inter·punct:
-  @you, ​
+  ​
   [attachment inspiration.png]"
 `;
 
@@ -448,7 +444,7 @@ exports[`help as the website shows it > example invite.json 1`] = `
 "you:
   ip!invite
 inter·punct:
-  @you, Add inter·punct to a server where you have Manage Server. It posts where to start in the server's system channel.
+  Add inter·punct to a server where you have Manage Server. It posts where to start in the server's system channel.
   [Add inter·punct](<https://interpunct.info/invite>) [Support server](<https://interpunct.info/support>)"
 `;
 
@@ -467,7 +463,7 @@ exports[`help as the website shows it > example lists-list.json 1`] = `
 you:
   ip!lists list
 inter·punct:
-  @you, **This server's saved replies**
+  **This server's saved replies**
   - \`ip!maths\`: a random quote from <https://pastebin.com/AbCd1234>
   - \`ip!rules\`: Be nice. No spam.
   -# They're added and changed in /savedreplies."
@@ -482,11 +478,11 @@ exports[`help as the website shows it > example members.json 1`] = `
 "you:
   ip!members
 inter·punct:
-  @you, This server has 5 members
+  This server has 5 members
 you:
   ip!members @cool
 inter·punct:
-  @you, This server has 1 member with the role @cool (20.0%)"
+  This server has 1 member with the role @cool (20.0%)"
 `;
 
 exports[`help as the website shows it > example members-slash.json 1`] = `
@@ -520,7 +516,7 @@ exports[`help as the website shows it > example needle.json 1`] = `
 "you:
   ip!needle
 inter·punct:
-  @you, Find the needle (|):
+  Find the needle (|):
   || ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|||||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||​|| ||"
 `;
 
@@ -528,7 +524,7 @@ exports[`help as the website shows it > example notdev.json 1`] = `
 "you:
   ip!notdev
 inter·punct:
-  @you, :error: Command \`notdev\` not found, type \`ip!botdev\` for a list of commands."
+  :error: Command \`notdev\` not found, type \`ip!botdev\` for a list of commands."
 `;
 
 exports[`help as the website shows it > example papersoccer.json 1`] = `
@@ -614,7 +610,7 @@ exports[`help as the website shows it > example ping.json 1`] = `
 "you:
   ip!ping
 inter·punct:
-  @you, Pong!"
+  Pong!"
 `;
 
 exports[`help as the website shows it > example ping-slash.json 1`] = `
@@ -648,7 +644,7 @@ exports[`help as the website shows it > example pong.json 1`] = `
 "you:
   ip!pong
 inter·punct:
-  @you, Ping!"
+  Ping!"
 `;
 
 exports[`help as the website shows it > example purge.json 1`] = `
@@ -711,7 +707,7 @@ exports[`help as the website shows it > example randomword.json 1`] = `
 "you:
   ip!randomword banana
 inter·punct:
-  @you, :error: There's more after the last option than the command takes.
+  :error: There's more after the last option than the command takes.
   Usage: \`ip!randomword\`
   For example: \`ip!randomword\`
   [Help: randomword](<https://interpunct.info/help/fun/randomword>)"
@@ -748,12 +744,11 @@ exports[`help as the website shows it > example reminders-text.json 1`] = `
 "you:
   ip!remindme 1d stretch
 inter·punct:
-  @you, ⏰ You'll get a DM <time>, on <time>.
+  ⏰ You'll get a DM <time>, on <time>.
   [Cancel reminder]
 you:
   ip!reminders
 inter·punct:
-  @you,
   ## ⏰ Your reminders here
   <time>, on <time>
   > stretch
@@ -770,7 +765,7 @@ exports[`help as the website shows it > example remindme-text.json 1`] = `
 "you:
   ip!remindme 1d stretch
 inter·punct:
-  @you, ⏰ You'll get a DM <time>, on <time>.
+  ⏰ You'll get a DM <time>, on <time>.
   [Cancel reminder]"
 `;
 
@@ -872,7 +867,7 @@ exports[`help as the website shows it > example send-text.json 1`] = `
 inter·punct:
     Welcome to the server! Read the rules first.
 inter·punct:
-  @you, :success: Sent in #general and #rules.
+  :success: Sent in #general and #rules.
   [#general](<https://discord.com/channels/<guild:Demo server>/<channel:general>/<id>>) [#rules](<https://discord.com/channels/<guild:Demo server>/<channel:rules>/<id>>)"
 `;
 
@@ -924,7 +919,7 @@ exports[`help as the website shows it > example slowmode-text.json 1`] = `
 "you:
   ip!slowmode 45m
 inter·punct:
-  @you, :success: Slowmode in #general is 45 minutes now.
+  :success: Slowmode in #general is 45 minutes now.
   [Undo]"
 `;
 
@@ -932,14 +927,14 @@ exports[`help as the website shows it > example small.json 1`] = `
 "you:
   ip!small Hello World
 inter·punct:
-  @you, Hᴇʟʟᴏ Wᴏʀʟᴅ"
+  Hᴇʟʟᴏ Wᴏʀʟᴅ"
 `;
 
 exports[`help as the website shows it > example snek.json 1`] = `
 "you:
   ip!snek
 inter·punct:
-  @you, :snakehead: :donotridesnake:"
+  :snakehead: :donotridesnake:"
 `;
 
 exports[`help as the website shows it > example speedrun-leaderboard.json 1`] = `
@@ -955,7 +950,6 @@ exports[`help as the website shows it > example speedrun-leaderboard-text.json 1
 "you:
   ip!speedrun leaderboard #2
 inter·punct:
-  @you,
   -# 2nd place · [Any%](https://www.speedrun.com/celeste#Any)
   ## [26m:52.900s](https://www.speedrun.com/celeste/run/any2)
   by [Strawberry](https://www.speedrun.com/users/Strawberry) 🇸🇪
@@ -974,7 +968,6 @@ exports[`help as the website shows it > example speedrun-pb-text.json 1`] = `
 "you:
   ip!speedrun pb Strawberry
 inter·punct:
-  @you,
   -# 2nd place · [Any%](https://www.speedrun.com/celeste#Any)
   ## [26m:52.900s](https://www.speedrun.com/celeste/run/any2)
   by [Strawberry](https://www.speedrun.com/users/Strawberry) 🇸🇪
@@ -1020,7 +1013,6 @@ exports[`help as the website shows it > example speedrun-wr-text.json 1`] = `
 "you:
   ip!speedrun wr
 inter·punct:
-  @you,
   -# 1st place · [Any%](https://www.speedrun.com/celeste#Any)
   ## [26m:45.430s](https://www.speedrun.com/celeste/run/any1)
   by [Lightning](https://www.speedrun.com/users/Lightning) 🇨🇦
@@ -1038,7 +1030,7 @@ exports[`help as the website shows it > example test-text.json 1`] = `
 "you:
   ip!test
 inter·punct:
-  @you, :success: inter·punct is online and can reply."
+  :success: inter·punct is online and can reply."
 `;
 
 exports[`help as the website shows it > example ticket.json 1`] = `
@@ -1128,14 +1120,14 @@ exports[`help as the website shows it > example time.json 1`] = `
 "you:
   ip!time
 inter·punct:
-  @you, <time>"
+  <time>"
 `;
 
 exports[`help as the website shows it > example tiny.json 1`] = `
 "you:
   ip!tiny Hello World
 inter·punct:
-  @you, ᴴᵉˡˡᵒ ᵂᵒʳˡᵈ"
+  ᴴᵉˡˡᵒ ᵂᵒʳˡᵈ"
 `;
 
 exports[`help as the website shows it > example trivia.json 1`] = `
@@ -1228,7 +1220,6 @@ exports[`help as the website shows it > example userinfo-text.json 1`] = `
 "alice:
   ip!userinfo @bob
 inter·punct:
-  @alice,
   ## Info about @bob
   Joined Discord <time> <time>
   Joined this server <time> <time>"

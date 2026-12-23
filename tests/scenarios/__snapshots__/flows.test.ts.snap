@@ -215,13 +215,13 @@ inter·punct (only admin, edited, admin used /ticket):
 member:
   ip!purge 5
 inter·punct:
-  @member, :error: You need the **Manage Messages** permission in this channel to use \`ip!purge\`.
+  :error: You need the **Manage Messages** permission in this channel to use \`ip!purge\`.
 inter·punct (only member, member used /purge):
   :error: You need the **Manage Messages** permission in this channel to use /purge.
 admin:
   ip!purge
 inter·punct:
-  @admin, :error: The message count is missing.
+  :error: The message count is missing.
   This needs a number, written with digits, like 25.
   Usage: \`ip!purge <message count> [member] [bots] [contains text]\`
   For example: \`ip!purge 4\`
@@ -229,11 +229,11 @@ inter·punct:
 admin:
   ip!purj 5
 inter·punct:
-  @admin, :error: There's no command \`ip!purj\`. To see the commands, use /help.
+  :error: There's no command \`ip!purj\`. To see the commands, use /help.
 member:
   @inter·punct
 inter·punct:
-  @member, inter·punct's prefix for text commands here is \`ip!\`. To see what it can do, use /help or \`ip!help\`.
+  inter·punct's prefix for text commands here is \`ip!\`. To see what it can do, use /help or \`ip!help\`.
 inter·punct (only admin, admin used /ticket):
   ## 🎫 Tickets
   -# Almost ready: post the button.
@@ -268,7 +268,7 @@ inter·punct (only admin, edited, admin used a component):
 admin:
   ip!purge 5
 inter·punct:
-  @admin, :error: inter·punct needs the **Manage Messages** permission in this channel to use \`ip!purge\`. Give it to inter·punct's role in the channel's permissions, then try again."
+  :error: inter·punct needs the **Manage Messages** permission in this channel to use \`ip!purge\`. Give it to inter·punct's role in the channel's permissions, then try again."
 `;
 
 exports[`demo flows > story-fancy-everywhere.json (after) 1`] = `
@@ -453,13 +453,12 @@ inter·punct (member used /minesweeper):
 member:
   ip!color #ff8800
 inter·punct:
-  @member,
   ## #ff8800
   Red 255 · green 136 · blue 0
 member:
   ip!play
 inter·punct:
-  @member, To play a game, use /play. To pretend to play a song, give its name: \`ip!play never gonna give you up\`"
+  To play a game, use /play. To pretend to play a song, give its name: \`ip!play never gonna give you up\`"
 `;
 
 exports[`demo flows > story-games.json (after) 1`] = `
@@ -774,7 +773,7 @@ inter·punct (owner used /diagnose):
 member:
   ip!invite
 inter·punct:
-  @member, Add inter·punct to a server where you have Manage Server. It posts where to start in the server's system channel.
+  Add inter·punct to a server where you have Manage Server. It posts where to start in the server's system channel.
   [Add inter·punct](<https://interpunct.info/invite>) [Support server](<https://interpunct.info/support>)"
 `;
 
@@ -796,7 +795,7 @@ inter·punct:
 admin:
   ip!newpanel
 inter·punct:
-  @admin, \`ip!newpanel\` has a new home. Messages with buttons are made in one place now: /rolebuttons, then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **Edit role buttons**.
+  \`ip!newpanel\` has a new home. Messages with buttons are made in one place now: /rolebuttons, then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **Edit role buttons**.
 inter·punct (only admin, admin used a component):
   These buttons have a new home. The panel editor is /rolebuttons now. Its menu opens the panels you saved, and **Post** posts one. To change a message you posted, right-click it → **Apps** → **Edit role buttons**."
 `;
@@ -947,7 +946,7 @@ inter·punct:
 member:
   ip!motivation
 inter·punct:
-  @member, :error: There's no command \`ip!motivation\`. To see the commands, use /help."
+  :error: There's no command \`ip!motivation\`. To see the commands, use /help."
 `;
 
 exports[`demo flows > story-reminders.json (after) 1`] = `
@@ -1069,7 +1068,7 @@ inter·punct:
 member:
   ip!rules @newbie
 inter·punct:
-  @member, :error: \`ip!rules\` takes nothing after its name. To answer someone with it, reply to their message with \`ip!rules\`."
+  :error: \`ip!rules\` takes nothing after its name. To answer someone with it, reply to their message with \`ip!rules\`."
 `;
 
 exports[`demo flows > story-settings.json (after) 1`] = `
@@ -1110,7 +1109,7 @@ inter·punct (only admin, edited, admin used /settings):
 admin:
   !set prefix ?
 inter·punct:
-  @admin, \`!set prefix\` has a new home. Open /settings, then **General**."
+  \`!set prefix\` has a new home. Open /settings, then **General**."
 `;
 
 exports[`demo flows > story-speedrun.json (after) 1`] = `

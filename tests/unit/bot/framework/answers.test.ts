@@ -72,7 +72,7 @@ describe("text.ignoreRest", () => {
 		const contents = h.sent.map((s) =>
 			"send" in s ? (s.body as { content: string }).content : "",
 		);
-		expect(contents[0]).toBe("<@30>, ran");
+		expect(contents[0]).toBe("ran");
 		expect(contents[1]).toMatch(/Usage/);
 	});
 });

@@ -148,8 +148,10 @@
       flags=64
 - "ip!settings "
 - send="20"
-  body: allowed_mentions={"parse":[],"users":[],"roles":[]} flags=32768
-    TextDisplay content="<@30>, "
+  body:
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    flags=32768
+    message_reference={"message_id":"50","fail_if_not_exists":false}
     TextDisplay content="## inter·punct settings\n-# For Guild. Each one's own command opens it too, like `ip!quickrank`."
     Container
       Section accessory={"type":2,"style":2,"custom_id":"#0#E|SETTINGS|zik0zn|0|t","label":"→"}
@@ -161,8 +163,10 @@
         TextDisplay content="⚙️ **General**\n-# Prefix `ip!` · fun on"
 - "ip!settings (alerting)"
 - send="20"
-  body: allowed_mentions={"parse":[],"users":["30"],"roles":[]} flags=32768
-    TextDisplay content="<@30>, "
+  body:
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
+    flags=32768
+    message_reference={"message_id":"50","fail_if_not_exists":false}
     TextDisplay content="## inter·punct settings\n-# For Guild. Each one's own command opens it too, like `ip!quickrank`."
     Container
       Section accessory={"type":2,"style":2,"custom_id":"#0#E|SETTINGS|zik0zo|0|t","label":"→"}
@@ -175,211 +179,247 @@
 - "ip!settings (as a member)"
 - send="20"
   body:
-    content="<@31>, <:error:0> You need the **Manage Server** permission to use `ip!settings`."
+    content="<:error:0> You need the **Manage Server** permission to use `ip!settings`."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!set prefix "
 - send="20"
   body:
-    content="<@30>, `ip!set prefix` has a new home. Open `ip!settings`, then **General**."
+    content="`ip!set prefix` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!set prefix (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!set prefix` has a new home. Open `ip!settings`, then **General**."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!set prefix` has a new home. Open `ip!settings`, then **General**."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!set prefix (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!set prefix` has a new home. Open `ip!settings`, then **General**."
+    content="`ip!set prefix` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!prefix "
 - send="20"
   body:
-    content="<@30>, `ip!prefix` has a new home. Open `ip!settings`, then **General**."
+    content="`ip!prefix` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!prefix (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!prefix` has a new home. Open `ip!settings`, then **General**."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!prefix` has a new home. Open `ip!settings`, then **General**."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!prefix (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!prefix` has a new home. Open `ip!settings`, then **General**."
+    content="`ip!prefix` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fun "
 - send="20"
   body:
-    content="<@30>, `ip!fun` has a new home. Open `ip!settings`, then **General**."
+    content="`ip!fun` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fun (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!fun` has a new home. Open `ip!settings`, then **General**."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!fun` has a new home. Open `ip!settings`, then **General**."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fun (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!fun` has a new home. Open `ip!settings`, then **General**."
+    content="`ip!fun` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!set showerrors "
 - send="20"
   body:
-    content="<@30>, `ip!set showerrors` has a new home. Open `ip!settings`, then **General**."
+    content="`ip!set showerrors` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!set showerrors (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!set showerrors` has a new home. Open `ip!settings`, then **General**."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!set showerrors` has a new home. Open `ip!settings`, then **General**."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!set showerrors (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!set showerrors` has a new home. Open `ip!settings`, then **General**."
+    content="`ip!set showerrors` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!set show errors "
 - send="20"
   body:
-    content="<@30>, `ip!set show errors` has a new home. Open `ip!settings`, then **General**."
+    content="`ip!set show errors` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!set show errors (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!set show errors` has a new home. Open `ip!settings`, then **General**."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!set show errors` has a new home. Open `ip!settings`, then **General**."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!set show errors (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!set show errors` has a new home. Open `ip!settings`, then **General**."
+    content="`ip!set show errors` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!set showunknowncommand "
 - send="20"
   body:
-    content="<@30>, `ip!set showunknowncommand` has a new home. Open `ip!settings`, then **General**."
+    content="`ip!set showunknowncommand` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!set showunknowncommand (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!set showunknowncommand` has a new home. Open `ip!settings`, then **General**."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!set showunknowncommand` has a new home. Open `ip!settings`, then **General**."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!set showunknowncommand (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!set showunknowncommand` has a new home. Open `ip!settings`, then **General**."
+    content="`ip!set showunknowncommand` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!set show unknown command "
 - send="20"
   body:
-    content="<@30>, `ip!set show unknown command` has a new home. Open `ip!settings`, then **General**."
+    content="`ip!set show unknown command` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!set show unknown command (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!set show unknown command` has a new home. Open `ip!settings`, then **General**."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!set show unknown command` has a new home. Open `ip!settings`, then **General**."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!set show unknown command (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!set show unknown command` has a new home. Open `ip!settings`, then **General**."
+    content="`ip!set show unknown command` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!settings prefix "
 - send="20"
   body:
-    content="<@30>, `ip!settings prefix` has a new home. Open `ip!settings`, then **General**."
+    content="`ip!settings prefix` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!settings prefix (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!settings prefix` has a new home. Open `ip!settings`, then **General**."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!settings prefix` has a new home. Open `ip!settings`, then **General**."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!settings prefix (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!settings prefix` has a new home. Open `ip!settings`, then **General**."
+    content="`ip!settings prefix` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!settings unknowncommandmessages "
 - send="20"
   body:
-    content="<@30>, `ip!settings unknownCommandMessages` has a new home. Open `ip!settings`, then **General**."
+    content="`ip!settings unknownCommandMessages` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!settings unknowncommandmessages (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!settings unknownCommandMessages` has a new home. Open `ip!settings`, then **General**."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!settings unknownCommandMessages` has a new home. Open `ip!settings`, then **General**."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!settings unknowncommandmessages (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!settings unknownCommandMessages` has a new home. Open `ip!settings`, then **General**."
+    content="`ip!settings unknownCommandMessages` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!settings commandfailuremessages "
 - send="20"
   body:
-    content="<@30>, `ip!settings commandFailureMessages` has a new home. Open `ip!settings`, then **General**."
+    content="`ip!settings commandFailureMessages` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!settings commandfailuremessages (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!settings commandFailureMessages` has a new home. Open `ip!settings`, then **General**."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!settings commandFailureMessages` has a new home. Open `ip!settings`, then **General**."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!settings commandfailuremessages (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!settings commandFailureMessages` has a new home. Open `ip!settings`, then **General**."
+    content="`ip!settings commandFailureMessages` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!set managebotrole "
 - send="20"
   body:
-    content="<@30>, `ip!set managebotrole` isn't a command anymore. There's no bot manager role: changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."
+    content="`ip!set managebotrole` isn't a command anymore. There's no bot manager role: changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!set managebotrole (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!set managebotrole` isn't a command anymore. There's no bot manager role: changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!set managebotrole` isn't a command anymore. There's no bot manager role: changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!set managebotrole (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!set managebotrole` isn't a command anymore. There's no bot manager role: changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."
+    content="`ip!set managebotrole` isn't a command anymore. There's no bot manager role: changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!autoban "
 - send="20"
-  body: allowed_mentions={"parse":[],"users":[],"roles":[]} flags=32768
-    TextDisplay content="<@30>, "
+  body:
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    flags=32768
+    message_reference={"message_id":"50","fail_if_not_exists":false}
     ActionRow
       Button style=Secondary custom_id="#0#E|AUTOBAN|zik0zp|0|s" label="‹ All settings"
     TextDisplay content="## 🚫 Autoban\n-# inter·punct bans anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. inter·punct's role must be above theirs."
@@ -392,8 +432,10 @@
       ChannelSelect custom_id="#2#E|AUTOBAN|zik0zp|0|c" placeholder="Channel where bans are announced" min_values=0 max_values=1 default_values=[] channel_types=[0]
 - "ip!autoban (alerting)"
 - send="20"
-  body: allowed_mentions={"parse":[],"users":["30"],"roles":[]} flags=32768
-    TextDisplay content="<@30>, "
+  body:
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
+    flags=32768
+    message_reference={"message_id":"50","fail_if_not_exists":false}
     ActionRow
       Button style=Secondary custom_id="#0#E|AUTOBAN|zik0zq|0|s" label="‹ All settings"
     TextDisplay content="## 🚫 Autoban\n-# inter·punct bans anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. inter·punct's role must be above theirs."
@@ -407,67 +449,79 @@
 - "ip!autoban (as a member)"
 - send="20"
   body:
-    content="<@31>, <:error:0> You need the **Manage Server** permission to use `ip!autoban`."
+    content="<:error:0> You need the **Manage Server** permission to use `ip!autoban`."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!autoban add "
 - send="20"
   body:
-    content="<@30>, `ip!autoban add` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some."
+    content="`ip!autoban add` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!autoban add (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!autoban add` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!autoban add` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!autoban add (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!autoban add` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some."
+    content="`ip!autoban add` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!autoban list "
 - send="20"
   body:
-    content="<@30>, `ip!autoban list` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some."
+    content="`ip!autoban list` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!autoban list (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!autoban list` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!autoban list` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!autoban list (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!autoban list` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some."
+    content="`ip!autoban list` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!autoban clear "
 - send="20"
   body:
-    content="<@30>, `ip!autoban clear` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some."
+    content="`ip!autoban clear` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!autoban clear (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!autoban clear` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!autoban clear` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!autoban clear (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!autoban clear` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some."
+    content="`ip!autoban clear` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket "
 - send="20"
-  body: allowed_mentions={"parse":[],"users":[],"roles":[]} flags=32768
-    TextDisplay content="<@30>, "
+  body:
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    flags=32768
+    message_reference={"message_id":"50","fail_if_not_exists":false}
     ActionRow
       Button style=Secondary custom_id="#0#E|TICKETS|zik0zr|0|a" label="‹ All settings"
     TextDisplay content="## 🎫 Tickets\n-# Not set up: choose a category."
@@ -543,8 +597,10 @@
       Button style=Danger custom_id="#c#E|TICKETS|zik0zr|0|o" label="Turn tickets off" disabled=true
 - "ip!ticket (alerting)"
 - send="20"
-  body: allowed_mentions={"parse":[],"users":["30"],"roles":[]} flags=32768
-    TextDisplay content="<@30>, "
+  body:
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
+    flags=32768
+    message_reference={"message_id":"50","fail_if_not_exists":false}
     ActionRow
       Button style=Secondary custom_id="#0#E|TICKETS|zik0zs|0|a" label="‹ All settings"
     TextDisplay content="## 🎫 Tickets\n-# Not set up: choose a category."
@@ -621,261 +677,304 @@
 - "ip!ticket (as a member)"
 - send="20"
   body:
-    content="<@31>, <:error:0> You need the **Manage Server** permission to use `ip!ticket`."
+    content="<:error:0> You need the **Manage Server** permission to use `ip!ticket`."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket category "
 - send="20"
   body:
-    content="<@30>, `ip!ticket category` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    content="`ip!ticket category` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket category (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!ticket category` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!ticket category` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket category (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!ticket category` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    content="`ip!ticket category` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket invitation "
 - send="20"
   body:
-    content="<@30>, `ip!ticket invitation` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    content="`ip!ticket invitation` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket invitation (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!ticket invitation` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!ticket invitation` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket invitation (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!ticket invitation` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    content="`ip!ticket invitation` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket welcome "
 - send="20"
   body:
-    content="<@30>, `ip!ticket welcome` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    content="`ip!ticket welcome` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket welcome (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!ticket welcome` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!ticket welcome` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket welcome (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!ticket welcome` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    content="`ip!ticket welcome` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket transcripts "
 - send="20"
   body:
-    content="<@30>, `ip!ticket transcripts` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    content="`ip!ticket transcripts` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket transcripts (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!ticket transcripts` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!ticket transcripts` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket transcripts (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!ticket transcripts` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    content="`ip!ticket transcripts` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket ping "
 - send="20"
   body:
-    content="<@30>, `ip!ticket ping` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    content="`ip!ticket ping` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket ping (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!ticket ping` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!ticket ping` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket ping (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!ticket ping` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    content="`ip!ticket ping` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket autoclose "
 - send="20"
   body:
-    content="<@30>, `ip!ticket autoclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    content="`ip!ticket autoclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket autoclose (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!ticket autoclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!ticket autoclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket autoclose (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!ticket autoclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    content="`ip!ticket autoclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket deletetime "
 - send="20"
   body:
-    content="<@30>, `ip!ticket deletetime` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    content="`ip!ticket deletetime` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket deletetime (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!ticket deletetime` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!ticket deletetime` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket deletetime (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!ticket deletetime` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    content="`ip!ticket deletetime` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket creatorcanclose "
 - send="20"
   body:
-    content="<@30>, `ip!ticket creatorcanclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    content="`ip!ticket creatorcanclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket creatorcanclose (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!ticket creatorcanclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!ticket creatorcanclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket creatorcanclose (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!ticket creatorcanclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    content="`ip!ticket creatorcanclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket dmonclose "
 - send="20"
   body:
-    content="<@30>, `ip!ticket dmonclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    content="`ip!ticket dmonclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket dmonclose (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!ticket dmonclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!ticket dmonclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket dmonclose (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!ticket dmonclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    content="`ip!ticket dmonclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket disable "
 - send="20"
   body:
-    content="<@30>, `ip!ticket disable` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    content="`ip!ticket disable` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket disable (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!ticket disable` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!ticket disable` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket disable (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!ticket disable` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    content="`ip!ticket disable` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket diagnose "
 - send="20"
   body:
-    content="<@30>, `ip!ticket diagnose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    content="`ip!ticket diagnose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket diagnose (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!ticket diagnose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!ticket diagnose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket diagnose (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!ticket diagnose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    content="`ip!ticket diagnose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket info "
 - send="20"
   body:
-    content="<@30>, `ip!ticket info` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    content="`ip!ticket info` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket info (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!ticket info` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!ticket info` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket info (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!ticket info` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    content="`ip!ticket info` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!createticketbtn "
 - send="20"
   body:
-    content="<@30>, `ip!createticketbtn` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    content="`ip!createticketbtn` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!createticketbtn (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!createticketbtn` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!createticketbtn` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!createticketbtn (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!createticketbtn` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
+    content="`ip!createticketbtn` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket logs "
 - send="20"
   body:
-    content="<@30>, `ip!ticket logs` has a new home. Ticket logs are replaced by transcripts, which copy every message and file sent in a ticket. Choose a transcripts channel in `ip!ticket`."
+    content="`ip!ticket logs` has a new home. Ticket logs are replaced by transcripts, which copy every message and file sent in a ticket. Choose a transcripts channel in `ip!ticket`."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket logs (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!ticket logs` has a new home. Ticket logs are replaced by transcripts, which copy every message and file sent in a ticket. Choose a transcripts channel in `ip!ticket`."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!ticket logs` has a new home. Ticket logs are replaced by transcripts, which copy every message and file sent in a ticket. Choose a transcripts channel in `ip!ticket`."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!ticket logs (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!ticket logs` has a new home. Ticket logs are replaced by transcripts, which copy every message and file sent in a ticket. Choose a transcripts channel in `ip!ticket`."
+    content="`ip!ticket logs` has a new home. Ticket logs are replaced by transcripts, which copy every message and file sent in a ticket. Choose a transcripts channel in `ip!ticket`."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "create ticket (not set up)"
 -
   respond: type=4

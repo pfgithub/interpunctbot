@@ -106,9 +106,9 @@ describe("autoban", () => {
 			replies.push(await cmd(s, s.member, text));
 		expect(replies).toMatchInlineSnapshot(`
 			[
-			  "<@<user:member>>, \`ip!autoban add\` has a new home. Autoban words are in one place now: </autoban:<id>> lists them, adds some and removes some.",
-			  "<@<user:member>>, \`ip!autoban list\` has a new home. Autoban words are in one place now: </autoban:<id>> lists them, adds some and removes some.",
-			  "<@<user:member>>, \`ip!autoban clear\` has a new home. Autoban words are in one place now: </autoban:<id>> lists them, adds some and removes some.",
+			  "\`ip!autoban add\` has a new home. Autoban words are in one place now: </autoban:<id>> lists them, adds some and removes some.",
+			  "\`ip!autoban list\` has a new home. Autoban words are in one place now: </autoban:<id>> lists them, adds some and removes some.",
+			  "\`ip!autoban clear\` has a new home. Autoban words are in one place now: </autoban:<id>> lists them, adds some and removes some.",
 			]
 		`);
 		expect(await words(s.guild.id)).toBeUndefined();

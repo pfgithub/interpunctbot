@@ -225,8 +225,10 @@
           - media={"url":"https://cdn.example.test/picture.png"}
 - "ip!autodelete "
 - send="20"
-  body: allowed_mentions={"parse":[],"users":[],"roles":[]} flags=32768
-    TextDisplay content="<@30>, "
+  body:
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    flags=32768
+    message_reference={"message_id":"50","fail_if_not_exists":false}
     ActionRow
       Button style=Secondary custom_id="#0#E|AUTODELETE|zik0zo|0|a" label="‹ All settings" emoji=undefined disabled=undefined
     TextDisplay content="## 🗑️ Autodelete\n-# No rules yet."
@@ -234,8 +236,10 @@
       Button style=Primary custom_id="#1#E|AUTODELETE|zik0zo|0|n" label="Add a rule" emoji={"name":"➕"} disabled=undefined
 - "ip!autodelete (alerting)"
 - send="20"
-  body: allowed_mentions={"parse":[],"users":["30"],"roles":[]} flags=32768
-    TextDisplay content="<@30>, "
+  body:
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
+    flags=32768
+    message_reference={"message_id":"50","fail_if_not_exists":false}
     ActionRow
       Button style=Secondary custom_id="#0#E|AUTODELETE|zik0zp|0|a" label="‹ All settings" emoji=undefined disabled=undefined
     TextDisplay content="## 🗑️ Autodelete\n-# No rules yet."
@@ -244,13 +248,16 @@
 - "ip!autodelete (as a member)"
 - send="20"
   body:
-    content="<@31>, <:error:0> You need the **Manage Server** permission to use `ip!autodelete`."
+    content="<:error:0> You need the **Manage Server** permission to use `ip!autodelete`."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!autodelete list "
 - send="20"
-  body: allowed_mentions={"parse":[],"users":[],"roles":[]} flags=32768
-    TextDisplay content="<@30>, "
+  body:
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    flags=32768
+    message_reference={"message_id":"50","fail_if_not_exists":false}
     ActionRow
       Button style=Secondary custom_id="#0#E|AUTODELETE|zik0zq|0|a" label="‹ All settings" emoji=undefined disabled=undefined
     TextDisplay content="## 🗑️ Autodelete\n-# No rules yet."
@@ -258,8 +265,10 @@
       Button style=Primary custom_id="#1#E|AUTODELETE|zik0zq|0|n" label="Add a rule" emoji={"name":"➕"} disabled=undefined
 - "ip!autodelete list (alerting)"
 - send="20"
-  body: allowed_mentions={"parse":[],"users":["30"],"roles":[]} flags=32768
-    TextDisplay content="<@30>, "
+  body:
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
+    flags=32768
+    message_reference={"message_id":"50","fail_if_not_exists":false}
     ActionRow
       Button style=Secondary custom_id="#0#E|AUTODELETE|zik0zr|0|a" label="‹ All settings" emoji=undefined disabled=undefined
     TextDisplay content="## 🗑️ Autodelete\n-# No rules yet."
@@ -268,164 +277,214 @@
 - "ip!autodelete list (as a member)"
 - send="20"
   body:
-    content="<@31>, <:error:0> You need the **Manage Server** permission to use `ip!autodelete list`."
+    content="<:error:0> You need the **Manage Server** permission to use `ip!autodelete list`."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!autodelete add "
 - send="20"
   body:
-    content="<@30>, `ip!autodelete add` has a new home. Autodelete rules are set up in one place now: `ip!autodelete`, then **Add a rule**, or **Edit** on a rule to change or remove it."
+    content="`ip!autodelete add` has a new home. Autodelete rules are set up in one place now: `ip!autodelete`, then **Add a rule**, or **Edit** on a rule to change or remove it."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!autodelete add (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!autodelete add` has a new home. Autodelete rules are set up in one place now: `ip!autodelete`, then **Add a rule**, or **Edit** on a rule to change or remove it."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!autodelete add` has a new home. Autodelete rules are set up in one place now: `ip!autodelete`, then **Add a rule**, or **Edit** on a rule to change or remove it."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!autodelete add (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!autodelete add` has a new home. Autodelete rules are set up in one place now: `ip!autodelete`, then **Add a rule**, or **Edit** on a rule to change or remove it."
+    content="`ip!autodelete add` has a new home. Autodelete rules are set up in one place now: `ip!autodelete`, then **Add a rule**, or **Edit** on a rule to change or remove it."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!autodelete remove "
 - send="20"
   body:
-    content="<@30>, `ip!autodelete remove` has a new home. Autodelete rules are set up in one place now: `ip!autodelete`, then **Add a rule**, or **Edit** on a rule to change or remove it."
+    content="`ip!autodelete remove` has a new home. Autodelete rules are set up in one place now: `ip!autodelete`, then **Add a rule**, or **Edit** on a rule to change or remove it."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!autodelete remove (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!autodelete remove` has a new home. Autodelete rules are set up in one place now: `ip!autodelete`, then **Add a rule**, or **Edit** on a rule to change or remove it."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!autodelete remove` has a new home. Autodelete rules are set up in one place now: `ip!autodelete`, then **Add a rule**, or **Edit** on a rule to change or remove it."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!autodelete remove (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!autodelete remove` has a new home. Autodelete rules are set up in one place now: `ip!autodelete`, then **Add a rule**, or **Edit** on a rule to change or remove it."
+    content="`ip!autodelete remove` has a new home. Autodelete rules are set up in one place now: `ip!autodelete`, then **Add a rule**, or **Edit** on a rule to change or remove it."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!autodelete restrict "
 - send="20"
   body:
-    content="<@30>, `ip!autodelete restrict` isn't a command anymore. It was never finished. To delete the messages of members with a role, add a role rule in the `autodelete` panel."
+    content="`ip!autodelete restrict` isn't a command anymore. It was never finished. To delete the messages of members with a role, add a role rule in the `autodelete` panel."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!autodelete restrict (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!autodelete restrict` isn't a command anymore. It was never finished. To delete the messages of members with a role, add a role rule in the `autodelete` panel."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!autodelete restrict` isn't a command anymore. It was never finished. To delete the messages of members with a role, add a role rule in the `autodelete` panel."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!autodelete restrict (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!autodelete restrict` isn't a command anymore. It was never finished. To delete the messages of members with a role, add a role rule in the `autodelete` panel."
+    content="`ip!autodelete restrict` isn't a command anymore. It was never finished. To delete the messages of members with a role, add a role rule in the `autodelete` panel."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!autodelete bypass "
 - send="20"
   body:
-    content="<@30>, `ip!autodelete bypass` isn't a command anymore. It was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it."
+    content="`ip!autodelete bypass` isn't a command anymore. It was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!autodelete bypass (alerting)"
 - send="20"
   body:
-    content="<@30>, `ip!autodelete bypass` isn't a command anymore. It was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="`ip!autodelete bypass` isn't a command anymore. It was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!autodelete bypass (as a member)"
 - send="20"
   body:
-    content="<@31>, `ip!autodelete bypass` isn't a command anymore. It was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it."
+    content="`ip!autodelete bypass` isn't a command anymore. It was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!setautodeletelimit 1 1"
 - send="20"
   body:
-    content="<@30>, <:error:0> Only the bot's owner can use `ip!setautodeletelimit`."
+    content="<:error:0> Only the bot's owner can use `ip!setautodeletelimit`."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!setautodeletelimit (alerting)"
 - react=["20","50","❌"]
 - send="20"
   body:
-    content="<@30>, <:error:0> Only the bot's owner can use `ip!setautodeletelimit`."
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="<:error:0> Only the bot's owner can use `ip!setautodeletelimit`."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!setautodeletelimit (no args)"
 - send="20"
   body:
-    content="<@30>, <:error:0> Only the bot's owner can use `ip!setautodeletelimit`."
+    content="<:error:0> Only the bot's owner can use `ip!setautodeletelimit`."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!setautodeletelimit (as a member)"
 - send="20"
   body:
-    content="<@31>, <:error:0> Only the bot's owner can use `ip!setautodeletelimit`."
+    content="<:error:0> Only the bot's owner can use `ip!setautodeletelimit`."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest echo 1"
 - send="20"
-  body: content="<@30>, 1, said text" allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
+  body:
+    content="1, said text"
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest echo (alerting)"
 - send="20"
-  body: content="<@30>, 1, said text" allowed_mentions={"parse":[],"users":["30"],"roles":[]} components=[]
+  body:
+    content="1, said text"
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
+    components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest echo (no args)"
 - send="20"
   body:
-    content="<@30>, <:error:0> The word is missing.\nD\nUsage: usage of /help/fwtest/echo\n[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>) (text, ip!)"
+    content="<:error:0> The word is missing.\nD\nUsage: usage of /help/fwtest/echo\n[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>) (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest echo (as a member)"
 - send="20"
-  body: content="<@31>, 1, said text" allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
+  body:
+    content="1, said text"
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest say 1"
 - send="20"
-  body: content="<@30>, 1, said text" allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
+  body:
+    content="1, said text"
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest say (alerting)"
 - send="20"
-  body: content="<@30>, 1, said text" allowed_mentions={"parse":[],"users":["30"],"roles":[]} components=[]
+  body:
+    content="1, said text"
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
+    components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest say (no args)"
 - send="20"
   body:
-    content="<@30>, <:error:0> The word is missing.\nD\nUsage: usage of /help/fwtest/echo\n[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>) (text, ip!)"
+    content="<:error:0> The word is missing.\nD\nUsage: usage of /help/fwtest/echo\n[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>) (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest say (as a member)"
 - send="20"
-  body: content="<@31>, 1, said text" allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
+  body:
+    content="1, said text"
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest channel <#21> 1h 30min"
 - send="20"
   body:
-    content="<@30>, <:error:0> D\nUsage: usage of /help/fwtest/channel\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>) (text, ip!)"
+    content="<:error:0> D\nUsage: usage of /help/fwtest/channel\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>) (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest channel (alerting)"
 - react=["20","50","❌"]
 - send="20"
   body:
-    content="<@30>, <:error:0> D\nUsage: usage of /help/fwtest/channel\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>) (text, ip!)"
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="<:error:0> D\nUsage: usage of /help/fwtest/channel\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>) (text, ip!)"
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest channel (no args)"
 - send="20"
   body:
-    content="<@30>, <:error:0> The {Mention|#channel} is missing.\nD\nUsage: usage of /help/fwtest/channel\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>) (text, ip!)"
+    content="<:error:0> The {Mention|#channel} is missing.\nD\nUsage: usage of /help/fwtest/channel\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>) (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest channel (as a member)"
 - send="20"
   body:
-    content="<@31>, <:error:0> You need the **Manage Server** permission to use `ip!fwtest channel`."
+    content="<:error:0> You need the **Manage Server** permission to use `ip!fwtest channel`."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest counter "
 - send="20"
-  body: content="<@30>, **Count**: 0" allowed_mentions={"parse":[],"users":[],"roles":[]}
+  body:
+    content="**Count**: 0"
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    message_reference={"message_id":"50","fail_if_not_exists":false}
     ActionRow
       Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zs|0|a" label="+1" emoji=undefined disabled=undefined
       Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zs|0|p" label="Peek" emoji=undefined disabled=undefined
@@ -437,7 +496,10 @@
       Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zs|0|n" label="·" emoji=undefined disabled=undefined
 - "ip!fwtest counter (alerting)"
 - send="20"
-  body: content="<@30>, **Count**: 0" allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+  body:
+    content="**Count**: 0"
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
+    message_reference={"message_id":"50","fail_if_not_exists":false}
     ActionRow
       Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zt|0|a" label="+1" emoji=undefined disabled=undefined
       Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zt|0|p" label="Peek" emoji=undefined disabled=undefined
@@ -449,7 +511,10 @@
       Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zt|0|n" label="·" emoji=undefined disabled=undefined
 - "ip!fwtest counter (as a member)"
 - send="20"
-  body: content="<@31>, **Count**: 0" allowed_mentions={"parse":[],"users":[],"roles":[]}
+  body:
+    content="**Count**: 0"
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    message_reference={"message_id":"50","fail_if_not_exists":false}
     ActionRow
       Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zu|0|a" label="+1" emoji=undefined disabled=undefined
       Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zu|0|p" label="Peek" emoji=undefined disabled=undefined
@@ -462,138 +527,194 @@
 - "ip!fwtest post <#21>"
 - send="20"
   body:
-    content="<@30>, <:error:0> D\nUsage: usage of /help/fwtest/post\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>) (text, ip!)"
+    content="<:error:0> D\nUsage: usage of /help/fwtest/post\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>) (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest post (alerting)"
 - react=["20","50","❌"]
 - send="20"
   body:
-    content="<@30>, <:error:0> D\nUsage: usage of /help/fwtest/post\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>) (text, ip!)"
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="<:error:0> D\nUsage: usage of /help/fwtest/post\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>) (text, ip!)"
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest post (no args)"
 - send="20"
   body:
-    content="<@30>, <:error:0> The {Mention|#channel} is missing.\nD\nUsage: usage of /help/fwtest/post\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>) (text, ip!)"
+    content="<:error:0> The {Mention|#channel} is missing.\nD\nUsage: usage of /help/fwtest/post\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>) (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest post (as a member)"
 - send="20"
   body:
-    content="<@31>, <:error:0> D\nUsage: usage of /help/fwtest/post\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>) (text, ip!)"
+    content="<:error:0> D\nUsage: usage of /help/fwtest/post\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>) (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest fail "
 - send="20"
-  body: content="<@30>, <:error:0> That didn't work." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
+  body:
+    content="<:error:0> That didn't work."
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest fail (alerting)"
 - react=["20","50","❌"]
 - send="20"
-  body: content="<@30>, <:error:0> That didn't work." allowed_mentions={"parse":[],"users":["30"],"roles":[]} components=[]
+  body:
+    content="<:error:0> That didn't work."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
+    components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest fail (as a member)"
 - send="20"
-  body: content="<@31>, <:error:0> That didn't work." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
+  body:
+    content="<:error:0> That didn't work."
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest crash "
 - send="20"
   body:
-    content="<@30>, <:error:0> Something went wrong on inter·punct's side, and it couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)"
+    content="<:error:0> Something went wrong on inter·punct's side, and it couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest crash (alerting)"
 - react=["20","50","❌"]
 - send="20"
   body:
-    content="<@30>, <:error:0> Something went wrong on inter·punct's side, and it couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)"
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="<:error:0> Something went wrong on inter·punct's side, and it couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)"
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest crash (as a member)"
 - send="20"
   body:
-    content="<@31>, <:error:0> Something went wrong on inter·punct's side, and it couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)"
+    content="<:error:0> Something went wrong on inter·punct's side, and it couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest throwobject "
 - send="20"
   body:
-    content="<@30>, <:error:0> Something went wrong on inter·punct's side, and it couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)"
+    content="<:error:0> Something went wrong on inter·punct's side, and it couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest throwobject (alerting)"
 - react=["20","50","❌"]
 - send="20"
   body:
-    content="<@30>, <:error:0> Something went wrong on inter·punct's side, and it couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)"
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="<:error:0> Something went wrong on inter·punct's side, and it couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)"
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest throwobject (as a member)"
 - send="20"
   body:
-    content="<@31>, <:error:0> Something went wrong on inter·punct's side, and it couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)"
+    content="<:error:0> Something went wrong on inter·punct's side, and it couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest slow "
 - send="20"
-  body: content="<@30>, Done thinking." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
+  body:
+    content="Done thinking."
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest slow (alerting)"
 - send="20"
-  body: content="<@30>, Done thinking." allowed_mentions={"parse":[],"users":["30"],"roles":[]} components=[]
+  body:
+    content="Done thinking."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
+    components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest slow (as a member)"
 - send="20"
-  body: content="<@31>, Done thinking." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
+  body:
+    content="Done thinking."
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest save "
 - send="20"
-  body: content="<@30>, <:success:0> Saved." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
+  body:
+    content="<:success:0> Saved."
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest save (alerting)"
 - react=["20","50","✅"]
 - send="20"
-  body: content="<@30>, <:success:0> Saved." allowed_mentions={"parse":[],"users":["30"],"roles":[]} components=[]
+  body:
+    content="<:success:0> Saved."
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
+    components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest save (as a member)"
 - send="20"
-  body: content="<@31>, <:success:0> Saved." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
+  body:
+    content="<:success:0> Saved."
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest ping <@31>"
 - send="20"
   body:
-    content="<@30>, <:error:0> D\nUsage: usage of /help/fwtest/ping\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>) (text, ip!)"
+    content="<:error:0> D\nUsage: usage of /help/fwtest/ping\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>) (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest ping (alerting)"
 - react=["20","50","❌"]
 - send="20"
   body:
-    content="<@30>, <:error:0> D\nUsage: usage of /help/fwtest/ping\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>) (text, ip!)"
-    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    content="<:error:0> D\nUsage: usage of /help/fwtest/ping\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>) (text, ip!)"
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest ping (no args)"
 - send="20"
   body:
-    content="<@30>, <:error:0> The {Mention|@user} is missing.\nD\nUsage: usage of /help/fwtest/ping\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>) (text, ip!)"
+    content="<:error:0> The {Mention|@user} is missing.\nD\nUsage: usage of /help/fwtest/ping\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>) (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest ping (as a member)"
 - send="20"
   body:
-    content="<@31>, <:error:0> D\nUsage: usage of /help/fwtest/ping\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>) (text, ip!)"
+    content="<:error:0> D\nUsage: usage of /help/fwtest/ping\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>) (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+    message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!fwtest picture "
 - send="20"
-  body: allowed_mentions={"parse":[],"users":[],"roles":[]} flags=32768
-    TextDisplay content="<@30>, "
+  body:
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    flags=32768
+    message_reference={"message_id":"50","fail_if_not_exists":false}
     MediaGallery
       items:
         - media={"url":"https://cdn.example.test/picture.png"}
 - "ip!fwtest picture (alerting)"
 - send="20"
-  body: allowed_mentions={"parse":[],"users":["30"],"roles":[]} flags=32768
-    TextDisplay content="<@30>, "
+  body:
+    allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
+    flags=32768
+    message_reference={"message_id":"50","fail_if_not_exists":false}
     MediaGallery
       items:
         - media={"url":"https://cdn.example.test/picture.png"}
 - "ip!fwtest picture (as a member)"
 - send="20"
-  body: allowed_mentions={"parse":[],"users":[],"roles":[]} flags=32768
-    TextDisplay content="<@31>, "
+  body:
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    flags=32768
+    message_reference={"message_id":"50","fail_if_not_exists":false}
     MediaGallery
       items:
         - media={"url":"https://cdn.example.test/picture.png"}

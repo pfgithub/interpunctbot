@@ -40,7 +40,7 @@ describe("misc commands", () => {
 	it("ping", async () => {
 		const s = setup();
 		const [reply] = await run(s.general, s.member, "ip!ping");
-		expect(reply).toBe("<@<user:member>>, Pong!");
+		expect(reply).toBe("Pong!");
 	});
 
 	it("help (top level)", async () => {
@@ -85,7 +85,7 @@ describe("misc commands", () => {
 		expect(await run(s.general, s.member, "ip!invite"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, Add inter·punct to a server where you have Manage Server. It posts where to start in the server's system channel.
+				  "Add inter·punct to a server where you have Manage Server. It posts where to start in the server's system channel.
 				[Add inter·punct](<https://interpunct.info/invite>) [Support server](<https://interpunct.info/support>)",
 				]
 			`);
@@ -96,13 +96,13 @@ describe("misc commands", () => {
 		expect(await run(s.general, s.owner, "ip!settings prefix"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, \`ip!settings prefix\` has a new home. Open </settings:<id>>, then **General**.",
+				  "\`ip!settings prefix\` has a new home. Open </settings:<id>>, then **General**.",
 				]
 			`);
 		expect(await run(s.general, s.owner, "ip!spacechannels"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, \`ip!spaceChannels\` isn't a command anymore. Discord doesn't let bots put spaces in channel names.",
+				  "\`ip!spaceChannels\` isn't a command anymore. Discord doesn't let bots put spaces in channel names.",
 				]
 			`);
 	});
@@ -122,31 +122,31 @@ describe("misc commands", () => {
 		expect(await run(s.general, s.owner, "ip!channels spacing"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, \`ip!channels spacing\` isn't a command anymore. Discord doesn't let bots put spaces in channel names.",
+				  "\`ip!channels spacing\` isn't a command anymore. Discord doesn't let bots put spaces in channel names.",
 				]
 			`);
 		expect(await run(s.general, s.owner, "ip!settings permreplacements"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, \`ip!settings permreplacements\` isn't a command anymore. It was never finished.",
+				  "\`ip!settings permreplacements\` isn't a command anymore. It was never finished.",
 				]
 			`);
 		expect(await run(s.general, s.owner, "ip!vote cats are great"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, \`ip!vote\` isn't a command anymore. Discord has polls of its own: press the + next to the message box, then Create Poll.",
+				  "\`ip!vote\` isn't a command anymore. Discord has polls of its own: press the + next to the message box, then Create Poll.",
 				]
 			`);
 		expect(await run(s.general, s.owner, "ip!vote2 tabs are better"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, \`ip!vote2\` isn't a command anymore. Discord has polls of its own: press the + next to the message box, then Create Poll.",
+				  "\`ip!vote2\` isn't a command anymore. Discord has polls of its own: press the + next to the message box, then Create Poll.",
 				]
 			`);
 		expect(await run(s.general, s.owner, "ip!spyfall"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, \`ip!spyfall\` isn't a command anymore. Use </play:<id>> for inter·punct's games.",
+				  "\`ip!spyfall\` isn't a command anymore. Use </play:<id>> for inter·punct's games.",
 				]
 			`);
 	});
@@ -164,7 +164,7 @@ describe("misc commands", () => {
 		expect(await run(s.general, s.owner, "ip!log download"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, \`ip!log download\` isn't a command anymore. inter·punct stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.",
+				  "\`ip!log download\` isn't a command anymore. inter·punct stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.",
 				]
 			`);
 	});
@@ -174,12 +174,12 @@ describe("misc commands", () => {
 		const dm = t.discord.dmChannelFor(s.member);
 		expect(await run(dm, s.member, "ip!test")).toMatchInlineSnapshot(`
 			[
-			  "<@<user:member>>, <:success:0> inter·punct is online and can reply.",
+			  "<:success:0> inter·punct is online and can reply.",
 			]
 		`);
 		expect(await run(dm, s.member, "ip!purge 5")).toMatchInlineSnapshot(`
 			[
-			  "<@<user:member>>, <:error:0> You can only use \`ip!purge\` in a server, not in DMs.",
+			  "<:error:0> You can only use \`ip!purge\` in a server, not in DMs.",
 			]
 		`);
 	});
@@ -208,10 +208,7 @@ describe("misc commands", () => {
 		it("pong (10% chance to miss)", async () => {
 			const s = setup();
 			const [reply] = await run(s.general, s.member, "ip!pong");
-			expect([
-				"<@<user:member>>, Ping!",
-				"<@<user:member>>, \\*misses\\*",
-			]).toContain(reply);
+			expect(["Ping!", "\\*misses\\*"]).toContain(reply);
 		});
 
 		it("crash / warn / eval (the eval is fake)", async () => {
@@ -219,18 +216,18 @@ describe("misc commands", () => {
 			const s = setup();
 			const crash = (await run(s.general, s.member, "ip!crash"))[0]!;
 			expect(crash.replace(/`\w+`/g, "`CODE`")).toMatchInlineSnapshot(
-				`"<@<user:member>>, <:error:0> Something went wrong on inter·punct's side, and it couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: \`CODE\`. [Support server](<https://interpunct.info/support>)"`,
+				`"<:error:0> Something went wrong on inter·punct's side, and it couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: \`CODE\`. [Support server](<https://interpunct.info/support>)"`,
 			);
 			expect(await run(s.general, s.member, "ip!warn"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:warning:0> warning",
+					  "<:warning:0> warning",
 					]
 				`);
 			expect(await run(s.general, s.member, "ip!eval 1 + 1"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, 2",
+					  "2",
 					]
 				`);
 		});
@@ -327,19 +324,19 @@ describe("misc commands", () => {
 			expect(await run(s.general, s.owner, "ip!log enable"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, \`ip!log enable\` isn't a command anymore. inter·punct stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.",
+					  "\`ip!log enable\` isn't a command anymore. inter·punct stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.",
 					]
 				`);
 			expect(await run(s.general, s.owner, "ip!log disable"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, \`ip!log disable\` isn't a command anymore. inter·punct stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.",
+					  "\`ip!log disable\` isn't a command anymore. inter·punct stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.",
 					]
 				`);
 			expect(await run(s.general, s.owner, "ip!log reset"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, \`ip!log reset\` isn't a command anymore. inter·punct stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.",
+					  "\`ip!log reset\` isn't a command anymore. inter·punct stopped keeping message logs when Discord's rules for them changed, so there's nothing to download, reset or turn on or off. If you need a message log, another bot can keep one.",
 					]
 				`);
 		});
@@ -348,7 +345,7 @@ describe("misc commands", () => {
 			const s = setup();
 			for (const cmd of ["givetext hello", "giveemoji nope"])
 				expect(await run(s.general, s.member, "ip!" + cmd)).toEqual([
-					`<@<user:member>>, \`ip!${cmd.split(" ")[0]}\` has a new home. Messages with buttons are made in one place now: </rolebuttons:<id>>, then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **Edit role buttons**.`,
+					`\`ip!${cmd.split(" ")[0]}\` has a new home. Messages with buttons are made in one place now: </rolebuttons:<id>>, then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **Edit role buttons**.`,
 				]);
 			// postmsg (a message-creator code for a long-text prompt) was removed with the codes
 			const [postmsg] = await run(s.general, s.member, "ip!postmsg");
@@ -406,13 +403,13 @@ describe("fun on and off", () => {
 		await step("member", { send: "ip!tiny abc" });
 		expect(last("member")).toMatchInlineSnapshot(`
 			"inter·punct:
-			  @member, :error: Fun commands and games are turned off on this server. A server admin can turn them on in /settings → General."
+			  :error: Fun commands and games are turned off on this server. A server admin can turn them on in /settings → General."
 		`);
 		// eval is a joke, so it's a fun command
 		await step("member", { send: "ip!eval 1 + 1" });
 		expect(last("member")).toMatchInlineSnapshot(`
 			"inter·punct:
-			  @member, :error: Fun commands and games are turned off on this server. A server admin can turn them on in /settings → General."
+			  :error: Fun commands and games are turned off on this server. A server admin can turn them on in /settings → General."
 		`);
 
 		await step("owner", { click: "Turn on", on: general });
@@ -422,7 +419,7 @@ describe("fun on and off", () => {
 		await step("member", { send: "ip!tiny abc" });
 		expect(last("member")).toMatchInlineSnapshot(`
 			"inter·punct:
-			  @member, ᵃᵇᶜ"
+			  ᵃᵇᶜ"
 		`);
 	});
 });

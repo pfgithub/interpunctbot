@@ -137,9 +137,9 @@ describe("slash commands", () => {
 			}
 			expect(said).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, \`ip!messages\` has a new home. The welcome and goodbye messages are set up in </welcome:<id>>.",
-				  "<@<user:owner>>, \`ip!panel\` has a new home. Messages with role buttons are made in </rolebuttons:<id>>.",
-				  "<@<user:owner>>, \`ip!command\` has a new home. Saved replies and quote lists are added and changed in </savedreplies:<id>>.",
+				  "\`ip!messages\` has a new home. The welcome and goodbye messages are set up in </welcome:<id>>.",
+				  "\`ip!panel\` has a new home. Messages with role buttons are made in </rolebuttons:<id>>.",
+				  "\`ip!command\` has a new home. Saved replies and quote lists are added and changed in </savedreplies:<id>>.",
 				]
 			`);
 		});

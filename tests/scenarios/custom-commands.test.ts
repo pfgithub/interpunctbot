@@ -123,11 +123,11 @@ describe("custom commands and quote lists", () => {
 				replies.push(...(await run(s.general, s.owner, "ip!" + c)));
 			expect(replies).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, \`ip!lists add\` has a new home. Quote lists are added and changed in one place now: </savedreplies:<id>>, then **Add a quote list**, or **Edit** on a list (an empty link deletes it).",
-				  "<@<user:owner>>, \`ip!lists edit\` has a new home. Quote lists are added and changed in one place now: </savedreplies:<id>>, then **Add a quote list**, or **Edit** on a list (an empty link deletes it).",
-				  "<@<user:owner>>, \`ip!command remove\` has a new home. Custom commands are deleted in one place now: </savedreplies:<id>>: press **Edit** on one, and empty its text, link or name.",
-				  "<@<user:owner>>, \`ip!lists remove\` has a new home. Custom commands are deleted in one place now: </savedreplies:<id>>: press **Edit** on one, and empty its text, link or name.",
-				  "<@<user:owner>>, \`ip!list remove\` has a new home. Custom commands are deleted in one place now: </savedreplies:<id>>: press **Edit** on one, and empty its text, link or name.",
+				  "\`ip!lists add\` has a new home. Quote lists are added and changed in one place now: </savedreplies:<id>>, then **Add a quote list**, or **Edit** on a list (an empty link deletes it). ↩",
+				  "\`ip!lists edit\` has a new home. Quote lists are added and changed in one place now: </savedreplies:<id>>, then **Add a quote list**, or **Edit** on a list (an empty link deletes it). ↩",
+				  "\`ip!command remove\` has a new home. Custom commands are deleted in one place now: </savedreplies:<id>>: press **Edit** on one, and empty its text, link or name. ↩",
+				  "\`ip!lists remove\` has a new home. Custom commands are deleted in one place now: </savedreplies:<id>>: press **Edit** on one, and empty its text, link or name. ↩",
+				  "\`ip!list remove\` has a new home. Custom commands are deleted in one place now: </savedreplies:<id>>: press **Edit** on one, and empty its text, link or name. ↩",
 				]
 			`);
 			expect(await stored(s.guild.id)).toEqual({ maths: MATHS });
@@ -153,7 +153,7 @@ describe("custom commands and quote lists", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, \`ip!command add\` has a new home. Saved replies are added and changed in one place now: </savedreplies:<id>>, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).",
+				  "\`ip!command add\` has a new home. Saved replies are added and changed in one place now: </savedreplies:<id>>, then **Add a reply**, or **Edit** on a reply (an empty text deletes it). ↩",
 				]
 			`);
 			expect(
@@ -165,7 +165,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!rules"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> There's no command \`ip!rules\`. To see the commands, use </help:<id>>.",
+					  "<:error:0> There's no command \`ip!rules\`. To see the commands, use </help:<id>>. ↩",
 					]
 				`);
 		});
@@ -175,7 +175,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!faq extra words"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> \`ip!faq\` takes nothing after its name. To answer someone with it, reply to their message with \`ip!faq\`.",
+					  "<:error:0> \`ip!faq\` takes nothing after its name. To answer someone with it, reply to their message with \`ip!faq\`. ↩",
 					]
 				`);
 		});
@@ -185,7 +185,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.owner, "ip!command remove faq"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, \`ip!command remove\` has a new home. Custom commands are deleted in one place now: </savedreplies:<id>>: press **Edit** on one, and empty its text, link or name.",
+					  "\`ip!command remove\` has a new home. Custom commands are deleted in one place now: </savedreplies:<id>>: press **Edit** on one, and empty its text, link or name. ↩",
 					]
 				`);
 			expect(await stored(s.guild.id)).toEqual({
@@ -227,7 +227,7 @@ describe("custom commands and quote lists", () => {
 				body: "",
 			});
 			expect(await run(s.general, s.member, "ip!maths")).toEqual([
-				"<@<user:member>>, <:error:0> Couldn't get the list maths: pastebin didn't answer. Try again in a bit.",
+				"<:error:0> Couldn't get the list maths: pastebin didn't answer. Try again in a bit. ↩",
 			]);
 		});
 
@@ -420,7 +420,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!empty"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> This saved reply has no text. Give it one with **Edit** in </savedreplies:<id>>.",
+					  "<:error:0> This saved reply has no text. Give it one with **Edit** in </savedreplies:<id>>. ↩",
 					]
 				`);
 		});
@@ -431,13 +431,13 @@ describe("custom commands and quote lists", () => {
 			expect(await run(dm, s.member, "command add x y"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, \`command add\` has a new home. Saved replies are added and changed in one place now: </savedreplies:<id>>, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).",
+					  "\`command add\` has a new home. Saved replies are added and changed in one place now: </savedreplies:<id>>, then **Add a reply**, or **Edit** on a reply (an empty text deletes it). ↩",
 					]
 				`);
 			expect(await run(dm, s.member, "lists list"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> You can only use \`ip!lists list\` in a server, not in DMs.",
+					  "<:error:0> You can only use \`ip!lists list\` in a server, not in DMs. ↩",
 					]
 				`);
 			expect(await run(dm, s.member, "command remove x")).toEqual([
@@ -564,11 +564,11 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!list lists"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, **This server's saved replies**
+					  "**This server's saved replies**
 					- \`ip!long\`: a text that is longer than twenty-five …
 					- \`ip!maths\`: a random quote from <https://pastebin.com/AbCd1234>
 					- \`ip!short\`: hi
-					-# They're added and changed in </savedreplies:<id>>.",
+					-# They're added and changed in </savedreplies:<id>>. ↩",
 					]
 				`);
 			expect(await run(s.general, s.member, "ip!command list")).toEqual(
@@ -581,9 +581,9 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!lists list"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, **This server's saved replies**
+					  "**This server's saved replies**
 					-# None yet.
-					-# They're added and changed in </savedreplies:<id>>.",
+					-# They're added and changed in </savedreplies:<id>>. ↩",
 					]
 				`);
 		});
@@ -627,7 +627,7 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!mathsx"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> There's no command \`ip!mathsx\`. To see the commands, use </help:<id>>.",
+					  "<:error:0> There's no command \`ip!mathsx\`. To see the commands, use </help:<id>>. ↩",
 					]
 				`);
 			expect(await run(s.general, s.member, "ip!maths 99"))
@@ -672,8 +672,8 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.member, "ip!gone"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> Couldn't get the list gone from pastebin: <https://pastebin.com/GoNe1234> was deleted or isn't public.
-					> More Info: <https://interpunct.info/lists>",
+					  "<:error:0> Couldn't get the list gone from pastebin: <https://pastebin.com/GoNe1234> was deleted or isn't public.
+					> More Info: <https://interpunct.info/lists> ↩",
 					]
 				`);
 		});
@@ -710,8 +710,8 @@ describe("custom commands and quote lists", () => {
 			expect(await run(general, guild.owner, "ip!empty"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> There's no list named empty.
-					> More Info: <https://interpunct.info/lists>",
+					  "<:error:0> There's no list named empty.
+					> More Info: <https://interpunct.info/lists> ↩",
 					]
 				`);
 		});
@@ -721,7 +721,7 @@ describe("custom commands and quote lists", () => {
 			const dm = t.discord.dmChannelFor(s.member);
 			expect(await run(dm, s.member, "quote")).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>, <:error:0> There's no command \`ip!quote\`. To see the commands, use </help:<id>>.",
+				  "<:error:0> There's no command \`ip!quote\`. To see the commands, use </help:<id>>. ↩",
 				]
 			`);
 		});
@@ -831,10 +831,10 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.guild.owner, "ip!lists list"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, **This server's saved replies**
+					  "**This server's saved replies**
 					- \`ip!gone\`: the role buttons saved as \`nope\`
 					- \`ip!roles\`: the role buttons saved as \`rp\`
-					-# They're added and changed in </savedreplies:<id>>.",
+					-# They're added and changed in </savedreplies:<id>>. ↩",
 					]
 				`);
 		});
@@ -844,20 +844,20 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.guild.owner, "ip!gone"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> There is no saved panel named nope any more. A moderator can delete the command that sends it.",
+					  "<:error:0> There is no saved panel named nope any more. A moderator can delete the command that sends it. ↩",
 					]
 				`);
 			expect(await run(s.general, s.member, "ip!roles"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:member>>, <:error:0> Error displaying a panel: You do not have permission to give people <@&<role:cool>> (@cool). You must have permission to Manage Roles and your highest role must be higher than the role you are trying to give.",
+					  "<:error:0> Error displaying a panel: You do not have permission to give people <@&<role:cool>> (@cool). You must have permission to Manage Roles and your highest role must be higher than the role you are trying to give. ↩",
 					]
 				`);
 			const s2 = await panelGuild({ roleExists: false });
 			expect(await run(s2.general, s2.guild.owner, "ip!roles"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> Error displaying a panel: Role <@&1234567890123456> (@cool) does not exist on this server.",
+					  "<:error:0> Error displaying a panel: Role <@&1234567890123456> (@cool) does not exist on this server. ↩",
 					]
 				`);
 		});

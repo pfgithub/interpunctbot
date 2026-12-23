@@ -87,6 +87,11 @@ export type Response =
 			first: View;
 			visibility: Visibility;
 			work: (show: (view: View) => Promise<void>) => Promise<View>;
+			/**
+			 * text commands only: `work` deletes the command's message, so the answer
+			 * starts with the author's mention instead of replying to it
+			 */
+			commandDeleted?: true;
 	  }
 	/**
 	 * warnings, each its own message with the warning marker, then the answer; on
@@ -150,13 +155,22 @@ export function answerFirst(
  * A long job's message: `first` now, then what `work` shows as it goes (each `show` edits
  * it), then its result. On a button it's the pressed message; on a command a new one,
  * private or public (`visibility`); a text command's is a reply, edited as it goes.
+ * `commandDeleted`: on a text command, `work` deletes the command's message (purge), so
+ * the answer names the author instead of replying to it.
  */
 export function progress(
 	first: View,
 	work: (show: (view: View) => Promise<void>) => Promise<View>,
 	visibility: Visibility = "public",
+	opts: { commandDeleted?: boolean } = {},
 ): Response {
-	return { kind: "progress", first, visibility, work };
+	return {
+		kind: "progress",
+		first,
+		visibility,
+		work,
+		...(opts.commandDeleted && { commandDeleted: true }),
+	};
 }
 
 /**

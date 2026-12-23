@@ -101,13 +101,13 @@ describe("quickrank / rank", () => {
 			);
 		expect(replies).toMatchInlineSnapshot(`
 			[
-			  "quickrank add named → <@<user:member>>, \`ip!quickrank add named\` has a new home. Ranks are set up in one place now: </quickrank:<id>>, then **Add a rank**, or **Edit** on a rank to change its names, emoji, time or what it also gives. Who may give ranks is on the panel too.",
-			  "quickrank add reaction → <@<user:member>>, \`ip!quickrank add reaction\` has a new home. Ranks are set up in one place now: </quickrank:<id>>, then **Add a rank**, or **Edit** on a rank to change its names, emoji, time or what it also gives. Who may give ranks is on the panel too.",
-			  "quickrank add time → <@<user:member>>, \`ip!quickrank add time\` has a new home. Ranks are set up in one place now: </quickrank:<id>>, then **Add a rank**, or **Edit** on a rank to change its names, emoji, time or what it also gives. Who may give ranks is on the panel too.",
-			  "quickrank add provides → <@<user:member>>, \`ip!quickrank add provides\` has a new home. Ranks are set up in one place now: </quickrank:<id>>, then **Add a rank**, or **Edit** on a rank to change its names, emoji, time or what it also gives. Who may give ranks is on the panel too.",
-			  "quickrank set role → <@<user:member>>, \`ip!quickrank set role\` has a new home. Ranks are set up in one place now: </quickrank:<id>>, then **Add a rank**, or **Edit** on a rank to change its names, emoji, time or what it also gives. Who may give ranks is on the panel too.",
-			  "quickrank remove role → <@<user:member>>, \`ip!quickrank remove role\` has a new home. Ranks are set up in one place now: </quickrank:<id>>, then **Add a rank**, or **Edit** on a rank to change its names, emoji, time or what it also gives. Who may give ranks is on the panel too.",
-			  "quickrank list → <@<user:member>>, \`ip!quickrank list\` has a new home. Ranks are set up in one place now: </quickrank:<id>>, then **Add a rank**, or **Edit** on a rank to change its names, emoji, time or what it also gives. Who may give ranks is on the panel too.",
+			  "quickrank add named → \`ip!quickrank add named\` has a new home. Ranks are set up in one place now: </quickrank:<id>>, then **Add a rank**, or **Edit** on a rank to change its names, emoji, time or what it also gives. Who may give ranks is on the panel too.",
+			  "quickrank add reaction → \`ip!quickrank add reaction\` has a new home. Ranks are set up in one place now: </quickrank:<id>>, then **Add a rank**, or **Edit** on a rank to change its names, emoji, time or what it also gives. Who may give ranks is on the panel too.",
+			  "quickrank add time → \`ip!quickrank add time\` has a new home. Ranks are set up in one place now: </quickrank:<id>>, then **Add a rank**, or **Edit** on a rank to change its names, emoji, time or what it also gives. Who may give ranks is on the panel too.",
+			  "quickrank add provides → \`ip!quickrank add provides\` has a new home. Ranks are set up in one place now: </quickrank:<id>>, then **Add a rank**, or **Edit** on a rank to change its names, emoji, time or what it also gives. Who may give ranks is on the panel too.",
+			  "quickrank set role → \`ip!quickrank set role\` has a new home. Ranks are set up in one place now: </quickrank:<id>>, then **Add a rank**, or **Edit** on a rank to change its names, emoji, time or what it also gives. Who may give ranks is on the panel too.",
+			  "quickrank remove role → \`ip!quickrank remove role\` has a new home. Ranks are set up in one place now: </quickrank:<id>>, then **Add a rank**, or **Edit** on a rank to change its names, emoji, time or what it also gives. Who may give ranks is on the panel too.",
+			  "quickrank list → \`ip!quickrank list\` has a new home. Ranks are set up in one place now: </quickrank:<id>>, then **Add a rank**, or **Edit** on a rank to change its names, emoji, time or what it also gives. Who may give ranks is on the panel too.",
 			]
 		`);
 		// nothing was stored
@@ -191,7 +191,7 @@ describe("quickrank / rank", () => {
 		).toMatchInlineSnapshot(`
 			[
 			  "<@<user:member>> got <@&<role:SUB-10>>, from <@<user:owner>>.",
-			  "<@<user:owner>>, <:error:0> Discord didn't let inter·punct give <@&<role:SUB-15>>: move inter·punct's role above it and check it has the **Manage Roles** permission, then give the rank again.",
+			  "<:error:0> Discord didn't let inter·punct give <@&<role:SUB-15>>: move inter·punct's role above it and check it has the **Manage Roles** permission, then give the rank again.",
 			]
 		`);
 		expect(
@@ -210,7 +210,7 @@ describe("quickrank / rank", () => {
 		expect(
 			await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`),
 		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:error:0> Discord didn't let inter·punct give <@&<role:SUB-10>>: move inter·punct's role above it and check it has the **Manage Roles** permission, then give the rank again."`,
+			`"<:error:0> Discord didn't let inter·punct give <@&<role:SUB-10>>: move inter·punct's role above it and check it has the **Manage Roles** permission, then give the rank again."`,
 		);
 		expect(rolesOf(s.guild, s.member)).toEqual([]);
 	});
@@ -235,7 +235,7 @@ describe("quickrank / rank", () => {
 		expect(
 			await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`),
 		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <@<user:member>> has <@&<role:SUB-10>> already."`,
+			`"<@<user:member>> has <@&<role:SUB-10>> already."`,
 		);
 	});
 
@@ -244,7 +244,7 @@ describe("quickrank / rank", () => {
 		await deliver(s, { named: [["sub-10", s.sub10]] });
 		expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> nonsense`))
 			.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:0> There's no rank by that name. See the rank names in \`ip!quickrank\`.
+				"<:error:0> There's no rank by that name. See the rank names in \`ip!quickrank\`.
 
 				More info:
 				- Quickrank: \`ip!help quickrank\` — Let moderators give ranks from a member's message, by name or by a reaction.
@@ -262,7 +262,7 @@ describe("quickrank / rank", () => {
 		expect(
 			await cmd(s, s.member, `ip!rank <@${other.id}> sub-10`),
 		).toMatchInlineSnapshot(
-			`"<@<user:member>>, <:error:0> You need the **Manage Roles** permission or a quickrank role to give ranks."`,
+			`"<:error:0> You need the **Manage Roles** permission or a quickrank role to give ranks."`,
 		);
 		expect(
 			t.discord.callsSince(start, (c) => c.route === ROUTES.putRole),
@@ -278,7 +278,7 @@ describe("quickrank / rank", () => {
 		await deliver(s, { named: [["sub-10", s.sub10]] });
 		expect(await cmd(s, mod, `ip!rank <@${s.member.id}> sub-10`))
 			.toMatchInlineSnapshot(`
-				"<@<user:mod>>, <:error:0> You can't give that role: it isn't below your highest role.
+				"<:error:0> You can't give that role: it isn't below your highest role.
 
 				More info:
 				- Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
@@ -319,7 +319,7 @@ describe("quickrank / rank", () => {
 		await deliver(s, { named: [["sub-10", s.sub10]] });
 		expect(await cmd(s, admin, `ip!rank <@${s.member.id}> sub-10`))
 			.toMatchInlineSnapshot(`
-				"<@<user:admin>>, <:error:0> You can't give that role: it isn't below your highest role.
+				"<:error:0> You can't give that role: it isn't below your highest role.
 
 				More info:
 				- Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
@@ -351,7 +351,7 @@ describe("quickrank / rank", () => {
 		await deliver(s, { named: [["sub-10", s.sub10]] });
 		expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`))
 			.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:0> inter·punct can't give that role: the role must be below inter·punct's highest role.
+				"<:error:0> inter·punct can't give that role: the role must be below inter·punct's highest role.
 
 				More info:
 				- Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
@@ -367,7 +367,7 @@ describe("quickrank / rank", () => {
 		s.guild.updateRole(s.botRole, { position: 1 });
 		expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`))
 			.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:0> inter·punct can't give that role: the role must be below inter·punct's highest role.
+				"<:error:0> inter·punct can't give that role: the role must be below inter·punct's highest role.
 
 				More info:
 				- Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
@@ -948,7 +948,7 @@ describe("quickrank / rank", () => {
 			await deliver(s, { times: [[10, s.sub10]] });
 			expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> subway`))
 				.toMatchInlineSnapshot(`
-					"<@<user:owner>>, <:error:0> Give a number of minutes after sub, like sub-10.
+					"<:error:0> Give a number of minutes after sub, like sub-10.
 
 					More info:
 					- Quickrank: \`ip!help quickrank\` — Let moderators give ranks from a member's message, by name or by a reaction.
@@ -958,16 +958,16 @@ describe("quickrank / rank", () => {
 			expect(
 				await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-30`),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:0> Usage: \`ip!rank <member> <ranks>\` (<https://interpunct.info/help/quickrank/rank>)"`,
+				`"<:error:0> Usage: \`ip!rank <member> <ranks>\` (<https://interpunct.info/help/quickrank/rank>)"`,
 			);
 			expect(
 				await cmd(s, s.owner, `ip!rank <@${s.member.id}>`),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:0> Usage: \`ip!rank <member> <ranks>\` (<https://interpunct.info/help/quickrank/rank>)"`,
+				`"<:error:0> Usage: \`ip!rank <member> <ranks>\` (<https://interpunct.info/help/quickrank/rank>)"`,
 			);
 			expect(await cmd(s, s.owner, "ip!rank nobody sub-5"))
 				.toMatchInlineSnapshot(`
-					"<@<user:owner>>, <:error:0> This needs a user. Type @ and pick them, or use their user ID.
+					"<:error:0> This needs a user. Type @ and pick them, or use their user ID.
 					Usage: \`ip!rank <member> <ranks>\`
 					For example: \`ip!rank @member gold pot\`
 					[Help: rank](<https://interpunct.info/help/quickrank/rank>)"
@@ -995,7 +995,7 @@ describe("quickrank / rank", () => {
 			expect(
 				await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-30`),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:0> Usage: \`ip!rank <member> <ranks>\` (<https://interpunct.info/help/quickrank/rank>)"`,
+				`"<:error:0> Usage: \`ip!rank <member> <ranks>\` (<https://interpunct.info/help/quickrank/rank>)"`,
 			);
 			expect(rolesOf(s.guild, s.member)).toEqual([]);
 		});
@@ -1011,7 +1011,7 @@ describe("quickrank / rank", () => {
 			s.guild.roles.splice(s.guild.roles.indexOf(gone), 1);
 			expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> gone`))
 				.toMatchInlineSnapshot(`
-					"<@<user:owner>>, <:error:0> One of the roles that rank gives was deleted. Delete the rank in \`ip!quickrank\` (Edit, then Delete this rank) and add it again with the new role.
+					"<:error:0> One of the roles that rank gives was deleted. Delete the rank in \`ip!quickrank\` (Edit, then Delete this rank) and add it again with the new role.
 
 					More info:
 					- Quickrank: \`ip!help quickrank\` — Let moderators give ranks from a member's message, by name or by a reaction.
@@ -1029,7 +1029,7 @@ describe("quickrank / rank", () => {
 			const start = t.discord.mark();
 			expect(await cmd(s, s.owner, `ip!rank <@${stranger.id}> sub-10`))
 				.toMatchInlineSnapshot(`
-					"<@<user:owner>>, <:error:0> Couldn't find that member on this server.
+					"<:error:0> Couldn't find that member on this server.
 
 					More info:
 					- Quickrank: \`ip!help quickrank\` — Let moderators give ranks from a member's message, by name or by a reaction.
@@ -1050,7 +1050,7 @@ describe("quickrank / rank", () => {
 				after: start,
 			});
 			expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-				`"<@<user:dmuser>>, <:error:0> You can only use \`ip!rank\` in a server, not in DMs."`,
+				`"<:error:0> You can only use \`ip!rank\` in a server, not in DMs."`,
 			);
 		});
 	});

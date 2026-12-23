@@ -2,13 +2,13 @@
 
 exports[`channel management > purge: more > the count must be a whole number > ip!purge -3 1`] = `
 [
-  "<@<user:owner>>, <:error:0> The count must be at least 1.",
+  "<:error:0> The count must be at least 1.",
 ]
 `;
 
 exports[`channel management > purge: more > the count must be a whole number > ip!purge 1`] = `
 [
-  "<@<user:owner>>, <:error:0> The message count is missing.
+  "<:error:0> The message count is missing.
 This needs a number, written with digits, like 25.
 Usage: \`ip!purge <message count> [member] [bots] [contains text]\`
 For example: \`ip!purge 4\`
@@ -18,13 +18,13 @@ For example: \`ip!purge 4\`
 
 exports[`channel management > purge: more > the count must be a whole number > ip!purge 1.5 1`] = `
 [
-  "<@<user:owner>>, <:error:0> The count must be a whole number.",
+  "<:error:0> The count must be a whole number.",
 ]
 `;
 
 exports[`channel management > purge: more > the count must be a whole number > ip!purge 3 4 1`] = `
 [
-  "<@<user:owner>>, <:error:0> "4" isn't understood here. If it's meant for contains, write contains before it.
+  "<:error:0> "4" isn't understood here. If it's meant for contains, write contains before it.
 Usage: \`ip!purge <message count> [member] [bots] [contains text]\`
 For example: \`ip!purge 4\`
 [Help: purge](<https://interpunct.info/help/channels/purge>)",
@@ -33,7 +33,7 @@ For example: \`ip!purge 4\`
 
 exports[`channel management > purge: more > the count must be a whole number > ip!purge many 1`] = `
 [
-  "<@<user:owner>>, <:error:0> This needs a number, written with digits, like 25.
+  "<:error:0> This needs a number, written with digits, like 25.
 Usage: \`ip!purge <message count> [member] [bots] [contains text]\`
 For example: \`ip!purge 4\`
 [Help: purge](<https://interpunct.info/help/channels/purge>)",
@@ -137,110 +137,109 @@ exports[`channel management > registers /purge, /slowmode and /spoiler with thes
 
 exports[`channel management > removed and renamed commands > each notice > ip!channels spacing dash 1`] = `
 [
-  "<@<user:member>>, \`ip!channels spacing\` isn't a command anymore. Discord doesn't let bots put spaces in channel names.",
+  "\`ip!channels spacing\` isn't a command anymore. Discord doesn't let bots put spaces in channel names.",
 ]
 `;
 
 exports[`channel management > removed and renamed commands > each notice > ip!help2 1`] = `
 [
-  "<@<user:member>>, \`ip!help2\` has a new home. Use \`ip!inertmenu\`.",
+  "\`ip!help2\` has a new home. Use \`ip!inertmenu\`.",
 ]
 `;
 
 exports[`channel management > removed and renamed commands > each notice > ip!listroles 1`] = `
 [
-  "<@<user:member>>, \`ip!listRoles\` isn't a command anymore. To see a role's ID, turn on Developer Mode in Discord's settings (Advanced), then right-click the role in Server Settings → Roles and choose Copy Role ID.",
+  "\`ip!listRoles\` isn't a command anymore. To see a role's ID, turn on Developer Mode in Discord's settings (Advanced), then right-click the role in Server Settings → Roles and choose Copy Role ID.",
 ]
 `;
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings autospacechannels 1`] = `
 [
-  "<@<user:member>>, \`ip!settings autospaceChannels\` isn't a command anymore. Discord doesn't let bots put spaces in channel names.",
+  "\`ip!settings autospaceChannels\` isn't a command anymore. Discord doesn't let bots put spaces in channel names.",
 ]
 `;
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings discmoji 1`] = `
 [
-  "<@<user:member>>, \`ip!settings discmoji\` has a new home. Use </emoji:<id>> to choose who can use an emoji.",
+  "\`ip!settings discmoji\` has a new home. Use </emoji:<id>> to choose who can use an emoji.",
 ]
 `;
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings events 1`] = `
 [
-  "<@<user:member>>, \`ip!settings events\` has a new home. Use </welcome:<id>>.",
+  "\`ip!settings events\` has a new home. Use </welcome:<id>>.",
 ]
 `;
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings listroles 1`] = `
 [
-  "<@<user:member>>, \`ip!settings listroles\` isn't a command anymore. To see a role's ID, turn on Developer Mode in Discord's settings (Advanced), then right-click the role in Server Settings → Roles and choose Copy Role ID.",
+  "\`ip!settings listroles\` isn't a command anymore. To see a role's ID, turn on Developer Mode in Discord's settings (Advanced), then right-click the role in Server Settings → Roles and choose Copy Role ID.",
 ]
 `;
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings lists 1`] = `
 [
-  "<@<user:member>>, \`ip!settings lists\` has a new home. Use </savedreplies:<id>>, then **Add a quote list**, to make a quote list.",
+  "\`ip!settings lists\` has a new home. Use </savedreplies:<id>>, then **Add a quote list**, to make a quote list.",
 ]
 `;
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings namescreening 1`] = `
 [
-  "<@<user:member>>, \`ip!settings nameScreening\` has a new home. Use </autoban:<id>>.",
+  "\`ip!settings nameScreening\` has a new home. Use </autoban:<id>>.",
 ]
 `;
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings permreplacements 1`] = `
 [
-  "<@<user:member>>, \`ip!settings permreplacements\` isn't a command anymore. It was never finished.",
+  "\`ip!settings permreplacements\` isn't a command anymore. It was never finished.",
 ]
 `;
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings prefix ! 1`] = `
 [
-  "<@<user:member>>, \`ip!settings prefix\` has a new home. Open </settings:<id>>, then **General**.",
+  "\`ip!settings prefix\` has a new home. Open </settings:<id>>, then **General**.",
 ]
 `;
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings rankmoji 1`] = `
 [
-  "<@<user:member>>, \`ip!settings rankmoji\` has a new home. Use </quickrank:<id>>, then **Edit** on a rank, to set its emoji.",
+  "\`ip!settings rankmoji\` has a new home. Use </quickrank:<id>>, then **Edit** on a rank, to set its emoji.",
 ]
 `;
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings speedrun 1`] = `
 [
-  "<@<user:member>>, \`ip!settings speedrun\` has a new home. Use </speedrun-setup:<id>>, then **Choose a game**.",
+  "\`ip!settings speedrun\` has a new home. Use </speedrun-setup:<id>>, then **Choose a game**.",
 ]
 `;
 
 exports[`channel management > removed and renamed commands > each notice > ip!spyfall 1`] = `
 [
-  "<@<user:member>>, \`ip!spyfall\` isn't a command anymore. Use </play:<id>> for inter·punct's games.",
+  "\`ip!spyfall\` isn't a command anymore. Use </play:<id>> for inter·punct's games.",
 ]
 `;
 
 exports[`channel management > removed and renamed commands > each notice > ip!vote should we? 1`] = `
 [
-  "<@<user:member>>, \`ip!vote\` isn't a command anymore. Discord has polls of its own: press the + next to the message box, then Create Poll.",
+  "\`ip!vote\` isn't a command anymore. Discord has polls of its own: press the + next to the message box, then Create Poll.",
 ]
 `;
 
 exports[`channel management > removed and renamed commands > help pages > ip!help channels spacing 1`] = `
 [
-  "<@<user:member>>, \`ip!channels spacing\` isn't a command anymore. Discord doesn't let bots put spaces in channel names.",
+  "\`ip!channels spacing\` isn't a command anymore. Discord doesn't let bots put spaces in channel names.",
 ]
 `;
 
 exports[`channel management > removed and renamed commands > help pages > ip!help listroles 1`] = `
 [
-  "<@<user:member>>, \`ip!listRoles\` isn't a command anymore. To see a role's ID, turn on Developer Mode in Discord's settings (Advanced), then right-click the role in Server Settings → Roles and choose Copy Role ID.",
+  "\`ip!listRoles\` isn't a command anymore. To see a role's ID, turn on Developer Mode in Discord's settings (Advanced), then right-click the role in Server Settings → Roles and choose Copy Role ID.",
 ]
 `;
 
 exports[`channel management > removed and renamed commands > help pages > ip!help spoiler 1`] = `
 [
-  "<@<user:member>>, 
-### spoiler
+  "### spoiler
 Usage: \`ip!spoiler [text]\`
 Permissions: inter·punct needs Manage Messages.
 
@@ -255,19 +254,19 @@ Post an image or file as a spoiler.
 
 exports[`channel management > send: more > the old names sendmsg and channels sendMany say where they went, and send nothing > ip!channels sendMany #other hi 1`] = `
 [
-  "<@<user:owner>>, \`ip!channels sendMany\` has a new home. Use </send:<id>>: it opens a form for the message and the channels.",
+  "\`ip!channels sendMany\` has a new home. Use </send:<id>>: it opens a form for the message and the channels.",
 ]
 `;
 
 exports[`channel management > send: more > the old names sendmsg and channels sendMany say where they went, and send nothing > ip!sendmsg 1`] = `
 [
-  "<@<user:owner>>, \`ip!sendmsg\` has a new home. Use </send:<id>>: it opens a form for the message and the channels.",
+  "\`ip!sendmsg\` has a new home. Use </send:<id>>: it opens a form for the message and the channels.",
 ]
 `;
 
 exports[`channel management > slowmode: more > argument errors 1`] = `
 [
-  "<@<user:owner>>, <:error:0> This needs a length of time, like 10s, 5m or 1h.
+  "<:error:0> This needs a length of time, like 10s, 5m or 1h.
 Usage: \`ip!slowmode <time> [channel]\`
 For example: \`ip!slowmode 45 minutes\`
 [Help: slowmode](<https://interpunct.info/help/channels/slowmode>)",
@@ -276,7 +275,7 @@ For example: \`ip!slowmode 45 minutes\`
 
 exports[`channel management > slowmode: more > argument errors 2`] = `
 [
-  "<@<user:owner>>, <:error:0> This needs a length of time, like 10s, 5m or 1h.
+  "<:error:0> This needs a length of time, like 10s, 5m or 1h.
 Usage: \`ip!slowmode <time> [channel]\`
 For example: \`ip!slowmode 45 minutes\`
 [Help: slowmode](<https://interpunct.info/help/channels/slowmode>)",
@@ -285,13 +284,13 @@ For example: \`ip!slowmode 45 minutes\`
 
 exports[`channel management > slowmode: more > argument errors 3`] = `
 [
-  "<@<user:owner>>, <:success:0> Slowmode in <#<channel:general>> is 5 seconds now.",
+  "<:success:0> Slowmode in <#<channel:general>> is 5 seconds now.",
 ]
 `;
 
 exports[`channel management > slowmode: more > argument errors 4`] = `
 [
-  "<@<user:owner>>, \`ip!slowmode set\` has a new home. Use </slowmode:<id>> in the channel, with the time.",
+  "\`ip!slowmode set\` has a new home. Use </slowmode:<id>> in the channel, with the time.",
 ]
 `;
 

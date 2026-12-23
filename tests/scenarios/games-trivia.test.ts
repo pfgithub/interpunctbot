@@ -215,7 +215,7 @@ describe("trivia", () => {
 				after: start,
 			});
 			expect(t.discord.redact(call.body.content)).toMatchInlineSnapshot(
-				`"<@<user:alice>>, <:error:0> Couldn't get a trivia question right now. Try again in a few seconds."`,
+				`"<:error:0> Couldn't get a trivia question right now. Try again in a few seconds."`,
 			);
 			expect(
 				await t.bot.query(

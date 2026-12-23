@@ -2,9 +2,11 @@
 // name that matches), and running it (runTextCommand). src/bot/dispatcher.ts calls these
 // for every message.
 //
-// An answer is a reply in the channel that starts with the
-// author's mention, which pings them (and the bot reacts to their message) only when the
-// reply wouldn't be noticed otherwise; errors follow the guild's `commandErrors` setting.
+// An answer is a Discord reply to the command's message, which pings the author (and the
+// bot reacts to their message) only when the reply wouldn't be noticed otherwise; where it
+// can't be a reply (the command's message is deleted first, or the bot can't Read Message
+// History) it starts with the author's mention instead. Errors follow the guild's
+// `commandErrors` setting.
 
 import { MAX_CONTENT } from "./limits";
 import { splitParts } from "./text-tree";
@@ -23,7 +25,7 @@ import { createCtx, type Attachment, type Ctx, type Runtime } from "./context";
 import { missingArgument, usageErrorText } from "./docs/command-docs";
 import { MARKERS, createErrorCode, thrownErrorText } from "./errors";
 import { logger } from "../../observability/log";
-import { Text, concatText, raw, splitText } from "./markup";
+import { Text, concatText, mergePings, splitText } from "./markup";
 import type { Catalog } from "./i18n";
 import { isLayout, prefixView, type View } from "./view";
 import { checkRequires } from "./requires";
@@ -331,14 +333,16 @@ class TextReplies {
 					? await this.asIs(r.message)
 					: r.tone
 						? await this.marked(r.tone, r.message)
-						: await this.reply(
-								"",
-								r.message,
-								this.msg.shouldAlert(),
-							);
+						: (
+								await this.reply(
+									"",
+									r.message,
+									this.msg.shouldAlert(),
+								)
+							).ids;
 				await r.onSent?.({
 					channelId: this.msg.channelId,
-					// reply always sends at least the `<@author>,` part
+					// a reply always sends at least one message
 					messageId: sent[0]!,
 				});
 				if (r.deleteAfterMs !== undefined) {
@@ -375,14 +379,15 @@ class TextReplies {
 				await this.send(r.answer);
 				return await r.rest();
 			case "progress": {
-				const [id] = await this.reply("", r.first, false);
+				const { ids, lead } = await this.reply("", r.first, false, {
+					mention: r.commandDeleted,
+				});
 				// what reply put before the first message's text, kept on each edit
-				const prefix = new Text(`<@${this.msg.authorId}>, `);
 				const edit = (v: View) =>
 					this.runtime.discord.edit(
 						this.msg.channelId,
-						id!, // reply always sends at least the `<@author>,` part
-						prefixView(v, prefix),
+						ids[0]!, // a reply always sends at least one message
+						lead ? prefixView(v, lead) : v,
 					);
 				return await edit(await r.work(edit));
 			}
@@ -393,43 +398,65 @@ class TextReplies {
 	}
 
 	/**
-	 * `<@author>, <marker> text`, split at newlines when it's too long. A layout
-	 * gets the same prefix in its first text block and isn't split (its text is limited).
-	 * `alert`: whether it pings the author. Returns the ids of the messages sent.
+	 * Whether the bot can reply to the command's message here: replying needs Read Message
+	 * History (unknown permissions: assumed, and the facade posts without the reply if not).
+	 */
+	private canReply(): boolean {
+		if (!this.ctx.guild) return true;
+		const perms = this.runtime.guilds.botPermissionsFor(this.msg.channelId);
+		return (
+			perms === undefined ||
+			(perms & P.ReadMessageHistory) === P.ReadMessageHistory
+		);
+	}
+
+	/**
+	 * `<marker> text` as a Discord reply to the command's message, which pings the author
+	 * when `alert`; split at newlines when it's too long. A layout gets the marker in its
+	 * first text block and isn't split (its text is limited).
+	 *
+	 * Where a reply can't tie the answer to the command (`mention`: the command's message is
+	 * deleted before the answer; the view replies to another message; or the bot can't Read
+	 * Message History), the answer starts with the author's mention instead, which pings
+	 * them when `alert`. Returns the ids of the messages sent, and that start (`lead`) if
+	 * there is one.
 	 */
 	private async reply(
 		marker: string,
 		m: View,
 		alert: boolean,
-	): Promise<MessageId[]> {
-		if (isLayout(m)) {
-			const prefix = new Text(
-				`<@${this.msg.authorId}>, ${spaced(marker)}`,
-				{
-					users: alert ? [this.msg.authorId] : [],
+		opts: { mention?: boolean } = {},
+	): Promise<{ ids: MessageId[]; lead: Text | undefined }> {
+		const author = this.msg.authorId;
+		const elsewhere = m.replyTo !== undefined && m.replyTo !== this.msg.id;
+		const mentioned =
+			opts.mention === true || elsewhere || !this.canReply();
+		const lead = mentioned
+			? new Text(`<@${author}>, ${spaced(marker)}`, {
+					users: alert ? [author] : [],
 					roles: [],
 					everyone: false,
-				},
-			);
-			const sent = await this.runtime.discord.send(
-				this.msg.channelId,
-				prefixView(m, prefix),
-			);
-			return [sent.id];
+				})
+			: marker
+				? new Text(spaced(marker))
+				: undefined;
+		const replying = mentioned
+			? {}
+			: {
+					replyTo: this.msg.id,
+					replyPing: alert || m.replyPing === true,
+				};
+		if (isLayout(m)) {
+			const sent = await this.runtime.discord.send(this.msg.channelId, {
+				...(lead ? prefixView(m, lead) : m),
+				...replying,
+			});
+			return { ids: [sent.id], lead };
 		}
 		const text = m.text ?? new Text("");
-		const pings = {
-			...text.pings,
-			users: alert
-				? [...text.pings.users, this.msg.authorId]
-				: text.pings.users,
-		};
+		const pings = lead ? mergePings(text.pings, lead.pings) : text.pings;
 		const parts = splitText(
-			concatText(
-				// eslint-disable-next-line local/no-unlocalized-text -- the author's mention before the reply
-				raw(`<@${this.msg.authorId}>, ${spaced(marker)}`),
-				text,
-			),
+			lead ? concatText(lead, text) : text,
 			MAX_CONTENT,
 		);
 		const ids: MessageId[] = [];
@@ -438,12 +465,12 @@ class TextReplies {
 			const sent = await this.runtime.discord.send(
 				this.msg.channelId,
 				i === 0
-					? { ...m, text: new Text(part.node, pings) }
+					? { ...m, ...replying, text: new Text(part.node, pings) }
 					: { text: new Text(part.node, pings), silent: m.silent },
 			);
 			ids.push(sent.id);
 		}
-		return ids;
+		return { ids, lead };
 	}
 
 	/**
@@ -527,6 +554,7 @@ class TextReplies {
 		const externalEmoji =
 			perms === undefined ||
 			(perms & P.UseExternalEmojis) === P.UseExternalEmojis;
-		return await this.reply(externalEmoji ? emoji : fallback, m, alert);
+		return (await this.reply(externalEmoji ? emoji : fallback, m, alert))
+			.ids;
 	}
 }

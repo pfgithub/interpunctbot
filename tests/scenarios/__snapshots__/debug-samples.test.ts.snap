@@ -52,11 +52,11 @@ exports[`debug samples > spooky, inertmenu and their buttons 1`] = `
 `;
 
 exports[`debug samples > with fun turned off 1`] = `
-ip!spooky="<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
-ip!inertmenu="<@<user:alice>>, <:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
+ip!spooky="<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
+ip!inertmenu="<:error:0> Fun commands and games are turned off on this server. A server admin can turn them on in </settings:<id>> → General."
 `;
 
 exports[`debug samples > with words after the name 1`] = `
-ip!spooky extra words="<@<user:alice>>, <:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!spooky\`"
-ip!inertmenu extra words="<@<user:alice>>, <:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!inertmenu\`"
+ip!spooky extra words="<:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!spooky\`"
+ip!inertmenu extra words="<:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!inertmenu\`"
 `;
