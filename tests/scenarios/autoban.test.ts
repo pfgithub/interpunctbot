@@ -74,6 +74,14 @@ describe("autoban", () => {
 		replyTo(t.discord, s.channel, user, text);
 
 	/** A server whose guilds row starts with these columns (set before the bot sees it). */
+	/** Calls that change something in this server (other test files share the bot). */
+	const changesIn =
+		(guild: { id: string; channels: { id: string }[] }) =>
+		(c: { method: string; path: string; params: Record<string, string> }) =>
+			c.method !== "GET" &&
+			(c.path.includes(guild.id) ||
+				guild.channels.some((ch) => ch.id === c.params.channel));
+
 	async function seeded(columns: Record<string, string>) {
 		const guild = t.discord.createGuild();
 		const channel = guild.addChannel("general");
@@ -318,9 +326,7 @@ describe("autoban", () => {
 		const start = t.discord.mark();
 		s.guild.addMember(t.discord.createUser("normal person"));
 		await sleep(500);
-		expect(t.discord.callsSince(start, (c) => c.method !== "GET")).toEqual(
-			[],
-		);
+		expect(t.discord.callsSince(start, changesIn(s.guild))).toEqual([]);
 	});
 
 	it("a member whose role is above the bot's: no ban attempt", async () => {
@@ -329,9 +335,7 @@ describe("autoban", () => {
 		const start = t.discord.mark();
 		s.guild.addMember(t.discord.createUser("twitch.tv mod"), [high]);
 		await sleep(500);
-		expect(t.discord.callsSince(start, (c) => c.method !== "GET")).toEqual(
-			[],
-		);
+		expect(t.discord.callsSince(start, changesIn(s.guild))).toEqual([]);
 	});
 
 	it("without Ban Members at join time: no ban attempt", async () => {
@@ -344,9 +348,7 @@ describe("autoban", () => {
 		const start = t.discord.mark();
 		s.guild.addMember(t.discord.createUser("twitch.tv/spam"));
 		await sleep(500);
-		expect(t.discord.callsSince(start, (c) => c.method !== "GET")).toEqual(
-			[],
-		);
+		expect(t.discord.callsSince(start, changesIn(s.guild))).toEqual([]);
 	});
 	async function removeAll(guildId: string) {
 		await t.bot.query(`update guilds set autoban = ? where id = ?`, [

@@ -247,7 +247,6 @@ Discord's phone app can't mark a picture as a spoiler, so this does it for you.
 - In the text form, attach one file to your command and add text if you like. <@<user:bot>> deletes your message and posts "@you sent a spoiler:" with your text and the file, both hidden as spoilers. It needs Manage Messages in the channel for this.
 
 Both keep the file's alt text.
-
 **you**: ip!spoiler secret",
 ]
 `;

@@ -8,14 +8,14 @@ exports[`demo flows > story-autoban.json (after) 1`] = `
 inter·punct (only admin, edited, admin used /autoban):
   ## 🚫 Autoban
   -# inter·punct bans anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. inter·punct's role must be above theirs.
+  🗑️ Removed \`nitro\`.
   **2 words:** \`discord.gg\` · \`free nitro\`
   -# Bans aren't announced anywhere yet. Choose a channel, like a channel for moderators, and inter·punct says who it banned there, with **Unban**.
   [‹ All settings]
+  [↩️ Undo]
   ⟨select: Remove words⟩
   [➕ Add words]
-  ⟨select: Channel where bans are announced⟩
-inter·punct (only admin, admin used a component):
-  Added \`discord.gg\`, \`free nitro\`, and \`nitro\`."
+  ⟨select: Channel where bans are announced⟩"
 `;
 
 exports[`demo flows > story-autoban-join.json (after) 1`] = `
@@ -26,14 +26,13 @@ exports[`demo flows > story-autoban-join.json (after) 1`] = `
 inter·punct (only admin, edited, admin used /autoban):
   ## 🚫 Autoban
   -# inter·punct bans anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. inter·punct's role must be above theirs.
+  Added \`nitro\`.
   **1 word:** \`nitro\`
   -# Bans aren't announced anywhere yet. Choose a channel, like a channel for moderators, and inter·punct says who it banned there, with **Unban**.
   [‹ All settings]
   ⟨select: Remove words⟩
   [➕ Add words]
   ⟨select: Channel where bans are announced⟩
-inter·punct (only admin, admin used a component):
-  Added \`nitro\`.
 inter·punct (only admin, edited, admin used /autoban):
   ## 🚫 Autoban
   -# inter·punct bans anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. inter·punct's role must be above theirs.
@@ -44,11 +43,14 @@ inter·punct (only admin, edited, admin used /autoban):
   [➕ Add words]
   ⟨select: Channel where bans are announced⟩
 inter·punct:
-  🚫 Banned **free nitro giveaway** (@free nitro giveaway) when they joined: their name has “nitro”.
-  -# Account created <time>
-  [Unban]
+  🚫 Banned **free nitro giveaway** (@free nitro giveaway) when they joined. Their name has “nitro”.
+  -# Account created <time> · ID <user:free nitro giveaway>
+  [Unban] ⟨⋯ [➖ Remove “nitro” from autoban] [🚫 Autoban settings]⟩
 inter·punct (edited):
-  @admin unbanned @Nitro Sam. They can join again with an invite."
+  🚫 Banned **Nitro Sam** (@Nitro Sam) when they joined. Their name has “nitro”.
+  -# Account created <time> · ID <user:Nitro Sam>
+  -# Unbanned by @admin <time>. They can join again with an invite.
+  [Ban again] ⟨⋯ [➖ Remove “nitro” from autoban] [🚫 Autoban settings]⟩"
 `;
 
 exports[`demo flows > story-autodelete.json (after) 1`] = `
@@ -83,22 +85,21 @@ inter·punct (only admin, edited, admin used /autodelete):
 inter·punct (only admin, admin used /settings):
   ## inter·punct settings
   -# For Demo server. Each one's own command opens it too, like /quickrank.
+  **Needs fixing**
+  🗑️ **Autodelete**
+  -# 1 rule · ⚠️ 1 needs fixing
   👋 **Welcome and goodbye**
-  -# Welcome: off · Goodbye: off
+  -# Welcome: not set up · Goodbye: not set up
   🎫 **Tickets**
   -# Off
   ⭐ **Quickrank**
   -# No ranks yet.
-  🗑️ **Autodelete**
-  -# 1 rule · ⚠️ 1 needs fixing
   📌 **Pinned at the bottom**
   -# None yet.
   🚫 **Autoban**
   -# Off
   💬 **Saved replies**
   -# None yet.
-  🔘 **Role buttons**
-  -# Post a message with buttons members press to get roles. To change one: Apps → Edit role buttons on it.
   🏁 **Speedrun**
   -# Off
   ⚙️ **General**
@@ -111,14 +112,14 @@ inter·punct (only admin, admin used /settings):
   [→]
   [→]
   [→]
-  [→]
+  [🔘 Role buttons]
   [→]
 inter·punct (only admin, admin used /autodelete):
   ## 🗑️ Autodelete
   -# 1 rule · ⚠️ 1 needs fixing
   #clips · after 1 minute
   -# Every message
-  ⚠️ Can't delete messages in #clips: give @inter·punct **Manage Messages** there
+  ⚠️ Can't delete messages in #clips. Give @inter·punct **Manage Messages** there
   [‹ All settings]
   [Edit]
   [➕ Add a rule]
@@ -160,7 +161,7 @@ inter·punct (only admin, edited, admin used /autodelete):
   ## 📣 Publish announcements
   -# Every new message in these announcement channels is published to the servers that follow them, the moment it's sent. Messages someone published already are skipped.
   Published: #updates
-  ⚠️ Can't publish others' messages in #updates: give @inter·punct **Manage Messages** there
+  ⚠️ Can't publish others' messages in #updates. Give @inter·punct **Manage Messages** there
   [‹ Back]
   ⟨select: Choose announcement channels⟩
 
@@ -195,8 +196,8 @@ inter·punct (only admin, edited, admin used /ticket):
   **Transcripts**
   -# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both.
   -# Or make a new one that only your staff can see.
+  [collapsible: When tickets close]
   **Close tickets nobody writes in**
-  **When a ticket closes**
   **Welcome message**
   -# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”
   **Question before it opens**
@@ -211,7 +212,7 @@ inter·punct (only admin, edited, admin used /ticket):
   ⟨select: Only staff close tickets, nobody is told⟩
   [Edit]
   [Edit]
-  [📮 Post the button] [Open a test ticket] [Turn tickets off]
+  [📮 Post the button] [Open a test ticket] ⟨⋯ [Turn tickets off]⟩
 member:
   ip!purge 5
 inter·punct:
@@ -243,8 +244,8 @@ inter·punct (only admin, admin used /ticket):
   **Transcripts**
   -# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both.
   -# Or make a new one that only your staff can see.
+  [collapsible: When tickets close]
   **Close tickets nobody writes in**
-  **When a ticket closes**
   **Welcome message**
   -# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”
   **Question before it opens**
@@ -259,7 +260,7 @@ inter·punct (only admin, admin used /ticket):
   ⟨select: Only staff close tickets, nobody is told⟩
   [Edit]
   [Edit]
-  [📮 Post the button] [Open a test ticket] [Turn tickets off]
+  [📮 Post the button] [Open a test ticket] ⟨⋯ [Turn tickets off]⟩
 inter·punct (only admin, edited, admin used a component):
   Tickets are off.
 
@@ -277,15 +278,11 @@ inter·punct (only owner, edited, owner used /quickrank):
   -# 1 rank
   @Verified · \`verified\`
   **Who can give ranks**
-  -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
-  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or \`/rank\`.
-  **Add many ranks at once**
-  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
-  [‹ All settings]
+  -# Members with Manage Roles can give the ranks below their highest role. Members with one of these roles can give every rank.
+  -# To give a rank, react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or use /rank.
+  [‹ All settings] [➕ Add a rank]
   [Edit]
   ⟨select: Only members with Manage Roles⟩
-  [➕ Add a rank]
-  ⟨select: Choose roles⟩
 inter·punct (only admin, edited, admin used /ticket):
   ## 🎫 Tickets
   -# Ready: members open tickets with [the button](https://discord.com/channels/<guild:Gaming>/<channel:help-desk>/<id>) in #help-desk.
@@ -296,8 +293,8 @@ inter·punct (only admin, edited, admin used /ticket):
   **Transcripts**
   -# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both.
   -# Or make a new one that only your staff can see.
+  [collapsible: When tickets close]
   **Close tickets nobody writes in**
-  **When a ticket closes**
   **Welcome message** ✨
   > ## 🎫 Thanks for reaching out, {Name}!
   > Hi {Mention}, a staff member will be with you soon. While you wait:
@@ -316,7 +313,7 @@ inter·punct (only admin, edited, admin used /ticket):
   ⟨select: Only staff close tickets, nobody is told⟩
   [Edit]
   [Edit]
-  [📮 Change the button] [Open a test ticket] [Turn tickets off]
+  [📮 Change the button] [Open a test ticket] ⟨⋯ [Turn tickets off]⟩
 inter·punct:
   ## 📣 Game night on Friday
   Voice opens at 8 PM. Bring a friend!
@@ -327,13 +324,15 @@ inter·punct (only admin, admin used a component):
 #help
 inter·punct (only admin, edited, admin used /savedreplies):
   ## 💬 Saved replies
-  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or right-click their message: Apps → Answer with saved reply.
   **\`ip!rules\`** ✨
   > ## 📜 Server rules
   > 1. Be kind to everyone
   > 2. No spam or ads
   > 3. Keep each topic in its channel
   > …
+  [collapsible: How members use them]
+  Anyone can type one after the prefix, like \`ip!rules\`. To answer someone with one, reply to their message with it, or right-click their message (on a phone, hold it), then **Apps** → **Answer with saved reply**.
+  To save a good answer you already wrote, right-click it (on a phone, hold it), then **Apps** → **Save as reply**.
   [‹ All settings]
   [Edit]
   [➕ Add a reply] [📜 Add a quote list]
@@ -357,9 +356,9 @@ inter·punct (only member, edited, member used a component):
 
 #roles
 inter·punct (only admin, edited, admin used /rolebuttons):
-  ## 🔘 A message with buttons
-  -# Posted in #roles: **Save** changes it there. Press a button to change it.
-  -# ✨ A design from the website: it shows in full once posted.
+  ## 🔘 Role buttons
+  -# Posted in #roles. **Save** changes it there. Press a button to change it.
+  -# ✨ A design from the website. It shows in full once posted.
   ## 🎮 Pick your games
   Press a game to see its chanels, and press it again to leave them.
   [Minecraft] [Valorant] [🔗 Game nights]
@@ -373,7 +372,7 @@ inter·punct (edited):
   Press a game to see its channels, and press it again to leave them.
   [Minecraft] [Valorant] [Game nights](<https://example.com/game-nights>)
 inter·punct (only admin, admin used a component):
-  :success: Edited!
+  :success: Message edited.
   [Go to message](<https://discord.com/channels/<guild:Gaming>/<channel:roles>/<id>>)
 inter·punct (only member, member used a component):
   You have @Minecraft now. Press the button again to take it off.
@@ -388,22 +387,23 @@ inter·punct (edited):
   [🗑️ Close]
   ⟨select: 🏅 Give the member a rank⟩
 inter·punct (only admin, admin used a component):
-  :success: Edited!
+  :success: Message edited.
   [Go to message](<https://discord.com/channels/<guild:Gaming>/<channel:ticket-user:member>/<id>>)"
 `;
 
 exports[`demo flows > story-fancy-welcome.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /welcome):
+  ## 👋 Welcome and goodbye
+  -# A message posted when someone joins the server, and another when someone leaves.
   👋 Welcome · #welcome
   -# ✨ Welcome to Gaming, @inter·punct! …
-  🚪 Goodbye · Off
+  🚪 Goodbye · Not set up
   -# Nothing is posted when someone leaves.
   [‹ All settings]
   [Edit]
-  [Turn off]
+  [Turn off] [Preview]
   [Edit]
-  [Preview welcome] [Preview goodbye](off)
 
 #welcome
 inter·punct (edited):
@@ -414,7 +414,7 @@ inter·punct (edited):
   3. Say hi in #general
   [Server guide](<https://interpunct.info>)
 inter·punct (only admin, admin used a component):
-  :success: Saved: the welcome message is posted in #welcome when someone joins. This one is changed too.
+  :success: Saved. The welcome message is posted in #welcome when someone joins. This one is changed too.
 inter·punct:
   ## Welcome to Gaming, @sam!
   Glad you're here, **sam**. Three things to do first:
@@ -575,7 +575,7 @@ exports[`demo flows > story-help.json (after) 1`] = `
 inter·punct (only owner, edited, owner used /help):
   ## Games
   @inter·punct has games your members play right in a channel. Most are for two players: one member starts a game, and someone else joins it.
-  ### How to play
+  [collapsible: How to play / The games and their text commands / Turning games off / Common problems]
   1. Use /play. Pick a game, and who to play against if you want someone in particular, then press Start.
   2. @inter·punct posts the game in the channel with Join and Cancel buttons. If you picked someone, only they can join, and they get a ping.
   3. Take turns pressing the buttons on the board. The game says whose turn it is, and in small print what a press does. Only the player whose turn it is can move, but either player can give up at any time from the ⋯ menu.
@@ -584,19 +584,16 @@ inter·punct (only owner, edited, owner used /help):
   To challenge someone straight from the member list or a message of theirs, right-click their name (on a phone, hold it), then Apps → **Challenge to a game**: the same picker, with them as the opponent.
   Before anyone joins, the member who started the game (or the member they picked) can press Cancel. A game that was canceled, or that nobody joined in time, has Post again to start it over. To try a game alone, pick yourself as the opponent.
   A game keeps working for 90 days after its last button press. After that, its buttons say they stopped working.
-  ### The games and their text commands
   Two players: \`ip!tictactoe\`, \`ip!connect4\`, \`ip!checkers\`, \`ip!ultimatetictactoe\`, \`ip!infinitetictactoe\`, \`ip!papersoccer\`, \`ip!circlegame\`, \`ip!battleship\`, \`ip!rock_paper_scissors\`
   The whole channel: \`ip!trivia\`, \`ip!randomword\`
   Alone: \`ip!goi\`, \`ip!calculator\`
-  ### Turning games off
-  Games are on by default. Fun commands and games in \`/settings\` → General turns them off for the whole server.
-  ### Common problems
+  Games are on by default. Fun commands and games in /settings → General turns them off for the whole server.
   - A button only redraws the game: the game had moved on since its buttons were drawn. Check the game, then press again.
   - "These buttons stopped working because nobody used them for 90 days." or "This message is out of date" → Start a new game.
   - "It's @member's turn." → Wait for the other player to move.
   - "Only @member and @member can play this game." → The game is theirs. Start your own with /play.
   - "… challenged …, so only they can join." → The game is for someone else. Start your own with /play.
-  - "Fun commands and games are turned off on this server." → Ask an admin to turn games on in \`/settings\` → General.
+  - "Fun commands and games are turned off on this server." → Ask an admin to turn games on in /settings → General.
   [More on the website](<https://interpunct.info/help/games#more>)
   ⟨select: Jump to a topic⟩
   [‹ Back] [📣 Share]
@@ -610,8 +607,8 @@ inter·punct (only owner, owner used a component):
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
   -# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both.
+  [collapsible: When tickets close]
   **Close tickets nobody writes in**
-  **When a ticket closes**
   **Welcome message**
   -# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”
   **Question before it opens**
@@ -626,11 +623,11 @@ inter·punct (only owner, owner used a component):
   ⟨select: Only staff close tickets, nobody is told⟩
   [Edit]
   [Edit]
-  [📮 Post the button](off) [Open a test ticket](off) [Turn tickets off](off)
+  [📮 Post the button](off) [Open a test ticket](off) ⟨⋯ [Turn tickets off](off)⟩
 inter·punct (owner used a component):
   ## Games
   @inter·punct has games your members play right in a channel. Most are for two players: one member starts a game, and someone else joins it.
-  ### How to play
+  [collapsible: How to play / The games and their text commands / Turning games off / Common problems]
   1. Use /play. Pick a game, and who to play against if you want someone in particular, then press Start.
   2. @inter·punct posts the game in the channel with Join and Cancel buttons. If you picked someone, only they can join, and they get a ping.
   3. Take turns pressing the buttons on the board. The game says whose turn it is, and in small print what a press does. Only the player whose turn it is can move, but either player can give up at any time from the ⋯ menu.
@@ -639,20 +636,17 @@ inter·punct (owner used a component):
   To challenge someone straight from the member list or a message of theirs, right-click their name (on a phone, hold it), then Apps → **Challenge to a game**: the same picker, with them as the opponent.
   Before anyone joins, the member who started the game (or the member they picked) can press Cancel. A game that was canceled, or that nobody joined in time, has Post again to start it over. To try a game alone, pick yourself as the opponent.
   A game keeps working for 90 days after its last button press. After that, its buttons say they stopped working.
-  ### The games and their text commands
   Two players: \`ip!tictactoe\`, \`ip!connect4\`, \`ip!checkers\`, \`ip!ultimatetictactoe\`, \`ip!infinitetictactoe\`, \`ip!papersoccer\`, \`ip!circlegame\`, \`ip!battleship\`, \`ip!rock_paper_scissors\`
   The whole channel: \`ip!trivia\`, \`ip!randomword\`
   Alone: \`ip!goi\`, \`ip!calculator\`
-  ### Turning games off
-  Games are on by default. Fun commands and games in \`/settings\` → General turns them off for the whole server.
-  ### Common problems
+  Games are on by default. Fun commands and games in /settings → General turns them off for the whole server.
   - A button only redraws the game: the game had moved on since its buttons were drawn. Check the game, then press again.
   - "These buttons stopped working because nobody used them for 90 days." or "This message is out of date" → Start a new game.
   - "It's @member's turn." → Wait for the other player to move.
   - "Only @member and @member can play this game." → The game is theirs. Start your own with /play.
   - "… challenged …, so only they can join." → The game is for someone else. Start your own with /play.
-  - "Fun commands and games are turned off on this server." → Ask an admin to turn games on in \`/settings\` → General.
-  -# Shared by @owner from /help
+  - "Fun commands and games are turned off on this server." → Ask an admin to turn games on in /settings → General.
+  -# Shared by @owner with /help
   [More on the website](<https://interpunct.info/help/games#more>)
 inter·punct (only member, member used /help):
   ## inter·punct help
@@ -680,29 +674,30 @@ inter·punct (only mod, mod used a component):
   :success: Sent in #announcements and #general.
   [#announcements](<https://discord.com/channels/<guild:Gaming>/<channel:announcements>/<id>>) [#general](<https://discord.com/channels/<guild:Gaming>/<channel:general>/<id>>)
 inter·punct (only mod, mod used a component):
-  :success: Edited!
+  :success: Message edited.
   [Go to message](<https://discord.com/channels/<guild:Gaming>/<channel:announcements>/<id>>)
 
 #general
 inter·punct:
   Tournament on Saturday at 8pm: sign up in #general by Friday!
 inter·punct (only mod, edited, mod used /slowmode):
-  Slowmode in #general is back to off."
+  Slowmode in #general is off again."
 `;
 
 exports[`demo flows > story-messages.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /welcome):
+  ## 👋 Welcome and goodbye
+  -# A message posted when someone joins the server, and another when someone leaves.
   👋 Welcome · #welcome
   -# Welcome @inter·punct! 👋 …
   🚪 Goodbye · #general
   -# Goodbye inter·punct, thanks for stopping by.
   [‹ All settings]
   [Edit]
-  [Turn off]
+  [Turn off] [Preview]
   [Edit]
-  [Turn off]
-  [Preview welcome] [Preview goodbye]
+  [Turn off] [Preview]
 inter·punct (only admin, admin used a component):
   Welcome @admin! 👋
   - Read the rules first
@@ -710,16 +705,17 @@ inter·punct (only admin, admin used a component):
 inter·punct:
   Goodbye **newbie**, thanks for stopping by.
 inter·punct (only admin, admin used /welcome):
+  ## 👋 Welcome and goodbye
+  -# A message posted when someone joins the server, and another when someone leaves.
   👋 Welcome · #welcome
   -# Welcome @inter·punct! 👋 …
   🚪 Goodbye · #general
   -# Goodbye inter·punct, thanks for stopping by.
   [‹ All settings]
   [Edit]
-  [Turn off]
+  [Turn off] [Preview]
   [Edit]
-  [Turn off]
-  [Preview welcome] [Preview goodbye]
+  [Turn off] [Preview]
 
 #welcome
 inter·punct:
@@ -744,7 +740,7 @@ inter·punct (only owner, owner used a component):
   ## inter·punct settings
   -# For Book club. Each one's own command opens it too, like /quickrank.
   👋 **Welcome and goodbye**
-  -# Welcome: off · Goodbye: off
+  -# Welcome: not set up · Goodbye: not set up
   🎫 **Tickets**
   -# Off
   ⭐ **Quickrank**
@@ -757,8 +753,6 @@ inter·punct (only owner, owner used a component):
   -# Off
   💬 **Saved replies**
   -# None yet.
-  🔘 **Role buttons**
-  -# Post a message with buttons members press to get roles. To change one: Apps → Edit role buttons on it.
   🏁 **Speedrun**
   -# Off
   ⚙️ **General**
@@ -771,19 +765,19 @@ inter·punct (only owner, owner used a component):
   [→]
   [→]
   [→]
-  [→]
+  [🔘 Role buttons]
   [→]
 inter·punct (only member, member used a component):
   :error: You need the **Manage Server** permission to do that.
-inter·punct (owner used /diagnose):
+inter·punct (only owner, owner used /diagnose):
   ## Diagnostics
-  Server ID: \`<guild:Book club>\` (shard id 0)
   ### This channel
   In this channel inter·punct doesn't have:
   - **Manage Messages**, for autodelete and purge
   -# Give them to inter·punct's role in Server Settings → Roles, or in this channel's permissions.
   ### Support server
   If you need help with the bot, ask on [the support server](<https://interpunct.info/support>).
+  -# Server ID \`<guild:Book club>\` · shard 0
 member:
   ip!invite
 inter·punct:
@@ -794,9 +788,9 @@ inter·punct:
 exports[`demo flows > story-panels-legacy.json (after) 1`] = `
 "#general
 inter·punct (only admin, admin used /rolebuttons):
-  ## 🔘 A message with buttons
+  ## 🔘 Role buttons
   -# Members press a role's button to get it, and again to take it off.
-  -# No text yet: **Write the text** puts a line above the buttons.
+  -# No text yet. **Write the text** puts a line above the buttons.
   [✏️ Write the text] [🔗 Add a link]
   ⟨select: Add role buttons⟩
   ⟨select: Post in⟩
@@ -809,10 +803,10 @@ inter·punct:
 admin:
   ip!newpanel
 inter·punct:
-  \`ip!newpanel\` has a new home. Messages with buttons are made in one place now: /rolebuttons, then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **Edit role buttons**.
+  \`ip!newpanel\` has a new home. Role buttons are made in one place now: /rolebuttons, then **Add role buttons** and **Post**. To change one you posted, right-click it (on a phone, hold it), then **Apps** → **Edit role buttons**.
   [🔘 Open Role buttons]
 inter·punct (only admin, admin used a component):
-  These buttons have a new home. The panel editor is /rolebuttons now. Its menu opens the panels you saved, and **Post** posts one. To change a message you posted, right-click it → **Apps** → **Edit role buttons**."
+  These buttons have a new home. The panel editor is /rolebuttons now. Its menu opens the panels you saved, and **Post** posts one. To change a message you posted, right-click it (on a phone, hold it), then **Apps** → **Edit role buttons**."
 `;
 
 exports[`demo flows > story-picture.json (after) 1`] = `
@@ -821,15 +815,16 @@ admin:
   our new banner!
   [attachment banner.png]
 inter·punct (only admin, edited, admin used /welcome):
+  ## 👋 Welcome and goodbye
+  -# A message posted when someone joins the server, and another when someone leaves.
   👋 Welcome · #welcome
   -# ✨ Welcome @inter·punct! …
-  🚪 Goodbye · Off
+  🚪 Goodbye · Not set up
   -# Nothing is posted when someone leaves.
   [‹ All settings]
   [Edit]
-  [Turn off]
+  [Turn off] [Preview]
   [Edit]
-  [Preview welcome] [Preview goodbye](off)
 
 #welcome
 inter·punct:
@@ -846,9 +841,11 @@ member:
 #mods
 inter·punct (only mod, edited, mod used /pinbottom):
   ## 📌 Pinned at the bottom
-  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds, or the wait you choose).
-  -# None yet. Rules or a how-to that should never scroll away go well here.
+  -# A message inter·punct posts again after each new message in its channel, so it's always the last one. Each card says how long inter·punct waits between posts, and **Edit** changes the wait.
+  🗑️ Stopped the message in #general.
+  No messages kept at the bottom yet.
   [‹ All settings]
+  [↩️ Undo]
   [📌 Keep a message at the bottom]"
 `;
 
@@ -871,17 +868,13 @@ inter·punct (only admin, edited, admin used /quickrank):
   -# Also gives @SUB-20
   @SUB-20 · under 20 minutes
   **Who can give ranks**
-  -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
-  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or \`/rank\`.
-  **Add many ranks at once**
-  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
-  [‹ All settings]
+  -# Members with Manage Roles can give the ranks below their highest role. Members with one of these roles can give every rank.
+  -# To give a rank, react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or use /rank.
+  [‹ All settings] [➕ Add a rank]
   [Edit]
   [Edit]
   [Edit]
   ⟨select: Only members with Manage Roles⟩
-  [➕ Add a rank]
-  ⟨select: Choose roles⟩
 
 #submissions
 runner:
@@ -903,16 +896,12 @@ inter·punct (only admin, edited, admin used /quickrank):
   @SUB-10 · :sub10: · \`SUB-10\`
   @SUB-15 · :sub15: · \`SUB-15\`
   **Who can give ranks**
-  -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
-  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or \`/rank\`.
-  **Add many ranks at once**
-  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
-  [‹ All settings]
+  -# Members with Manage Roles can give the ranks below their highest role. Members with one of these roles can give every rank.
+  -# To give a rank, react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or use /rank.
+  [‹ All settings] [➕ Add a rank]
   [Edit]
   [Edit]
   ⟨select: Only members with Manage Roles⟩
-  [➕ Add a rank]
-  ⟨select: Choose roles⟩
 
 #submissions
 runner:
@@ -934,9 +923,13 @@ exports[`demo flows > story-quote-lists.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /savedreplies):
   ## 💬 Saved replies
-  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or right-click their message: Apps → Answer with saved reply.
-  -# None yet. Add one here, or save a good answer from its message: Apps → Save as reply.
+  🗑️ Deleted \`ip!motivation\`.
+  No saved replies yet.
+  [collapsible: How members use them]
+  Anyone can type one after the prefix, like \`ip!rules\`. To answer someone with one, reply to their message with it, or right-click their message (on a phone, hold it), then **Apps** → **Answer with saved reply**.
+  To save a good answer you already wrote, right-click it (on a phone, hold it), then **Apps** → **Save as reply**.
   [‹ All settings]
+  [↩️ Undo]
   [➕ Add a reply] [📜 Add a quote list]
 
 #bot-commands
@@ -987,7 +980,7 @@ mod:
   2. Wait for a mod to react with ✅
   It usually takes a day.
 inter·punct (only mod, mod used a component):
-  :success: Saved \`ip!builder\`. Anyone can type it; to answer someone with it, right-click their message: Apps → **Answer with saved reply**. Change it with /savedreplies.
+  :success: Saved \`ip!builder\`. Anyone can type it. To answer someone with it, right-click their message (on a phone, hold it), then **Apps** → **Answer with saved reply**. Change it in /savedreplies.
 newbie:
   hey how do I get the builder role?
 inter·punct:
@@ -1000,12 +993,14 @@ inter·punct (only mod, mod used a component):
   Answered.
 inter·punct (only mod, edited, mod used /savedreplies):
   ## 💬 Saved replies
-  -# Anyone can type one after the prefix, like \`ip!builder\`. To answer someone, reply to their message with it, or right-click their message: Apps → Answer with saved reply.
   **\`ip!builder\`**
   > To get the Builder role:
   > 1. Post a screenshot of something you built in #showcase
   > 2. Wait for a mod to react with ✅
   > It takes about a week now.
+  [collapsible: How members use them]
+  Anyone can type one after the prefix, like \`ip!builder\`. To answer someone with one, reply to their message with it, or right-click their message (on a phone, hold it), then **Apps** → **Answer with saved reply**.
+  To save a good answer you already wrote, right-click it (on a phone, hold it), then **Apps** → **Save as reply**.
   [‹ All settings]
   [Edit]
   [➕ Add a reply] [📜 Add a quote list]
@@ -1027,8 +1022,8 @@ exports[`demo flows > story-rolebuttons.json (after) 1`] = `
 
 #roles
 inter·punct (only admin, edited, admin used /rolebuttons):
-  ## 🔘 A message with buttons
-  -# Posted in #roles: **Save** changes it there. Press a button to change it.
+  ## 🔘 Role buttons
+  -# Posted in #roles. **Save** changes it there. Press a button to change it.
   Pick the games you play to see their channels.
   [:minecraft: Minecraft] [:valorant: Valorant] [:rocketleague: Rocket League]
   [✏️ Write the text] [🔗 Add a link]
@@ -1046,8 +1041,8 @@ inter·punct (only sam, sam used a component):
 inter·punct (only sam, sam used a component):
   Took @Minecraft off. Press the button again to get it back.
 inter·punct (only admin, edited, admin used /Edit role buttons):
-  ## 🔘 A message with buttons
-  -# Posted in #roles: **Save** changes it there. Press a button to change it.
+  ## 🔘 Role buttons
+  -# Posted in #roles. **Save** changes it there. Press a button to change it.
   Pick the games you play to see their channels.
   -# Saved.
   [:minecraft: Minecraft] [:valorant: Valorant] [:rocketleague: Rocket League] [Among Us]
@@ -1062,9 +1057,11 @@ exports[`demo flows > story-saved-reply-run.json (after) 1`] = `
 "#general
 inter·punct (only mod, edited, mod used /savedreplies):
   ## 💬 Saved replies
-  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, reply to their message with it, or right-click their message: Apps → Answer with saved reply.
   **\`ip!rules\`**
   > Be nice. No spam. Ask in #help.
+  [collapsible: How members use them]
+  Anyone can type one after the prefix, like \`ip!rules\`. To answer someone with one, reply to their message with it, or right-click their message (on a phone, hold it), then **Apps** → **Answer with saved reply**.
+  To save a good answer you already wrote, right-click it (on a phone, hold it), then **Apps** → **Save as reply**.
   [‹ All settings]
   [Edit]
   [➕ Add a reply] [📜 Add a quote list]
@@ -1093,7 +1090,7 @@ inter·punct (only admin, edited, admin used /settings):
   ## inter·punct settings
   -# For Gaming. Each one's own command opens it too, like /quickrank.
   👋 **Welcome and goodbye**
-  -# Welcome: off · Goodbye: off
+  -# Welcome: not set up · Goodbye: not set up
   🎫 **Tickets**
   -# Off
   ⭐ **Quickrank**
@@ -1106,8 +1103,6 @@ inter·punct (only admin, edited, admin used /settings):
   -# Off
   💬 **Saved replies**
   -# None yet.
-  🔘 **Role buttons**
-  -# Post a message with buttons members press to get roles. To change one: Apps → Edit role buttons on it.
   🏁 **Speedrun**
   -# Off
   ⚙️ **General**
@@ -1120,7 +1115,7 @@ inter·punct (only admin, edited, admin used /settings):
   [→]
   [→]
   [→]
-  [→]
+  [🔘 Role buttons]
   [→]
 admin:
   !set prefix ?
@@ -1146,6 +1141,7 @@ inter·punct (edited, member used /speedrun):
   by [Strawberry](https://www.speedrun.com/users/Strawberry) 🇸🇪
   > good run
   [🏆 Leaderboard] [📜 Rules]
+  ⟨select: Another category's record⟩
 inter·punct (only member, edited, member used a component):
   ## 🏆 All Red Berries
   1. [47m:21.600s](https://www.speedrun.com/celeste/run/red1) [Strawberry](https://www.speedrun.com/users/Strawberry) 🇸🇪
@@ -1161,11 +1157,14 @@ inter·punct (edited, member used /speedrun):
   by [Lightning](https://www.speedrun.com/users/Lightning) 🇨🇦
   > Finally sub 27!
   [🏆 Leaderboard] [📜 Rules]
+  ⟨select: Another category's record⟩
 inter·punct (only owner, edited, owner used /speedrun-setup):
   ## 🏁 Speedrun
   -# Members look up the world record with /speedrun wr, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.
+  Speedrun is off. The game and its default category are forgotten.
   -# No game yet, so the speedrun commands are off. Choose one to turn them on.
   [‹ All settings]
+  [↩️ Turn back on]
   [🏁 Choose a game]"
 `;
 
@@ -1176,15 +1175,11 @@ inter·punct (only owner, edited, owner used /quickrank):
   -# 1 rank
   @Verified · \`verified\`
   **Who can give ranks**
-  -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
-  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or \`/rank\`.
-  **Add many ranks at once**
-  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
-  [‹ All settings]
+  -# Members with Manage Roles can give the ranks below their highest role. Members with one of these roles can give every rank.
+  -# To give a rank, react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or use /rank.
+  [‹ All settings] [➕ Add a rank]
   [Edit]
   ⟨select: Only members with Manage Roles⟩
-  [➕ Add a rank]
-  ⟨select: Choose roles⟩
 inter·punct (only admin, edited, admin used /ticket):
   ## 🎫 Tickets
   -# Ready: members open tickets with [the button](https://discord.com/channels/<guild:Demo server>/<channel:help-desk>/<id>) in #help-desk.
@@ -1194,8 +1189,8 @@ inter·punct (only admin, edited, admin used /ticket):
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
   -# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both.
+  [collapsible: When tickets close]
   **Close tickets nobody writes in**
-  **When a ticket closes**
   **Welcome message**
   > Thanks for reaching out, {Name}! A staff member will be with you soon.
   **Question before it opens**
@@ -1209,7 +1204,7 @@ inter·punct (only admin, edited, admin used /ticket):
   ⟨select: Only staff close tickets, nobody is told⟩
   [Edit]
   [Edit]
-  [📮 Change the button] [Open a test ticket] [Turn tickets off]
+  [📮 Change the button] [Open a test ticket] ⟨⋯ [Turn tickets off]⟩
 
 #help-desk
 inter·punct:
@@ -1221,12 +1216,11 @@ inter·punct (only member, edited, member used a component):
 #ticket-transcripts
 inter·punct:
   -# 🎫 @member's ticket · @inter·punct
-  @member, Thanks for reaching out, member! A staff member will be with you soon.
-  -# Messages here are copied to the staff's transcripts.
-inter·punct:
-  -# 🎫 @member's ticket · @inter·punct
-  **What do you need help with?** · @member
+  @member
+  Thanks for reaching out, member! A staff member will be with you soon.
+  **What do you need help with?**
   > I'd like to get verified. I've read the rules and linked my account.
+  -# Messages here are copied to the staff's transcripts.
 inter·punct:
   -# 🎫 @member's ticket · @inter·punct
   @Staff, @member is waiting for an answer here.
@@ -1236,13 +1230,13 @@ inter·punct:
 
 #ticket-<user:member>
 inter·punct:
-  @member, Thanks for reaching out, member! A staff member will be with you soon.
+  @member
+  Thanks for reaching out, member! A staff member will be with you soon.
+  **What do you need help with?**
+  > I'd like to get verified. I've read the rules and linked my account.
   -# Messages here are copied to the staff's transcripts.
   [🗑️ Close]
   ⟨select: 🏅 Give the member a rank⟩
-inter·punct:
-  **What do you need help with?** · @member
-  > I'd like to get verified. I've read the rules and linked my account.
 inter·punct:
   @Staff, @member is waiting for an answer here.
 inter·punct:
@@ -1264,8 +1258,8 @@ inter·punct (only admin, edited, admin used /ticket):
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
   -# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both.
+  [collapsible: When tickets close]
   **Close tickets nobody writes in**
-  **When a ticket closes**
   **Welcome message**
   -# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”
   **Question before it opens**
@@ -1279,7 +1273,7 @@ inter·punct (only admin, edited, admin used /ticket):
   ⟨select: Only staff close tickets, nobody is told⟩
   [Edit]
   [Edit]
-  [📮 Change the button] [Open a test ticket] [Turn tickets off]
+  [📮 Change the button] [Open a test ticket] ⟨⋯ [Turn tickets off]⟩
 inter·punct (only admin, edited, admin used /ticket):
   ## 🎫 Tickets
   -# Ready: members open tickets with [the button](https://discord.com/channels/<guild:Shop>/<channel:help-desk>/<id>) in #help-desk.
@@ -1289,8 +1283,8 @@ inter·punct (only admin, edited, admin used /ticket):
   -# Pinged when the member first writes in their ticket.
   **Transcripts**
   -# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both.
+  [collapsible: When tickets close]
   **Close tickets nobody writes in**
-  **When a ticket closes**
   **Welcome message**
   -# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”
   **Question before it opens**
@@ -1304,7 +1298,7 @@ inter·punct (only admin, edited, admin used /ticket):
   ⟨select: Only staff close tickets, nobody is told⟩
   [Edit]
   [Edit]
-  [📮 Change the button] [Open a test ticket] [Turn tickets off]
+  [📮 Change the button] [Open a test ticket] ⟨⋯ [Turn tickets off]⟩
 
 #help-desk
 inter·punct (edited):
@@ -1316,7 +1310,8 @@ inter·punct (only member, edited, member used a component):
 #transcripts
 inter·punct:
   -# 🎫 @member's ticket · @inter·punct
-  @member, Thanks for opening a ticket. Write what you need here and the staff will answer.
+  @member
+  Thanks for opening a ticket. Write what you need here and the staff will answer.
   -# Messages here are copied to the staff's transcripts.
 inter·punct:
   -# 🎫 @member's ticket · @member
@@ -1331,7 +1326,8 @@ inter·punct:
 
 #ticket-<user:member>
 inter·punct:
-  @member, Thanks for opening a ticket. Write what you need here and the staff will answer.
+  @member
+  Thanks for opening a ticket. Write what you need here and the staff will answer.
   -# Messages here are copied to the staff's transcripts.
   [🗑️ Close]
 member:
@@ -1355,8 +1351,8 @@ inter·punct (only admin, edited, admin used /ticket):
   **Transcripts**
   -# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both.
   -# Or make a new one that only your staff can see.
+  [collapsible: When tickets close]
   **Close tickets nobody writes in**
-  **When a ticket closes**
   **Welcome message**
   -# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”
   **Question before it opens**
@@ -1371,7 +1367,7 @@ inter·punct (only admin, edited, admin used /ticket):
   ⟨select: Only staff close tickets, nobody is told⟩
   [Edit]
   [Edit]
-  [📮 Change the button] [Open a test ticket] [Turn tickets off]
+  [📮 Change the button] [Open a test ticket] ⟨⋯ [Turn tickets off]⟩
 
 #help-desk
 inter·punct:
@@ -1381,8 +1377,9 @@ inter·punct (only member, edited, member used a component):
   Your ticket is open: #ticket-<user:member>.
 
 #ticket-<user:member>
-inter·punct:
-  @member, Thanks for opening a ticket. Write what you need here and the staff will answer.
+inter·punct (edited):
+  @member
+  Thanks for opening a ticket. Write what you need here and the staff will answer.
   [🗑️ Close]
 member:
   My order never arrived.
@@ -1393,36 +1390,39 @@ inter·punct (edited):
 exports[`demo flows > story-welcome-events.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /welcome):
+  ## 👋 Welcome and goodbye
+  -# A message posted when someone joins the server, and another when someone leaves.
   👋 Welcome · #welcome
   -# Welcome @inter·punct! Say hi 👋
-  🚪 Goodbye · Off
+  🚪 Goodbye · Not set up
   -# Nothing is posted when someone leaves.
   [‹ All settings]
   [Edit]
-  [Turn off]
+  [Turn off] [Preview]
   [Edit]
-  [Preview welcome] [Preview goodbye](off)
 inter·punct (only admin, edited, admin used /settings):
+  ## 👋 Welcome and goodbye
+  -# A message posted when someone joins the server, and another when someone leaves.
   👋 Welcome · #welcome
   -# Welcome @inter·punct! Say hi 👋
   ⚠️ inter·punct can't send messages in #welcome. Give it **Send Messages** there, or choose another channel. 2 members joined without it since <time>
-  🚪 Goodbye · Off
+  🚪 Goodbye · Not set up
   -# Nothing is posted when someone leaves.
   [‹ All settings]
   [Edit]
-  [Turn off]
+  [Turn off] [Preview]
   [Edit]
-  [Preview welcome] [Preview goodbye](off)
 inter·punct (only admin, admin used /welcome):
+  ## 👋 Welcome and goodbye
+  -# A message posted when someone joins the server, and another when someone leaves.
   👋 Welcome · #welcome
   -# Welcome @inter·punct! Say hi 👋
-  🚪 Goodbye · Off
+  🚪 Goodbye · Not set up
   -# Nothing is posted when someone leaves.
   [‹ All settings]
   [Edit]
-  [Turn off]
+  [Turn off] [Preview]
   [Edit]
-  [Preview welcome] [Preview goodbye](off)
 
 #welcome
 inter·punct:

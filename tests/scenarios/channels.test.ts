@@ -1262,9 +1262,11 @@ describe("channel management", () => {
 				t.discord
 					.callsSince(
 						start,
+						// in this channel: an earlier test's purge result deletes itself later
 						(c) =>
-							c.route === ROUTES.bulkDelete ||
-							c.route === ROUTES.deleteMessage,
+							c.params.channel === s.general.id &&
+							(c.route === ROUTES.bulkDelete ||
+								c.route === ROUTES.deleteMessage),
 					)
 					.map((c) => c.params.message ?? c.body.messages),
 			).toEqual([last.id]);
