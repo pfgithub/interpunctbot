@@ -87,11 +87,13 @@ describe("pinbottom", () => {
 		expect(seen(s, "owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, edited, owner used /pinbottom):
 			  ## 📌 Pinned at the bottom
-			  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds, or the wait you choose).
+			  -# A message inter·punct posts again after each new message in its channel, so it's always the last one. Each card says how long inter·punct waits between posts, and **Edit** changes the wait.
 			  **#other**
 			  > rules
+			  -# Posted again at most once every 5 seconds.
 			  [‹ All settings]
-			  [Edit] [Stop]
+			  [Edit]
+			  [Stop]
 			  [📌 Keep a message at the bottom]"
 		`);
 		// within 5 s of that post, a message posts it again once the 5 s are over
@@ -145,7 +147,7 @@ describe("pinbottom", () => {
 			expect: { last: { contains: "Write the message to keep." } },
 		});
 		expect(t.discord.botMessagesIn(s.channel("other"))).toEqual([]);
-		expect(seen(s, "mod")).toContain("None yet.");
+		expect(seen(s, "mod")).toContain("No messages kept at the bottom yet.");
 	}, 30_000);
 
 	it("a channel the presser can't send in is saved with a warning; the page says why, and it isn't posted until someone who can saves it", async () => {
@@ -165,12 +167,14 @@ describe("pinbottom", () => {
 		expect(seen(s, "mod")).toMatchInlineSnapshot(`
 			"inter·punct (only mod, edited, mod used /pinbottom):
 			  ## 📌 Pinned at the bottom
-			  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds, or the wait you choose).
+			  -# A message inter·punct posts again after each new message in its channel, so it's always the last one. Each card says how long inter·punct waits between posts, and **Edit** changes the wait.
 			  **#hidden**
 			  > rules
-			  ⚠️ Whoever saved it last can't send messages in #hidden, so inter·punct doesn't post it there for them: someone who can has to save it. Until then, it isn't posted.
+			  -# Posted again at most once every 5 seconds.
+			  ⚠️ Whoever saved it last can't send messages in #hidden, so inter·punct doesn't post it there for them. Someone who can has to save it. Until then, it isn't posted.
 			  [‹ All settings]
-			  [Edit] [Stop]
+			  [Edit]
+			  [Stop]
 			  [📌 Keep a message at the bottom]
 			inter·punct (only mod, mod used a component):
 			  :warning: You can't send messages in #hidden, so inter·punct won't post there for you. Choose another channel.
@@ -245,13 +249,15 @@ describe("pinbottom", () => {
 			{ after: chatted, timeout: 5000 },
 		);
 		expect(botActivity(chatted, other)).toEqual(["post: rules", "delete"]);
-		// the form has it chosen; choosing 5 seconds again takes the line away
+		// the form has it chosen; choosing 5 seconds again shows that wait
 		await play(
 			s,
 			{ click: "Edit" },
 			{ submit: { "Wait between posts": "5 seconds" } },
 		);
-		expect(seen(s, "owner")).not.toContain("Posted again at most");
+		expect(seen(s, "owner")).toContain(
+			"> rules\n  -# Posted again at most once every 5 seconds.",
+		);
 	}, 30_000);
 
 	it("a channel that isn't a text channel is saved with a warning, and not posted", async () => {
@@ -320,11 +326,54 @@ describe("pinbottom", () => {
 		const start = t.discord.mark();
 		await play(s, { click: "Stop" });
 		expect(botActivity(start, other)).toEqual(["delete"]);
-		expect(seen(s, "owner")).toContain("None yet.");
+		expect(seen(s, "owner")).toContain("🗑️ Stopped the message in #other.");
+		expect(seen(s, "owner")).toContain(
+			"No messages kept at the bottom yet.",
+		);
 		// past the 5 s window of the last copy (0.25 s at this timerScale)
 		await sleep(350);
 		expect(await chat(s, other)).toEqual([]);
 		expect(t.discord.botMessagesIn(other)).toEqual([]);
+	}, 30_000);
+
+	it("Undo after Stop keeps the message again, with its wait, and posts it", async () => {
+		const s = await setup(
+			{ as: "owner", in: "general", slash: "pinbottom" },
+			{ click: "Keep a message at the bottom" },
+			{
+				submit: {
+					Channel: "other",
+					Message: "rules",
+					"Wait between posts": "30 seconds",
+				},
+			},
+		);
+		const other = s.channel("other");
+		await play(s, { click: "Stop" });
+		const start = t.discord.mark();
+		await play(s, { click: "Undo" });
+		expect(botActivity(start, other)).toEqual(["post: rules"]);
+		expect(seen(s, "owner")).toContain(
+			"> rules\n  -# Posted again at most once every 30 seconds.",
+		);
+		expect(seen(s, "owner")).not.toContain("Undo");
+		// another message kept there meanwhile: Undo leaves it
+		await play(
+			s,
+			{ click: "Stop" },
+			...keep("other", "new rules"),
+			{ click: "Undo", on: { contains: "Stopped the message" } },
+			{
+				expect: {
+					last: {
+						contains: "has another message kept at the bottom now",
+					},
+				},
+			},
+		);
+		expect(t.discord.botMessagesIn(other).map((m) => m.content)).toEqual([
+			"new rules",
+		]);
 	}, 30_000);
 
 	it("Stop while a copy is being posted: that copy is deleted when it lands", async () => {
@@ -343,7 +392,9 @@ describe("pinbottom", () => {
 		// the copy has landed and been handled
 		await waitForBot(t.discord);
 		t.discord.latency.set({ routes: {} });
-		expect(seen(s, "owner")).toContain("None yet.");
+		expect(seen(s, "owner")).toContain(
+			"No messages kept at the bottom yet.",
+		);
 		// the copy that landed after Stop is deleted again
 		expect(t.discord.botMessagesIn(other)).toEqual([]);
 	}, 30_000);
@@ -394,7 +445,7 @@ describe("pinbottom", () => {
 		expect(dbJson(row.pinbottom)).toEqual({});
 	}, 30_000);
 
-	it("past eight channels, the list names the rest", async () => {
+	it("past four channels, the list pages them and jumps to a channel", async () => {
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");
 		const channels = Array.from({ length: 10 }, (_, i) =>
@@ -418,10 +469,9 @@ describe("pinbottom", () => {
 			after: start,
 		});
 		const text = t.discord.redact(textOf(panel.body));
-		expect(text.match(/\*\*<#/g)).toHaveLength(8);
-		expect(text.split("\n").at(-1)).toMatchInlineSnapshot(
-			`"-# And <#<channel:rules-9>>, <#<channel:rules-10>>: to change one, keep a message there again and it replaces the old one."`,
-		);
+		expect(text.match(/\*\*<#/g)).toHaveLength(4);
+		expect(JSON.stringify(panel.body)).toContain("Page 1 of 3");
+		expect(JSON.stringify(panel.body)).toContain("#rules-10");
 	});
 
 	it("a message stored without its mentions (older configs), whose last copy is gone, keeps working", async () => {
@@ -516,11 +566,11 @@ describe("pinbottom", () => {
 			"owner:
 			  ip!pinbottom #other rules
 			inter·punct:
-			  :warning: What you typed after \`pinbottom\` wasn't saved: messages pinned at the bottom are set here now.
+			  :warning: What you typed after \`pinbottom\` wasn't saved. Messages pinned at the bottom are set here now.
 			inter·punct:
 			  ## 📌 Pinned at the bottom
-			  -# A message inter·punct posts again after each new message in its channel, so it's always the last one (at most once every 5 seconds, or the wait you choose).
-			  -# None yet. Rules or a how-to that should never scroll away go well here.
+			  -# A message inter·punct posts again after each new message in its channel, so it's always the last one. Each card says how long inter·punct waits between posts, and **Edit** changes the wait.
+			  No messages kept at the bottom yet.
 			  [‹ All settings]
 			  [📌 Keep a message at the bottom]"
 		`);

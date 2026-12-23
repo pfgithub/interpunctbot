@@ -125,7 +125,7 @@
 				"nothing": "Setting the message already showed a preview, with the bot as the member."
 			},
 			"after": {
-				"click": "Preview welcome",
+				"click": "Preview",
 				"on": {
 					"contains": "All settings"
 				},
@@ -144,7 +144,7 @@
 			},
 			"after": [
 				{
-					"click": 4,
+					"click": 5,
 					"on": {
 						"contains": "All settings"
 					},

@@ -58,10 +58,10 @@ Autodelete rules make {Interpunct} delete messages a set time after they're sent
 3. The rule reads as a sentence below the parts. Press **Add the rule**.
 4. Each rule shows as a card. A green card works; an orange one says what {Interpunct} is missing, usually the Manage Messages permission in a channel.
 
-To change a rule, press its **Edit**: the same page opens, with **Delete this rule** at the top. With more than a few rules, the channel menu at the top shows only the rules that delete in one channel.
+To change a rule, press its **Edit**. The ⋯ menu there turns it off or deletes it (**Undo** puts it back). With more than a few rules, the channel menu at the top shows only the rules that delete in one channel.
 
 ### Publish announcements
-{Interpunct} can publish every new message in an announcement channel to the servers that follow it. Use {Command|autopublish}, or **Publish announcements** in the panel, and choose the channels in its menu. Each shows in the panel as a card. To stop, take the channel out of the menu.
+{Interpunct} can publish every new message in an announcement channel to the servers that follow it. Use {Command|autopublish}, or **Publish announcements** in the panel, and choose the channels in its menu. They show in the panel as one card. To stop, take the channel out of the menu.
 
 ### Commands
 {CmdSummary|autodelete}
@@ -104,7 +104,8 @@ Their messages disappear after the time, with no notice. Members with Manage Mes
 		// prettier-ignore
 		after: md`, then **Add a rule**, or **Edit** on a rule to change or remove it.`,
 		// prettier-ignore
-		restrict: md`It was never finished. To delete the messages of members with a role, add a role rule in the \`autodelete\` panel.`,
+		restrict: (panel: Text) =>
+			md`It was never finished. To delete the messages of members with a role, add a rule in ${panel} with the role under **From**.`,
 		// prettier-ignore
 		bypass: md`It was never finished. Members with Manage Messages in a channel can keep a message by putting \`{{DoNotDelete}}\` in it.`,
 	},
@@ -145,26 +146,29 @@ Their messages disappear after the time, with no notice. Members with Manage Mes
 	},
 	/** what a server is told when it has as many rules as its limit */
 	ruleLimit: (limit: number) =>
-		md`A server can have ${limit} ${plural(limit, { one: "rule", other: "rules" })}: delete the ones you don't use, or ask on [the support server](<https://interpunct.info/support>).`,
+		md`A server can have ${limit} ${plural(limit, { one: "rule", other: "rules" })}. Delete the ones you don't use, or ask on [the support server](<https://interpunct.info/support>).`,
 	/** the panel */
 	panel: {
 		cantDelete: (channels: Text, bot: Text) =>
-			md`⚠️ Can't delete messages in ${channels}: give ${bot} **Manage Messages** there`,
+			md`⚠️ Can't delete messages in ${channels}. Give ${bot} **Manage Messages** there`,
 		pausedStuck: (channels: Text, bot: Text) =>
-			md`⏸️ Paused in ${channels}: messages there couldn't be deleted, so the rule stopped trying. Give ${bot} **Manage Messages** there, and the rule starts again with the next message`,
+			md`⏸️ Paused in ${channels} because messages there couldn't be deleted. Give ${bot} **Manage Messages** there, and the rule starts again with the next message`,
 		pausedBack: (channels: Text) =>
-			md`⏸️ Paused in ${channels}, where messages couldn't be deleted. They can be now: the rule starts again with the next message there`,
+			md`⏸️ Paused in ${channels}, where messages couldn't be deleted. They can be now, so the rule starts again with the next message there`,
 		cantDeleteMost: (bot: Text) =>
-			md`⚠️ Can't delete messages in most channels: give ${bot} **Manage Messages**`,
+			md`⚠️ Can't delete messages in most channels. Give ${bot} **Manage Messages**`,
 		// prettier-ignore
-		publishGone: md`⚠️ That channel is gone: remove it from the list`,
+		publishGone: md`⚠️ That channel is gone. Remove it from the list`,
 		notAnnouncement: (channel: Text) =>
-			md`⚠️ ${channel} isn't an announcement channel any more: messages there can't be published`,
+			md`⚠️ ${channel} isn't an announcement channel anymore, so messages there can't be published`,
 		cantPublish: (channel: Text, bot: Text) =>
-			md`⚠️ Can't publish others' messages in ${channel}: give ${bot} **Manage Messages** there`,
+			md`⚠️ Can't publish others' messages in ${channel}. Give ${bot} **Manage Messages** there`,
 		/** a rule's card: its first line, then a small one */
 		card: (head: Text, sub: Text, off: boolean) =>
 			off ? md`⏸️ **Off** · ${head}\n-# ${sub}` : md`${head}\n-# ${sub}`,
+		/** publishing as one card on the list: its channels */
+		publishCard: (channels: Text) =>
+			md`📣 **Published automatically** in ${channels}\n-# Every new message there goes to the servers following it`,
 		publishHead: (channel: Text) =>
 			md`📣 ${channel} · published automatically`,
 		// prettier-ignore
@@ -172,7 +176,7 @@ Their messages disappear after the time, with no notice. Members with Manage Mes
 		// prettier-ignore
 		inertHead: md`💤 Does nothing`,
 		// prettier-ignore
-		inertSub: md`A kind of rule inter·punct doesn't run: delete it`,
+		inertSub: md`A kind of rule inter·punct doesn't run. Delete it`,
 		/** where (channel mentions, none: every channel) and after how long */
 		deleteHead: (channels: Text | undefined, after: Plain | string) =>
 			channels
@@ -212,7 +216,7 @@ Their messages disappear after the time, with no notice. Members with Manage Mes
 		heading: md`## 📣 Publish announcements\n-# Every new message in these announcement channels is published to the servers that follow them, the moment it's sent. Messages someone published already are skipped.`,
 		published: (channels: Text) => md`Published: ${channels}`,
 		// prettier-ignore
-		nothing: md`Nothing is published automatically: choose channels below.`,
+		nothing: md`Nothing is published automatically. Choose channels below.`,
 		placeholder: "Choose announcement channels",
 	},
 	/** the rule page */
@@ -248,6 +252,8 @@ Their messages disappear after the time, with no notice. Members with Manage Mes
 		prefix: "Messages that start with some text…",
 		prefixDescription: "Like other bots' commands",
 		startingWith: (prefixes: Text) => md`-# Starting with ${prefixes}`,
+		/** the closed part with every text a rule starts with */
+		allTexts: (n: number) => plain`All ${n} texts`,
 		change: "Change",
 		after: "Delete after",
 		afterHint: "How long a message stays.",
@@ -258,7 +264,7 @@ Their messages disappear after the time, with no notice. Members with Manage Mes
 			"Members with these roles, like your moderators. None chosen: no one's are kept.",
 		keepPlaceholder: "No one",
 		// prettier-ignore
-		everything: md`⚠️ This would delete every message in the server: choose channels, people or which messages.`,
+		everything: md`⚠️ This would delete every message in the server. Choose channels, people or which messages.`,
 		// prettier-ignore
 		newHeading: md`## New rule`,
 		// prettier-ignore
@@ -276,13 +282,13 @@ Their messages disappear after the time, with no notice. Members with Manage Mes
 		problem: (problem: Text) => md`⚠️ ${problem}`,
 		/** the answer to a form kept with a problem (tooManyTyped, notATime, tooLong) */
 		kept: (problem: Text) =>
-			md`${problem}\n-# What you typed is kept on the page: change it there before you save the rule.`,
+			md`${problem}\n-# What you typed is kept on the page. Change it there before you save the rule.`,
 		tooManyTyped: (max: number, n: number) =>
-			md`A rule can have at most ${max} texts to start with, and you typed ${n}: put the others in another rule.`,
+			md`A rule can have at most ${max} texts to start with, and you typed ${n}. Put the others in another rule.`,
 		notATime: (typed: Text) =>
-			md`${typed} isn't a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.`,
+			md`${typed} isn't a time of at least a second. Try something like \`90s\`, \`2h 30m\` or \`3 days\`.`,
 		// prettier-ignore
-		tooLong: md`A rule can wait at most a year: try a shorter time.`,
+		tooLong: md`A rule can wait at most a year. Try a shorter time.`,
 	},
 	/** the forms */
 	prefixForm: {
@@ -310,6 +316,11 @@ Their messages disappear after the time, with no notice. Members with Manage Mes
 		none: "No rules yet.",
 		rules: (n: number) =>
 			plural(n, { one: plain`${n} rule`, other: plain`${n} rules` }),
+		publishing: (n: number) =>
+			plural(n, {
+				one: plain`📣 ${n} channel published`,
+				other: plain`📣 ${n} channels published`,
+			}),
 		paused: (n: number) => plain`⏸️ ${n} paused`,
 		failing: (n: number) =>
 			plural(n, {

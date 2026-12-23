@@ -1,4 +1,4 @@
-// Saved replies from a message (right-click or long-press it, Apps).
+// Saved replies from a message (right-click it, or hold it on a phone, then Apps).
 //
 // - Save as reply: a moderator who wrote a good answer keeps it, line breaks and
 //   all, instead of copying it into the panel's Add a reply. A form asks its name; its
@@ -46,6 +46,7 @@ import {
 	MAX_SELECT_OPTION_TEXT,
 	type View,
 	Plain,
+	plainOf,
 } from "../../framework";
 import { savedRepliesCommand } from "./panel";
 import { replyName, saveTyped, whyNot } from "./save-reply";
@@ -85,17 +86,25 @@ export const saveAction = messageCommand({
 	name: "Save as reply",
 	oldId: "savereply",
 	requires: manageServer,
-	run(ctx, m) {
+	async run(ctx, m) {
 		const menu = ctx.t.customCommands.menu;
 		const kept = savable(ctx.t, m);
 		if (!kept) return fail(menu.noText);
+		const prefix = await ctx.guild.settings.loadPrefix();
 		const modal: Modal = {
 			title: menu.save,
 			customId: saveRoute.id(),
 			items: [
 				labelled({
 					label: menu.name,
-					description: menu.nameAbout,
+					description: menu.nameAbout(
+						userPlain(
+							typedCommand(
+								prefix,
+								plainOf(ctx.t.customCommands.panel.sampleName),
+							),
+						),
+					),
 					key: "name",
 					input: textInput({
 						maxLength: 32,

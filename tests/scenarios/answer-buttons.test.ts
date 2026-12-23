@@ -56,7 +56,7 @@ describe("buttons on the framework's answers", () => {
 			"**Manage Server**",
 		);
 		expect(await press(notice, s.owner, "Open Role buttons")).toContain(
-			"## 🔘 A message with buttons",
+			"## 🔘 Role buttons",
 		);
 	});
 

@@ -66,7 +66,7 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 
 ### Welcome and goodbye messages (welcome)
 
-- [x] `/msgs setup`, `ip!messages`: the welcome and goodbye panel (on or off, channel, text, Edit form, Preview), replacing `messages set/remove welcome/goodbye`
+- [x] `/msgs setup`, `ip!messages`: the welcome and goodbye panel (a card each: on, off or not set up, channel, text, Edit form, Preview on its card), replacing `messages set/remove welcome/goodbye`
 - [x] The old commands (`messages set welcome`, `settings events welcome`, …) say where they moved
 - [x] The welcome and goodbye messages themselves when a member joins or leaves: the bot adds nothing; when it can't post, the panel and `/settings` say so, with who was missed, until the next one is posted. Story: `story-welcome-events`
 
@@ -97,7 +97,7 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 - [x] `autodelete add`, `autodelete remove`: say where they moved; `autodelete restrict`, `autodelete bypass`: never finished, say what to use
 - [x] `autodelete list` (hidden): opens the panel
 - [x] The paused notes when the bot can't delete in a channel (`pause.ts`): the card says what to give the bot, and the heading and `/settings` count paused rules. Story: `story-autodelete-paused`
-- [x] `/autopublish`: a page with a menu of announcement channels, a card in `/autodelete`, problems found ahead of time. Story: `story-autopublish`
+- [x] `/autopublish`: a page with a menu of announcement channels, one card listing them in `/autodelete`, problems found ahead of time. Story: `story-autopublish`
 
 ### Quickrank (quickrank)
 
@@ -123,13 +123,13 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 
 ### Saved replies (customCommands)
 
-- [x] `/command`: the panel of saved replies (Edit form, several lines)
+- [x] `/command`: the panel of saved replies (a card each, pages of 5 with a jump menu, Edit form with several lines and a Delete box, Undo)
 - [x] Apps → interpunct → Save as a saved reply
 - [x] Apps → interpunct → Answer with a saved reply
 - [x] `command add`: says where it moved; `command remove` on a saved reply says so too
 - [x] The custom commands help page points to the panel
 - [x] Running a saved reply (`ip!name`): it posts the text as written; typed as a reply to someone, it answers them. Story: `story-saved-reply-run`
-- [x] Quote lists in `/command` (Add a quote list, Edit; an empty link deletes); a quote shows with its author and place. Story: `story-quote-lists`
+- [x] Quote lists in `/command` (Add a quote list, Edit; its Delete box deletes, with Undo); a quote shows with its author and place. Story: `story-quote-lists`
 - [ ] _`ip!lists list` stays for members, who can't open `/command`: two places to see the list. Should "Saved replies" be renamed now that it has quote lists and panels' commands too?_
 
 ### Games (games)
@@ -165,7 +165,7 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 
 ### Settings and help (settings, help)
 
-- [x] `/settings`, `ip!settings`: one private panel with every part (welcome and goodbye, tickets, ranks, autodelete, saved replies, role buttons, General), each with where it stands and Open. Open turns the same message into that part's panel; its ‹ All settings turns it back
+- [x] `/settings`, `ip!settings`: one private panel with every part (welcome and goodbye, tickets, ranks, autodelete, saved replies, role buttons, General), each with where it stands and Open (the parts that need fixing first, in an orange card; Role buttons, with no state, as a button). Open turns the same message into that part's panel; its ‹ All settings turns it back
 - [x] General: the prefix, who can change settings (Manage Server; the bot manager role is gone, and `set managebotrole` says so), who sees errors and unknown commands, fun on or off, replacing `set prefix`, `set showerrors`, `set showunknowncommand`, `set managebotrole`, `fun`; the old commands (and `settings prefix` and the like) say where they went
 - [x] Each part's own command stays as a shortcut to its page (`/ticket`, `/quickrank`, `/autodelete`, `/command`, `/msgs setup`, `/panel`), not `/settings quickrank`: the name people remember opens it in one step, and Discord can't run `/settings` alone if it has subcommands
 - [x] No dead ends (owner, 2026-12-13): every page reached from `/settings` has ‹ All settings, and its own inner pages lead back to it (Cancel, Back, Done). A part that can't offer a way back doesn't belong in settings. The home's buttons say →
@@ -184,7 +184,7 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 - [x] `/send`: one form for several channels; `/spoiler` takes text too. Story: `story-message-tools`
 - [ ] _Retire `/spoiler`, now that Discord has spoilers for files and text?_
 - [x] `sendmsg`, `editmsg`, `updatemsg`, `viewmsgsource` moved to `/send` and Apps → interpunct → Edit, View source (now private)
-- [x] `pinbottom`: a /settings page (also `/msgs pinbottom`, `ip!pinbottom`) listing each channel's message with Edit and Stop, and Keep a message at the bottom (a form: channel, then text or a design code). Saving posts it at once; Stop deletes the last copy. Typing the old `ip!pinbottom #channel message` opens the page and says what you typed wasn't saved
+- [x] `pinbottom`: a /settings page (also `/msgs pinbottom`, `ip!pinbottom`) listing each channel's message as a card with its wait between posts, Edit and Stop, 4 to a page, and Keep a message at the bottom (a form: channel, text or a design code, and the wait). Saving posts it at once; Stop deletes the last copy, and Undo keeps it again. Typing the old `ip!pinbottom #channel message` opens the page and says what you typed wasn't saved
 - [x] `autoban add`, `autoban list`, `autoban clear`: a /settings page (also `/autoban`) with the words, a menu to remove some, Add words (a form, one per line) and a warning when the bot can't ban; the old commands say where they went
 - [x] When autoban bans a member, a channel the panel chooses is told, with Unban. Story: `story-autoban-join`
 - [x] `/emoji`: who can use an emoji, and a role menu that sets it. Story: `story-emoji`

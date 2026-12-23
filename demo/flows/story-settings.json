@@ -141,16 +141,16 @@
 			},
 			"after": [
 				{
-					"click": 8,
+					"click": "Role buttons",
 					"on": {
 						"contains": "inter·punct settings"
 					},
-					"note": "Role buttons' →: the builder, with a way back."
+					"note": "The Role buttons button: the builder, with a way back."
 				},
 				{
 					"click": "‹ All settings",
 					"on": {
-						"contains": "A message with buttons"
+						"contains": "Members press a role's button"
 					},
 					"note": "Back to everything."
 				}

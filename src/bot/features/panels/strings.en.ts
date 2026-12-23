@@ -30,7 +30,7 @@ export const en = defineCatalog({
 5. In **Options**, choose whether members pick only one of the roles, and whether the message has a **Choose roles** button.
 6. Choose the channel in **Post in**, then press **Post**. **Go to the message** then jumps to it.
 
-To change it later, right-click the message (or long-press it), then Apps → **Edit role buttons**, and press **Save**. **Post a copy** posts it in another channel too.
+To change it later, right-click the message (on a phone, hold it), then **Apps** → **Edit role buttons**, and press **Save**. **Post a copy** posts it in another channel too.
 
 {CmdSummary|rolebuttons}
 
@@ -42,23 +42,23 @@ Pressing a role button gives or removes the role, and only the member who presse
 A role button keeps checking the member who posted it: it works only while they are in the server and can still give the role.
 
 ### Common problems
-- "inter·punct can't give that role: the role must be below inter·punct's highest role." → move {Interpunct}'s role above that role in Server Settings → Roles.
-- A member presses the button and gets "This button can't give @role any more" → the member who posted it left or can no longer give the role. Open it with Edit buttons and press Save: the buttons then check you.
+- "inter·punct can't give @role because it isn't below inter·punct's highest role." → move {Interpunct}'s role above that role in Server Settings → Roles.
+- A member presses the button and gets "This button can't give @role anymore" → the member who posted it left or can no longer give the role. Open it with Edit buttons and press Save: the buttons then check you.
 - A member presses the button and gets "inter·punct can't give @role: inter·punct needs Manage Roles, and its highest role must be above that role." → Give {Interpunct} Manage Roles, and move its role above that role in Server Settings → Roles.
-- A member presses an older button and gets "There was an error giving you the role" → {Interpunct} has lost Manage Roles, or the role is now above {Interpunct}'s highest role.
-- Posting says "You do not have permission to give people @role" → you need Manage Roles, and your highest role must be above every role the panel gives.
+- A member presses an older button and gets "Couldn't give you @role" → {Interpunct} has lost Manage Roles, or the role is now above {Interpunct}'s highest role.
+- Posting says "You can't give people @role" → you need Manage Roles, and your highest role must be above every role the panel gives.
 - To take a message down, delete it.
 `,
 	},
 	/** what the old commands answer: "`what` in one place now: /rolebuttons`after`" */
 	removed: {
 		// prettier-ignore
-		what: md`Messages with buttons are made`,
+		what: md`Role buttons are made`,
 		// prettier-ignore
-		after: md`, then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **Edit role buttons**.`,
+		after: md`, then **Add role buttons** and **Post**. To change one you posted, right-click it (on a phone, hold it), then **Apps** → **Edit role buttons**.`,
 		/** the old editor's buttons; `panel` is /rolebuttons */
 		editor: (panel: Text) =>
-			md`The panel editor is ${panel} now. Its menu opens the panels you saved, and **Post** posts one. To change a message you posted, right-click it → **Apps** → **Edit role buttons**.`,
+			md`The panel editor is ${panel} now. Its menu opens the panels you saved, and **Post** posts one. To change a message you posted, right-click it (on a phone, hold it), then **Apps** → **Edit role buttons**.`,
 		/** `ip!panel` and /panel; `now` is /rolebuttons */
 		renamed: (now: Text) =>
 			md`Messages with role buttons are made in ${now}.`,
@@ -66,15 +66,15 @@ A role button keeps checking the member who posted it: it works only while they 
 	/** a panel command (a custom command that posts a saved panel) */
 	send: {
 		gone: (name: string) =>
-			md`There is no saved panel named ${name} any more. A moderator can delete the command that sends it.`,
-		error: (error: Text) => md`Error displaying a panel: ${error}`,
+			md`There's no saved panel named ${name} anymore. A moderator can delete the command that posts it.`,
+		error: (error: Text) => md`Couldn't post the role buttons. ${error}`,
 	},
 	/** the posted buttons' answers (buttons.ts); `icon` is the error emoji */
 	buttons: {
 		errorGiving: (icon: Text, role: Text) =>
-			md`${icon} There was an error giving you the role ${role}`,
+			md`${icon} Couldn't give you ${role}. inter·punct may have lost **Manage Roles**, or the role is above its highest role.`,
 		errorRemoving: (icon: Text, role: Text) =>
-			md`${icon} There was an error removing the role ${role}`,
+			md`${icon} Couldn't take ${role} off. inter·punct may have lost **Manage Roles**, or the role is above its highest role.`,
 		gave: (role: Text) =>
 			md`You have ${role} now. Press the button again to take it off.`,
 		tookOff: (role: Text) =>
@@ -94,44 +94,44 @@ A role button keeps checking the member who posted it: it works only while they 
 			// prettier-ignore
 			nothing: md`Nothing changed.`,
 			// prettier-ignore
-			noRoles: md`This message has no role buttons any more.`,
+			noRoles: md`This message has no role buttons anymore.`,
 		},
 		senderLeft: (icon: Text, role: Text) =>
-			md`${icon} This button can't give ${role} any more: the member who posted it has left the server.`,
+			md`${icon} This button can't give ${role} anymore, because the member who posted it has left the server.`,
 		senderCant: (icon: Text, role: Text) =>
-			md`${icon} This button can't give ${role} any more: the member who posted it can no longer give that role.`,
+			md`${icon} This button can't give ${role} anymore, because the member who posted it can no longer give that role.`,
 		botCant: (icon: Text, role: Text) =>
-			md`${icon} inter·punct can't give ${role}: inter·punct needs Manage Roles, and its highest role must be above that role.`,
+			md`${icon} inter·punct can't give ${role}. It needs **Manage Roles**, and its highest role must be above that role.`,
 		/** why a panel's role button can't give its role */
 		missing: (role: Text) =>
-			md`Role ${role} does not exist on this server.`,
+			md`${role} isn't a role on this server anymore.`,
 		runner: (role: Text) =>
-			md`You do not have permission to give people ${role}. You must have permission to Manage Roles and your highest role must be higher than the role you are trying to give.`,
+			md`You can't give people ${role}. You need **Manage Roles**, and your highest role must be above it.`,
 		bot: (role: Text) =>
-			md`inter·punct doesn't have permission to give people ${role}. It needs Manage Roles, and its highest role must be higher than the role it gives.`,
+			md`inter·punct can't give people ${role}. It needs **Manage Roles**, and its highest role must be above it.`,
 		/** a role with its name, in an error */
 		roleNamed: (role: Text, name: Text) => md`${role} (@${name})`,
 		// prettier-ignore
-		cantGiveHere: md`This button can't give its role here: the role doesn't exist, or you or inter·punct can't give it.`,
+		cantGiveHere: md`This button can't give its role here. The role doesn't exist, or you or inter·punct can't give it.`,
 		unsupported: "This button doesn't do anything yet.",
 		// prettier-ignore
-		expired: md`This confirmation is no longer valid`,
+		expired: md`This question has expired.`,
 	},
 	/** what's wrong with a link button (stored-panel.ts) */
 	problems: {
 		// prettier-ignore
-		noUrl: md`No URL`,
+		noUrl: md`The button has no link.`,
 		urlTooLong: (max: number) =>
-			md`URL must be less than ${max} characters`,
+			md`A link can have at most ${max} characters.`,
 		// prettier-ignore
-		invalidUrl: md`Invalid URL. URL must start with \`http://\` or \`https://\``,
+		invalidUrl: md`That isn't a link. A link starts with \`https://\` or \`http://\`.`,
 		// prettier-ignore
-		notHttp: md`URL must start with \`http://\` or \`https://\``,
+		notHttp: md`A link must start with \`https://\` or \`http://\`.`,
 	},
 	/** Apps → Edit role buttons */
 	posted: {
 		// prettier-ignore
-		notMine: md`That message isn't one of mine with buttons.`,
+		notMine: md`That message isn't one of inter·punct's messages with buttons.`,
 	},
 	/** why the presser can't put a button giving a role on a message */
 	cantUse: {
@@ -144,11 +144,11 @@ A role button keeps checking the member who posted it: it works only while they 
 		// prettier-ignore
 		noPermission: md`You need the **Manage Roles** permission to make role buttons.`,
 		notBelowYours: (role: Text) =>
-			md`You can't give ${role}: it isn't below your highest role.`,
+			md`You can't give ${role} because it isn't below your highest role.`,
 		// prettier-ignore
 		botNoPermission: md`inter·punct needs the **Manage Roles** permission to give roles. Give it to inter·punct's role in Server Settings → Roles.`,
 		notBelowMine: (role: Text) =>
-			md`inter·punct can't give ${role}: it isn't below inter·punct's highest role. Drag inter·punct's role above it in Server Settings → Roles.`,
+			md`inter·punct can't give ${role} because it isn't below inter·punct's highest role. Drag inter·punct's role above it in Server Settings → Roles.`,
 	},
 	/** /rolebuttons' builder */
 	builder: {
@@ -172,7 +172,7 @@ A role button keeps checking the member who posted it: it works only while they 
 		linkProblem: (problem: Text) =>
 			md`${problem}\n-# The button keeps the link as you typed it, and can't be posted until that's fixed.`,
 		onlyFit: (max: number) =>
-			md`Only ${max} buttons fit: the design's last links were left out.`,
+			md`Only ${max} buttons fit, so the design's last links were left out.`,
 		// prettier-ignore
 		linksJoined: md`The design's link buttons are with the other buttons now.`,
 		// prettier-ignore
@@ -183,16 +183,16 @@ A role button keeps checking the member who posted it: it works only while they 
 		// prettier-ignore
 		needsTextOrEmoji: md`A button needs text or an emoji.`,
 		noRoomForChooser: (max: number) =>
-			md`Only ${max} buttons fit: take one off to add Choose roles.`,
+			md`Only ${max} buttons fit. Take one off to add Choose roles.`,
 		/** /settings */
 		areaName: "Role buttons",
 		areaAbout:
-			"Post a message with buttons members press to get roles. To change one: Apps → Edit role buttons on it.",
+			"Post a message with buttons members press to get roles. To change one, right-click it (on a phone, hold it), then Apps → Edit role buttons.",
 	},
 	/** what the builder shows (builder-view.ts) */
 	view: {
 		postedIn: (channel: Text) =>
-			md`Posted in ${channel}: **Save** changes it there.`,
+			md`Posted in ${channel}. **Save** changes it there.`,
 		// prettier-ignore
 		howItWorks: md`Members press a role's button to get it, and again to take it off.`,
 		// prettier-ignore
@@ -207,14 +207,15 @@ A role button keeps checking the member who posted it: it works only while they 
 		chooseRolesButton: "Choose roles",
 		/** a link button to the posted message */
 		goToMessage: "Go to the message",
+		/** above the preview: the area's name, and how it works or where it's posted */
 		heading: (where: Text, buttons: boolean) =>
 			buttons
-				? md`## 🔘 A message with buttons\n-# ${where} Press a button to change it.`
-				: md`## 🔘 A message with buttons\n-# ${where}`,
+				? md`## 🔘 Role buttons\n-# ${where} Press a button to change it.`
+				: md`## 🔘 Role buttons\n-# ${where}`,
 		design: (text: Text) =>
-			md`-# ✨ A design from the website: it shows in full once posted.\n${text}`,
+			md`-# ✨ A design from the website. It shows in full once posted.\n${text}`,
 		// prettier-ignore
-		noText: md`-# No text yet: **Write the text** puts a line above the buttons.`,
+		noText: md`-# No text yet. **Write the text** puts a line above the buttons.`,
 		writeText: "Write the text",
 		addLink: "Add a link",
 		addRoles: "Add role buttons",
@@ -232,7 +233,7 @@ A role button keeps checking the member who posted it: it works only while they 
 		givesOne: (role: Text) =>
 			md`Gives ${role} to whoever presses it in place of the message's other roles, and takes it back when they press it again.`,
 		// prettier-ignore
-		opensChooser: md`Opens a private menu of the message's roles: members choose theirs there.`,
+		opensChooser: md`Opens a private menu of the message's roles, where members choose theirs.`,
 		// prettier-ignore
 		chooseRole: md`Choose the role it gives.`,
 		opens: (url: Text) => md`Opens ${url}.`,

@@ -265,7 +265,7 @@ describe("/autodelete", () => {
 			await play(session, [open(), { click: "Add a rule" }]);
 			const page = shows(session);
 			expect(page).toContain(
-				"⚠️ This would delete every message in the server: choose channels, people or which messages.",
+				"⚠️ This would delete every message in the server. Choose channels, people or which messages.",
 			);
 			expect(page).toContain("[Add the rule](off)");
 			const r = await session.run({ click: "Add the rule" });
@@ -285,8 +285,8 @@ describe("/autodelete", () => {
 			]);
 			expect(shows(session)).toMatchInlineSnapshot(`
 				"inter·punct (only owner, owner used a component):
-				  :warning: \`soon\` isn't a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.
-				  -# What you typed is kept on the page: change it there before you save the rule."
+				  :warning: \`soon\` isn't a time of at least a second. Try something like \`90s\`, \`2h 30m\` or \`3 days\`.
+				  -# What you typed is kept on the page. Change it there before you save the rule."
 			`);
 			expect(panel(session)).toMatchInlineSnapshot(`
 				"inter·punct (only owner, edited, owner used /autodelete):
@@ -298,7 +298,7 @@ describe("/autodelete", () => {
 				  **Which messages**
 				  **Delete after**
 				  -# How long a message stays.
-				  ⚠️ \`soon\` isn't a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.
+				  ⚠️ \`soon\` isn't a time of at least a second. Try something like \`90s\`, \`2h 30m\` or \`3 days\`.
 				  **Keep the messages of**
 				  -# Members with these roles, like your moderators. None chosen: no one's are kept.
 				  Deletes every message in #auto after 1 minute.
@@ -314,7 +314,7 @@ describe("/autodelete", () => {
 			await play(session, [{ click: "Add the rule" }]);
 			expect(shows(session)).toMatchInlineSnapshot(`
 				"inter·punct (only owner, owner used a component):
-				  :warning: \`soon\` isn't a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`."
+				  :warning: \`soon\` isn't a time of at least a second. Try something like \`90s\`, \`2h 30m\` or \`3 days\`."
 			`);
 			expect(await storedRules(s.guild.id)).toEqual([]);
 			await play(session, [
@@ -342,11 +342,11 @@ describe("/autodelete", () => {
 			]);
 			expect(shows(session)).toMatchInlineSnapshot(`
 				"inter·punct (only owner, owner used a component):
-				  :warning: A rule can wait at most a year: try a shorter time.
-				  -# What you typed is kept on the page: change it there before you save the rule."
+				  :warning: A rule can wait at most a year. Try a shorter time.
+				  -# What you typed is kept on the page. Change it there before you save the rule."
 			`);
 			expect(panel(session)).toContain(
-				"⚠️ A rule can wait at most a year: try a shorter time.",
+				"⚠️ A rule can wait at most a year. Try a shorter time.",
 			);
 			await play(session, [
 				{ select: ["Custom…"], placeholder: "Delete after" },
@@ -373,7 +373,7 @@ describe("/autodelete", () => {
 			]);
 			expect(shows(session)).toMatchInlineSnapshot(`
 				"inter·punct (only owner, owner used a component):
-				  :warning: A server can have 1 rule: delete the ones you don't use, or ask on [the support server](<https://interpunct.info/support>)."
+				  :warning: A server can have 1 rule. Delete the ones you don't use, or ask on [the support server](<https://interpunct.info/support>)."
 			`);
 			expect(await storedRules(s.guild.id)).toHaveLength(1);
 		});
@@ -427,13 +427,15 @@ describe("/autodelete", () => {
 			  **From**
 			  -# Users, bots or roles. None chosen: anyone.
 			  **Which messages**
+			  -# Starting with \`xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\` or \`p0\` or \`p1\` or \`p2\` or \`p3\` and 295 more
+			  [collapsible: All 300 texts]
 			  -# Starting with \`xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\` or \`p0\` or \`p1\` or \`p2\` or \`p3\` or \`p4\` or \`p5\` or \`p6\` or \`p7\` or \`p8\` or \`p9\` or \`p10\` or \`p11\` or \`p12\` or \`p13\` or \`p14\` or \`p15\` or \`p16\` or \`p17\` or \`p18\` or \`p19\` or \`p20\` or \`p21\` or \`p22\` or \`p23\` and 275 more
 			  **Delete after**
 			  -# How long a message stays.
 			  **Keep the messages of**
 			  -# Members with these roles, like your moderators. None chosen: no one's are kept.
 			  Deletes messages starting with \`xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\` or \`p0\` or \`p1\` and 297 more in every channel after 1 second.
-			  [‹ Cancel] [⏸️ Turn this rule off] [Delete this rule]
+			  [‹ Cancel] ⟨⋯ [⏸️ Turn this rule off] [🗑️ Delete this rule]⟩
 			  ⟨select: Every channel⟩
 			  ⟨select: Anyone⟩
 			  ⟨select: Which messages⟩
@@ -495,8 +497,8 @@ describe("/autodelete", () => {
 		]);
 		expect(shows(session)).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: A rule can have at most 25 texts to start with, and you typed 26: put the others in another rule.
-			  -# What you typed is kept on the page: change it there before you save the rule."
+			  :warning: A rule can have at most 25 texts to start with, and you typed 26. Put the others in another rule.
+			  -# What you typed is kept on the page. Change it there before you save the rule."
 		`);
 		expect(panel(session)).toMatchInlineSnapshot(`
 			"inter·punct (only owner, edited, owner used /autodelete):
@@ -506,14 +508,16 @@ describe("/autodelete", () => {
 			  **From**
 			  -# Users, bots or roles. None chosen: anyone.
 			  **Which messages**
+			  -# Starting with \`!0\` or \`!1\` or \`!2\` or \`!3\` or \`!4\` and 21 more
+			  [collapsible: All 26 texts]
 			  -# Starting with \`!0\` or \`!1\` or \`!2\` or \`!3\` or \`!4\` or \`!5\` or \`!6\` or \`!7\` or \`!8\` or \`!9\` or \`!10\` or \`!11\` or \`!12\` or \`!13\` or \`!14\` or \`!15\` or \`!16\` or \`!17\` or \`!18\` or \`!19\` or \`!20\` or \`!21\` or \`!22\` or \`!23\` or \`!24\` and 1 more
-			  ⚠️ A rule can have at most 25 texts to start with, and you typed 26: put the others in another rule.
+			  ⚠️ A rule can have at most 25 texts to start with, and you typed 26. Put the others in another rule.
 			  **Delete after**
 			  -# How long a message stays.
 			  **Keep the messages of**
 			  -# Members with these roles, like your moderators. None chosen: no one's are kept.
 			  Deletes messages starting with \`!0\` or \`!1\` or \`!2\` and 23 more in every channel after 1 second.
-			  [‹ Cancel] [⏸️ Turn this rule off] [Delete this rule]
+			  [‹ Cancel] ⟨⋯ [⏸️ Turn this rule off] [🗑️ Delete this rule]⟩
 			  ⟨select: Every channel⟩
 			  ⟨select: Anyone⟩
 			  ⟨select: Which messages⟩
@@ -525,7 +529,7 @@ describe("/autodelete", () => {
 		await play(session, [{ click: "Save changes" }]);
 		expect(shows(session)).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: A rule can have at most 25 texts to start with, and you typed 26: put the others in another rule."
+			  :warning: A rule can have at most 25 texts to start with, and you typed 26. Put the others in another rule."
 		`);
 		expect(await storedRules(s.guild.id)).toMatchObject([
 			{ messages: { type: "prefix", prefixes: ["!a"] } },
@@ -599,7 +603,7 @@ describe("/autodelete", () => {
 			  **Keep the messages of**
 			  -# Members with these roles, like your moderators. None chosen: no one's are kept.
 			  Deletes every message from @muted in every channel after 1 hour.
-			  [‹ Cancel] [⏸️ Turn this rule off] [Delete this rule]
+			  [‹ Cancel] ⟨⋯ [⏸️ Turn this rule off] [🗑️ Delete this rule]⟩
 			  ⟨select: Every channel⟩
 			  ⟨select: Anyone⟩
 			  ⟨select: Which messages⟩
@@ -663,9 +667,9 @@ describe("/autodelete", () => {
 			  ## 🗑️ Autodelete
 			  -# 3 rules
 			  💤 Does nothing
-			  -# A kind of rule inter·punct doesn't run: delete it
+			  -# A kind of rule inter·punct doesn't run. Delete it
 			  💤 Does nothing
-			  -# A kind of rule inter·punct doesn't run: delete it
+			  -# A kind of rule inter·punct doesn't run. Delete it
 			  #auto · after 1 minute
 			  -# Only some roles' messages
 			  [‹ All settings]
@@ -679,7 +683,7 @@ describe("/autodelete", () => {
 		expect(shows(session)).toMatchInlineSnapshot(`
 			"inter·punct (only owner, edited, owner used /autodelete):
 			  💤 Does nothing
-			  -# A kind of rule inter·punct doesn't run: delete it
+			  -# A kind of rule inter·punct doesn't run. Delete it
 			  -# This kind of rule can only be deleted here.
 			  [‹ Back] [Delete this rule]"
 		`);
@@ -864,7 +868,7 @@ describe("/autodelete", () => {
 			const steps = addRuleSteps({ in: ["auto"], after: "1m" });
 			await play(session, [open(), ...steps.slice(0, -1)]);
 			expect(shows(session)).toContain(
-				"⚠️ Can't delete messages in #auto: give @inter·punct **Manage Messages** there",
+				"⚠️ Can't delete messages in #auto. Give @inter·punct **Manage Messages** there",
 			);
 			await play(session, steps.slice(-1));
 			expect(shows(session)).toMatchInlineSnapshot(`
@@ -873,7 +877,7 @@ describe("/autodelete", () => {
 				  -# 1 rule · ⚠️ 1 needs fixing
 				  #auto · after 1 minute
 				  -# Every message
-				  ⚠️ Can't delete messages in #auto: give @inter·punct **Manage Messages** there
+				  ⚠️ Can't delete messages in #auto. Give @inter·punct **Manage Messages** there
 				  [‹ All settings]
 				  [Edit]
 				  [➕ Add a rule]"
@@ -898,7 +902,7 @@ describe("/autodelete", () => {
 				  -# 1 rule · ⚠️ 1 needs fixing
 				  Every channel · after 1 minute
 				  -# Every message from @mod
-				  ⚠️ Can't delete messages in most channels: give @inter·punct **Manage Messages**
+				  ⚠️ Can't delete messages in most channels. Give @inter·punct **Manage Messages**
 				  [‹ All settings]
 				  [Edit]
 				  [➕ Add a rule]"

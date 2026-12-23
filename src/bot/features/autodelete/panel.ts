@@ -43,8 +43,10 @@ import {
 	whoText,
 } from "./format-rule";
 import {
+	collapsible,
 	elementPageButtons,
 	itemCard,
+	overflowMenu,
 	pageOf,
 	code,
 	areaHeader,
@@ -197,6 +199,9 @@ type Msg =
 	| { t: "publishIn" };
 
 const PAGE = 5;
+
+/** The texts a rule starts with that its page shows before "All 26 texts". */
+const SHOWN_PREFIXES = 5;
 
 const TIMES = [
 	5 * SECOND,
@@ -396,17 +401,40 @@ function card(ctx: GuildCtx, r: AutodeleteRule, edit = true) {
 
 // ---------------------------------------------------------------- the list
 
+/** The delete rules the list shows: those that delete in the channel chosen, if one is. */
 function shown(ctx: Ctx, state: State): AutodeleteRule[] {
+	const rules = state.rules.filter((r) => r.type !== "publish");
 	return state.filter
-		? state.rules.filter((r) => deletesIn(ctx, r, state.filter!))
-		: state.rules;
+		? rules.filter((r) => deletesIn(ctx, r, state.filter!))
+		: rules;
+}
+
+/** Publishing as one card: the channels, what keeps them from working; Edit opens its page. */
+function publishCard(ctx: GuildCtx, rules: AutodeleteRule[]) {
+	const words = ctx.t.autodelete.panel;
+	const on = rules.filter((r) => r.type === "publish" && !r.disabled);
+	const problems = on.flatMap((r) => {
+		const p = r.type === "publish" && cantPublishWarning(ctx, r.channel);
+		return p ? [p] : [];
+	});
+	const channels = channelList(
+		ctx.t,
+		rules.flatMap((r) => (r.type === "publish" ? [r.channel] : [])),
+	);
+	return itemCard<Msg>({
+		text: words.publishCard(channels ?? joinText([], "")),
+		...(!on.length && { state: "off" }),
+		...(problems.length > 0 && { problem: joinText(problems, "\n") }),
+		accessory: button<Msg>({ label: words.edit, on: { t: "publish" } }),
+	});
 }
 
 function renderList(state: State, ctx: GuildCtx) {
 	const rules = shown(ctx, state);
 	// the state counts pages from 0
 	const { items, page, pages } = pageOf(rules, state.page + 1, PAGE);
-	const n = state.rules.length;
+	const n = state.rules.filter((r) => r.type !== "publish").length;
+	const published = publishes(state.rules);
 	const words = ctx.t.autodelete.panel;
 	const summary = state.filter
 		? words.filtered(rules.length, n, channelMention(state.filter))
@@ -443,6 +471,10 @@ function renderList(state: State, ctx: GuildCtx) {
 					),
 				]
 			: []),
+		// publishing isn't by channel: not in a list filtered by one
+		...(published.length && !state.filter
+			? [publishCard(ctx, published)]
+			: []),
 		...items.map((r) => card(ctx, r)),
 		...elementPageButtons<Msg>(ctx.t, page, pages, (to) => ({
 			t: "page",
@@ -456,7 +488,8 @@ function renderList(state: State, ctx: GuildCtx) {
 				style: "primary",
 				on: { t: "new" },
 			}),
-			...(publishes(state.rules).length ||
+			// with publishing set up, its card's Edit opens the page
+			...(!published.length &&
 			ctx.guilds
 				.guildChannels(ctx.guild.id)
 				.some((c) => c.type === ChannelType.GuildAnnouncement)
@@ -571,7 +604,10 @@ function part(t: Catalog, title: Plain, hint: Plain, menu: Select<Msg>) {
 	return [textBlock(t.autodelete.draft.part(title, hint)), row<Msg>(menu)];
 }
 
-/** Cancel; for a saved rule, also Turn this rule off (or on) and Delete this rule. */
+/**
+ * Cancel; for a saved rule, a ⋯ menu beside it with Turn this rule off (or on) and Delete
+ * this rule: both rare, and the menu's extra tap guards the delete.
+ */
 function draftTopRow(t: Catalog, d: Draft) {
 	const id = d.id;
 	const words = t.autodelete.draft;
@@ -580,16 +616,23 @@ function draftTopRow(t: Catalog, d: Draft) {
 		...(id === undefined
 			? []
 			: [
-					// saved at once, unlike the rest of the page: turning a rule off is quick
-					button<Msg>({
-						label: d.disabled ? words.turnOn : words.turnOff,
-						emoji: d.disabled ? "▶️" : "⏸️",
-						on: { t: "toggle", id },
-					}),
-					button<Msg>({
-						label: words.delete,
-						style: "danger",
-						on: { t: "delete", id },
+					overflowMenu<Msg>({
+						items: [
+							// saved at once, unlike the rest of the page: turning a rule off is quick
+							{
+								label: d.disabled
+									? words.turnOn
+									: words.turnOff,
+								emoji: d.disabled ? "▶️" : "⏸️",
+								on: { t: "toggle", id },
+							},
+							{
+								label: words.delete,
+								emoji: "🗑️",
+								danger: true,
+								on: { t: "delete", id },
+							},
+						],
 					}),
 				]),
 	);
@@ -734,11 +777,30 @@ function whichMessagesPart(t: Catalog, d: Draft) {
 					section<Msg>(
 						[
 							words.startingWith(
-								prefixList(t, prefixes, MAX_PREFIXES),
+								prefixList(t, prefixes, SHOWN_PREFIXES),
 							),
 						],
 						button({ label: words.change, on: { t: "prefixes" } }),
 					),
+					// a long list is read once: it stays closed until opened
+					...(prefixes.length > SHOWN_PREFIXES
+						? [
+								collapsible<Msg>({
+									label: words.allTexts(prefixes.length),
+									blocks: [
+										textBlock(
+											words.startingWith(
+												prefixList(
+													t,
+													prefixes,
+													MAX_PREFIXES,
+												),
+											),
+										),
+									],
+								}),
+							]
+						: []),
 				]
 			: []),
 		...(problem ? [textBlock(words.problem(problem))] : []),
@@ -1357,8 +1419,9 @@ async function autodeleteSummary(ctx: GuildCtx): Promise<Plain> {
  */
 function rulesSummary(ctx: GuildCtx, rules: AutodeleteRule[]): Plain {
 	const words = ctx.t.autodelete.area;
-	const n = rules.length;
-	if (!n) return words.none;
+	const deletes = rules.filter((r) => r.type !== "publish").length;
+	const published = publishes(rules).length;
+	if (!deletes && !published) return words.none;
 	const paused = rules.filter(
 		(r) => r.type === "delete" && !r.disabled && r.pausedIn.length,
 	);
@@ -1366,7 +1429,8 @@ function rulesSummary(ctx: GuildCtx, rules: AutodeleteRule[]): Plain {
 		(r) => !paused.includes(r) && ruleProblem(ctx, r),
 	).length;
 	return words.joined([
-		words.rules(n),
+		...(deletes ? [words.rules(deletes)] : []),
+		...(published ? [words.publishing(published)] : []),
 		...(paused.length ? [words.paused(paused.length)] : []),
 		...(failing ? [words.failing(failing)] : []),
 	]);

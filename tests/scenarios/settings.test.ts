@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { replyTo } from "../harness/conversation";
-import type { FakeChannel, FakeUser } from "../../sim/fake-discord";
+import { Perm, type FakeChannel, type FakeUser } from "../../sim/fake-discord";
 import type { Step, World } from "../../sim/flow/format";
 import {
 	OPEN_GENERAL,
@@ -159,7 +159,7 @@ describe("settings", () => {
 			expect(
 				await cmd(s, s.member, `ip!set managebotrole <@&${role.id}>`),
 			).toMatchInlineSnapshot(
-				`"\`ip!set managebotrole\` isn't a command anymore. There's no bot manager role: changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."`,
+				`"\`ip!set managebotrole\` isn't a command anymore. There's no bot manager role. Changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."`,
 			);
 			expect(await column(s.guild.id, "manage_bot_role")).toBeFalsy();
 		});
@@ -296,7 +296,7 @@ describe("settings", () => {
 				[
 				  "\`set prefix\` has a new home. Open </settings:<id>>, then **General**.",
 				  "\`prefix\` has a new home. Open </settings:<id>>, then **General**.",
-				  "\`set managebotrole\` isn't a command anymore. There's no bot manager role: changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles.",
+				  "\`set managebotrole\` isn't a command anymore. There's no bot manager role. Changing inter·punct's settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles.",
 				  "\`set showerrors\` has a new home. Open </settings:<id>>, then **General**.",
 				  "\`set showunknowncommand\` has a new home. Open </settings:<id>>, then **General**.",
 				  "\`fun\` has a new home. Open </settings:<id>>, then **General**.",
@@ -341,7 +341,7 @@ describe("settings", () => {
 				  "## inter·punct settings",
 				  "-# For test guild. Each one's own command opens it too, like </quickrank:<id>>.",
 				  "👋 **Welcome and goodbye**",
-				  "-# Welcome: <#<channel:general>> · Goodbye: off",
+				  "-# Welcome: <#<channel:general>> · Goodbye: not set up",
 				  "🎫 **Tickets**",
 				  "-# Off",
 				  "⭐ **Quickrank**",
@@ -354,12 +354,49 @@ describe("settings", () => {
 				  "-# 2 words",
 				  "💬 **Saved replies**",
 				  "-# None yet.",
-				  "🔘 **Role buttons**",
-				  "-# Post a message with buttons members press to get roles. To change one: Apps → Edit role buttons on it.",
 				  "🏁 **Speedrun**",
 				  "-# On",
+				  "⚙️ **General**",
+				  "-# Prefix \`ip!\` · fun on",
 				]
 			`);
+		});
+
+		it("areas that need fixing are listed first, in their own card; Role buttons is a button", async () => {
+			const guild = t.discord.createGuild();
+			const general = guild.addChannel("general");
+			// inter·punct can't send messages here: the pinned message isn't posted
+			const locked = guild.addChannel("locked", {
+				overwrites: [
+					{
+						id: t.discord.botUser.id,
+						type: 1,
+						allow: 0n,
+						deny: Perm.SendMessages,
+					},
+				],
+			});
+			await t.bot.query(
+				"insert into guilds (id, prefix, pinbottom) values (?, 'ip!', ?)",
+				[
+					guild.id,
+					JSON.stringify({ [locked.id]: { message: "Be nice" } }),
+				],
+			);
+			t.discord.deliverGuild(guild);
+			const page = await cmd(
+				{ channel: general },
+				guild.owner,
+				"ip!settings",
+			);
+			const lines = page.split("\n");
+			expect(lines.slice(2, 5)).toEqual([
+				"**Needs fixing**",
+				"📌 **Pinned at the bottom**",
+				"-# In 1 channel · ⚠️ not posted",
+			]);
+			expect(page).not.toContain("Post a message with buttons");
+			expect(page.match(/Pinned at the bottom/g)).toHaveLength(1);
 		});
 
 		it("an area the member may not open says what they'd need", async () => {

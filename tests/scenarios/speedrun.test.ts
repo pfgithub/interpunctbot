@@ -304,7 +304,7 @@ describe("speedrun", () => {
 				{ as: "member", in: "general", slash: "speedrun-setup" },
 				{ expect: { last: { contains: "Manage Server" } } },
 				{ as: "owner", slash: "settings" },
-				{ click: 9 },
+				{ click: 8 },
 				{ expect: { last: { contains: "🏁 Speedrun" } } },
 			]);
 			expect(shown(s, "member")).toContain("Manage Server");

@@ -198,7 +198,7 @@ describe("autodelete (text)", () => {
 		expect(
 			await say(s.config, s.owner, "ip!autodelete restrict 1 @muted"),
 		).toMatchInlineSnapshot(
-			`"\`ip!autodelete restrict\` isn't a command anymore. It was never finished. To delete the messages of members with a role, add a role rule in the \`autodelete\` panel."`,
+			`"\`ip!autodelete restrict\` isn't a command anymore. It was never finished. To delete the messages of members with a role, add a rule in </autodelete:<id>> with the role under **From**."`,
 		);
 		expect(
 			await say(s.config, s.owner, "ip!autodelete bypass 1 @muted"),

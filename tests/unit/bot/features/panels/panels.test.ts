@@ -82,7 +82,7 @@ describe("panelMessage", () => {
 		};
 		// a link it can't open isn't sent
 		expect(ids(panelMessage(ctx(["11"]), panel, "send"))).toContain(
-			"URL must start with `http://` or `https://`",
+			"A link must start with `https://` or `http://`.",
 		);
 		// a preview's opens the website's page that says what's wrong
 		expect(ids(panelMessage(ctx(["11"]), panel, "preview"))).toEqual([
@@ -92,7 +92,7 @@ describe("panelMessage", () => {
 				type: "button",
 				label: "Site",
 				disabled: false,
-				url: "https://interpunct.info/invalid-url.html?reason=URL%20must%20start%20with%20%60http%3A%2F%2F%60%20or%20%60https%3A%2F%2F%60",
+				url: "https://interpunct.info/invalid-url.html?reason=A%20link%20must%20start%20with%20%60https%3A%2F%2F%60%20or%20%60http%3A%2F%2F%60.",
 			},
 			"UNSUPPORTED",
 		]);
@@ -110,7 +110,7 @@ describe("panelMessage", () => {
 			],
 		};
 		expect(ids(panelMessage(ctx(["11"]), panel, "send"))).toBe(
-			"Role <@&404> (@x) does not exist on this server.",
+			"<@&404> (@x) isn't a role on this server anymore.",
 		);
 		expect(ids(panelMessage(ctx(["11"]), panel, "preview"))).toEqual([
 			"ERROR_PERMS|missing|404",
@@ -159,10 +159,10 @@ describe("urlProblem", () => {
 		).toBeUndefined();
 		expect(
 			markdownOf(urlProblem(en, url + "x".repeat(513 - url.length))),
-		).toBe("URL must be less than 512 characters");
-		expect(markdownOf(urlProblem(en, ""))).toBe("No URL");
+		).toBe("A link can have at most 512 characters.");
+		expect(markdownOf(urlProblem(en, ""))).toBe("The button has no link.");
 		expect(markdownOf(urlProblem(en, "ftp://example.com"))).toBe(
-			"URL must start with `http://` or `https://`",
+			"A link must start with `https://` or `http://`.",
 		);
 	});
 });

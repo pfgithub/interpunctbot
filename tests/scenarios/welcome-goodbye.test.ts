@@ -89,9 +89,11 @@ describe("welcome / goodbye messages", () => {
 		).toMatchInlineSnapshot(`
 			{
 			  "notes": [],
-			  "panel": "👋 Welcome · <#<channel:welcome>>
+			  "panel": "## 👋 Welcome and goodbye
+			-# A message posted when someone joins the server, and another when someone leaves.
+			👋 Welcome · <#<channel:welcome>>
 			-# Welcome <@<user:bot>> \\(inter·punct\\)!
-			🚪 Goodbye · Off
+			🚪 Goodbye · Not set up
 			-# Nothing is posted when someone leaves.",
 			}
 		`);
@@ -152,11 +154,13 @@ describe("welcome / goodbye messages", () => {
 		).toMatchInlineSnapshot(`
 			{
 			  "notes": [
-			    "<:warning:0> Other mentions were removed: only someone with **Mention Everyone** can put @everyone, @here, members or roles in it.",
+			    "<:warning:0> Other mentions were removed. Only someone with **Mention Everyone** can put @everyone, @here, members or roles in it.",
 			  ],
-			  "panel": "👋 Welcome · <#<channel:welcome>>
+			  "panel": "## 👋 Welcome and goodbye
+			-# A message posted when someone joins the server, and another when someone leaves.
+			👋 Welcome · <#<channel:welcome>>
 			-# hi <@<user:bot>>  see
-			🚪 Goodbye · Off
+			🚪 Goodbye · Not set up
 			-# Nothing is posted when someone leaves.",
 			}
 		`);
@@ -220,10 +224,12 @@ describe("welcome / goodbye messages", () => {
 				    "<:warning:0> You can't send messages in <#<channel:staff-only>>, so inter·punct won't post there for you. Choose another channel.
 				Saved as you wrote it, but it isn't posted until that's fixed.",
 				  ],
-				  "panel": "👋 Welcome · <#<channel:staff-only>>
+				  "panel": "## 👋 Welcome and goodbye
+				-# A message posted when someone joins the server, and another when someone leaves.
+				👋 Welcome · <#<channel:staff-only>>
 				-# hi <@<user:bot>>
-				⚠️ Whoever saved it last can't send messages in <#<channel:staff-only>>, so inter·punct doesn't post it there for them: someone who can has to save it
-				🚪 Goodbye · Off
+				⚠️ Whoever saved it last can't send messages in <#<channel:staff-only>>, so inter·punct doesn't post it there for them. Someone who can has to save it
+				🚪 Goodbye · Not set up
 				-# Nothing is posted when someone leaves.",
 				}
 			`);
@@ -296,7 +302,7 @@ describe("welcome / goodbye messages", () => {
 			"⚠️ That's too long. A message holds 2000 characters, and this one comes to 2005. Until then, it isn't posted.",
 		);
 		// nothing to preview: it can't be posted
-		expect(panel.button("Preview welcome")?.disabled).toBe(true);
+		expect(panel.button("Preview", 0)?.disabled).toBe(true);
 		await panel.press("Edit", { nth: 0 });
 		expect(formValue(panel.form, "message")).toBe(typed);
 		expect(formValue(panel.form, "channel")).toEqual([s.welcome.id]);
@@ -348,10 +354,12 @@ describe("welcome / goodbye messages", () => {
 				    "<:warning:0> That design code is cut short or changed. Copy it from the website again.
 				Saved as you wrote it, but it isn't posted until that's fixed.",
 				  ],
-				  "panel": "👋 Welcome · <#<channel:welcome>>
+				  "panel": "## 👋 Welcome and goodbye
+				-# A message posted when someone joins the server, and another when someone leaves.
+				👋 Welcome · <#<channel:welcome>>
 				-# ipd1.cut-short
 				⚠️ That design code is cut short or changed. Copy it from the website again. Until then, it isn't posted.
-				🚪 Goodbye · Off
+				🚪 Goodbye · Not set up
 				-# Nothing is posted when someone leaves.",
 				}
 			`);
@@ -412,7 +420,7 @@ describe("welcome / goodbye messages", () => {
 			),
 		);
 		expect(t.discord.redact(textOf(answer.data))).toContain(
-			"This one is left as it was: it doesn't show who it was for.",
+			"This one is left as it was, since it doesn't show who it was for.",
 		);
 		await waitForBot(t.discord);
 		expect(greet.content).toBe("Hello there!");
@@ -456,7 +464,7 @@ describe("welcome / goodbye messages", () => {
 		expect(
 			await editPosted(s, posted, undefined, "Welcome {Mention}"),
 		).toMatchInlineSnapshot(
-			`"<:warning:0> Saved: the welcome message is off (it has no channel)."`,
+			`"<:warning:0> Saved. The welcome message is off because it has no channel."`,
 		);
 		expect(t.discord.redact(posted.content)).toBe(
 			t.discord.redact(greet.body.content),
@@ -478,11 +486,11 @@ describe("welcome / goodbye messages", () => {
 		expect(
 			await editPosted(s, bye, s.welcome, "So long, {Name}"),
 		).toMatchInlineSnapshot(
-			`"<:success:0> Saved: the goodbye message is posted in <#<channel:welcome>> when someone leaves. This one is changed too."`,
+			`"<:success:0> Saved. The goodbye message is posted in <#<channel:welcome>> when someone leaves. This one is changed too."`,
 		);
 		expect(bye.content).toBe("So long, leaver");
 		expect(await editPosted(s, bye, s.welcome, "")).toMatchInlineSnapshot(
-			`"<:warning:0> Saved: the goodbye message is off (it has no text)."`,
+			`"<:warning:0> Saved. The goodbye message is off because it has no text."`,
 		);
 		expect(bye.content).toBe("So long, leaver");
 	});
@@ -619,9 +627,11 @@ describe("welcome / goodbye messages", () => {
 			after: start,
 		});
 		expect(t.discord.redact(textOf(panel.body))).toMatchInlineSnapshot(`
-			"👋 Welcome · <#<channel:system>>
+			"## 👋 Welcome and goodbye
+			-# A message posted when someone joins the server, and another when someone leaves.
+			👋 Welcome · <#<channel:system>>
 			-# Hi inter·punct!
-			🚪 Goodbye · Off
+			🚪 Goodbye · Not set up
 			-# Nothing is posted when someone leaves."
 		`);
 	});
@@ -632,10 +642,12 @@ describe("welcome / goodbye messages", () => {
 		expect(await save(s, "welcome", s.welcome, "")).toMatchInlineSnapshot(`
 			{
 			  "notes": [],
-			  "panel": "👋 Welcome · Off
+			  "panel": "## 👋 Welcome and goodbye
+			-# A message posted when someone joins the server, and another when someone leaves.
+			👋 Welcome · Not set up
 			-# Nothing is posted when someone joins.
-			⚠️ No message: write one to turn it on
-			🚪 Goodbye · Off
+			⚠️ No message yet. Write one to turn it on
+			🚪 Goodbye · Not set up
 			-# Nothing is posted when someone leaves.",
 			}
 		`);
@@ -655,9 +667,11 @@ describe("welcome / goodbye messages", () => {
 		);
 		await panel.press("Turn off");
 		expect(t.discord.redact(textOf(panel.message))).toMatchInlineSnapshot(`
-			"👋 Welcome · Turned off
+			"## 👋 Welcome and goodbye
+			-# A message posted when someone joins the server, and another when someone leaves.
+			👋 Welcome · Off
 			-# Welcome <@<user:bot>>
-			🚪 Goodbye · Off
+			🚪 Goodbye · Not set up
 			-# Nothing is posted when someone leaves."
 		`);
 		expect(panel.button("Turn on")).toBeDefined();
@@ -666,7 +680,7 @@ describe("welcome / goodbye messages", () => {
 		);
 		// saving the form keeps it off
 		const saved = await save(s, "welcome", s.welcome, "Hi {Mention}");
-		expect(saved.panel).toContain("👋 Welcome · Turned off");
+		expect(saved.panel).toContain("👋 Welcome · Off");
 		await nothingSent(() =>
 			s.guild.addMember(t.discord.createUser("other")),
 		);
@@ -701,15 +715,17 @@ describe("welcome / goodbye messages", () => {
 		await save(s, "welcome", s.welcome, "Welcome {Mention}");
 		expect(await save(s, "welcome", undefined, "Welcome {Mention}"))
 			.toMatchInlineSnapshot(`
-			{
-			  "notes": [],
-			  "panel": "👋 Welcome · Off
-			-# Welcome <@<user:bot>>
-			⚠️ No channel: choose one to turn it on
-			🚪 Goodbye · Off
-			-# Nothing is posted when someone leaves.",
-			}
-		`);
+				{
+				  "notes": [],
+				  "panel": "## 👋 Welcome and goodbye
+				-# A message posted when someone joins the server, and another when someone leaves.
+				👋 Welcome · Not set up
+				-# Welcome <@<user:bot>>
+				⚠️ No channel yet. Choose one to turn it on
+				🚪 Goodbye · Not set up
+				-# Nothing is posted when someone leaves.",
+				}
+			`);
 		await nothingSent(() =>
 			s.guild.addMember(t.discord.createUser("newbie")),
 		);
@@ -731,10 +747,12 @@ describe("welcome / goodbye messages", () => {
 			.toMatchInlineSnapshot(`
 				{
 				  "notes": [],
-				  "panel": "👋 Welcome · <#<channel:locked>>
+				  "panel": "## 👋 Welcome and goodbye
+				-# A message posted when someone joins the server, and another when someone leaves.
+				👋 Welcome · <#<channel:locked>>
 				-# Welcome <@<user:bot>>
 				⚠️ inter·punct can't send messages in <#<channel:locked>>. Give it **Send Messages** there, or choose another channel
-				🚪 Goodbye · Off
+				🚪 Goodbye · Not set up
 				-# Nothing is posted when someone leaves.",
 				}
 			`);
@@ -758,10 +776,12 @@ describe("welcome / goodbye messages", () => {
 				.redact(textOf(await openPanel(s)))
 				.replace(/<t:\d+:R>/g, "<t:…:R>");
 		expect(await card()).toMatchInlineSnapshot(`
-			"👋 Welcome · <#<channel:welcome>>
+			"## 👋 Welcome and goodbye
+			-# A message posted when someone joins the server, and another when someone leaves.
+			👋 Welcome · <#<channel:welcome>>
 			-# Welcome <@<user:bot>>
 			⚠️ inter·punct can't send messages in <#<channel:welcome>>. Give it **Send Messages** there, or choose another channel. 2 members joined without it since <t:…:R>
-			🚪 Goodbye · Off
+			🚪 Goodbye · Not set up
 			-# Nothing is posted when someone leaves."
 		`);
 		const start = t.discord.mark();
@@ -775,18 +795,22 @@ describe("welcome / goodbye messages", () => {
 		s.guild.setOverwrites(s.welcome, []);
 		await waitForBot(t.discord);
 		expect(await card()).toMatchInlineSnapshot(`
-			"👋 Welcome · <#<channel:welcome>>
+			"## 👋 Welcome and goodbye
+			-# A message posted when someone joins the server, and another when someone leaves.
+			👋 Welcome · <#<channel:welcome>>
 			-# Welcome <@<user:bot>>
 			⚠️ 2 members joined without it since <t:…:R>. inter·punct can post in <#<channel:welcome>> now, so the next one gets it
-			🚪 Goodbye · Off
+			🚪 Goodbye · Not set up
 			-# Nothing is posted when someone leaves."
 		`);
 		await join(s, s.welcome, "third");
 		await waitForBot(t.discord);
 		expect(await card()).toMatchInlineSnapshot(`
-			"👋 Welcome · <#<channel:welcome>>
+			"## 👋 Welcome and goodbye
+			-# A message posted when someone joins the server, and another when someone leaves.
+			👋 Welcome · <#<channel:welcome>>
 			-# Welcome <@<user:bot>>
-			🚪 Goodbye · Off
+			🚪 Goodbye · Not set up
 			-# Nothing is posted when someone leaves."
 		`);
 	});
@@ -810,10 +834,12 @@ describe("welcome / goodbye messages", () => {
 				.redact(textOf(await openPanel(s)))
 				.replace(/<t:\d+:R>/g, "<t:…:R>"),
 		).toMatchInlineSnapshot(`
-			"👋 Welcome · <#<channel:welcome>>
+			"## 👋 Welcome and goodbye
+			-# A message posted when someone joins the server, and another when someone leaves.
+			👋 Welcome · <#<channel:welcome>>
 			-# Welcome <@<user:bot>>
-			⚠️ A member joined without it <t:…:R>: Discord didn't let inter·punct post in <#<channel:welcome>>. Check that inter·punct has **View Channel** and **Send Messages** there
-			🚪 Goodbye · Off
+			⚠️ A member joined without it <t:…:R> because Discord didn't let inter·punct post in <#<channel:welcome>>. Check that inter·punct has **View Channel** and **Send Messages** there
+			🚪 Goodbye · Not set up
 			-# Nothing is posted when someone leaves."
 		`);
 	});
@@ -824,14 +850,16 @@ describe("welcome / goodbye messages", () => {
 		s.guild.addMember(leaver);
 		expect(await save(s, "goodbye", s.welcome, "Bye {Name} ({Mention})"))
 			.toMatchInlineSnapshot(`
-			{
-			  "notes": [],
-			  "panel": "👋 Welcome · Off
-			-# Nothing is posted when someone joins.
-			🚪 Goodbye · <#<channel:welcome>>
-			-# Bye inter·punct \\(<@<user:bot>>\\)",
-			}
-		`);
+				{
+				  "notes": [],
+				  "panel": "## 👋 Welcome and goodbye
+				-# A message posted when someone joins the server, and another when someone leaves.
+				👋 Welcome · Not set up
+				-# Nothing is posted when someone joins.
+				🚪 Goodbye · <#<channel:welcome>>
+				-# Bye inter·punct \\(<@<user:bot>>\\)",
+				}
+			`);
 
 		const start = t.discord.mark();
 		t.discord.memberLeaves(s.guild, leaver);
@@ -870,29 +898,33 @@ describe("welcome / goodbye messages", () => {
 		s.guild.addMember(mod, [s.guild.addRole("mod", Perm.ManageGuild)]);
 		expect(await save(s, "goodbye", s.welcome, "bye @everyone", mod))
 			.toMatchInlineSnapshot(`
-			{
-			  "notes": [
-			    "<:warning:0> Other mentions were removed: only someone with **Mention Everyone** can put @everyone, @here, members or roles in it.",
-			  ],
-			  "panel": "👋 Welcome · Off
-			-# Nothing is posted when someone joins.
-			🚪 Goodbye · <#<channel:welcome>>
-			-# bye",
-			}
-		`);
+				{
+				  "notes": [
+				    "<:warning:0> Other mentions were removed. Only someone with **Mention Everyone** can put @everyone, @here, members or roles in it.",
+				  ],
+				  "panel": "## 👋 Welcome and goodbye
+				-# A message posted when someone joins the server, and another when someone leaves.
+				👋 Welcome · Not set up
+				-# Nothing is posted when someone joins.
+				🚪 Goodbye · <#<channel:welcome>>
+				-# bye",
+				}
+			`);
 		expect(await save(s, "goodbye", s.welcome, "@everyone", mod))
 			.toMatchInlineSnapshot(`
-			{
-			  "notes": [
-			    "<:warning:0> Other mentions were removed: only someone with **Mention Everyone** can put @everyone, @here, members or roles in it.",
-			  ],
-			  "panel": "👋 Welcome · Off
-			-# Nothing is posted when someone joins.
-			🚪 Goodbye · Off
-			-# Nothing is posted when someone leaves.
-			⚠️ No message: write one to turn it on",
-			}
-		`);
+				{
+				  "notes": [
+				    "<:warning:0> Other mentions were removed. Only someone with **Mention Everyone** can put @everyone, @here, members or roles in it.",
+				  ],
+				  "panel": "## 👋 Welcome and goodbye
+				-# A message posted when someone joins the server, and another when someone leaves.
+				👋 Welcome · Not set up
+				-# Nothing is posted when someone joins.
+				🚪 Goodbye · Not set up
+				-# Nothing is posted when someone leaves.
+				⚠️ No message yet. Write one to turn it on",
+				}
+			`);
 	});
 
 	it("welcome: a channel that isn't a text channel shows a warning, and nothing is posted there", async () => {
@@ -902,10 +934,12 @@ describe("welcome / goodbye messages", () => {
 			.toMatchInlineSnapshot(`
 				{
 				  "notes": [],
-				  "panel": "👋 Welcome · <#<channel:voice>>
+				  "panel": "## 👋 Welcome and goodbye
+				-# A message posted when someone joins the server, and another when someone leaves.
+				👋 Welcome · <#<channel:voice>>
 				-# hi <@<user:bot>>
 				⚠️ <#<channel:voice>> isn't a text channel. Choose another channel
-				🚪 Goodbye · Off
+				🚪 Goodbye · Not set up
 				-# Nothing is posted when someone leaves.",
 				}
 			`);
@@ -951,9 +985,11 @@ describe("welcome / goodbye messages", () => {
 		expect(await open(s.owner)).toMatchInlineSnapshot(`
 			{
 			  "flags": 32832,
-			  "text": "👋 Welcome · Off
+			  "text": "## 👋 Welcome and goodbye
+			-# A message posted when someone joins the server, and another when someone leaves.
+			👋 Welcome · Not set up
 			-# Nothing is posted when someone joins.
-			🚪 Goodbye · Off
+			🚪 Goodbye · Not set up
 			-# Nothing is posted when someone leaves.",
 			  "type": 4,
 			}

@@ -1,23 +1,24 @@
 // `/welcome` (or `ip!welcome`): a small private panel for the welcome and goodbye
 // messages.
 //
-// The panel is two lines, one per message: on or off, the channel, the start of the text,
-// and an Edit button. Edit opens a form with a channel picker and the text (several lines,
+// The panel is two cards, one per message: its channel (or Off, or Not set up), the start
+// of the text, and an Edit button; green when on, grey when off, orange when something
+// keeps it from being posted. Edit opens a form with a channel picker and the text (several lines,
 // prefilled with the current text, {Mention} and {Name} explained beside it). A message is
 // on when it has both; without a channel or text it is off. Whatever the form has is
 // saved, even unfinished or in a channel inter·punct can't post in yet: the panel shows
 // what's missing under the message, and opens with it again later. Turn off keeps the
 // channel and text, and Turn on posts it again. A text that can't be
 // posted (a design code that doesn't read, or too long) is saved as it was typed too, with a
-// warning, and the panel says what's wrong with it until it's fixed. Preview sends the
-// message exactly as it is posted, only to the person pressing it, as the member.
+// warning, and the panel says what's wrong with it until it's fixed. Each card's Preview
+// sends the message exactly as it is posted, only to the person pressing it, as the member.
 //
 // Apps → Edit message on a posted welcome or goodbye message opens the same
 // form, and changes that message too (message-editor.ts).
 
 import { openSettings } from "../settings";
 import {
-	settingsBackRow,
+	areaHeader,
 	type SettingsArea,
 	ACCENT,
 	button,
@@ -135,48 +136,58 @@ function gist(ctx: GuildCtx, message: string): Text {
  */
 function card(ctx: GuildCtx, w: Which, s: Side) {
 	const words = ctx.t.welcome.which[w];
+	const panel = ctx.t.welcome.panel;
 	const status =
 		isOn(s) && s.channel
 			? channelMention(s.channel)
 			: s.paused && canSwitch(s)
-				? ctx.t.welcome.panel.turnedOff
-				: ctx.t.welcome.panel.off;
+				? panel.turnedOff
+				: panel.notSetUp;
 	const problem = notPosted(ctx, w, s);
 	const broken = textProblem(ctx.t, s);
 	const accent =
-		problem || broken ? ACCENT.warning : isOn(s) ? ACCENT.on : undefined;
-	return container<WelcomeMsg>(accent === undefined ? {} : { accent }, [
+		problem || broken ? ACCENT.warning : isOn(s) ? ACCENT.on : ACCENT.off;
+	const buttons = [
+		// a message with a channel and text turns off and on here, keeping both
+		...(canSwitch(s)
+			? [
+					button<WelcomeMsg>({
+						label: s.paused ? panel.turnOn : panel.turnOff,
+						style: s.paused ? "success" : "secondary",
+						on: { t: "switch", w },
+					}),
+				]
+			: []),
+		// what can't be posted has nothing to preview
+		...(s.message
+			? [
+					button<WelcomeMsg>({
+						label: panel.preview,
+						disabled: !!broken,
+						on: { t: "preview", w },
+					}),
+				]
+			: []),
+	];
+	return container<WelcomeMsg>({ accent }, [
 		section<WelcomeMsg>(
 			[
-				ctx.t.welcome.panel.card(
+				panel.card(
 					ICON[w],
 					words.title,
 					status,
 					s.message
 						? s.design
-							? ctx.t.welcome.panel.designed(gist(ctx, s.message))
+							? panel.designed(gist(ctx, s.message))
 							: gist(ctx, s.message)
 						: words.nothingPosted,
 				),
 			],
-			button({ label: ctx.t.welcome.panel.edit, on: { t: "edit", w } }),
+			button({ label: panel.edit, on: { t: "edit", w } }),
 		),
-		...(broken ? [textBlock(ctx.t.welcome.panel.textProblem(broken))] : []),
-		...(problem ? [textBlock(ctx.t.welcome.panel.problem(problem))] : []),
-		// a message with a channel and text turns off and on here, keeping both
-		...(canSwitch(s)
-			? [
-					row<WelcomeMsg>(
-						button<WelcomeMsg>({
-							label: s.paused
-								? ctx.t.welcome.panel.turnOn
-								: ctx.t.welcome.panel.turnOff,
-							style: s.paused ? "success" : "secondary",
-							on: { t: "switch", w },
-						}),
-					),
-				]
-			: []),
+		...(broken ? [textBlock(panel.textProblem(broken))] : []),
+		...(problem ? [textBlock(panel.problem(problem))] : []),
+		...(buttons.length ? [row<WelcomeMsg>(...buttons)] : []),
 	]);
 }
 
@@ -234,18 +245,13 @@ export const messagesPanel = element<State, WelcomeMsg, InServer>({
 	},
 	render: (state, ctx) =>
 		layout<WelcomeMsg>([
-			settingsBackRow<WelcomeMsg>(ctx.t, { t: "settings" }),
-			...WHICH.map((w) => card(ctx, w, state[w])),
-			row<WelcomeMsg>(
-				...WHICH.map((w) =>
-					button<WelcomeMsg>({
-						label: ctx.t.welcome.which[w].preview,
-						disabled:
-							!state[w].message || !!textProblem(ctx.t, state[w]),
-						on: { t: "preview", w },
-					}),
-				),
+			...areaHeader<WelcomeMsg>(
+				ctx.t,
+				welcomeArea,
+				{ t: "settings" },
+				ctx.t.welcome.panel.about,
 			),
+			...WHICH.map((w) => card(ctx, w, state[w])),
 		]),
 	async update(state, msg, ctx) {
 		if (msg.t === "settings") return { response: await openSettings(ctx) };
@@ -341,7 +347,7 @@ async function welcomeSummary(ctx: GuildCtx): Promise<Plain> {
 						textProblem(ctx.t, s[w])
 					),
 				)
-			: area.off(title);
+			: area.off(title, !!s[w].paused && canSwitch(s[w]));
 	};
 	return area.both(one("welcome"), one("goodbye"));
 }

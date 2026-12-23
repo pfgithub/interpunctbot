@@ -176,9 +176,9 @@
 				},
 				{
 					"submit": {
-						"Pastebin link": ""
+						"Delete this quote list": true
 					},
-					"note": "An empty link deletes it, as an empty text deletes a saved reply."
+					"note": "Its Delete box deletes it; Undo on the list would put it back."
 				}
 			]
 		},
