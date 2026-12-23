@@ -252,14 +252,15 @@ async function ask(
 	ctx: Ctx,
 	which: Which,
 	detail: Plain | Text,
-	going: readonly ListedMessage[],
+	/** the messages that would go, read only when the question is asked */
+	going: () => Promise<readonly ListedMessage[]>,
 ): Promise<Response> {
 	const text = ctx.surface === "text";
 	const visibility = text ? "public" : "private";
 	if (await asksSkipped(ctx, ASK))
 		return await deleteNow(ctx, { ...which, text }, undefined, visibility);
 	const asked = askedBy(ctx);
-	const more = whose(ctx, going);
+	const more = whose(ctx, await going());
 	const id = (answer: string) =>
 		answerRoute.id(
 			// T: asked in the text form
@@ -319,14 +320,16 @@ async function run(
 		ctx.surface === "text"
 			? ctx.t.channels.purge.pinnedKeptText
 			: ctx.t.channels.purge.pinnedKept;
-	const last = await lastMessages(ctx, count, undefined);
 	return await ask(
 		ctx,
 		{ count, ...(filter ? { filter } : {}) },
 		filter
 			? joinText([...filterLines(ctx, filter), textOf(kept)], "\n")
 			: kept,
-		last.filter((m) => !m.pinned && (!filter || matches(filter, m))),
+		async () =>
+			(await lastMessages(ctx, count, undefined)).filter(
+				(m) => !m.pinned && (!filter || matches(filter, m)),
+			),
 	);
 }
 
@@ -579,7 +582,7 @@ export const purgeFromHere = messageCommand({
 			pinned
 				? ctx.t.channels.purge.pinnedKeptBeforeAnswer
 				: ctx.t.channels.purge.beforeAnswer,
-			list.filter((x) => !x.pinned),
+			async () => list.filter((x) => !x.pinned),
 		);
 	},
 });

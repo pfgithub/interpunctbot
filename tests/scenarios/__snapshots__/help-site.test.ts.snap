@@ -29,14 +29,13 @@ exports[`help as the website shows it > example autoban.json 1`] = `
 "inter·punct (only you, edited, you used /autoban):
   ## 🚫 Autoban
   -# inter·punct bans anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. inter·punct's role must be above theirs.
+  Added \`discord.gg\` and \`free nitro\`.
   **2 words:** \`discord.gg\` · \`free nitro\`
   -# Bans aren't announced anywhere yet. Choose a channel, like a channel for moderators, and inter·punct says who it banned there, with **Unban**.
   [‹ All settings]
   ⟨select: Remove words⟩
   [➕ Add words]
-  ⟨select: Channel where bans are announced⟩
-inter·punct (only you, you used a component):
-  Added \`discord.gg\` and \`free nitro\`."
+  ⟨select: Channel where bans are announced⟩"
 `;
 
 exports[`help as the website shows it > example autoban-text.json 1`] = `
@@ -45,14 +44,13 @@ exports[`help as the website shows it > example autoban-text.json 1`] = `
 inter·punct (edited):
   ## 🚫 Autoban
   -# inter·punct bans anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. inter·punct's role must be above theirs.
+  Added \`discord.gg\` and \`free nitro\`.
   **2 words:** \`discord.gg\` · \`free nitro\`
   -# Bans aren't announced anywhere yet. Choose a channel, like a channel for moderators, and inter·punct says who it banned there, with **Unban**.
   [‹ All settings]
   ⟨select: Remove words⟩
   [➕ Add words]
-  ⟨select: Channel where bans are announced⟩
-inter·punct (only you, you used a component):
-  Added \`discord.gg\` and \`free nitro\`."
+  ⟨select: Channel where bans are announced⟩"
 `;
 
 exports[`help as the website shows it > example autodelete.json 1`] = `
@@ -287,11 +285,11 @@ inter·punct:
 `;
 
 exports[`help as the website shows it > example diagnose.json 1`] = `
-"inter·punct (you used /diagnose):
+"inter·punct (only you, you used /diagnose):
   ## Diagnostics
-  Server ID: \`<guild:Demo server>\` (shard id 0)
   ### Support server
-  If you need help with the bot, ask on [the support server](<https://interpunct.info/support>)."
+  If you need help with the bot, ask on [the support server](<https://interpunct.info/support>).
+  -# Server ID \`<guild:Demo server>\` · shard 0"
 `;
 
 exports[`help as the website shows it > example emoji.json 1`] = `
@@ -352,9 +350,9 @@ exports[`help as the website shows it > example help.json 1`] = `
   ### purge
   Usage: \`/purge count:<message count> user:[member] bots:[bots] contains:[contains text]\`
   Permissions: You need Manage Messages in the channel. inter·punct needs Manage Messages.
-  Delete the last messages in this channel, skipping pinned ones; filter by member, bots or text.
-  In the text form, your command message is one of them. @inter·punct asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Pinned messages count toward the number but are kept.
-  To delete only some of the last messages, add filters: a member, **bots** (messages from bots and webhooks), or **contains** and a text (in any case, at most 25 characters). Only messages that match every filter go; the question lists them. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. @inter·punct needs Manage Messages in the channel.
+  Delete the last messages in this channel, skipping pinned ones. Filter by member, bots or text.
+  In the text form, your command message is one of them. @inter·punct asks first, since deleted messages can't come back. It says whose messages go and when the oldest was sent. Only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Pinned messages count toward the number but are kept.
+  To delete only some of the last messages, add filters: a member, **bots** (messages from bots and webhooks), or **contains** and a text (in any case, at most 25 characters). Only messages that match every filter go, and the question lists the filters. Messages older than about two weeks are deleted one at a time, which is slower, and the answer counts them meanwhile, then says what was deleted. In the text form, that answer goes after a few seconds. @inter·punct needs Manage Messages in the channel.
   To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → Delete from here down.
   ### Common problems
   - "inter·punct needs the Manage Messages permission in this channel to use purge." → Give @inter·punct Manage Messages in the channel.
@@ -375,9 +373,9 @@ inter·punct:
   ### purge
   Usage: \`ip!purge <message count> [member] [bots] [contains text]\`
   Permissions: You need Manage Messages in the channel. inter·punct needs Manage Messages.
-  Delete the last messages in this channel, skipping pinned ones; filter by member, bots or text.
-  In the text form, your command message is one of them. @inter·punct asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Pinned messages count toward the number but are kept.
-  To delete only some of the last messages, add filters: a member, **bots** (messages from bots and webhooks), or **contains** and a text (in any case, at most 25 characters). Only messages that match every filter go; the question lists them. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. @inter·punct needs Manage Messages in the channel.
+  Delete the last messages in this channel, skipping pinned ones. Filter by member, bots or text.
+  In the text form, your command message is one of them. @inter·punct asks first, since deleted messages can't come back. It says whose messages go and when the oldest was sent. Only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Pinned messages count toward the number but are kept.
+  To delete only some of the last messages, add filters: a member, **bots** (messages from bots and webhooks), or **contains** and a text (in any case, at most 25 characters). Only messages that match every filter go, and the question lists the filters. Messages older than about two weeks are deleted one at a time, which is slower, and the answer counts them meanwhile, then says what was deleted. In the text form, that answer goes after a few seconds. @inter·punct needs Manage Messages in the channel.
   To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → Delete from here down.
   ### Common problems
   - "inter·punct needs the Manage Messages permission in this channel to use purge." → Give @inter·punct Manage Messages in the channel.
@@ -1006,7 +1004,8 @@ exports[`help as the website shows it > example speedrun-wr.json 1`] = `
   ## [26m:45.430s](https://www.speedrun.com/celeste/run/any1)
   by [Lightning](https://www.speedrun.com/users/Lightning) 🇨🇦
   > Finally sub 27!
-  [🏆 Leaderboard] [📜 Rules]"
+  [🏆 Leaderboard] [📜 Rules]
+  ⟨select: Another category's record⟩"
 `;
 
 exports[`help as the website shows it > example speedrun-wr-text.json 1`] = `
@@ -1017,7 +1016,8 @@ inter·punct:
   ## [26m:45.430s](https://www.speedrun.com/celeste/run/any1)
   by [Lightning](https://www.speedrun.com/users/Lightning) 🇨🇦
   > Finally sub 27!
-  [🏆 Leaderboard] [📜 Rules]"
+  [🏆 Leaderboard] [📜 Rules]
+  ⟨select: Another category's record⟩"
 `;
 
 exports[`help as the website shows it > example spoiler.json 1`] = `

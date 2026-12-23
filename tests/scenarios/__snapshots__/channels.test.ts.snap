@@ -42,7 +42,7 @@ exports[`channel management > registers /purge, /slowmode and /spoiler with thes
     0,
   ],
   "default_member_permissions": "8192",
-  "description": "Delete the last messages in this channel, skipping pinned ones; filter by member, bots or text.",
+  "description": "Delete the last messages in this channel, skipping pinned ones. Filter by member, bots or text.",
   "name": "purge",
   "options": [
     {
@@ -217,7 +217,7 @@ exports[`channel management > removed and renamed commands > each notice > ip!sp
 
 exports[`channel management > removed and renamed commands > each notice > ip!vote should we? 1`] = `
 [
-  "\`ip!vote\` isn't a command anymore. Discord has polls of its own: press the + next to the message box, then Create Poll.",
+  "\`ip!vote\` isn't a command anymore. Discord has polls of its own. Press the + next to the message box, then Create Poll.",
 ]
 `;
 

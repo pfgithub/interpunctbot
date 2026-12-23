@@ -375,7 +375,7 @@ inter·punct (edited):
   Press a game to see its channels, and press it again to leave them.
   [Minecraft] [Valorant] [Game nights](<https://example.com/game-nights>)
 inter·punct (only admin, admin used a component):
-  :success: Edited!
+  :success: Message edited.
   [Go to message](<https://discord.com/channels/<guild:Gaming>/<channel:roles>/<id>>)
 inter·punct (only member, member used a component):
   You have @Minecraft now. Press the button again to take it off.
@@ -390,7 +390,7 @@ inter·punct (edited):
   [🗑️ Close]
   ⟨select: 🏅 Give the member a rank⟩
 inter·punct (only admin, admin used a component):
-  :success: Edited!
+  :success: Message edited.
   [Go to message](<https://discord.com/channels/<guild:Gaming>/<channel:ticket-user:member>/<id>>)"
 `;
 
@@ -667,14 +667,14 @@ inter·punct (only mod, mod used a component):
   :success: Sent in #announcements and #general.
   [#announcements](<https://discord.com/channels/<guild:Gaming>/<channel:announcements>/<id>>) [#general](<https://discord.com/channels/<guild:Gaming>/<channel:general>/<id>>)
 inter·punct (only mod, mod used a component):
-  :success: Edited!
+  :success: Message edited.
   [Go to message](<https://discord.com/channels/<guild:Gaming>/<channel:announcements>/<id>>)
 
 #general
 inter·punct:
   Tournament on Saturday at 8pm: sign up in #general by Friday!
 inter·punct (only mod, edited, mod used /slowmode):
-  Slowmode in #general is back to off."
+  Slowmode in #general is off again."
 `;
 
 exports[`demo flows > story-messages.json (after) 1`] = `
@@ -762,15 +762,15 @@ inter·punct (only owner, owner used a component):
   [→]
 inter·punct (only member, member used a component):
   :error: You need the **Manage Server** permission to do that.
-inter·punct (owner used /diagnose):
+inter·punct (only owner, owner used /diagnose):
   ## Diagnostics
-  Server ID: \`<guild:Book club>\` (shard id 0)
   ### This channel
   In this channel inter·punct doesn't have:
   - **Manage Messages**, for autodelete and purge
   -# Give them to inter·punct's role in Server Settings → Roles, or in this channel's permissions.
   ### Support server
   If you need help with the bot, ask on [the support server](<https://interpunct.info/support>).
+  -# Server ID \`<guild:Book club>\` · shard 0
 member:
   ip!invite
 inter·punct:
@@ -1132,6 +1132,7 @@ inter·punct (edited, member used /speedrun):
   by [Strawberry](https://www.speedrun.com/users/Strawberry) 🇸🇪
   > good run
   [🏆 Leaderboard] [📜 Rules]
+  ⟨select: Another category's record⟩
 inter·punct (only member, edited, member used a component):
   ## 🏆 All Red Berries
   1. [47m:21.600s](https://www.speedrun.com/celeste/run/red1) [Strawberry](https://www.speedrun.com/users/Strawberry) 🇸🇪
@@ -1147,11 +1148,14 @@ inter·punct (edited, member used /speedrun):
   by [Lightning](https://www.speedrun.com/users/Lightning) 🇨🇦
   > Finally sub 27!
   [🏆 Leaderboard] [📜 Rules]
+  ⟨select: Another category's record⟩
 inter·punct (only owner, edited, owner used /speedrun-setup):
   ## 🏁 Speedrun
   -# Members look up the world record with /speedrun wr, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.
+  Speedrun is off. The game and its default category are forgotten.
   -# No game yet, so the speedrun commands are off. Choose one to turn them on.
   [‹ All settings]
+  [↩️ Turn back on]
   [🏁 Choose a game]"
 `;
 

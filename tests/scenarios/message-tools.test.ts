@@ -293,7 +293,7 @@ describe("message tools", () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
 			expect(await run(s.general, s.owner, "ip!send")).toEqual([
-				"Press **Write** to write the message and choose the channels; inter·punct posts it there.",
+				"Press **Write** to write the message and choose the channels. inter·punct posts it there.",
 			]);
 			const msg = t.discord.botMessagesIn(s.general).at(-1)!;
 			const button = buttonsOf(msg)[0]!;

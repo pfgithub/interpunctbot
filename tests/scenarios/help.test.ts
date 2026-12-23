@@ -48,9 +48,9 @@ describe("help", () => {
 			"### purge
 			Usage: \`ip!purge <message count> [member] [bots] [contains text]\`
 			Permissions: You need Manage Messages in the channel. inter·punct needs Manage Messages.
-			Delete the last messages in this channel, skipping pinned ones; filter by member, bots or text.
-			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Pinned messages count toward the number but are kept.
-			To delete only some of the last messages, add filters: a member, **bots** (messages from bots and webhooks), or **contains** and a text (in any case, at most 25 characters). Only messages that match every filter go; the question lists them. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. <@<user:bot>> needs Manage Messages in the channel.
+			Delete the last messages in this channel, skipping pinned ones. Filter by member, bots or text.
+			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can't come back. It says whose messages go and when the oldest was sent. Only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Pinned messages count toward the number but are kept.
+			To delete only some of the last messages, add filters: a member, **bots** (messages from bots and webhooks), or **contains** and a text (in any case, at most 25 characters). Only messages that match every filter go, and the question lists the filters. Messages older than about two weeks are deleted one at a time, which is slower, and the answer counts them meanwhile, then says what was deleted. In the text form, that answer goes after a few seconds. <@<user:bot>> needs Manage Messages in the channel.
 			To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → Delete from here down.
 			### Common problems
 			- "inter·punct needs the Manage Messages permission in this channel to use purge." → Give <@<user:bot>> Manage Messages in the channel.
@@ -80,9 +80,9 @@ describe("help", () => {
 			"### purge
 			Usage: \`?purge <message count> [member] [bots] [contains text]\`
 			Permissions: You need Manage Messages in the channel. inter·punct needs Manage Messages.
-			Delete the last messages in this channel, skipping pinned ones; filter by member, bots or text.
-			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Pinned messages count toward the number but are kept.
-			To delete only some of the last messages, add filters: a member, **bots** (messages from bots and webhooks), or **contains** and a text (in any case, at most 25 characters). Only messages that match every filter go; the question lists them. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. <@<user:bot>> needs Manage Messages in the channel.
+			Delete the last messages in this channel, skipping pinned ones. Filter by member, bots or text.
+			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can't come back. It says whose messages go and when the oldest was sent. Only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Pinned messages count toward the number but are kept.
+			To delete only some of the last messages, add filters: a member, **bots** (messages from bots and webhooks), or **contains** and a text (in any case, at most 25 characters). Only messages that match every filter go, and the question lists the filters. Messages older than about two weeks are deleted one at a time, which is slower, and the answer counts them meanwhile, then says what was deleted. In the text form, that answer goes after a few seconds. <@<user:bot>> needs Manage Messages in the channel.
 			To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → Delete from here down.
 			### Common problems
 			- "inter·punct needs the Manage Messages permission in this channel to use purge." → Give <@<user:bot>> Manage Messages in the channel.
@@ -102,9 +102,9 @@ describe("help", () => {
 			"### purge
 			Usage: \`/purge count:<message count> user:[member] bots:[bots] contains:[contains text]\`
 			Permissions: You need Manage Messages in the channel. inter·punct needs Manage Messages.
-			Delete the last messages in this channel, skipping pinned ones; filter by member, bots or text.
-			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Pinned messages count toward the number but are kept.
-			To delete only some of the last messages, add filters: a member, **bots** (messages from bots and webhooks), or **contains** and a text (in any case, at most 25 characters). Only messages that match every filter go; the question lists them. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. <@<user:bot>> needs Manage Messages in the channel.
+			Delete the last messages in this channel, skipping pinned ones. Filter by member, bots or text.
+			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can't come back. It says whose messages go and when the oldest was sent. Only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Pinned messages count toward the number but are kept.
+			To delete only some of the last messages, add filters: a member, **bots** (messages from bots and webhooks), or **contains** and a text (in any case, at most 25 characters). Only messages that match every filter go, and the question lists the filters. Messages older than about two weeks are deleted one at a time, which is slower, and the answer counts them meanwhile, then says what was deleted. In the text form, that answer goes after a few seconds. <@<user:bot>> needs Manage Messages in the channel.
 			To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → Delete from here down.
 			### Common problems
 			- "inter·punct needs the Manage Messages permission in this channel to use purge." → Give <@<user:bot>> Manage Messages in the channel.
@@ -308,7 +308,7 @@ describe("help", () => {
 			"### speedrun wr
 			Usage: \`/speedrun wr category:[category]\`
 			Show the world record in the server's speedrun.com game, with its leaderboard and rules.
-			Shows the run in first place: time, runner, category and the runner's comment, linked to speedrun.com. Without a category, it uses the server's default category; the slash form suggests the categories as you type. Press Leaderboard for the top runs, or Rules for the category's rules: they are shown only to you.
+			Shows the run in first place: time, runner, category and the runner's comment, linked to speedrun.com. Without a category, it uses the server's default category. The slash form suggests the categories as you type. Press Leaderboard for the top runs, or Rules for the category's rules, and pick another category in its menu for that category's record. Only you see those.
 			**you**: \`/speedrun wr\`
 			**you**: \`/speedrun wr category:chapter 1\`
 			[On the website](<https://interpunct.info/help/speedrun/wr>)

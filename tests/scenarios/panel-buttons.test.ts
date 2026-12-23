@@ -112,7 +112,7 @@ describe("panel buttons", () => {
 				  "Configuration | Games | Tickets | Emoji | Messages",
 				  "Channels | Administration | Custom Commands | Log | Fun",
 				  "speedrun.com | Quickrank | Autodelete",
-				  "Full Help",
+				  "Full help",
 				]
 			`);
 		});

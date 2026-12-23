@@ -597,7 +597,8 @@ describe("slash commands", () => {
 			expect(first).toEqual({ kind: "callback", type: 5, data: {} });
 			expect(second.kind).toBe("edit_original");
 			// sent as multipart/form-data (payload_json + files[0]) because of the file
-			expect(second.data.content).toBe("Spoiler");
+			// the file alone: Discord shows who used the command
+			expect(second.data.content ?? "").toBe("");
 			expect(second.data.attachments).toEqual([
 				{ id: 0, filename: "SPOILER_cat.png" },
 			]);
@@ -614,7 +615,8 @@ describe("slash commands", () => {
 				"broken.png",
 			);
 			expect(second.kind).toBe("edit_original");
-			expect(second.data.content).toBe("Spoiler");
+			// the file alone: Discord shows who used the command
+			expect(second.data.content ?? "").toBe("");
 			expect(second.data.attachments).toEqual([
 				{ id: 0, filename: "SPOILER_broken.png" },
 			]);
@@ -638,15 +640,14 @@ describe("slash commands", () => {
 		it("basic server info", async () => {
 			const s = setup();
 			const r = await run(s.general, s.member, "diagnose");
-			// a components v2 layout, answered so everyone in the channel sees it
+			// a components v2 layout, answered only to whoever asked
 			expect(r.data.flags & (1 << 15)).toBeTruthy();
-			expect(r.data.flags & (1 << 6)).toBeFalsy();
+			expect(r.data.flags & (1 << 6)).toBeTruthy();
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
 				"## Diagnostics
-				Server ID: \`<guild:test guild>\` (shard id 0)
-
 				### Support server
-				If you need help with the bot, ask on [the support server](<https://interpunct.info/support>)."
+				If you need help with the bot, ask on [the support server](<https://interpunct.info/support>).
+				-# Server ID \`<guild:test guild>\` · shard 0"
 			`);
 		});
 
@@ -673,13 +674,11 @@ describe("slash commands", () => {
 			const r = await run(general, member, "diagnose");
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
 				"## Diagnostics
-				Server ID: \`<guild:test guild>\` (shard id 0)
-
 				### Autodelete
 				</autodelete:<id>> shows each rule and says which ones can't delete, and why.
-
 				### Support server
-				If you need help with the bot, ask on [the support server](<https://interpunct.info/support>)."
+				If you need help with the bot, ask on [the support server](<https://interpunct.info/support>).
+				-# Server ID \`<guild:test guild>\` · shard 0"
 			`);
 		});
 	});

@@ -67,7 +67,7 @@ export const en = defineCatalog({
 			description:
 				"Show the world record in the server's speedrun.com game, with its leaderboard and rules.",
 			extendedDescription:
-				"Shows the run in first place: time, runner, category and the runner's comment, linked to speedrun.com. Without a category, it uses the server's default category; the slash form suggests the categories as you type. Press Leaderboard for the top runs, or Rules for the category's rules, and pick another category in its menu for that category's record. Only you see those.",
+				"Shows the run in first place: time, runner, category and the runner's comment, linked to speedrun.com. Without a category, it uses the server's default category. The slash form suggests the categories as you type. Press Leaderboard for the top runs, or Rules for the category's rules, and pick another category in its menu for that category's record. Only you see those.",
 			examples: ["speedrun wr", "speedrun wr chapter 1"],
 		},
 		leaderboard: {
