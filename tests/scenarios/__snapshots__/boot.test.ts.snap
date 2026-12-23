@@ -44,7 +44,7 @@ exports[`boot > registers its global slash commands 1`] = `
 
 exports[`boot > registers slash descriptions as plain text (no docs helper calls) 1`] = `
 [
-  "/autoban: Ban members who join with certain words in their name: the list of words, to add or remove some.",
+  "/autoban: Ban members who join with certain words in their name. Add or remove the words.",
   "/autodelete: Set up rules that delete messages a set time after they're sent.",
   "/autopublish: Publish every new message in announcement channels to the servers that follow them.",
   "/diagnose: Show this server's ID and where to get help with inter·punct's setup.",
@@ -66,7 +66,7 @@ exports[`boot > registers slash descriptions as plain text (no docs helper calls
   "/purge contains: Only delete messages with this text in them",
   "/purge count: How many of the last messages to look at, from 1 to 100",
   "/purge user: Only delete messages from this member",
-  "/purge: Delete the last messages in this channel, skipping pinned ones; filter by member, bots or text.",
+  "/purge: Delete the last messages in this channel, skipping pinned ones. Filter by member, bots or text.",
   "/quickrank: Set up ranks: roles your moderators can give quickly, and who can give them.",
   "/rank ranks: Rank names, separated by commas, like sub-10, gold pot",
   "/rank who: The member to rank",

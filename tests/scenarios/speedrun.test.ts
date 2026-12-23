@@ -202,6 +202,13 @@ describe("speedrun", () => {
 				speedrun_game: null,
 				speedrun_category: null,
 			});
+			// Turn back on, the press right after
+			await off.run({ click: "Turn back on" });
+			await off.run({ expect: { last: { contains: "Celeste" } } });
+			expect(await stored(off)).toEqual({
+				speedrun_game: game.id,
+				speedrun_category: anyPct.id,
+			});
 		});
 
 		it("a game that can't be used is kept on the page and in the form; the game chosen before stays", async () => {
@@ -212,16 +219,22 @@ describe("speedrun", () => {
 				{ submit: { [page]: "https://www.speedrun.com/nothing" } },
 			]);
 			expect(last(s)).toMatchInlineSnapshot(`
-				"inter·punct (only owner, owner used a component):
-				  :warning: speedrun.com has no game called \`nothing\`. Check the address: the short name is the part after speedrun.com/.
-				  -# What you typed is kept: it's in the form when you open it again. Until then, the speedrun commands stay as they were."
+				"inter·punct (only owner, edited, owner used /speedrun-setup):
+				  ## 🏁 Speedrun
+				  -# Members look up the world record with /speedrun wr, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.
+				  -# No game yet, so the speedrun commands are off. Choose one to turn them on.
+				  ⚠️ You typed \`https://www.speedrun.com/nothing\`. speedrun.com has no game called \`nothing\`. Check the address. The short name is the part after speedrun.com/.
+				  -# What you typed is in the form when you open it again. Until then, the speedrun commands stay as they were.
+				  [‹ All settings]
+				  [🏁 Choose a game]"
 			`);
 			expect(panel(s)).toMatchInlineSnapshot(`
 				"inter·punct (only owner, edited, owner used /speedrun-setup):
 				  ## 🏁 Speedrun
 				  -# Members look up the world record with /speedrun wr, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.
 				  -# No game yet, so the speedrun commands are off. Choose one to turn them on.
-				  ⚠️ You typed \`https://www.speedrun.com/nothing\`. speedrun.com has no game called \`nothing\`. Check the address: the short name is the part after speedrun.com/.
+				  ⚠️ You typed \`https://www.speedrun.com/nothing\`. speedrun.com has no game called \`nothing\`. Check the address. The short name is the part after speedrun.com/.
+				  -# What you typed is in the form when you open it again. Until then, the speedrun commands stay as they were.
 				  [‹ All settings]
 				  [🏁 Choose a game]"
 			`);
@@ -233,9 +246,14 @@ describe("speedrun", () => {
 			expect(filled(s)).toEqual(["https://www.speedrun.com/nothing"]);
 			await step(s, { submit: { [page]: "!!!" } });
 			expect(last(s)).toMatchInlineSnapshot(`
-				"inter·punct (only owner, owner used a component):
-				  :warning: Give the game's speedrun.com page, like https://www.speedrun.com/celeste, or its short name, like celeste.
-				  -# What you typed is kept: it's in the form when you open it again. Until then, the speedrun commands stay as they were."
+				"inter·punct (only owner, edited, owner used /speedrun-setup):
+				  ## 🏁 Speedrun
+				  -# Members look up the world record with /speedrun wr, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.
+				  -# No game yet, so the speedrun commands are off. Choose one to turn them on.
+				  ⚠️ You typed \`!!!\`. Give the game's speedrun.com page, like https://www.speedrun.com/celeste, or its short name, like celeste.
+				  -# What you typed is in the form when you open it again. Until then, the speedrun commands stay as they were.
+				  [‹ All settings]
+				  [🏁 Choose a game]"
 			`);
 			await step(s, { click: "Choose a game" });
 			await step(s, { submit: { [page]: "celeste" } });
@@ -244,9 +262,17 @@ describe("speedrun", () => {
 			expect(filled(s)).toEqual([undefined]);
 			await step(s, { submit: { [page]: "nolevels" } });
 			expect(last(s)).toMatchInlineSnapshot(`
-				"inter·punct (only owner, owner used a component):
-				  :warning: That game has no full-game categories, so there are no records to show. Choose another game.
-				  -# What you typed is kept: it's in the form when you open it again. Until then, the speedrun commands stay as they were."
+				"inter·punct (only owner, edited, owner used /speedrun-setup):
+				  ## 🏁 Speedrun
+				  -# Members look up the world record with /speedrun wr, and its leaderboard and rules from there. Choose the game from speedrun.com, and the category they see first.
+				  **Game:** [Celeste](https://www.speedrun.com/celeste)
+				  -# /speedrun wr shows its records.
+				  ⚠️ You typed \`nolevels\`. That game has no full-game categories, so there are no records to show. Choose another game.
+				  -# What you typed is in the form when you open it again. Until then, the speedrun commands stay as they were.
+				  [‹ All settings]
+				  [Change game]
+				  ⟨select: Default category⟩
+				  [Turn off]"
 			`);
 			expect(panel(s)).toMatchInlineSnapshot(`
 				"inter·punct (only owner, edited, owner used /speedrun-setup):
@@ -255,6 +281,7 @@ describe("speedrun", () => {
 				  **Game:** [Celeste](https://www.speedrun.com/celeste)
 				  -# /speedrun wr shows its records.
 				  ⚠️ You typed \`nolevels\`. That game has no full-game categories, so there are no records to show. Choose another game.
+				  -# What you typed is in the form when you open it again. Until then, the speedrun commands stay as they were.
 				  [‹ All settings]
 				  [Change game]
 				  ⟨select: Default category⟩
@@ -324,7 +351,7 @@ describe("speedrun", () => {
 			[
 			  "\`ip!speedrun set\` has a new home. The speedrun.com game is chosen in one place now: </speedrun-setup:<id>>, with **Choose a game**, the Default category menu and **Turn off**.",
 			  "\`ip!speedrun disable\` has a new home. The speedrun.com game is chosen in one place now: </speedrun-setup:<id>>, with **Choose a game**, the Default category menu and **Turn off**.",
-			  "\`ip!speedrun rules\` has a new home. A category's rules are under </speedrun wr:<id>>: press **Rules** on its answer.",
+			  "\`ip!speedrun rules\` has a new home. A category's rules are under </speedrun wr:<id>>. Press **Rules** on its answer.",
 			]
 		`);
 		expect(await stored(s)).toEqual({
@@ -346,6 +373,23 @@ describe("speedrun", () => {
 			expect(shown(s, "owner")).not.toContain("Timing starts");
 		});
 
+		it("/wr's menu shows another category's record, only to whoever picks it", async () => {
+			const s = await play([
+				...SET_GAME,
+				{ as: "member", slash: "speedrun wr" },
+				{
+					select: ["All Red Berries"],
+					placeholder: "Another category's record",
+				},
+				{
+					expect: {
+						last: { contains: "All Red Berries", ephemeral: true },
+					},
+				},
+			]);
+			expect(shown(s, "owner")).not.toContain("1st place · [All Red");
+		});
+
 		it("/wr in another category, matched without case or %; one the game doesn't have", async () => {
 			const s = await play([
 				...SET_GAME,
@@ -359,7 +403,7 @@ describe("speedrun", () => {
 			expect(
 				await text(s, "member", "ip!wr chapter 1"),
 			).toMatchInlineSnapshot(
-				`"<:error:0> The game has no category called chapter 1. Its categories are: Any%, All Red Berries."`,
+				`"<:error:0> The game has no category called chapter 1. Its categories are Any%, All Red Berries."`,
 			);
 		});
 
@@ -430,7 +474,7 @@ describe("speedrun", () => {
 			expect(
 				await text(s, "member", "ip!pb nobody"),
 			).toMatchInlineSnapshot(
-				`"<:error:0> nobody has no run in Any%. Give their speedrun.com username."`,
+				`"<:error:0> There's no run in Any% by a runner called nobody. Give their speedrun.com username."`,
 			);
 		});
 

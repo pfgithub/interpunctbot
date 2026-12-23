@@ -22,9 +22,9 @@ it("element kinds, route prefixes and timed-event kinds, by feature", () => {
 	);
 	expect(table).toMatchInlineSnapshot(`
 		{
-		  "autoban": "element AUTOBAN, route AUTOBAN_UNBAN",
+		  "autoban": "element AUTOBAN, route AUTOBAN_UNBAN, route AUTOBAN_BAN, route AUTOBAN_UNWORD, route AUTOBAN_READD",
 		  "autodelete": "element AUTODELETE",
-		  "channels": "route PURGE, route SLOWMODE",
+		  "channels": "route PURGE, route SLOWMODE, timer PURGE_RESULT",
 		  "custom-commands": "element CUSTOMCMDS, route SAVEREPLY, route ANSWERREPLY",
 		  "debug": "route boo_btn, route boo_pick, route TESTSAFEMODE",
 		  "emoji": "element EMOJI",
@@ -32,7 +32,7 @@ it("element kinds, route prefixes and timed-event kinds, by feature", () => {
 		  "games": "element TTT, element CG, element PS2, element CALC, element UTTT, element C4, element CHK, element ITTT, element BTTL, element BSG, element BSB, element GOI, element RPS, element PLAY, element GFF, route GAME, route fancylib, route TRIVIA, timer GAME_LOBBY_EXPIRY",
 		  "help": "element HELP, route ONBOARD_HELP, route ONBOARD_SETTINGS, route HELP_PAGE",
 		  "logging": "",
-		  "msgtools": "route SENDMSG, route EDITMSG",
+		  "msgtools": "element SEND_AGAIN, route SENDMSG, route EDITMSG",
 		  "panels": "element PANEL_BUILD, element ROLE_PICK, retired PANL, route GRANTROLE, route PICKROLES, route ERROR_PERMS, route UNSUPPORTED, route CONFIRM, route NONE",
 		  "pinbottom": "element PINBOTTOM",
 		  "quickrank": "element QUICKRANK, element QUICKRANK_GIVE, route QUICKRANK_TICKET, route QUICKRANK_PICK",

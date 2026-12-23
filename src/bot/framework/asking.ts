@@ -54,6 +54,8 @@ export function confirmation<M = never>(
 		question: TextLike;
 		/** what is kept, or other facts that help decide; "You can't undo this." follows */
 		detail: TextLike;
+		/** small print under the question, before when it expires: whose messages, how old */
+		more?: TextLike;
 		/** the danger button's label: the action ("Delete 25 messages"), not "Yes" */
 		action: PlainLike;
 		/**
@@ -72,6 +74,7 @@ export function confirmation<M = never>(
 	return layout([
 		container<M>({ accent: ACCENT.danger }, [
 			textBlock(asking.confirmWithDetail(question, textOf(opts.detail))),
+			...(opts.more === undefined ? [] : [textBlock(opts.more)]),
 			...(opts.askedAt === undefined
 				? []
 				: [

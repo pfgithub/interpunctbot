@@ -1,6 +1,7 @@
-// spoiler: post a file as a spoiler, with text hidden too if given. The text command posts
-// the file attached to it and deletes the command, saying who sent it; the slash command's
-// answer is the post (Discord shows who used it).
+// spoiler: post a file as a spoiler, with text hidden too if given, for phones, where
+// Discord's own app can't mark a picture as a spoiler. The text command posts the file
+// attached to it and deletes the command, saying who sent it; the slash command's answer is
+// the post (Discord shows who used it). Both keep the uploader's alt text.
 
 import { logger } from "../../../observability/log";
 import { fetchBytes } from "../../../lib/fetch-bytes";
@@ -69,6 +70,10 @@ const spoilerText = command({
 					spoiler: true,
 					data,
 					contentType: file.contentType,
+					// the uploader's own alt text
+					...(file.description === undefined
+						? {}
+						: { description: userPlain(file.description) }),
 				},
 			],
 		});
@@ -103,8 +108,8 @@ const spoilerSlash = command({
 			if (data === "too large")
 				return fail(ctx.t.channels.spoiler.tooLarge);
 			return reply({
-				// Discord shows who used the command above it
-				text: text ? hidden(text) : ctx.t.channels.spoiler.spoiler,
+				// Discord shows who used the command above it: the file alone is enough
+				...(text ? { text: hidden(text) } : {}),
 				files: [
 					{
 						name: image.filename,

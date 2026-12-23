@@ -3,7 +3,7 @@
 
 import type { Feature } from "../../framework";
 import { docsPages } from "./docs";
-import { answerRoute, purge } from "./purge";
+import { answerRoute, purge, resultGone } from "./purge";
 import { removedCommands } from "./removed";
 import { send, sendMoved } from "./send";
 import {
@@ -25,6 +25,7 @@ export const channels: Feature = {
 		...removedCommands,
 	],
 	routes: [answerRoute, undoRoute],
+	timedEvents: [resultGone],
 	docsPages,
 };
 export { en as stringsEn } from "./strings.en";

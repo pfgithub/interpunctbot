@@ -73,14 +73,14 @@ export const en = defineCatalog({
 			["Channels", "Administration", "Custom Commands", "Log", "Fun"],
 			["speedrun.com", "Quickrank", "Autodelete"],
 		],
-		fullHelp: "Full Help",
+		fullHelp: "Full help",
 		/** what the old help2 says */
 		useInertMenu: (call: Text) => md`Use ${call}.`,
 	},
 	restart: {
 		description: "Restart this bot process; the launcher starts it again.",
 		/** the bot owner's restart message, with the loading emoji */
-		restarting: (loading: Text) => md`${loading} Restarting...`,
+		restarting: (loading: Text) => md`${loading} Restarting…`,
 		/** the same message once a bot process is ready again */
 		restarted: (success: Text, duration: Plain | string) =>
 			md`${success} Bot restarted in ${duration}.`,
@@ -89,12 +89,14 @@ export const en = defineCatalog({
 		description:
 			"Show this server's ID and where to get help with inter·punct's setup.",
 		extendedDescription:
-			"Anyone can use it, and everyone in the channel sees the reply. It lists the permissions {Interpunct} lacks in the channel, and, for the parts set up on the server (like autodelete rules or tickets), where to get help with them. Give the server ID when you ask for help on the support server. There is no text form.",
-		/** the heading and the server's ID, with its shard when known */
-		heading: (guildId: string, shard: number | undefined) =>
+			"Anyone can use it, and only they see the answer. It lists the permissions {Interpunct} lacks in the channel, and, for the parts set up on the server (like autodelete rules or tickets), where to get help with them, each with a button that opens it. Give the server ID when you ask for help on the support server. There is no text form.",
+		// prettier-ignore
+		heading: md`## Diagnostics`,
+		/** the server's ID, with its shard when known, at the bottom */
+		server: (guildId: string, shard: number | undefined) =>
 			shard === undefined
-				? md`## Diagnostics\nServer ID: \`${guildId}\``
-				: md`## Diagnostics\nServer ID: \`${guildId}\` (shard id ${shard})`,
+				? md`-# Server ID \`${guildId}\``
+				: md`-# Server ID \`${guildId}\` · shard ${shard}`,
 		thisChannel: (missing: Text) => md`### This channel\n${missing}`,
 		// prettier-ignore
 		support: md`### Support server\nIf you need help with the bot, ask on [the support server](<https://interpunct.info/support>).`,

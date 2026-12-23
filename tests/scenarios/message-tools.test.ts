@@ -196,13 +196,34 @@ describe("message tools", () => {
 				"hi",
 			);
 			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(`
-				"<:warning:0> Sent in <#<channel:general>>.
-				You need **Manage Messages** in <#<channel:announcements>> to have inter·punct post there.
+				"<:warning:0> Sent in <#<channel:general>>, but not everywhere.
+				You need the **Manage Messages** permission in <#<channel:announcements>> to have inter·punct post there.
 				inter·punct can't send messages in <#<channel:locked>>. Give it **Send Messages** there, or choose another channel."
 			`);
 			expect(sent.map((c) => t.discord.redact(c.params.channel))).toEqual(
 				["<channel:general>"],
 			);
+			// Keep editing: the form again, with the message and the channels that refused it
+			const answer = {
+				...t.discord.botMessagesIn(s.general).at(-1)!,
+				components: r.data.components,
+			};
+			const keep = buttonsOf(answer).find(
+				(b) => b.label === "Keep editing",
+			)!;
+			const again = await t.discord.waitForInteractionResponse(
+				t.discord.clickButton(answer, mod, keep.custom_id!),
+			);
+			expect(again.type).toBe(9);
+			expect(
+				inputsOf(again).map((i) => i.value ?? i.default_values),
+			).toEqual([
+				[
+					{ id: announcements.id, type: "channel" },
+					{ id: locked.id, type: "channel" },
+				],
+				"hi",
+			]);
 		});
 
 		it("more than one message's 2000 characters, or an empty message, is refused", async () => {
@@ -272,7 +293,7 @@ describe("message tools", () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
 			expect(await run(s.general, s.owner, "ip!send")).toEqual([
-				"Press **Write** to write the message and choose the channels; inter·punct posts it there.",
+				"Press **Write** to write the message and choose the channels. inter·punct posts it there.",
 			]);
 			const msg = t.discord.botMessagesIn(s.general).at(-1)!;
 			const button = buttonsOf(msg)[0]!;
@@ -333,8 +354,8 @@ describe("message tools", () => {
 				"hi",
 			);
 			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(`
-				"<:warning:0> Sent in <#<channel:general>>.
-				Couldn't post in <#<channel:other>>: check that inter·punct can View Channel and Send Messages there."
+				"<:warning:0> Sent in <#<channel:general>>, but not everywhere.
+				Couldn't post in <#<channel:other>>. Check that inter·punct can View Channel and Send Messages there."
 			`);
 			expect(sent.map((c) => t.discord.redact(c.params.channel))).toEqual(
 				["<channel:general>", "<channel:other>"],
@@ -546,7 +567,7 @@ describe("message tools", () => {
 				"edited @everyone",
 			);
 			expect(t.discord.redact(r.data.content)).toBe(
-				"<:success:0> Edited!",
+				"<:success:0> Message edited.",
 			);
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
 			expect(msg.content).toBe("edited @everyone");
@@ -587,7 +608,7 @@ describe("message tools", () => {
 			expect(r.type).toBe(4);
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
 			expect(t.discord.redact(r.data.content)).toBe(
-				"<:error:0> You need permission to Manage Messages in <#<channel:general>> in order to edit inter·punct's message.",
+				"<:error:0> You need the **Manage Messages** permission in <#<channel:general>> to edit inter·punct's messages there.",
 			);
 			// a hand-made submit is refused too
 			const r2 = await submit(
@@ -598,7 +619,7 @@ describe("message tools", () => {
 				"hijacked",
 			);
 			expect(t.discord.redact(r2.data.content)).toBe(
-				"<:error:0> You need permission to Manage Messages in <#<channel:general>> in order to edit inter·punct's message.",
+				"<:error:0> You need the **Manage Messages** permission in <#<channel:general>> to edit inter·punct's messages there.",
 			);
 			expect(msg.content).toBe(original);
 		});
@@ -615,7 +636,7 @@ describe("message tools", () => {
 				"x".repeat(2001),
 			);
 			expect(t.discord.redact(r.data.content)).toBe(
-				"<:error:0> A message can be at most 2000 characters (that's 2001).",
+				"<:error:0> A message can have at most 2000 characters. This one has 2001.",
 			);
 			expect(msg.content).toBe(original);
 		});
@@ -683,7 +704,7 @@ describe("message tools", () => {
 			t.discord.userDeletes(msg);
 			const r = await pressEdit(prompt, s.owner, button.custom_id);
 			expect(t.discord.redact(r.data.content)).toBe(
-				"<:error:0> That message isn't there any more.",
+				"<:error:0> That message isn't there anymore.",
 			);
 		});
 
@@ -864,7 +885,7 @@ describe("message tools", () => {
 			const { r, text, files } = await viewSource(theirs, s.member);
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
 			expect(text).toMatchInlineSnapshot(`
-				"The text of https://discord.com/channels/<guild:test guild>/<channel:general>/<id>, with its formatting:
+				"The message's text, with its formatting, to copy.
 				\`\`\`
 				some **markdown**
 				\`\`\`"
@@ -890,7 +911,7 @@ describe("message tools", () => {
 			);
 			const r = await viewSource(fenced, s.member);
 			expect(r.text).toMatchInlineSnapshot(
-				`"The text of https://discord.com/channels/<guild:test guild>/<channel:general>/<id>, with its formatting:"`,
+				`"The message's text, with its formatting, to copy."`,
 			);
 			expect(r.files).toEqual([["source.md", "```js\nx\n```"]]);
 		});
@@ -906,7 +927,7 @@ describe("message tools", () => {
 			card.embeds = [{ title: "card" }];
 			const { text, files } = await viewSource(card, s.member);
 			expect(text).toMatchInlineSnapshot(
-				`"https://discord.com/channels/<guild:test guild>/<channel:general>/<id> has no text: only embeds or files."`,
+				`"This message has no text, only embeds or files."`,
 			);
 			expect(files).toEqual([]);
 		});
@@ -926,9 +947,14 @@ describe("message tools", () => {
 					components: [{ type: 10, content: "## Rules\nBe nice." }],
 				},
 			];
-			const { text } = await viewSource(fancy, s.member);
+			const { text, r } = await viewSource(fancy, s.member);
 			expect(text).toContain(
-				"is a design: [open it in the editor](https://interpunct.info/editor#ipd1.",
+				"This message is a design. Copy its design code, or open it in the editor.",
+			);
+			const open = r.data.components[0].components[0];
+			expect(open.label).toBe("Open in editor");
+			expect(open.url).toMatch(
+				/^https:\/\/interpunct\.info\/editor#ipd1\./,
 			);
 			expect(text).toMatch(/```\nipd1\.[\w-]+\n```$/);
 		});
@@ -956,7 +982,7 @@ describe("message tools", () => {
 			t.discord.deliverGuild(s.guild);
 			const secret = t.discord.userSends(hidden, s.owner, "secret");
 			expect((await viewSource(secret, s.member)).text).toBe(
-				"<:error:0> You need View Channel and Read Message History in <#<channel:hidden>> to view the message source.",
+				"<:error:0> You need the **View Channel** and **Read Message History** permissions in <#<channel:hidden>> to view the source of its messages.",
 			);
 		});
 	});
@@ -1094,7 +1120,7 @@ describe("message tools", () => {
 			);
 			const done = await t.discord.waitForInteractionResponse(ix);
 			expect(t.discord.redact(done.data.content)).toBe(
-				"<:success:0> Edited!",
+				"<:success:0> Message edited.",
 			);
 			expect(msg.content).toBe("edited from Apps");
 		});
@@ -1294,7 +1320,7 @@ describe("message tools", () => {
 				[4, "<:success:0> Sent in <#<channel:general>>."],
 				["hi"],
 				[9, true],
-				[4, "<:success:0> Edited!"],
+				[4, "<:success:0> Message edited."],
 				["edited"],
 				[9, true],
 				[4, EPHEMERAL, expect.stringContaining("```\nedited\n```")],

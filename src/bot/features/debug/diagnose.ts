@@ -1,13 +1,18 @@
-// /diagnose: the server's id, what inter·punct lacks in this channel, and pointers to help
-// with the features it has set up.
+// /diagnose: what inter·punct lacks in this channel, a card for each feature set up on the
+// server that says where to get help with it, with its Open button, and the server's ID to
+// give the support server. Private on slash (it lists the bot's missing permissions); it
+// has no text form.
 
 import {
+	ACCENT,
+	areaButtonFor,
 	command,
-	joinText,
+	container,
+	itemCard,
 	layout,
 	reply,
 	textBlock,
-	type Text,
+	type Block,
 } from "../../framework";
 import { channelCheck } from "./channel-check";
 
@@ -26,12 +31,28 @@ export const diagnose = command({
 		const guildId = ctx.guild.id; // requires.guild
 		const shard = ctx.guilds.shardOf(guildId);
 		const t = ctx.t.debug.diagnose;
-		const parts: Text[] = [t.heading(guildId, shard)];
 		const missing = channelCheck(ctx);
-		if (missing) parts.push(t.thisChannel(missing));
 		// each feature set up here says where to get help with it
-		parts.push(...(await ctx.features.diagnostics()));
-		parts.push(t.support);
-		return reply(layout([textBlock(joinText(parts, "\n\n"))]));
+		const parts = await ctx.features.diagnostics();
+		const blocks: Block<never>[] = [
+			textBlock(t.heading),
+			...(missing
+				? [
+						container({ accent: ACCENT.warning }, [
+							textBlock(t.thisChannel(missing)),
+						]),
+					]
+				: []),
+			...parts.map((p) => {
+				const open = areaButtonFor(ctx, p.area);
+				return itemCard<never>({
+					text: p.text,
+					...(open ? { accessory: open } : {}),
+				});
+			}),
+			textBlock(t.support),
+			textBlock(t.server(guildId, shard)),
+		];
+		return reply(layout(blocks), { visibility: "private" });
 	},
 });

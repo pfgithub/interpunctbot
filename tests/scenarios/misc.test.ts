@@ -135,13 +135,13 @@ describe("misc commands", () => {
 		expect(await run(s.general, s.owner, "ip!vote cats are great"))
 			.toMatchInlineSnapshot(`
 				[
-				  "\`ip!vote\` isn't a command anymore. Discord has polls of its own: press the + next to the message box, then Create Poll.",
+				  "\`ip!vote\` isn't a command anymore. Discord has polls of its own. Press the + next to the message box, then Create Poll.",
 				]
 			`);
 		expect(await run(s.general, s.owner, "ip!vote2 tabs are better"))
 			.toMatchInlineSnapshot(`
 				[
-				  "\`ip!vote2\` isn't a command anymore. Discord has polls of its own: press the + next to the message box, then Create Poll.",
+				  "\`ip!vote2\` isn't a command anymore. Discord has polls of its own. Press the + next to the message box, then Create Poll.",
 				]
 			`);
 		expect(await run(s.general, s.owner, "ip!spyfall"))

@@ -92,6 +92,8 @@ export type Response =
 			 * starts with the author's mention instead of replying to it
 			 */
 			commandDeleted?: true;
+			/** text commands only: where the first message went, e.g. to delete it later */
+			onSent?: (sent: Sent) => Promise<void>;
 	  }
 	/**
 	 * warnings, each its own message with the warning marker, then the answer; on
@@ -156,13 +158,17 @@ export function answerFirst(
  * it), then its result. On a button it's the pressed message; on a command a new one,
  * private or public (`visibility`); a text command's is a reply, edited as it goes.
  * `commandDeleted`: on a text command, `work` deletes the command's message (purge), so
- * the answer names the author instead of replying to it.
+ * the answer names the author instead of replying to it. `onSent`: on a text command,
+ * where the first message went.
  */
 export function progress(
 	first: View,
 	work: (show: (view: View) => Promise<void>) => Promise<View>,
 	visibility: Visibility = "public",
-	opts: { commandDeleted?: boolean } = {},
+	opts: {
+		commandDeleted?: boolean;
+		onSent?: (sent: Sent) => Promise<void>;
+	} = {},
 ): Response {
 	return {
 		kind: "progress",
@@ -170,6 +176,7 @@ export function progress(
 		visibility,
 		work,
 		...(opts.commandDeleted && { commandDeleted: true }),
+		...(opts.onSent && { onSent: opts.onSent }),
 	};
 }
 

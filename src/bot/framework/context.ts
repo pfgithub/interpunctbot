@@ -392,6 +392,8 @@ export type Attachment = {
 	readonly url: string;
 	readonly filename: string;
 	readonly contentType: string | undefined;
+	/** its alt text, as the uploader wrote it */
+	readonly description?: string;
 };
 
 /** A text command's own message, for what a command reads beyond its arguments. */
@@ -558,8 +560,11 @@ export interface DocsLookup {
 
 /** The features' hooks, asked by another feature (feature.ts Feature: diagnose, messageEditor). */
 type FeatureHooks = {
-	/** each feature's part of /diagnose for this server, in feature-list order; none outside a server */
-	diagnostics(): Promise<Text[]>;
+	/**
+	 * each feature's part of /diagnose for this server, in feature-list order, with the id
+	 * of its settings area if it has one; none outside a server
+	 */
+	diagnostics(): Promise<{ text: Text; area?: string }[]>;
 	/** the first feature's own editor for `message` (welcome: a posted welcome), if one has it */
 	editorFor(message: FetchedMessage): Promise<Response | undefined>;
 	/** the features' settings areas, in /settings' order (settings-area.ts) */
@@ -720,10 +725,11 @@ function featureHooks(
 			const c = ctx();
 			if (!c.guild) return [];
 			const guildCtx = c as GuildCtx;
-			const parts: Text[] = [];
+			const parts: { text: Text; area?: string }[] = [];
 			for (const f of features) {
 				const part = await f.diagnose?.(guildCtx);
-				if (part) parts.push(part);
+				const area = f.settingsArea?.id;
+				if (part) parts.push({ text: part, ...(area ? { area } : {}) });
 			}
 			return parts;
 		},

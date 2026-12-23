@@ -1,6 +1,7 @@
 // src/bot/features/channels: purge's choice between bulk and one-at-a-time deletes, its
 // count checks, and which mentioned channels send uses, with the framework's fake ctx.
 
+import { memoryElements } from "../../../helpers/memory-db";
 import { PermissionFlagsBits } from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
 import { purge } from "../../../../../src/bot/features/channels/purge";
@@ -110,7 +111,11 @@ describe("send", () => {
 	]);
 
 	it("sends to this server's text channels, each once, without mentions", async () => {
-		const ctx = testCtx({ guilds, surface: "text" });
+		const ctx = testCtx({
+			guilds,
+			surface: "text",
+			elements: await memoryElements(),
+		});
 		const r = await send.run(ctx, {
 			message:
 				"<#20000000000000001> hi @everyone <#20000000000000001> <#20000000000000002> <#20000000000000009>",
@@ -118,14 +123,13 @@ describe("send", () => {
 		expect(
 			ctx.sent.map((s) => [s.channelId, markdownOf(s.msg.text)]),
 		).toEqual([["20000000000000001", " hi    "]]);
-		// as JSON: a Text is its markdown and pings
+		// as JSON: a Text is its markdown and pings; Keep editing for the channel refused
 		expect(JSON.parse(JSON.stringify(r))).toMatchObject({
 			kind: "reply",
-			tone: "warning",
 			message: {
 				text: {
 					markdown:
-						"Sent in <#20000000000000001>.\n<#20000000000000002> isn't a text channel. Choose another channel.",
+						"<:warning:0> Sent in <#20000000000000001>, but not everywhere.\n<#20000000000000002> isn't a text channel. Choose another channel.",
 				},
 			},
 		});

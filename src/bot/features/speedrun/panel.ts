@@ -1,7 +1,8 @@
 // `/speedrun-setup` (or `ip!speedrun setup`, and the /settings page): the server's
-// speedrun.com game and the category /speedrun wr shows by default. Choose a game (a form: its page or short name), a menu
-// of its categories, Turn off. The old `speedrun set` and `speedrun disable` say where they
-// went (commands.ts).
+// speedrun.com game and the category /speedrun wr shows by default. Choose a game (a form:
+// its page or short name), a menu of its categories, Turn off (with Turn back on until the
+// next press). The old `speedrun set` and `speedrun disable` say where they went
+// (commands.ts).
 //
 // A game typed in the form that can't be used (not a speedrun.com page, no such game, no
 // full-game categories) is kept on the page with what's wrong, and fills the form the next
@@ -28,7 +29,6 @@ import {
 	type Text,
 	type Update,
 	userMarkdown,
-	warning,
 	userPlain,
 	type Catalog,
 	type Command,
@@ -53,6 +53,8 @@ type State = {
 	defaultId?: string;
 	/** what was last typed in the form, when it couldn't be used, and why */
 	tried?: { typed: string; problem: Tried };
+	/** the game and category Turn off forgot, for Turn back on, until the next press */
+	turnedOff?: { gameId: string; categoryId: string };
 };
 
 /** Why a game typed can't be used: not a page or short name, no such game, no categories. */
@@ -62,6 +64,7 @@ type Msg =
 	| { t: "choose" }
 	| { t: "category"; values: string[] }
 	| { t: "off" }
+	| { t: "on" }
 	| { t: "settings" };
 
 const requires: InServer = manageServer;
@@ -115,6 +118,18 @@ function render(state: State, ctx: Ctx) {
 	];
 	return layout<Msg>([
 		...areaHeader<Msg>(ctx.t, speedrunArea, { t: "settings" }, t.intro(wr)),
+		...(state.turnedOff
+			? [
+					section<Msg>(
+						t.turnedOff,
+						button({
+							label: t.turnBackOn,
+							emoji: "↩️",
+							on: { t: "on" },
+						}),
+					),
+				]
+			: []),
 		game
 			? container<Msg>({ accent: tried ? ACCENT.warning : ACCENT.on }, [
 					section<Msg>(
@@ -163,9 +178,10 @@ function render(state: State, ctx: Ctx) {
 		row<Msg>(
 			...(game
 				? [
+						// Turn back on undoes it
 						button<Msg>({
 							label: t.turnOff,
-							style: "danger",
+							style: "secondary",
 							on: { t: "off" },
 						}),
 					]
@@ -206,17 +222,22 @@ export const speedrunPanel = element<State, Msg, InServer>({
 	openedBy: { slash: "speedrun-setup", text: "speedrun setup" },
 	requires,
 	// "c" for the category menu, "g" for Choose a game (a form's fields come after its tag)
-	encode: (msg) => [msg.t === "choose" ? "g" : msg.t[0]!],
+	encode: (msg) => [
+		msg.t === "choose" ? "g" : msg.t === "on" ? "n" : msg.t[0]!,
+	],
 	decode([tag, ...values]) {
 		if (tag === "g") return { t: "choose" };
 		if (tag === "c") return { t: "category", values };
 		if (tag === "o") return { t: "off" };
+		if (tag === "n") return { t: "on" };
 		if (tag === "s") return { t: "settings" };
 		return undefined;
 	},
 	render,
-	async update(state, msg, ctx) {
+	async update(prev, msg, ctx) {
 		const guildId = ctx.guild.id;
+		// Turn back on is for the press right after Turn off
+		const { turnedOff, ...state } = prev;
 		switch (msg.t) {
 			case "settings":
 				return { response: await openSettings(ctx) };
@@ -226,8 +247,24 @@ export const speedrunPanel = element<State, Msg, InServer>({
 					state: {
 						categories: [],
 						...(state.tried && { tried: state.tried }),
+						...(state.game && state.defaultId
+							? {
+									turnedOff: {
+										gameId: state.game.id,
+										categoryId: state.defaultId,
+									},
+								}
+							: {}),
 					},
 				};
+			case "on":
+				if (!turnedOff) return { state };
+				await saveDefault(
+					guildId,
+					turnedOff.gameId,
+					turnedOff.categoryId,
+				);
+				return { state: await loadState(guildId) };
 			case "category": {
 				const id = msg.values[0];
 				if (!state.game || !state.categories.some((c) => c.id === id))
@@ -253,15 +290,10 @@ async function chooseGame(
 	state: State,
 	typed: string,
 ): Promise<Update<State, Msg>> {
-	const keep = (problem: Tried): Update<State, Msg> => {
-		const tried = { typed, problem };
-		return {
-			state: { ...state, tried },
-			response: warning(
-				ctx.t.speedrun.panel.kept(triedProblem(ctx.t, tried)),
-			),
-		};
-	};
+	// shown on the page, with why: the answer is the page itself
+	const keep = (problem: Tried): Update<State, Msg> => ({
+		state: { ...state, tried: { typed, problem } },
+	});
 	const abbreviation = abbreviationOf(typed);
 	if (!abbreviation) return keep("notAGame");
 	const games = await api.gamesByAbbreviation(abbreviation);

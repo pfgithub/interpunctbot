@@ -1,4 +1,4 @@
-// ip!restart's marker: the restart command writes where its "Restarting..." message is,
+// ip!restart's marker: the restart command writes where its "Restarting…" message is,
 // and the next bot process to become ready edits that message to say how long the restart
 // took. Any bot process may be the one that reads it (the marker is in the shared state
 // directory, and the edit goes over REST), so the first to delete the marker reports.
@@ -10,7 +10,7 @@ import { emoji, userMarkdown, type Catalog, type Text } from "../../framework";
 /** Where the restarting process leaves the marker. */
 export const restartMarkerPath = (): string => statePath(".restarting");
 
-/** The "Restarting..." message, and when the restart began. */
+/** The "Restarting…" message, and when the restart began. */
 type Marker = { channelId: string; messageId: string; atMs: number };
 
 /** The marker's contents; throws when they aren't one. */
@@ -62,7 +62,10 @@ export async function reportRestart(
 		t.debug.restart.restarted(
 			// the bot's own emoji, as markdown
 			userMarkdown(emoji("success")),
-			t.framework.format.duration(now - marker.atMs),
+			// whole seconds: "2 seconds", not "2 seconds, 218ms"
+			t.framework.format.duration(
+				Math.max(1000, Math.round((now - marker.atMs) / 1000) * 1000),
+			),
 		),
 	);
 }

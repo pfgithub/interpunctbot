@@ -47,7 +47,11 @@ export function editRefusal(ctx: Ctx, m: FetchedMessage): Response | undefined {
 		);
 	if (!runnerHasIn(ctx, m.channelId, P.ManageMessages))
 		return fail(
-			ctx.t.msgtools.edit.needPermission(channelMention(m.channelId)),
+			ctx.t.framework.requires.youNeedIn(
+				ctx.t.framework.requires.permissions.manage_messages,
+				channelMention(m.channelId),
+				ctx.t.msgtools.edit.editThere,
+			),
 		);
 	return undefined;
 }

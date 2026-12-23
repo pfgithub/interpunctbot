@@ -1,5 +1,7 @@
 // /slowmode: any slowmode, not only the values Discord's menu offers, in this channel or
-// another, with Undo (back to what it was). The old `slowmode set` says where it went.
+// another, with Undo (back to what it was, while the slowmode is still what /slowmode set).
+// On slash, the duration suggests common values and the channel's current one. The old
+// `slowmode set` says where it went.
 
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import type { ChannelId } from "../../../lib/snowflake";
@@ -13,6 +15,8 @@ import {
 	message,
 	moved,
 	reply,
+	textOf,
+	type Choice,
 	route,
 	runnerHasIn,
 	update,
@@ -50,9 +54,48 @@ function refusal(ctx: Ctx, channel: ChannelId): Response | undefined {
 	// the server-wide check passed: the channel's overwrites can still take it away
 	if (!runnerHasIn(ctx, channel, P.ManageChannels))
 		return fail(
-			ctx.t.channels.slowmode.needPermission(channelMention(channel)),
+			ctx.t.framework.requires.youNeedIn(
+				ctx.t.framework.requires.permissions.manage_channels,
+				channelMention(channel),
+				textOf(ctx.t.channels.slowmode.setIt),
+			),
 		);
 	return undefined;
+}
+
+/** The slowmodes suggested before anything is typed, in seconds (0: off). */
+const PRESETS = [0, 5, 10, 30, 60, 5 * 60, 15 * 60, 60 * 60, 6 * 60 * 60];
+
+/** A suggestion's name: "Off", "45 minutes". */
+const choiceName = (ctx: Ctx, seconds: number) =>
+	seconds === 0
+		? ctx.t.channels.slowmode.offChoice
+		: ctx.t.framework.format.duration(seconds * 1000);
+
+/** A slowmode as the duration option takes it: "45s". */
+const typed = (seconds: number) => `${seconds}s`;
+
+/** The duration's suggestions before anything is typed: this channel's slowmode, then common ones. */
+async function presets(ctx: Ctx): Promise<Choice[]> {
+	const current = ctx.guild
+		? (await ctx.discord.fetchChannel(ctx.channelId).catch(() => undefined))
+				?.slowmode
+		: undefined;
+	const others = PRESETS.filter((s) => s !== current).map((s) => ({
+		name: choiceName(ctx, s),
+		value: typed(s),
+	}));
+	return current === undefined
+		? others
+		: [
+				{
+					name: ctx.t.channels.slowmode.current(
+						choiceName(ctx, current),
+					),
+					value: typed(current),
+				},
+				...others,
+			];
 }
 
 /** Sets it, with who did it in the audit log. */
@@ -85,6 +128,7 @@ export const slowmode: Command = command({
 	args: {
 		duration: arg.duration({
 			description: (t) => t.channels.slowmode.args.duration,
+			presets,
 		}),
 		channel: arg.optional(
 			arg.channel({
@@ -123,6 +167,7 @@ export const slowmode: Command = command({
 								customId: undoRoute.id(
 									channel.id,
 									String(before),
+									String(seconds),
 								),
 							}),
 						],
@@ -136,33 +181,63 @@ export const slowmode: Command = command({
 	},
 });
 
-/** Undo: the slowmode the channel had before (`SLOWMODE|<channel>|<seconds>`). */
+/** A slowmode in a custom_id part, in seconds; undefined if it isn't one. */
+function slowmodePart(part: string | undefined): number | undefined {
+	const n = Number(part);
+	return part && Number.isInteger(n) && n >= 0 && n <= MAX_SLOWMODE_SECONDS
+		? n
+		: undefined;
+}
+
+/**
+ * Undo: the slowmode the channel had before (`SLOWMODE|<channel>|<before>|<set>`), only
+ * while it is still the one /slowmode set (older answers' ids have no `set`).
+ */
 export const undoRoute = route<
-	{ channel: ChannelId; seconds: number },
+	{ channel: ChannelId; seconds: number; set?: number },
 	InServer
 >({
 	prefix: "SLOWMODE",
 	requires: managing,
-	parse: ([channel, seconds]) => {
-		const n = Number(seconds);
-		return channel &&
-			Number.isInteger(n) &&
-			n >= 0 &&
-			n <= MAX_SLOWMODE_SECONDS
-			? // the channel id the bot put in its own custom_id
-				{ channel: channel as ChannelId, seconds: n }
-			: undefined;
+	parse: ([channel, before, set]) => {
+		const seconds = slowmodePart(before);
+		const was = slowmodePart(set);
+		if (!channel || seconds === undefined) return undefined;
+		if (set !== undefined && was === undefined) return undefined;
+		// the channel id the bot put in its own custom_id
+		return {
+			channel: channel as ChannelId,
+			seconds,
+			...(was === undefined ? {} : { set: was }),
+		};
 	},
-	async handle(ctx, { channel, seconds }) {
+	async handle(ctx, { channel, seconds, set }) {
 		const refused = refusal(ctx, channel);
 		if (refused) return refused;
+		const where = channelMention(channel);
+		if (set !== undefined) {
+			const now = (await ctx.discord.fetchChannel(channel))?.slowmode;
+			// someone changed it since: Undo would undo their change, not this one
+			if (now !== undefined && now !== set)
+				return update(
+					message(
+						ctx.t.channels.slowmode.changedSince(
+							where,
+							shown(ctx, now),
+						),
+						[],
+					),
+				);
+		}
 		await setSlowmode(ctx, channel, seconds);
 		return update(
 			message(
-				ctx.t.channels.slowmode.isBack(
-					channelMention(channel),
-					shown(ctx, seconds),
-				),
+				seconds === 0
+					? ctx.t.channels.slowmode.isOffAgain(where)
+					: ctx.t.channels.slowmode.isBack(
+							where,
+							shown(ctx, seconds),
+						),
 				[],
 			),
 		);

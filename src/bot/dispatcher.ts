@@ -93,6 +93,9 @@ function textMessageOf(
 			url: a.url,
 			filename: a.filename,
 			contentType: a.content_type,
+			...(a.description === undefined
+				? {}
+				: { description: a.description }),
 		})),
 		shouldAlert: () => {
 			const latest = newest.get(raw.channel_id);

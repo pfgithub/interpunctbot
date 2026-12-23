@@ -8,7 +8,7 @@
       contexts=[0]
     autoban:
       type=1
-      description="Ban members who join with certain words in their name: the list of words, to add or remove some."
+      description="Ban members who join with certain words in their name. Add or remove the words."
       default_member_permissions="36"
       options=[]
       contexts=[0]
@@ -46,7 +46,7 @@
       ActionRow
         Button style=Secondary custom_id="#0#E|AUTOBAN|zik0zl|0|s" label="‹ All settings"
       TextDisplay content="## 🚫 Autoban\n-# inter·punct bans anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. inter·punct's role must be above theirs."
-      Container
+      Container accent_color=8422542
         TextDisplay content="-# No words yet, so autoban is off. Words people put in spam accounts' names, like an invite link, go well here."
       ActionRow
         Button style=Primary custom_id="#1#E|AUTOBAN|zik0zl|0|a" label="Add words" emoji={"name":"➕"}
@@ -457,7 +457,7 @@
     ActionRow
       Button style=Secondary custom_id="#0#E|AUTOBAN|zik0zp|0|s" label="‹ All settings"
     TextDisplay content="## 🚫 Autoban\n-# inter·punct bans anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. inter·punct's role must be above theirs."
-    Container
+    Container accent_color=8422542
       TextDisplay content="-# No words yet, so autoban is off. Words people put in spam accounts' names, like an invite link, go well here."
     ActionRow
       Button style=Primary custom_id="#1#E|AUTOBAN|zik0zp|0|a" label="Add words" emoji={"name":"➕"}
@@ -473,7 +473,7 @@
     ActionRow
       Button style=Secondary custom_id="#0#E|AUTOBAN|zik0zq|0|s" label="‹ All settings"
     TextDisplay content="## 🚫 Autoban\n-# inter·punct bans anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. inter·punct's role must be above theirs."
-    Container
+    Container accent_color=8422542
       TextDisplay content="-# No words yet, so autoban is off. Words people put in spam accounts' names, like an invite link, go well here."
     ActionRow
       Button style=Primary custom_id="#1#E|AUTOBAN|zik0zq|0|a" label="Add words" emoji={"name":"➕"}

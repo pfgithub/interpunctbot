@@ -34,7 +34,7 @@ const message = (content: string): FetchedMessage => ({
 test("diagnostics: each feature's part, in order; none outside a server", async () => {
 	const inServer = testCtx({ features, guildId: "1" });
 	expect(
-		(await inServer.features.diagnostics()).map((t) => markdownOf(t)),
+		(await inServer.features.diagnostics()).map((p) => markdownOf(p.text)),
 	).toEqual(["### A", "### C in 1"]);
 	const inDm = testCtx({ features, guildId: null });
 	expect(await inDm.features.diagnostics()).toEqual([]);

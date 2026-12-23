@@ -180,13 +180,13 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 ### Moderation tools (channels, msgtools, pinbottom, autoban, emoji)
 
 - [x] `purge`: the question becomes the progress and the result; Apps → interpunct → Delete from here down. Story: `story-purge`
-- [x] `/slowmode duration [channel]`, with Undo
+- [x] `/slowmode duration [channel]`, with Undo while the slowmode is still the one it set, and the duration suggesting the current slowmode and common times
 - [x] `/send`: one form for several channels; `/spoiler` takes text too. Story: `story-message-tools`
-- [ ] _Retire `/spoiler`, now that Discord has spoilers for files and text?_
+- [x] `/spoiler` stays: Discord's phone app can't mark a picture as a spoiler (owner decision)
 - [x] `sendmsg`, `editmsg`, `updatemsg`, `viewmsgsource` moved to `/send` and Apps → interpunct → Edit, View source (now private)
 - [x] `pinbottom`: a /settings page (also `/msgs pinbottom`, `ip!pinbottom`) listing each channel's message as a card with its wait between posts, Edit and Stop, 4 to a page, and Keep a message at the bottom (a form: channel, text or a design code, and the wait). Saving posts it at once; Stop deletes the last copy, and Undo keeps it again. Typing the old `ip!pinbottom #channel message` opens the page and says what you typed wasn't saved
 - [x] `autoban add`, `autoban list`, `autoban clear`: a /settings page (also `/autoban`) with the words, a menu to remove some, Add words (a form, one per line) and a warning when the bot can't ban; the old commands say where they went
-- [x] When autoban bans a member, a channel the panel chooses is told, with Unban. Story: `story-autoban-join`
+- [x] When autoban bans a member, a channel the panel chooses is told on a card with their avatar, Unban (then Ban again) and a ⋯ menu to remove the word; a failed ban has a red Ban. Story: `story-autoban-join`
 - [x] `/emoji`: who can use an emoji, and a role menu that sets it. Story: `story-emoji`
 
 ### Role buttons (panels)
@@ -202,8 +202,8 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 
 ### Speedrun (speedrun)
 
-- [x] `/wr` as a card with Leaderboard and Rules; `pb` and `leaderboard` stay text. Story: `story-speedrun`
-- [x] `/speedrun`, also in `/settings`: Choose a game, the default category, Turn off
+- [x] `/wr` as a card with Leaderboard, Rules and a menu of the other categories; `pb` and `leaderboard` stay text. Story: `story-speedrun`
+- [x] `/speedrun`, also in `/settings`: Choose a game, the default category, Turn off (with Turn back on)
 
 ### Fun and info (fun)
 
@@ -224,7 +224,7 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 
 ### Bot owner and debugging (debug)
 
-- [x] `/test` and `/diagnose` list the permissions the bot lacks in the channel; the owner-only commands work as before
+- [x] `/test` and `/diagnose` list the permissions the bot lacks in the channel (`/diagnose` privately, a card per feature with its Open); the owner-only commands work as before
 
 ### Tests and docs (when preparing to merge)
 

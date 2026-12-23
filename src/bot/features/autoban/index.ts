@@ -6,7 +6,7 @@ import type { Feature } from "../../framework";
 import { docsPages } from "./docs";
 import { autobanCommand, autobanPanel, autobanArea } from "./panel";
 import { removedCommands } from "./removed";
-import { autobanOnJoin, unbanRoute } from "./join";
+import { autobanOnJoin, noticeRoutes } from "./join";
 import { autobanSetup } from "./storage";
 
 export const autoban: Feature = {
@@ -14,7 +14,7 @@ export const autoban: Feature = {
 	settingsArea: autobanArea,
 	commands: [autobanCommand, ...removedCommands],
 	elements: [autobanPanel],
-	routes: [unbanRoute],
+	routes: noticeRoutes,
 	events: { memberAdd: autobanOnJoin },
 	docsPages,
 	setupCounts: [autobanSetup],

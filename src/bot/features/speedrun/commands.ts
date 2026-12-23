@@ -2,7 +2,8 @@
 // /speedrun for everyone: its world record (wr), a place on the leaderboard or its top runs
 // (leaderboard), and a runner's best time (pb). In text they're typed on their own too
 // (`ip!wr`, `ip!leaderboard`, `ip!pb`), as before. A run's card has Leaderboard and Rules,
-// which answer whoever presses them privately. The old speedrun set, speedrun disable and
+// and a world record's a menu of the game's other categories; they answer whoever uses
+// them privately. The old speedrun set, speedrun disable and
 // speedrun rules say where they went, and so does /wr.
 
 import { ownGet } from "../../../lib/safekeys";
@@ -19,6 +20,7 @@ import {
 	movedSlash,
 	reply,
 	route,
+	select,
 	UserError,
 	userMarkdown,
 	type Button,
@@ -29,7 +31,10 @@ import {
 	type GuildCtx,
 	type MovedSlash,
 	type Response,
+	type Select,
 	userPlain,
+	MAX_SELECT_OPTIONS,
+	MAX_SELECT_OPTION_TEXT,
 } from "../../framework";
 import * as api from "./api";
 import { boardList, rulesCard, runCard, type Runner } from "./render";
@@ -132,6 +137,25 @@ function cardButtons(
 	];
 }
 
+/** A world record's menu: the game's other full-game categories, this one chosen. */
+async function categoryMenu(
+	ctx: Ctx,
+	gameId: string,
+	categoryId: string,
+): Promise<Select<never> | undefined> {
+	const categories = await api.recentCategories(gameId, ctx.now());
+	if (categories.length < 2) return undefined;
+	return select({
+		placeholder: ctx.t.speedrun.cards.otherCategory,
+		options: categories.slice(0, MAX_SELECT_OPTIONS).map((c) => ({
+			label: userPlain(c.name.slice(0, MAX_SELECT_OPTION_TEXT)),
+			value: c.id,
+			default: c.id === categoryId,
+		})),
+		customId: speedrunButtons.id("w", gameId),
+	});
+}
+
 /** Which run to show: the one in a place, or a runner's (by speedrun.com username). */
 type RunChoice = { place: number } | { runner: string };
 
@@ -141,6 +165,17 @@ async function showRun(
 	categoryName: string,
 ): Promise<Response> {
 	const { gameId, category } = await gameAndCategory(ctx, categoryName);
+	return await runIn(ctx, gameId, category, which);
+}
+
+/** The run `which` in the category; a world record's card has the category menu. */
+async function runIn(
+	ctx: Ctx,
+	gameId: string,
+	category: api.Category,
+	which: RunChoice,
+	visibility: "public" | "private" = "public",
+): Promise<Response> {
 	const board = await api.leaderboard(gameId, category.id);
 	const found = board.runs.find((r) =>
 		"runner" in which
@@ -168,6 +203,10 @@ async function showRun(
 		trophyName === undefined
 			? undefined
 			: ownGet(board.game.data.assets ?? {}, trophyName);
+	const menu =
+		"place" in which && which.place === 1
+			? await categoryMenu(ctx, gameId, boardCategory.id)
+			: undefined;
 	return reply(
 		runCard(
 			ctx.t,
@@ -184,7 +223,9 @@ async function showRun(
 				trophy: trophy?.uri,
 			},
 			cardButtons(ctx.t, gameId, boardCategory.id),
+			menu,
 		),
+		{ visibility },
 	);
 }
 
@@ -208,17 +249,22 @@ async function topRuns(
 	);
 }
 
-/** A run card's Leaderboard and Rules: `b` or `r`, the game, the category. */
+/**
+ * A run card's Leaderboard and Rules (`b` or `r`, the game, the category), and a world
+ * record's category menu (`w`, the game, then the category chosen).
+ */
 export const speedrunButtons = route({
 	prefix: "SPEEDRUN",
 	requires: { guild: true },
 	parse: ([what, game, category]) =>
-		(what === "b" || what === "r") && game && category
+		(what === "b" || what === "r" || what === "w") && game && category
 			? { what, game, category }
 			: undefined,
 	handle: (ctx, { what, game, category }) =>
 		defer("private", async () => {
 			const c = await api.category(category);
+			if (what === "w")
+				return await runIn(ctx, game, c, { place: 1 }, "private");
 			return reply(
 				what === "b"
 					? await topRuns(ctx.t, game, c)

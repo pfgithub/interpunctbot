@@ -37,6 +37,8 @@ export const en = defineCatalog({
 		rulesLink: "Rules on speedrun.com",
 		leaderboard: "Leaderboard",
 		rulesButton: "Rules",
+		/** the menu on a world record's card: another category's record */
+		otherCategory: "Another category's record",
 	},
 	/** the /speedrun slash group's description */
 	slashGroup:
@@ -54,9 +56,9 @@ export const en = defineCatalog({
 			md`This server has no speedrun.com game yet. Someone with Manage Server can choose one in ${speedrun}.`,
 		/** a category name the game doesn't have, and the ones it has */
 		notACategory: (name: string, categories: readonly string[]) =>
-			md`The game has no category called ${name}. Its categories are: ${categories.join(", ")}.`,
+			md`The game has no category called ${name}. Its categories are ${categories.join(", ")}.`,
 		noRun: (runner: Text, category: Text) =>
-			md`${runner} has no run in ${category}. Give their speedrun.com username.`,
+			md`There's no run in ${category} by a runner called ${runner}. Give their speedrun.com username.`,
 		nobodyInPlace: (ordinal: Plain | string, category: Text) =>
 			md`Nobody is in ${ordinal} place in ${category}.`,
 		notAPlace: (example: Text) =>
@@ -65,14 +67,14 @@ export const en = defineCatalog({
 			description:
 				"Show the world record in the server's speedrun.com game, with its leaderboard and rules.",
 			extendedDescription:
-				"Shows the run in first place: time, runner, category and the runner's comment, linked to speedrun.com. Without a category, it uses the server's default category; the slash form suggests the categories as you type. Press Leaderboard for the top runs, or Rules for the category's rules: they are shown only to you.",
+				"Shows the run in first place: time, runner, category and the runner's comment, linked to speedrun.com. Without a category, it uses the server's default category. The slash form suggests the categories as you type. Press Leaderboard for the top runs, or Rules for the category's rules, and pick another category in its menu for that category's record. Only you see those.",
 			examples: ["speedrun wr", "speedrun wr chapter 1"],
 		},
 		leaderboard: {
 			description:
 				"Show the top runs on the server's speedrun leaderboard, or the run in one place.",
 			extendedDescription:
-				"Without a place, it lists the top 10 runs. With a place, it shows that run: time, runner, category and comment; in text, `2`, `#2` and `2nd` all work. Without a category, it uses the server's default category. {Command|speedrun wr} has the leaderboard too: press Leaderboard on its answer.",
+				"Without a place, it lists the top 10 runs. With a place, it shows that run, with its time, runner, category and comment. In text, `2`, `#2` and `2nd` all work. Without a category, it uses the server's default category. {Command|speedrun wr} has the leaderboard too: press Leaderboard on its answer.",
 			examples: ["speedrun leaderboard", "speedrun leaderboard 2"],
 		},
 		pb: {
@@ -89,7 +91,7 @@ export const en = defineCatalog({
 		inThePanelAfter: md`, with **Choose a game**, the Default category menu and **Turn off**.`,
 		/** what the old speedrun rules answers */
 		rulesMoved: (wr: Text) =>
-			md`A category's rules are under ${wr}: press **Rules** on its answer.`,
+			md`A category's rules are under ${wr}. Press **Rules** on its answer.`,
 	},
 	/** /speedrun-setup's page, in /settings too */
 	panel: {
@@ -109,6 +111,10 @@ export const en = defineCatalog({
 		// prettier-ignore
 		noGame: md`-# No game yet, so the speedrun commands are off. Choose one to turn them on.`,
 		turnOff: "Turn off",
+		/** above the page after Turn off, with Turn back on */
+		// prettier-ignore
+		turnedOff: md`Speedrun is off. The game and its default category are forgotten.`,
+		turnBackOn: "Turn back on",
 		chooseGame: "Choose a game",
 		/** the Choose a game form */
 		formTitle: "Choose a speedrun.com game",
@@ -117,14 +123,11 @@ export const en = defineCatalog({
 		formPlaceholder: "https://www.speedrun.com/celeste",
 		/** on the page: what was last typed in the form, and why it can't be used (notAGame, noSuchGame, noFullGame) */
 		tried: (typed: Text, problem: Text | Plain) =>
-			md`⚠️ You typed ${typed}. ${problem}`,
-		/** the answer to the form when the game typed can't be used */
-		kept: (problem: Text | Plain) =>
-			md`${problem}\n-# What you typed is kept: it's in the form when you open it again. Until then, the speedrun commands stay as they were.`,
+			md`⚠️ You typed ${typed}. ${problem}\n-# What you typed is in the form when you open it again. Until then, the speedrun commands stay as they were.`,
 		notAGame:
 			"Give the game's speedrun.com page, like https://www.speedrun.com/celeste, or its short name, like celeste.",
 		noSuchGame: (abbreviation: Text) =>
-			md`speedrun.com has no game called ${abbreviation}. Check the address: the short name is the part after speedrun.com/.`,
+			md`speedrun.com has no game called ${abbreviation}. Check the address. The short name is the part after speedrun.com/.`,
 		noFullGame:
 			"That game has no full-game categories, so there are no records to show. Choose another game.",
 		description:
@@ -147,7 +150,7 @@ export const en = defineCatalog({
 4. Try it with {Command|speedrun wr}.
 
 ### Look up records
-- {Command|speedrun wr} shows the world record. Press Leaderboard on it for the top 10 runs, or Rules for the category's rules; only you see those.
+- {Command|speedrun wr} shows the world record. Press Leaderboard on it for the top 10 runs or Rules for the category's rules, or pick another category in its menu. Only you see those.
 - The slash form suggests the game's categories as you type. Category names don't depend on case, and the % at the end is optional. Only full-game categories work; level categories don't.
 
 {CmdSummary|speedrun setup}

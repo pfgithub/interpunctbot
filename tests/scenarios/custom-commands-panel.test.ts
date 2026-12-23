@@ -802,18 +802,20 @@ describe("saved replies: /savedreplies and the message menu", () => {
 
 		it("a message of the bot's own design: the form has its design code", async () => {
 			const s = await seeded({});
-			// /diagnose answers with a design everyone in the channel sees
-			const diagnose = t.discord.slashCommand(
+			// a components v2 message of the bot's, as a design posted with /send is
+			const fancy = t.discord.existingMessage(
 				s.channel,
-				s.owner,
-				"diagnose",
+				t.discord.botUser,
+				"",
 			);
-			await t.discord.waitForInteractionResponse(diagnose);
-			const form = await save(
-				s,
-				t.discord.replyMessage(diagnose),
-				s.owner,
-			);
+			fancy.flags = 1 << 15;
+			fancy.components = [
+				{
+					type: 17,
+					components: [{ type: 10, content: "## Rules\nBe nice." }],
+				},
+			];
+			const form = await save(s, fancy, s.owner);
 			expect(form.type).toBe(9);
 			expect(JSON.stringify(form.data)).toContain(
 				"The message's design code. Mentions in it don't ping.",

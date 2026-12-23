@@ -1,5 +1,5 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`message tools > send > more than one message's 2000 characters, or an empty message, is refused 1`] = `"<:error:0> A message can have at most 2000 characters (that's 2001)."`;
+exports[`message tools > send > more than one message's 2000 characters, or an empty message, is refused 1`] = `"<:error:0> A message can have at most 2000 characters. This one has 2001."`;
 
 exports[`message tools > send > more than one message's 2000 characters, or an empty message, is refused 2`] = `"<:error:0> The message is empty."`;
