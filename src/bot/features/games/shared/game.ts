@@ -8,15 +8,21 @@
 // same thing (old-buttons.ts).
 
 import {
+	ACCENT,
+	collapsible,
 	container,
 	fail,
 	layout,
-	reply,
+	overflowMenu,
 	row,
 	textBlock,
+	type Catalog,
 	type Element,
+	type InnerBlock,
 	type Layout,
-	type Row,
+	type LayoutRow,
+	type OverflowMenu,
+	type Plain,
 	type Text,
 	type TextLike,
 	type Update,
@@ -59,22 +65,82 @@ export const ABANDONED_REASON = "Other player stopped playing";
  */
 export const GIVE_UP = { confirmed: "give_up!", claim: "claim" } as const;
 
+/** What a game's box shows besides its text and buttons. */
+export type GameMessageOpts = {
+	/** the bar's colour: the player to move, or how the game ended (GAME_ACCENT) */
+	accent?: number;
+	/** the game's rules, as a part each member opens for themselves (rulesPart) */
+	rules?: InnerBlock<string>;
+};
+
 /**
- * A game's message: one box holding the markdown the game builds itself and its rows of
- * buttons. Every game message is a layout, the lobby included, since a layout can't turn
- * back into a plain message when the game starts on it.
+ * A game's message: one box holding the markdown the game builds itself, its rows of
+ * buttons and its rules. Every game message is a layout, the lobby included, since a
+ * layout can't turn back into a plain message when the game starts on it.
  */
 export function gameMessage(
 	content: TextLike,
-	rows: Row<string>[],
+	rows: LayoutRow<string>[],
+	opts: GameMessageOpts = {},
 ): Layout<string> {
 	return layout([
-		container({}, [
-			textBlock(content),
-			...rows.filter((r) => r.length).map((r) => row(...r)),
-		]),
+		container(
+			{ ...(opts.accent !== undefined && { accent: opts.accent }) },
+			[
+				textBlock(content),
+				...rows.filter((r) => r.length).map((r) => row(...r)),
+				...(opts.rules ? [opts.rules] : []),
+			],
+		),
 	]);
 }
+
+/**
+ * The colours of a game's bar, which its words say too (plans/ux-style.md rule 5): each
+ * player's (the colour their pieces or buttons show), a win, and an end with no winner
+ * (a tie, a cancel, nobody joining).
+ */
+export const GAME_ACCENT = {
+	blue: 0x5865f2,
+	green: ACCENT.on,
+	red: ACCENT.danger,
+	yellow: 0xfee75c,
+	dark: 0x4e5058,
+	won: 0xf0b232,
+	ended: ACCENT.off,
+} as const;
+
+/** The bar of a finished game: gold for a win, grey for a tie. */
+export const resultAccent = (won: boolean): number =>
+	won ? GAME_ACCENT.won : GAME_ACCENT.ended;
+
+/**
+ * A game's rules as a part each member opens for themselves, at the bottom of its lobby
+ * and board: under the label, the one line on how to win.
+ */
+export function rulesPart(
+	t: Catalog,
+	goal: Plain,
+	rules: Text,
+): InnerBlock<string> {
+	return collapsible<string>({
+		label: t.games.shared.rules,
+		description: goal,
+		blocks: [textBlock(rules)],
+	});
+}
+
+/** The ⋯ menu with Give up, on a board while its game is on (pressing it is `give_up`). */
+export const giveUpMenu = (t: Catalog): OverflowMenu<string> =>
+	overflowMenu<string>({
+		items: [{ label: t.games.shared.giveUp, danger: true, on: "give_up" }],
+	});
+
+/**
+ * A Rules button on a message drawn before the rules were a part of it: the game redraws,
+ * which shows them.
+ */
+export const OLD_RULES_BUTTON = "rules";
 
 /** An error only the presser sees (`<:error:…> text`); the game stays as it is. */
 export function refuse<S>(text: TextLike): GameUpdate<S> {
@@ -90,19 +156,6 @@ export function notDrawn(name: string): never {
 	throw new Error(
 		`a press on ${JSON.stringify(name)}, which this state doesn't draw`,
 	);
-}
-
-/** A message only the presser sees; the game stays as it is. */
-export function answerPrivately<S>(
-	content: Text,
-	rows: Row<never>[] = [],
-): GameUpdate<S> {
-	return {
-		response: reply(
-			{ text: content, embeds: [], rows },
-			{ visibility: "private" },
-		),
-	};
 }
 
 /** A player's mark in the games for X and O. */

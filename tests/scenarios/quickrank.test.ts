@@ -777,7 +777,7 @@ describe("quickrank / rank", () => {
 				"Give rank",
 			),
 		);
-		await cmd(s, s.owner, "ip!cube");
+		await cmd(s, s.owner, "ip!snek");
 		const mine = t.discord.botMessagesIn(s.channel).at(-1)!;
 		await answer(t.discord.messageCommand(mine, s.owner, "Give rank"));
 		await answer(

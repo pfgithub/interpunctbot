@@ -63,9 +63,9 @@ describe("tickets with two bot processes", () => {
 			t.discord.userSends(config, guild.owner, "ip!stats");
 			const stats = await t.discord.waitForBotMessage(config, {
 				after: from,
-				match: /Statistics/,
+				matchText: /Statistics/,
 			});
-			return /\*\*Servers\*\*: (\d+) total/.exec(stats.body.content)?.[1];
+			return /\*\*Servers\*\*: (\d+) total/.exec(textOf(stats.body))?.[1];
 		};
 		const serversBefore = await servers();
 

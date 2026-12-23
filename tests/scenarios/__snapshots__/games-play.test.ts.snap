@@ -4,8 +4,11 @@ exports[`/play and the games' lobby > /play alone is a picker: a game, who to pl
 "inter·punct:
   ### Tic Tac Toe
   @alice wants to play. Anyone can join.
-  -# Get three in a row.
   -# Closes <time> if nobody joins.
+  [collapsible: Rules]
+  - Take turns putting your mark on an empty square.
+  - Three of your marks in a row (across, down or diagonally) win.
+  - A full board with no three in a row is a tie.
   [Join] [Cancel]"
 `;
 
@@ -21,8 +24,11 @@ exports[`/play and the games' lobby > Rematch posts a new challenge to the other
 "inter·punct:
   ### Tic Tac Toe
   @bob challenges @alice.
-  -# Get three in a row.
   -# Closes <time> if nobody joins.
+  [collapsible: Rules]
+  - Take turns putting your mark on an empty square.
+  - Three of your marks in a row (across, down or diagonally) win.
+  - A full board with no three in a row is a tie.
   [Join] [Cancel]"
 `;
 
@@ -30,18 +36,25 @@ exports[`/play and the games' lobby > a challenge: only the member named can joi
 "inter·punct (alice used /play):
   ### Connect 4
   @alice challenges @bob.
-  -# Get four in a row, in any direction.
   -# Closes <time> if nobody joins.
-  [Join] [Cancel] [:rules: Rules]"
+  [collapsible: Rules]
+  - Take turns dropping a piece into a column. It falls to the lowest empty space.
+  - Four of your pieces in a row (across, down or diagonally) win.
+  - A full board with no four in a row is a tie.
+  [Join] [Cancel]"
 `;
 
 exports[`/play and the games' lobby > rock paper scissors: picking joins, a challenge and Rematch > rps challenge 1`] = `
 "inter·punct (alice used /play):
   ### Rock Paper Scissors
-  Player 1: @alice, has not picked yet
+  Player 1: @alice hasn't picked yet.
   Player 2: @bob, pick to join.
   -# Picks stay hidden until both players have picked.
   -# Closes <time> if nobody joins.
+  [collapsible: Rules]
+  - Both players pick rock, paper or scissors. Picks stay hidden until both have picked, and can't be changed.
+  - Rock beats scissors, scissors beat paper, and paper beats rock.
+  - The same pick is a tie.
   [🪨 Rock] [📄 Paper] [✂️ Scissors] [Cancel]"
 `;
 
@@ -50,5 +63,9 @@ exports[`/play and the games' lobby > rock paper scissors: picking joins, a chal
   ### Rock Paper Scissors
   🏆 @bob won: paper beats rock.
   -# 🪨 @alice vs 📄 @bob
+  [collapsible: Rules]
+  - Both players pick rock, paper or scissors. Picks stay hidden until both have picked, and can't be changed.
+  - Rock beats scissors, scissors beat paper, and paper beats rock.
+  - The same pick is a tie.
   [Rematch]"
 `;

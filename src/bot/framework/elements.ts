@@ -181,6 +181,19 @@ export function element<S, M, const R extends Requires = Requires>(
 }
 
 /**
+ * A view of an element's row drawn without its render, with its messages turned into the
+ * row's custom_ids: for work with no command's ctx to render with, such as a timed event
+ * editing the element's message.
+ */
+export function viewWithIds<S, M>(
+	el: Element<S, M>,
+	at: { id: number; stage: number },
+	view: View<M>,
+): View {
+	return resolveViewActions(view, (on) => customId(el, at, on));
+}
+
+/**
  * Someone else's press (rule 9): who can, and what the presser can do instead, e.g.
  * onlyFor(ctx.t, owner, ctx.t.x.changeThisPanel, ctx.t.x.makeYourOwn(ref)).
  */

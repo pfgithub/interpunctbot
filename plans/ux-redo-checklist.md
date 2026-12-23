@@ -135,8 +135,8 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 ### Games (games)
 
 - [x] `/play`: one command for every game, with a menu (game, opponent, Start) when no game is named; the text commands (`ip!tictactoe` and the rest) stay
-- [x] One lobby for every two-player game: Join, Cancel and Rules; a challenge pings the member picked and only they can join; picking yourself plays alone
-- [x] Rematch when a game ends, which challenges the other player again
+- [x] One lobby for every two-player game: Join and Cancel, the rules in a part that opens; a challenge pings the member picked and only they can join; picking yourself plays alone; a canceled or expired lobby has Post again
+- [x] Rematch when a game ends, on its own row, which challenges the other player again; then a link to the new game
 - [x] `rock_paper_scissors` in the new style (the sample it was drawn from is gone)
 - [x] Turns and the boards themselves: whose turn, what a press does, how it ended, refusals that say why; Rematch on the finished board. Story: `story-games-play`
 - [x] `trivia` (answer buttons), `randomword`, `goi`, `calculator` (private from `/play`) once started. Story: `story-games-solo`
@@ -207,10 +207,10 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 
 ### Fun and info (fun)
 
-- [x] `remindme`: Cancel reminder on the answer, and the DM is a card with a link back. Story: `story-reminders`
+- [x] `remindme`: Cancel reminder on the answer (then Undo), and the DM is a card with a link back. Story: `story-reminders`
 - [ ] _A "Remind me about this" message action (one more entry in every message's Apps menu), and a list of your reminders (needs a way to list timed events)?_
-- [x] `/members`, `/userinfo` (a card); `stats` unchanged. Story: `story-fun`
-- [x] `/minesweeper`: spoilers no longer run together, the board is in a box, a board too long is refused with a size that fits
+- [x] `/members`, `/userinfo` (a card, also Apps → User info on a member); `stats` and `award` as cards. Story: `story-fun`
+- [x] `/minesweeper`: spoilers no longer run together, the board and its heading are in a box with New board, the difficulty and theme are choices, a board too long is refused with a size that fits
 - [x] Small fun commands: `color` shows the color, `time` the date, `ip!play` with a game's name points to `/play`; the rest unchanged
 - [ ] _Slash forms for `pb`, `leaderboard` and `stats`? `ping` and `test` overlap_
 

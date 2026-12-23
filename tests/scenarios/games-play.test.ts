@@ -89,6 +89,10 @@ describe("/play and the games' lobby", () => {
 		});
 		await step("alice", { click: "Start" });
 		expect(text("alice", 1)).toContain("Started Tic Tac Toe");
+		// a link to the game it posted
+		expect(text("alice", 1)).toMatch(
+			/\[Go to the game\]\(<https:\/\/discord\.com\/channels\//,
+		);
 		expect(post()).toMatchSnapshot("open lobby");
 	});
 
@@ -107,7 +111,7 @@ describe("/play and the games' lobby", () => {
 		expect(text("alice")).toContain("Wait for @bob to join");
 		await step("bob", { click: "Cancel" });
 		expect(post()).toBe(
-			"inter·punct (edited, alice used /play):\n  ### Connect 4\n  Canceled by @bob.",
+			"inter·punct (edited, alice used /play):\n  ### Connect 4\n  Canceled by @bob.\n  [Post again]",
 		);
 		expect(posts()).toHaveLength(count);
 	});
@@ -144,7 +148,7 @@ describe("/play and the games' lobby", () => {
 			),
 		);
 		expect(t.discord.redact(bot.data.content)).toBe(
-			"<:error:0> Bots can't play games: challenge a member.",
+			"<:error:0> Bots can't play games. Challenge a member instead.",
 		);
 		await apps("alice");
 		expect(text("alice")).toContain("### Play a game");
@@ -156,7 +160,7 @@ describe("/play and the games' lobby", () => {
 			slash: "play",
 			options: { game: "tictactoe", opponent: "alice" },
 		});
-		expect(post()).toContain("It's @alice's turn (X).");
+		expect(post()).toContain("It's @alice's turn (:ttt_x:).");
 		await step("alice", {
 			slash: "play",
 			options: { game: "rock_paper_scissors", opponent: "alice" },
@@ -195,7 +199,7 @@ describe("/play and the games' lobby", () => {
 			slash: "play",
 			options: { game: "tictactoe", opponent: "alice" },
 		});
-		await step("alice", { click: "Give Up" });
+		await step("alice", { click: "Give up" });
 		// only the confirmation ends the game
 		expect(text("alice")).toContain("Give up this game?");
 		expect(post()).toContain("It's @alice's turn");
@@ -211,7 +215,7 @@ describe("/play and the games' lobby", () => {
 			options: { game: "tictactoe", opponent: "bob" },
 		});
 		await step("bob", { click: "Join" });
-		await step("alice", { click: "Give Up" });
+		await step("alice", { click: "Give up" });
 		await step("alice", { click: "Give up" });
 		expect(post()).toContain("[Rematch]");
 		// only the players can start one
@@ -224,7 +228,7 @@ describe("/play and the games' lobby", () => {
 		// the finished game has no Rematch any more
 		expect(post(1)).not.toContain("Rematch");
 		await step("alice", { click: "Join" });
-		expect(post()).toContain("It's @bob's turn (X).");
+		expect(post()).toContain("It's @bob's turn (:ttt_x:).");
 	});
 
 	it("rock paper scissors: picking joins, a challenge and Rematch", async () => {

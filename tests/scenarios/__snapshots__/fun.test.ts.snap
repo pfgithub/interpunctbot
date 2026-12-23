@@ -21,7 +21,7 @@ exports[`fun commands > argument errors 1`] = `
 -# For example: \`ip!award @owner best owner\`",
   ],
   "color": [
-    "<:error:0> The hex code is missing. This needs a value, written as one word with no spaces.
+    "<:error:0> The hex code is missing. This needs a word.
 -# Usage: \`ip!color <hex code>\`
 -# For example: \`ip!color #ff8800\`",
   ],
@@ -37,7 +37,7 @@ exports[`fun commands > argument errors 1`] = `
   ],
   "minesweeper huge": [
     "<:error:0> There's no option huge. Options: a difficulty (easy, medium, hard, veryhard, epic, ultra), a mine percentage like 20%, a size like 10x10, a theme (numbers, customemojis, emojis), flag, group.
--# Usage: \`ip!minesweeper [options]\`
+-# Usage: \`ip!minesweeper [difficulty] [theme] [options]\`
 -# For example: \`ip!minesweeper 3x3 0%\`",
   ],
   "ping now": [
@@ -69,7 +69,7 @@ exports[`fun commands > argument errors 1`] = `
 -# For example: \`ip!stats\`",
   ],
   "time ET": [
-    "<:error:0> Time zones aren't supported yet: send it without one.",
+    "<:error:0> Time zones aren't supported yet. Send it without one, and Discord shows the time in each reader's own time zone.",
   ],
   "tiny": [
     "<:error:0> The text is missing.
@@ -89,51 +89,37 @@ exports[`fun commands > argument errors 1`] = `
 }
 `;
 
-exports[`fun commands > award pads by the member's server nickname, or the username 1`] = `
+exports[`fun commands > award names the member, in the server or not 1`] = `
 [
-  "
-**=============== 🏅 =================**
-        Congratulations <@<user:member>>,
-               You have been granted the award:
-                                       **best**
-            for all your dedication and hard work!
-**===================================**",
+  "## 🏅 Award
+Congratulations <@<user:member>>, you have been granted the award
+### best
+-# for all your dedication and hard work!",
 ]
 `;
 
-exports[`fun commands > award pads by the member's server nickname, or the username 2`] = `
+exports[`fun commands > award names the member, in the server or not 2`] = `
 [
-  "
-**=============== 🏅 =================**
-                      Congratulations <@<user:outsider>>,
-               You have been granted the award:
-                                       **best**
-            for all your dedication and hard work!
-**===================================**",
+  "## 🏅 Award
+Congratulations <@<user:outsider>>, you have been granted the award
+### best
+-# for all your dedication and hard work!",
 ]
 `;
 
 exports[`fun commands > cube / snek / botdev / play / accept all 1`] = `
 [
-  "https://i.imgur.com/HXoUOPN.png
-
-> For more info on making cubes, ip!tutorial cube",
+  "<:snakehead:0> <:donotridesnake:0>",
 ]
 `;
 
 exports[`fun commands > cube / snek / botdev / play / accept all 2`] = `
 [
-  "<:snakehead:0> <:donotridesnake:0>",
-]
-`;
-
-exports[`fun commands > cube / snek / botdev / play / accept all 3`] = `
-[
   "<:error:0> Command \`botdev\` not found, type \`ip!notdev\` for a list of commands.",
 ]
 `;
 
-exports[`fun commands > cube / snek / botdev / play / accept all 4`] = `
+exports[`fun commands > cube / snek / botdev / play / accept all 3`] = `
 [
   "Now playing: never gonna give you up
 󠀀󠀀󠀀0:01━━━━━━●─────── 0:02
@@ -141,7 +127,7 @@ exports[`fun commands > cube / snek / botdev / play / accept all 4`] = `
 ]
 `;
 
-exports[`fun commands > cube / snek / botdev / play / accept all 5`] = `
+exports[`fun commands > cube / snek / botdev / play / accept all 4`] = `
 [
   "<:success:0> You made the right choice!",
 ]
@@ -299,55 +285,87 @@ exports[`fun commands > help pages 1`] = `
 {
   "/help/tutorial": [
     "## Tutorials
-- **cube** — making a cube in blender",
+- cube: \`ip!help tutorial cube\` — making a cube in blender",
   ],
   "/help/tutorial/cube": [
     "## Making a cube in blender
 Making cubes in blender is easy and fun!
+
+screenshot: <https://i.imgur.com/HXoUOPN.png>
+
 Start by downloading and installing blender (any version above 2.8). Open blender and create a new project. Next, switch to the cycles renderer.
+
+screenshot: <https://i.imgur.com/ukrXL1F.png>
+
 Now it's time to modify your cube. Select your cube and navigate to the materials tab.
+
+screenshot: <https://i.imgur.com/0qMb8cO.png>
+
 Try changing around some of the settings. You will notice that nothing changes. This is because your cube is being rendered in solid mode. To view the real material, switch to rendered mode.
+
+screenshot: <https://i.imgur.com/VLMgLkF.png>
+
 Now you can see the cube and material changes, but everything will be noisy. If you get tired of the noise, you can switch back to solid mode.
 
 It's time to make a floor. Click the add button and select mesh > cube to add another cube or plane.
+
+screenshot: <https://i.imgur.com/bmkiRGL.png>
+
 Move and resize this cube into a floor using the tools on the side.
+
+screenshot: <https://i.imgur.com/5ouoDNF.png>
+
 Congratulations, you have completed the tutorial. All that is left now is to render your cube by pressing F12. To preview how it will look before rendering, press Numpad0.
+
+screenshot: <https://i.imgur.com/KnYCPJW.png>
+
 Looking a bit noisy? Enable denoise in the Layer Properties tab. Taking too long? Decrease the resolution in the Output Properties tab.",
   ],
   "eval": [
     "### eval
 Usage: \`ip!eval <code>\`
 
-Pretend to run JavaScript; it only knows a few inputs.
+Pretend to run JavaScript. It only knows a few inputs.
 
 It doesn't run code. It answers 1 + 1, client.guilds.cache.size and a few others, and gives a syntax error for anything else.
+
 **you**: ip!eval 1 + 1",
   ],
   "fun": [
     "## Fun
-<@<user:bot>> has small commands for your members: some useful, like reminders, and some just for fun. For games, see **Games**.
+<@<user:bot>> has small commands for your members: some useful, like reminders, and some just for fun. For games, see \`ip!help games\`.
+
+### Turning fun off
 Fun commands and games are on by default. To turn them off for the whole server:
 1. Open \`ip!settings\`, then General, and press Turn off beside Fun commands and games. You need Manage Server.
 2. Members who use a fun command or a game now get "Fun commands and games are turned off on this server. …"
 3. Press Turn on there to turn them back on.
+
+### Useful
 - \`ip!remindme <time> [message]\` — Get a DM from inter·punct with your message after the time you choose.
 - \`ip!reminders\` — See your reminders in this server, and cancel them.
 - \`ip!members [role]\` — Count the members of this server, or the members who have a role.
 - \`ip!userinfo <user>\` — Show when someone joined Discord and when they joined this server.
 - \`ip!time\` — Show the current date and time, in each reader's own time zone.
-- \`ip!calculator\` — Open a calculator you use with buttons. It does + - × ÷ and powers (xʸ); ± changes the sign, ⌫ deletes a digit and AC clears. From </play:<id>>, only you see it; the text command posts it in the channel, and only you can press its buttons.
+- \`ip!calculator\` — Open a calculator you use with buttons. It does + - × ÷ and powers (xʸ). ± changes the sign, ⌫ deletes a digit and AC clears. From </play:<id>>, only you see it. The text command posts it in the channel, and only you can press its buttons.
 - \`ip!stats\` — Show how many servers inter·punct is in, how long it has been running and how fast it answered.
+
+### Messages
 - \`ip!send [channels] [message]\` — Write a message and have inter·punct post it in this channel or several others.
-Right-click (or tap and hold) a message, then Apps: **Edit message** edits one of <@<user:bot>>'s messages, **View source** shows a message's source, **Delete from here down** deletes it and every message after it, and **Remind me about this** sets a reminder that links to it.
-- \`ip!ping\` — Check that inter·punct is answering; it replies with Pong.
+Right-click (or tap and hold) a message, then Apps: **Edit message** edits one of <@<user:bot>>'s messages, **View source** shows a message's source, **Delete from here down** deletes it and every message after it, and **Remind me about this** sets a reminder that links to it. Right-click (or tap and hold) a member, then Apps → **User info**, to see when they joined Discord and this server.
+
+### Just for fun
+- \`ip!ping\` — Check that inter·punct is answering. It replies with Pong.
 - \`ip!needle\` — Find the one needle hidden among the spoiler-tagged haystacks.
 - \`ip!bubblewrap\` — Post a sheet of bubble wrap to pop by opening spoilers.
-- \`ip!minesweeper [options]\` — Post a minesweeper board made of spoilers, to open one square at a time.
+- \`ip!minesweeper [difficulty] [theme] [options]\` — Post a minesweeper board made of spoilers, to open one square at a time.
 - \`ip!inspirobot\` — Post a random inspirational poster from inspirobot.me.
 - \`ip!award <user> <award>\` — Give someone a certificate-style award with your own text.
 - \`ip!color <hex code>\` — Show a color from its hex code, with its red, green and blue values.
 - \`ip!tiny <text>\` — Rewrite your text in tiny superscript letters.
 - \`ip!small <text>\` — Rewrite your text in small capital letters.
+
+### Common problems
 - "Fun commands and games are turned off on this server." → Ask an admin to turn fun on in \`ip!settings\` → General.
 - A reminder never arrived: <@<user:bot>> sends reminders by DM, so you need DMs from server members allowed in a server you share with <@<user:bot>>.",
   ],
@@ -358,16 +376,17 @@ Usage: \`ip!members [role]\`
 Count the members of this server, or the members who have a role.
 
 With a role, it also shows what share of the server has it. If several roles have that name, you get one line for each.
+
 **you**: ip!members
 **you**: ip!members @cool",
   ],
   "minesweeper": [
     "### minesweeper
-Usage: \`ip!minesweeper [options]\`
+Usage: \`ip!minesweeper [difficulty] [theme] [options]\`
 
 Post a minesweeper board made of spoilers, to open one square at a time.
 
-Tap a square to open it; the top-left corner is open for you. By default the board is 13×15, medium, with emoji. Add any of, in any order:
+Tap a square to open it. The top-left corner is open for you. By default the board is 13×15, medium, with emoji. Add any of, in any order:
 - a difficulty: easy, medium, hard, veryhard, epic or ultra
 - a mine percentage, like 20%
 - a size, like 10x10 (at most 25x25)
@@ -375,15 +394,19 @@ Tap a square to open it; the top-left corner is open for you. By default the boa
 - flag: a spoiler after each square, to mark mines
 - group: empty squares next to each other open together
 
-In the slash form, the options are suggested as you type them.
+In the slash form, the difficulty and the theme are choices, and the other options are suggested as you type them. **New board** under a board posts another one like it.
+
+### Common problems
 - "That board doesn't fit in one message" → Pick the size it suggests, or a smaller one.
+
 **you**: ip!minesweeper 3x3 0%",
   ],
   "ping": [
     "### ping
 Usage: \`ip!ping\`
 
-Check that inter·punct is answering; it replies with Pong.
+Check that inter·punct is answering. It replies with Pong.
+
 **you**: ip!ping",
   ],
   "remindme": [
@@ -392,14 +415,17 @@ Usage: \`ip!remindme <time> [message]\`
 
 Get a DM from inter·punct with your message after the time you choose.
 
-It works only in a server. Press Cancel reminder on the confirmation to cancel it, or see and cancel your reminders with \`ip!reminders\`. The slash form works even when fun is turned off; the text form doesn't.
+It works only in a server. Press Cancel reminder on the confirmation to cancel it (then Undo, to bring it back), or see and cancel your reminders with \`ip!reminders\`. The slash form works even when fun is turned off, and the text form doesn't.
 - Slash form: the confirmation is shown only to you.
 - Text form: the reminder links back to your message, and the message is optional.
-- On any message: right-click it (on a phone, hold it), then Apps → **Remind me about this**. A form asks when, and a note; the reminder links to that message.
+- On any message: right-click it (on a phone, hold it), then Apps → **Remind me about this**. A form asks when (in 10 minutes, an hour, tomorrow, a week, or a time you type) and a note. The reminder links to that message.
 
 The reminder is a DM with your message, when and where you set it, and a link back. For a day after it comes, its buttons snooze it for 10 minutes, an hour or a day. Reminders a minute or more ahead survive restarts. A reminder that comes due while <@<user:bot>> is offline is sent late, with a note saying so.
-- "This needs a length of time" → Give the time as a number and a unit, like 1h 10m.
+
+### Common problems
+- "Usage: …remindme <time> [message]" (text form), or "… isn't a time from now" → Give the time as a number and a unit, like 1h 10m. In the slash form, the time's suggestions say how long from now each one is.
 - No DM arrived → Allow DMs from server members in a server you share with <@<user:bot>>.
+
 **you**: ip!remindme 1d stretch",
   ],
 }
@@ -414,15 +440,13 @@ exports[`fun commands > in DMs 1`] = `
     "<:error:0> Command \`botdev\` not found, type \`notdev\` for a list of commands.",
   ],
   "cube": [
-    "https://i.imgur.com/HXoUOPN.png
-
-> For more info on making cubes, tutorial cube",
+    "",
   ],
   "members": [
     "<:error:0> You can only use \`ip!members\` in a server, not in DMs.",
   ],
   "minesweeper 2x2": [
-    "## 💣 Minesweeper
+    "### 💣 Minesweeper
 -# 2×2 · medium (15% mines) · 0 mines
 ⬜​⬜
 ⬜​⬜",
@@ -454,52 +478,52 @@ exports[`fun commands > in DMs 1`] = `
 exports[`fun commands > minesweeper: options, sizes, themes 1`] = `
 {
   "2x2 customemojis": [
-    "## 💣 Minesweeper
+    "### 💣 Minesweeper
 -# 2×2 · medium (15% mines) · 0 mines · customemojis theme
 <:e_0:0>​<:e_0:0>
 <:e_0:0>​<:e_0:0>",
   ],
   "2x2 easy": [
-    "## 💣 Minesweeper
+    "### 💣 Minesweeper
 -# 2×2 · easy (5% mines) · 0 mines
 ⬜​⬜
 ⬜​⬜",
   ],
   "2x2 ultra numbers": [
-    "## 💣 Minesweeper
+    "### 💣 Minesweeper
 -# 2×2 · ultra (45% mines) · 0 mines · numbers theme
  \` \` ​ \` \` 
  \` \` ​ \` \` ",
   ],
   "30x2 0% numbers": [
-    "## 💣 Minesweeper
+    "### 💣 Minesweeper
 -# 25×2 · 0% mines · 0 mines · numbers theme
  \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` 
  \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ​ \` \` ",
   ],
   "3x3 0%": [
-    "## 💣 Minesweeper
+    "### 💣 Minesweeper
 -# 3×3 · 0% mines · 0 mines
 ⬜​⬜​⬜
 ⬜​⬜​⬜
 ⬜​⬜​⬜",
   ],
   "3x3 100% flag": [
-    "## 💣 Minesweeper
+    "### 💣 Minesweeper
 -# 3×3 · 100% mines · 5 mines · flag
 ⬜​||;||​2️⃣​||;||​||💥||​||;||
 2️⃣​||;||​5️⃣​||;||​||💥||​||;||
 ||💥||​||;||​||💥||​||;||​||💥||​||;||",
   ],
   "3x3 100% group": [
-    "## 💣 Minesweeper
+    "### 💣 Minesweeper
 -# 3×3 · 100% mines · 5 mines · group
 ⬜​2️⃣​||💥||
 2️⃣​5️⃣​||💥||
 ||💥||​||💥||​||💥||",
   ],
   "3x3 100% numbers": [
-    "## 💣 Minesweeper
+    "### 💣 Minesweeper
 -# 3×3 · 100% mines · 5 mines · numbers theme
  \` \` ​ \`2\` ​|| \`X\` ||
  \`2\` ​ \`5\` ​|| \`X\` ||
@@ -516,14 +540,22 @@ exports[`fun commands > what the raw sends allow to ping 4`] = `
       "roles": [],
       "users": [],
     },
-    "components": [],
-    "content": "
-**=============== 🏅 =================**
-                         Congratulations <@<user:owner>>,
-               You have been granted the award:
-                                        **you**
-            for all your dedication and hard work!
-**===================================**",
+    "components": [
+      {
+        "accent_color": 15774258,
+        "components": [
+          {
+            "content": "## 🏅 Award
+Congratulations <@<user:owner>>, you have been granted the award
+### you
+-# for all your dedication and hard work!",
+            "type": 10,
+          },
+        ],
+        "type": 17,
+      },
+    ],
+    "flags": 32768,
     "message_reference": {
       "fail_if_not_exists": false,
       "message_id": "<id>",

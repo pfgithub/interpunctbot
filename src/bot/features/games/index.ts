@@ -53,7 +53,11 @@ import {
 	rockPaperScissorsStage,
 } from "./rock-paper-scissors/game";
 import { ticTacToe, ticTacToeLobby, ticTacToeStage } from "./tic-tac-toe/game";
-import { createTriviaRounds, triviaAnswerRoute } from "./trivia/game";
+import {
+	createTriviaRounds,
+	triviaAgainRoute,
+	triviaAnswerRoute,
+} from "./trivia/game";
 
 /** The games feature, with its own state (the trivia questions being answered) for this bot process. */
 export function games(): Feature {
@@ -143,6 +147,7 @@ export function games(): Feature {
 			oldGameIds,
 			expiredRockPaperScissors,
 			triviaAnswerRoute(trivia),
+			triviaAgainRoute(trivia),
 		],
 		docsPages,
 		// the purged games that never ended

@@ -206,7 +206,12 @@ describe("games started", () => {
 			"rematch",
 			ctx,
 		);
-		expect("state" in r && r.state).toMatchObject({ rematch: true });
+		// the finished game keeps the link to its rematch
+		expect("state" in r && r.state).toMatchObject({
+			rematch: expect.stringMatching(
+				/^https:\/\/discord\.com\/channels\//,
+			),
+		});
 		expect(ctx.sent).toHaveLength(1);
 		expect(started()).toBe(before + 1);
 	});

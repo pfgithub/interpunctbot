@@ -16,6 +16,8 @@ function shownTexts(value: unknown, key = "", out: string[] = []): string[] {
 	} else if (Array.isArray(value)) {
 		for (const v of value) shownTexts(v, key, out);
 	} else if (typeof value === "object" && value) {
+		// an emoji's name isn't shown: Discord draws the emoji
+		if (key === "emoji") return out;
 		for (const [k, v] of Object.entries(value)) shownTexts(v, k, out);
 	}
 	return out;

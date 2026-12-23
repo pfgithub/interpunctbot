@@ -9,7 +9,6 @@
 //
 // The games' own text commands (`ip!tictactoe`, commands.ts) start them the same way.
 
-import { botNeeds } from "./shared/permissions";
 import { OTHER_KINDS, type GameName } from "./shared/kinds";
 import {
 	arg,
@@ -35,6 +34,7 @@ import {
 	type UserCommand,
 	mention,
 	userCommand,
+	emoji,
 } from "../../framework";
 import { battleship, battleshipLobby } from "./battleship/game";
 import { checkers, checkersLobby } from "./checkers/game";
@@ -59,7 +59,12 @@ import {
 	rockPaperScissorsLobby,
 } from "./rock-paper-scissors/game";
 import type { Game } from "./shared/game";
-import { openLobby, type Lobby } from "./shared/lobby";
+import {
+	messageLink,
+	openLobby,
+	type Lobby,
+	type Posted,
+} from "./shared/lobby";
 import { trivia, type TriviaRounds } from "./trivia/game";
 import { ticTacToe, ticTacToeLobby } from "./tic-tac-toe/game";
 import { plainOf } from "../../framework";
@@ -79,14 +84,14 @@ type Entry = {
 	/** the server's fun setting turns it off (all but rock paper scissors) */
 	fun: boolean;
 	/**
-	 * Starts it: "posted" when the game is in the channel, else the answer (on slash, the
-	 * game itself).
+	 * Starts it: the link to the game when it is posted in the channel, else the answer (on
+	 * slash, the game itself).
 	 */
 	launch(
 		ctx: Ctx,
 		start: Start,
 		state: GameState,
-	): Promise<"posted" | Response>;
+	): Promise<Posted | Response>;
 };
 
 /**
@@ -97,11 +102,10 @@ async function posted<S>(
 	ctx: Ctx,
 	game: Game<S>,
 	state: S,
-): Promise<"posted" | Response> {
+): Promise<Posted | Response> {
 	countStarted(game.kind);
 	if (ctx.surface === "slash") return await game.create(ctx, state);
-	await game.post(ctx, state);
-	return "posted";
+	return { posted: messageLink(ctx, (await game.post(ctx, state)).id) };
 }
 
 function twoPlayer<S>(
@@ -203,17 +207,9 @@ const GAMES = {
 		about: (t) => t.games.gettingOverIt.about,
 		players: "one",
 		fun: true,
+		// its pictures are the bot's own emojis, which need no Use External Emojis
 		launch: async (ctx) =>
-			(await botNeeds(
-				ctx,
-				"use_external_emojis",
-				ctx.t.games.gettingOverIt.play,
-			)) ??
-			(await posted(
-				ctx,
-				gettingOverIt,
-				createGettingOverIt(ctx.user.id),
-			)),
+			await posted(ctx, gettingOverIt, createGettingOverIt(ctx.user.id)),
 	},
 	calculator: {
 		name: (t) => t.games.calculator.title,
@@ -255,7 +251,7 @@ async function startGame(
 ): Promise<Response> {
 	const entry: Entry = GAMES[id];
 	const r = await launchChecked(ctx, entry, start, state);
-	return r === "posted" ? noAnswer : r;
+	return "posted" in r ? noAnswer : r;
 }
 
 async function launchChecked(
@@ -263,7 +259,7 @@ async function launchChecked(
 	entry: Entry,
 	start: Start,
 	state: GameState,
-): Promise<"posted" | Response> {
+): Promise<Posted | Response> {
 	if (entry.fun) {
 		const no = await denial(ctx, funOn);
 		if (no) return fail(no);
@@ -286,6 +282,8 @@ type State = {
 	challenge?: true;
 	/** the game it started */
 	started?: string;
+	/** the link to the game it started */
+	link?: string;
 };
 type Msg =
 	| { t: "game"; values: string[] }
@@ -305,6 +303,16 @@ function renderPicker(s: State, ctx: Ctx) {
 						entryOf(s.started)?.name(t) ?? s.started,
 					),
 				),
+				...(s.link === undefined
+					? []
+					: [
+							row(
+								button({
+									label: t.games.play.goToGame,
+									url: s.link,
+								}),
+							),
+						]),
 			]),
 		]);
 	const entry = s.game === undefined ? undefined : entryOf(s.game);
@@ -324,6 +332,7 @@ function renderPicker(s: State, ctx: Ctx) {
 						.filter(([, g]) => !s.challenge || g.players === "two")
 						.map(([id, g]) => ({
 							label: g.name(t),
+							emoji: PICKER_EMOJIS[id as keyof typeof GAMES](),
 							value: id,
 							description: g.about(t),
 							default: id === s.game,
@@ -358,6 +367,26 @@ function renderPicker(s: State, ctx: Ctx) {
 		]),
 	]);
 }
+
+/**
+ * Each game's emoji in the picker: the bot's own where a game draws with them, called when
+ * drawn (the app emojis' ids are known once the bot is up).
+ */
+const PICKER_EMOJIS: { readonly [id in keyof typeof GAMES]: () => string } = {
+	tictactoe: () => emoji("ttt_x"),
+	connect4: () => "🔴",
+	checkers: () => emoji("rt"),
+	ultimatetictactoe: () => emoji("ttt_o"),
+	infinitetictactoe: () => "♾️",
+	papersoccer: () => "⚽",
+	circlegame: () => "⭕",
+	battleship: () => "🚢",
+	rock_paper_scissors: () => "✂️",
+	trivia: () => "❓",
+	randomword: () => "🔤",
+	goi: () => emoji("normalcharacter"),
+	calculator: () => "🧮",
+};
 
 /** Each game's name, by its id: /play's game option. */
 function gameNames(): { [id in GameId]: Localized<Plain> } {
@@ -443,8 +472,8 @@ function createGamePicker(games: GameState): Element<State, Msg> {
 				},
 				games,
 			);
-			return r === "posted"
-				? { state: { ...state, started: state.game } }
+			return "posted" in r
+				? { state: { ...state, started: state.game, link: r.posted } }
 				: { response: r };
 		},
 	});

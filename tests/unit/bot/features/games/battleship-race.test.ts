@@ -108,7 +108,7 @@ describe("battleship boards", () => {
 				error: {
 					text: {
 						markdown:
-							"The game changed while you pressed: try again.",
+							"The game changed while you pressed. Try again.",
 					},
 				},
 			},

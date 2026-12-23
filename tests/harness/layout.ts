@@ -55,9 +55,15 @@ type BodyOrRows = Body | readonly FlatRow[];
 const rowsIn = (from: BodyOrRows): readonly FlatRow[] =>
 	Array.isArray(from) ? from : rowsOf(from as Body);
 
-/** Every button and select in a message body's rows, in order. */
+/** Every button and select in a message body's rows, in order, an overflow menu's items in its place. */
 export function buttonsOf(from: BodyOrRows): Component[] {
-	return rowsIn(from).flatMap((r) => r.components);
+	return rowsIn(from).flatMap((r) =>
+		r.components.flatMap((c) =>
+			c.type === COMPONENT.OVERFLOW_MENU
+				? (c.groups ?? []).flatMap((g) => g.components)
+				: [c],
+		),
+	);
 }
 
 /**
@@ -85,14 +91,29 @@ export function idByLabelOrName(from: BodyOrRows, key: string): string {
 	return b.custom_id;
 }
 
-/** The buttons' labels row by row ("A | B(off)"), zero-width spaces shown as "·". */
+/**
+ * The buttons' labels row by row ("A | B(off)"), zero-width spaces shown as "·", an overflow
+ * menu as "⋯(its items' labels)".
+ */
 export function labelRows(from: BodyOrRows): string[] {
+	const label = (c: Component): string => {
+		const text = c.label ?? "?";
+		// a button that is only its emoji: the emoji's name
+		const shown =
+			c.emoji?.name && !text.replace(/\u200b/g, "")
+				? `:${c.emoji.name}:`
+				: text.replace(/\u200b/g, "·");
+		return shown + (c.disabled ? "(off)" : "");
+	};
 	return rowsIn(from).map((r) =>
 		r.components
-			.map(
-				(c) =>
-					(c.label ?? "?").replace(/\u200b/g, "·") +
-					(c.disabled ? "(off)" : ""),
+			.map((c) =>
+				c.type === COMPONENT.OVERFLOW_MENU
+					? `⋯(${(c.groups ?? [])
+							.flatMap((g) => g.components)
+							.map(label)
+							.join(", ")})`
+					: label(c),
 			)
 			.join(" | "),
 	);
@@ -113,4 +134,24 @@ export function layoutText(body: {
 	return [...(body.content ? [body.content] : []), ...texts, ...controls]
 		.join("\n")
 		.replace(/\s+$/gm, "");
+}
+
+/** A message body's collapsible parts, however deep: each one's label, description and text. */
+export function partsOf(
+	body: Body,
+): { label?: string; description?: string; text: string }[] {
+	return allComponents((body?.components ?? []) as Component[])
+		.filter((c) => c.type === COMPONENT.COLLAPSIBLE)
+		.flatMap((c) =>
+			(c.items ?? []).map((i) => ({
+				...(i.label !== undefined && { label: i.label }),
+				...(i.description !== undefined && {
+					description: i.description,
+				}),
+				text: allComponents(i.components ?? [])
+					.filter((x) => x.type === COMPONENT.TEXT_DISPLAY)
+					.map((x) => x.content ?? "")
+					.join("\n"),
+			})),
+		);
 }

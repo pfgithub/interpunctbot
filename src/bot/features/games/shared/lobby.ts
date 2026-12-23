@@ -10,39 +10,40 @@
 // every game.
 
 import {
-	container,
+	button,
 	fail,
-	layout,
+	joinText,
 	mention,
-	row,
 	slashMention,
-	textBlock,
 	timedEvent,
 	timestamp,
 	type Button,
 	type Catalog,
 	type Ctx,
 	type Layout,
+	type LayoutRow,
 	type Localized,
 	type Plain,
 	type Response,
-	type Row,
 	type Sent,
 	type Text,
+	viewWithIds,
 } from "../../../framework";
 import { DAY, MINUTE } from "../../../../lib/time-units";
 import { logger } from "../../../../observability/log";
 import { isRecord } from "../../../../lib/is-record";
 import { offerForfeit } from "./forfeit";
 import { storedGameState, twoPlayerGame } from "./registry";
-import { gameButton, rulesButton } from "./buttons";
+import { gameButton } from "./buttons";
 import {
 	ABANDONED_REASON,
+	GAME_ACCENT,
 	GAVE_UP_REASON,
 	GIVE_UP,
 	gameMessage,
 	notDrawn,
 	refuse,
+	rulesPart,
 	type Game,
 	type GameUpdate,
 } from "./game";
@@ -114,11 +115,19 @@ export type Lobby<S> = {
 
 /** A game whose lobby is this one (stageView, stagePress), which says how to win. */
 export type SharedLobby<S> = Lobby<S> & {
-	/** one line on how to win */
+	/** one line on how to win, at most 100 characters */
 	goal: Localized<Plain>;
-	/** the lobby has a Rules button (the game answers it) */
-	rules?: true;
+	/** the rules, as a list: the part at the bottom of the lobby and the board */
+	rules: Localized<Text>;
 };
+
+/** The rules part of a game whose lobby is this one. */
+export const lobbyRules = <S>(t: Catalog, l: SharedLobby<S>) =>
+	rulesPart(t, l.goal(t), l.rules(t));
+
+/** The link to a message of this channel (Copy Message Link). */
+export const messageLink = (ctx: Ctx, message: string): string =>
+	`https://discord.com/channels/${ctx.guild?.id ?? "@me"}/${ctx.channelId}/${message}`;
 
 const at = (id: string, ping = false) => mention({ user: id, ping });
 
@@ -141,45 +150,58 @@ function lobbyView<S>(
 			? lt.wantsToPlay(at(seat.host))
 			: lt.challenges(at(seat.host), at(seat.invited, true));
 	const closes = closesAt(seat);
-	return layout([
-		container({}, [
-			textBlock(lt.view(l.title(t), who, l.goal(t))),
-			...(closes === undefined
-				? []
-				: [textBlock(lt.closes(relative(closes)))]),
-			row<string>(
+	return gameMessage(
+		joinText(
+			[
+				lt.view(l.title(t), who),
+				...(closes === undefined ? [] : [lt.closes(relative(closes))]),
+			],
+			"\n",
+		),
+		[
+			[
 				gameButton("join", lt.join, "accept"),
 				gameButton("end", lt.cancel, "deny"),
-				...(l.rules ? [rulesButton(t)] : []),
-			),
-		]),
-	]);
-}
-
-/** A lobby that was closed: by whom when the state knows, or because nobody joined. */
-export function canceledView<S>(
-	t: Catalog,
-	l: Lobby<S>,
-	by?: string,
-	expired?: boolean,
-): Layout<never> {
-	const lt = t.games.lobby;
-	return layout([
-		container({}, [
-			textBlock(
-				expired
-					? lt.expired(l.title(t))
-					: by === undefined
-						? lt.canceled(l.title(t))
-						: lt.canceledBy(l.title(t), at(by)),
-			),
-		]),
-	]);
+			],
+		],
+		{ rules: lobbyRules(t, l) },
+	);
 }
 
 /**
+ * A lobby that was closed, by whom when the state knows or because nobody joined, in grey:
+ * Post again opens a new lobby, which a link leads to once it is posted.
+ */
+function canceledView<S>(
+	t: Catalog,
+	l: Lobby<S>,
+	stage: Extract<Stage<S>, { is: "canceled" }>,
+): Layout<string> {
+	const lt = t.games.lobby;
+	const { by, expired, reposted } = stage;
+	return gameMessage(
+		expired
+			? lt.expired(l.title(t))
+			: by === undefined
+				? lt.canceled(l.title(t))
+				: lt.canceledBy(l.title(t), at(by)),
+		[
+			[
+				reposted === undefined
+					? gameButton(AGAIN, lt.postAgain, "primary")
+					: button({ label: lt.goToNew, url: reposted }),
+			],
+		],
+		{ accent: GAME_ACCENT.ended },
+	);
+}
+
+/** Post again, on a closed lobby. */
+const AGAIN = "again";
+
+/**
  * A press on the lobby: Join (and the copy's Play against yourself) and Cancel; undefined
- * for the game's other buttons (its Rules).
+ * for the game's other buttons.
  */
 async function lobbyPress<S>(
 	ctx: Ctx,
@@ -249,27 +271,24 @@ export async function playAgainstYourself<S>(
 }
 
 /** Rematch: what a finished game shows until someone presses it (its label: rematchButton). */
-export const REMATCH = {
+const REMATCH = {
 	name: "rematch",
 	style: "primary",
 } as const;
 
 /** The button a finished game shows until someone presses it. */
-export const rematchButton = (t: Catalog): Button<string> =>
+const rematchButton = (t: Catalog): Button<string> =>
 	gameButton(REMATCH.name, t.games.shared.rematch, REMATCH.style);
 
-/** `rows` with Rematch at the end of the last row (or a row of its own). */
-function withRematch(t: Catalog, rows: Row<string>[]): Row<string>[] {
-	const last = rows.at(-1);
-	if (last && last.length < 5 && last.every((c) => c.type === "button"))
-		return [...rows.slice(0, -1), [...last, rematchButton(t)]];
-	return [...rows, [rematchButton(t)]];
+/** The link a finished game shows once its rematch is posted. */
+function rematchLink(t: Catalog, link: string): Button<never> {
+	return button({ label: t.games.shared.goToRematch, url: link });
 }
 
 /**
  * Rematch: a new lobby in the channel in which the presser challenges the other player
  * (or, for a game played alone, a new game against yourself). `pressed` is the finished
- * game without its Rematch button.
+ * game with a link to its rematch in place of its Rematch button.
  */
 export async function rematch<S>(
 	ctx: Ctx,
@@ -277,18 +296,46 @@ export async function rematch<S>(
 		game: Game<S>;
 		lobby: Lobby<S>;
 		players: readonly [string, string];
-		/** the finished game without its Rematch button */
-		pressed: S;
+		/** the finished game with a link to its rematch */
+		pressed: (link: string) => S;
 	},
 ): Promise<GameUpdate<S>> {
 	const { game, lobby: l, players, pressed } = opts;
 	const by = ctx.user.id;
 	if (!players.includes(by)) return notInGame(ctx.t, players, "rematch");
 	const other = players[0] === by ? players[1] : players[0];
-	if (other === by) await game.post(ctx, l.begin(by, by, ctx));
-	else await openLobby(ctx, game, l, { host: by, invited: other }, "post");
+	const posted =
+		other === by
+			? messageLink(ctx, (await game.post(ctx, l.begin(by, by, ctx))).id)
+			: (
+					await openLobby(
+						ctx,
+						game,
+						l,
+						{ host: by, invited: other },
+						"post",
+					)
+				).posted;
 	countStarted(game.kind);
-	return { state: pressed };
+	return { state: pressed(posted) };
+}
+
+/** Post again: a new lobby by the presser, which anyone can join; the closed one links to it. */
+async function postAgain<S>(
+	ctx: Ctx,
+	game: Game<S>,
+	l: Lobby<S>,
+	stage: Extract<Stage<S>, { is: "canceled" }>,
+): Promise<GameUpdate<S>> {
+	const { posted } = await openLobby(
+		ctx,
+		game,
+		l,
+		{ host: ctx.user.id },
+		"post",
+	);
+	countStarted(game.kind);
+	return { state: stage.repost(posted) };
 }
 
 // ---------------------------------------------------------------- a lobby closing by itself
@@ -333,6 +380,10 @@ export const lobbyExpiry = timedEvent<Expiry>({
 			if (stage.is !== "joining" || stage.seat.opened !== e.opened)
 				return;
 			const next: unknown = entry.lobby.expired(stage.seat);
+			const closed = entry.stageOf(next);
+			// an expired lobby is a closed one
+			if (closed.is !== "canceled")
+				throw new Error("expired, not closed");
 			if (
 				!(await ctx.elements.advance(
 					e.row,
@@ -342,11 +393,16 @@ export const lobbyExpiry = timedEvent<Expiry>({
 				))
 			)
 				return;
+			const view = viewWithIds(
+				entry.game,
+				{ id: e.row, stage: stored.stage + 1 },
+				canceledView(ctx.guildT, entry.lobby, closed),
+			);
 			await ctx.discord
 				.edit(
 					e.channel as Sent["channelId"],
 					e.message as Sent["messageId"],
-					canceledView(ctx.guildT, entry.lobby, undefined, true),
+					view,
 				)
 				// the lobby's message may have been deleted
 				.catch((err: unknown) =>
@@ -355,6 +411,9 @@ export const lobbyExpiry = timedEvent<Expiry>({
 		});
 	},
 });
+
+/** A game posted in the channel: the link to its message. */
+export type Posted = { posted: string };
 
 /**
  * Opens a lobby for `seat`, opened now, and closes it after LOBBY_MS if nobody joined:
@@ -366,8 +425,22 @@ export async function openLobby<S>(
 	game: Game<S>,
 	l: Lobby<S>,
 	seat: Omit<Seat, "opened">,
+	as: "post",
+): Promise<Posted>;
+export async function openLobby<S>(
+	ctx: Ctx,
+	game: Game<S>,
+	l: Lobby<S>,
+	seat: Omit<Seat, "opened">,
 	as: "answer" | "post",
-): Promise<Response | "posted"> {
+): Promise<Response | Posted>;
+export async function openLobby<S>(
+	ctx: Ctx,
+	game: Game<S>,
+	l: Lobby<S>,
+	seat: Omit<Seat, "opened">,
+	as: "answer" | "post",
+): Promise<Response | Posted> {
 	const opened = ctx.now();
 	const state = l.open({ ...seat, opened });
 	// a timed event belongs to a server: a lobby elsewhere closes on a late Join only
@@ -392,7 +465,7 @@ export async function openLobby<S>(
 		{ channelId: ctx.channelId, messageId: posted.id },
 		posted.row,
 	);
-	return "posted";
+	return { posted: messageLink(ctx, posted.id) };
 }
 
 // ---------------------------------------------------------------- what every game shares
@@ -400,27 +473,54 @@ export async function openLobby<S>(
 /** Where a two-player game stands, for the presses and views every game shares. */
 export type Stage<S> =
 	| { is: "joining"; seat: Seat }
-	| { is: "canceled"; by?: string; expired?: boolean }
+	| {
+			is: "canceled";
+			by?: string;
+			expired?: boolean;
+			/** the link to the lobby Post again opened */
+			reposted?: string;
+			/** the closed lobby once Post again is pressed, with the link to the new one */
+			repost(link: string): S;
+	  }
 	| { is: "playing" }
 	| {
 			is: "over";
 			players: readonly [string, string];
-			/** a rematch was posted already */
-			rematched: boolean;
-			/** the finished game once its Rematch is pressed */
-			pressed(): S;
+			/** a rematch was posted already: true, or the link to it */
+			rematched: Rematched;
+			/** the finished game once its Rematch is pressed, with the link to the rematch */
+			pressed(link: string): S;
 	  };
 
+/**
+ * Whether a finished game's rematch was posted: no, the link to it, or yes (games whose
+ * rematch was posted before they kept its link).
+ */
+export type Rematched = false | true | string;
+
 /** A finished game's stage: its two players, and whether its rematch was posted (Rematch marks it). */
-export function overStage<S extends { rematch?: boolean }>(
+export function overStage<S extends { rematch?: true | string }>(
 	state: S,
 	players: readonly [string, string],
 ): Stage<S> {
 	return {
 		is: "over",
 		players,
-		rematched: state.rematch === true,
-		pressed: () => ({ ...state, rematch: true }),
+		rematched: state.rematch ?? false,
+		pressed: (link) => ({ ...state, rematch: link }),
+	};
+}
+
+/** A closed lobby's stage: who closed it, or nobody joined, and its Post again. */
+export function canceledStage<
+	S extends { by?: string; expired?: true; reposted?: string },
+>(state: S): Stage<S> {
+	return {
+		is: "canceled",
+		...(state.by !== undefined && { by: state.by }),
+		...(state.expired && { expired: true }),
+		...(state.reposted !== undefined && { reposted: state.reposted }),
+		repost: (link) => ({ ...state, reposted: link }),
 	};
 }
 
@@ -435,8 +535,7 @@ export function stageView<S>(
 	stage: Stage<S>,
 ): Layout<string> | undefined {
 	if (stage.is === "joining") return lobbyView(t, l, stage.seat);
-	if (stage.is === "canceled")
-		return canceledView(t, l, stage.by, stage.expired);
+	if (stage.is === "canceled") return canceledView(t, l, stage);
 	return undefined;
 }
 
@@ -466,26 +565,37 @@ export async function stagePress<S>(
 				name,
 			})) ?? notDrawn(name)
 		);
-	if (stage.is === "canceled") notDrawn(name);
+	if (stage.is === "canceled") {
+		// Post again is drawn until it is pressed
+		if (name !== AGAIN || stage.reposted !== undefined) notDrawn(name);
+		return await postAgain(ctx, game, lobby, stage);
+	}
 	if (stage.is === "over" && name === REMATCH.name)
-		return stage.rematched
+		return stage.rematched !== false
 			? over(ctx.t)
 			: await rematch(ctx, {
 					game,
 					lobby,
 					players: stage.players,
-					pressed: stage.pressed(),
+					pressed: (link) => stage.pressed(link),
 				});
 	return undefined;
 }
 
-/** `rows`, with Rematch when the game is over and no rematch was posted. */
-export const finishedRows = <S>(
+/**
+ * `rows`, with Rematch on a row of its own when the game is over, or the link to the
+ * rematch once it was posted.
+ */
+export function finishedRows<S>(
 	t: Catalog,
 	stage: Stage<S>,
-	rows: Row<string>[],
-): Row<string>[] =>
-	stage.is === "over" && !stage.rematched ? withRematch(t, rows) : rows;
+	rows: LayoutRow<string>[],
+): LayoutRow<string>[] {
+	if (stage.is !== "over") return rows;
+	if (stage.rematched === false) return [...rows, [rematchButton(t)]];
+	if (stage.rematched === true) return rows;
+	return [...rows, [rematchLink(t, stage.rematched)]];
+}
 
 /**
  * The answer to a press by someone who isn't playing: who is, and how to start a game of

@@ -67,9 +67,21 @@ function normalise(value: unknown, isNew: boolean): unknown {
 }
 
 /** Everything sent on WIRE_ROUTES since `mark`, normalised and redacted. */
-export function wireSince(discord: FakeDiscord, mark: number): unknown[] {
+export function wireSince(
+	discord: FakeDiscord,
+	mark: number,
+	/** only calls to this channel (and interaction answers): bots are shared between files */
+	channel?: string,
+): unknown[] {
 	return discord
-		.callsSince(mark, (c) => WIRE_ROUTES.has(c.route))
+		.callsSince(
+			mark,
+			(c) =>
+				WIRE_ROUTES.has(c.route) &&
+				(channel === undefined ||
+					c.params.channel === undefined ||
+					c.params.channel === channel),
+		)
 		.map((c: RecordedCall) => {
 			const route = c.route
 				.replace("/:interaction/:token/callback", " callback")

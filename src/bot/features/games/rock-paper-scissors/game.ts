@@ -35,17 +35,25 @@ import {
 	type Text,
 	type TextLike,
 } from "../../../framework";
-import { GAME_OPENED_BY, notDrawn, type GameUpdate } from "../shared/game";
+import {
+	GAME_OPENED_BY,
+	GAME_ACCENT,
+	notDrawn,
+	type GameUpdate,
+} from "../shared/game";
 import { resultLine } from "../shared/game-over";
 import {
 	LOBBY_MS,
-	canceledView,
+	finishedRows,
+	lobbyRules,
 	notInGame,
 	rematch,
-	rematchButton,
+	stagePress,
+	stageView,
 	whoCanCancel,
-	type Lobby,
+	type Rematched,
 	type Seat,
+	type SharedLobby,
 	type Stage as SharedStage,
 } from "../shared/lobby";
 import { drawn } from "../shared/text";
@@ -64,8 +72,10 @@ export type RockPaperScissorsState = {
 	canceled?: string;
 	/** closed because nobody came in time */
 	expired?: true;
-	/** a rematch was posted */
-	rematch?: true;
+	/** closed, then Post again pressed: the link to the new game */
+	reposted?: string;
+	/** a rematch was posted: the link to it (true: posted before links were kept) */
+	rematch?: true | string;
 };
 
 const CHOICE = oneOf(literal("rock"), literal("paper"), literal("scissors"));
@@ -73,7 +83,11 @@ const PLAYER = object({ id: string }, { choice: CHOICE });
 /** Player 2 has come: not canceled (only a game player 2 never came to is). */
 const SEATED = object(
 	{ p1: PLAYER, p2: PLAYER },
-	{ invited: string, rematch: literal(true), canceled: absent },
+	{
+		invited: string,
+		rematch: oneOf(literal(true), string),
+		canceled: absent,
+	},
 );
 /** Waiting for player 2, or canceled before they came: no rematch (only a finished game has one). */
 const LOBBY = object(
@@ -83,6 +97,7 @@ const LOBBY = object(
 		opened: number,
 		canceled: string,
 		expired: literal(true),
+		reposted: string,
 		p2: absent,
 		rematch: absent,
 	},
@@ -108,7 +123,10 @@ const STATE: Check<RockPaperScissorsState> = (v, path, problems) => {
 		...("opened" in s && s.opened !== undefined && { opened: s.opened }),
 		...(s.canceled !== undefined && { canceled: s.canceled }),
 		...("expired" in s && s.expired && { expired: s.expired }),
-		...(s.rematch && { rematch: s.rematch }),
+		...("reposted" in s &&
+			s.reposted !== undefined && { reposted: s.reposted }),
+		...("rematch" in s &&
+			s.rematch !== undefined && { rematch: s.rematch }),
 	};
 };
 
@@ -121,13 +139,12 @@ type Stage =
 	/** waiting for player 2 (player 1 may have picked already) */
 	| { stage: "lobby"; p1: Seated; invited?: string; opened?: number }
 	| { stage: "playing"; p1: Seated; p2: Seated }
-	| { stage: "over"; p1: Picked; p2: Picked; rematchPosted: boolean }
-	| { stage: "canceled"; by?: string; expired?: true };
+	| { stage: "over"; p1: Picked; p2: Picked; rematched: Rematched }
+	| { stage: "canceled" };
 
 /** The stage a stored state is at. */
 function stageOf(s: RockPaperScissorsState): Stage {
-	if (s.canceled !== undefined) return { stage: "canceled", by: s.canceled };
-	if (s.expired) return { stage: "canceled", expired: true };
+	if (s.canceled !== undefined || s.expired) return { stage: "canceled" };
 	const { p1, p2 } = s;
 	if (!p2)
 		return {
@@ -141,7 +158,7 @@ function stageOf(s: RockPaperScissorsState): Stage {
 			stage: "over",
 			p1: { id: p1.id, choice: p1.choice },
 			p2: { id: p2.id, choice: p2.choice },
-			rematchPosted: s.rematch === true,
+			rematched: s.rematch ?? false,
 		};
 	return { stage: "playing", p1, p2 };
 }
@@ -158,8 +175,10 @@ const NAMES = keysOf(CHOICES);
 
 const who = (id: string, ping = false) => mention({ user: id, ping });
 
-export const rockPaperScissorsLobby: Lobby<RockPaperScissorsState> = {
+export const rockPaperScissorsLobby: SharedLobby<RockPaperScissorsState> = {
 	title: (t) => t.games.rockPaperScissors.title,
+	goal: (t) => t.games.rockPaperScissors.goal,
+	rules: (t) => t.games.rockPaperScissors.rules,
 	forTwo: true,
 	open: (seat) => ({
 		p1: { id: seat.host, choice: null },
@@ -192,8 +211,12 @@ export function rockPaperScissorsStage(
 		case "canceled":
 			return {
 				is: "canceled",
-				...(game.by !== undefined && { by: game.by }),
-				...(game.expired && { expired: true }),
+				...(state.canceled !== undefined && { by: state.canceled }),
+				...(state.expired && { expired: true }),
+				...(state.reposted !== undefined && {
+					reposted: state.reposted,
+				}),
+				repost: (link) => ({ ...state, reposted: link }),
 			};
 		case "lobby":
 			return { is: "joining", seat: seatOfLobby(game) };
@@ -203,8 +226,8 @@ export function rockPaperScissorsStage(
 			return {
 				is: "over",
 				players: [game.p1.id, game.p2.id],
-				rematched: game.rematchPosted,
-				pressed: () => ({ ...state, rematch: true }),
+				rematched: game.rematched,
+				pressed: (link) => ({ ...state, rematch: link }),
 			};
 	}
 }
@@ -237,8 +260,9 @@ function render(state: RockPaperScissorsState, ctx: Ctx) {
 	const game = stageOf(state);
 	const l = rockPaperScissorsLobby;
 	if (game.stage === "canceled")
-		return canceledView(t, l, game.by, game.expired);
+		return stageView(t, l, rockPaperScissorsStage(state))!;
 	const title = textBlock(t.games.shared.heading(l.title(t)));
+	const rules = lobbyRules(t, l);
 	if (game.stage === "over") {
 		const { p1, p2 } = game;
 		const picks = t.games.shared.small(
@@ -257,15 +281,29 @@ function render(state: RockPaperScissorsState, ctx: Ctx) {
 							r.choices[loser.choice].name,
 						),
 					);
+		const stage = rockPaperScissorsStage(state);
 		return layout<string>([
-			container({}, [
-				title,
-				textBlock(result),
-				textBlock(picks),
-				...(game.rematchPosted
-					? [textBlock(t.games.shared.rematchPosted)]
-					: [row(rematchButton(t))]),
-			]),
+			container(
+				{
+					accent:
+						p1.choice === p2.choice
+							? GAME_ACCENT.ended
+							: GAME_ACCENT.won,
+				},
+				[
+					title,
+					textBlock(result),
+					textBlock(picks),
+					// a rematch posted before games kept its link
+					...(game.rematched === true
+						? [textBlock(t.games.shared.rematchPosted)]
+						: []),
+					...finishedRows(t, stage, []).map((buttons) =>
+						row(...buttons),
+					),
+					rules,
+				],
+			),
 		]);
 	}
 	const second =
@@ -310,6 +348,7 @@ function render(state: RockPaperScissorsState, ctx: Ctx) {
 						]
 					: []),
 			),
+			rules,
 		]),
 	]);
 }
@@ -339,7 +378,10 @@ export const rockPaperScissors: Element<RockPaperScissorsState, string> =
 		encode: (name) => [name],
 		decode: ([name]) =>
 			name !== undefined &&
-			(isChoice(name) || name === "end" || name === "rematch")
+			(isChoice(name) ||
+				name === "end" ||
+				name === "rematch" ||
+				name === "again")
 				? name
 				: undefined,
 		render,
@@ -351,15 +393,22 @@ export const rockPaperScissors: Element<RockPaperScissorsState, string> =
 			const by = ctx.user.id;
 			const r = ctx.t.games.rockPaperScissors;
 			const game = stageOf(state);
-			// a canceled game has no buttons
-			if (game.stage === "canceled") notDrawn(name);
+			// a canceled game's one button is Post again, as every game's
+			if (game.stage === "canceled")
+				return (await stagePress(ctx, {
+					game: rockPaperScissors,
+					lobby: rockPaperScissorsLobby,
+					state,
+					stage: rockPaperScissorsStage(state),
+					name,
+				}))!;
 			if (game.stage === "over") {
-				if (name === "rematch" && !game.rematchPosted)
+				if (name === "rematch" && game.rematched === false)
 					return await rematch(ctx, {
 						game: rockPaperScissors,
 						lobby: rockPaperScissorsLobby,
 						players: [game.p1.id, game.p2.id],
-						pressed: { ...state, rematch: true },
+						pressed: (link) => ({ ...state, rematch: link }),
 					});
 				return privately(ctx.t.games.shared.over);
 			}

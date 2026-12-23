@@ -38,7 +38,7 @@ exports[`old battleship boards: renders and presses > each step of placing a shi
               },
               {
                 "disabled": true,
-                "label": "Place Ship",
+                "label": "Place ship",
                 "on": "SHIPS",
                 "style": "primary",
                 "type": "button",
@@ -236,7 +236,7 @@ exports[`old battleship boards: renders and presses > each step of placing a shi
                 },
                 {
                   "disabled": true,
-                  "label": "Place Ship",
+                  "label": "Place ship",
                   "on": "SHIPS",
                   "style": "primary",
                   "type": "button",
@@ -1303,7 +1303,7 @@ exports[`old battleship boards: renders and presses > each step of placing a shi
                 },
                 {
                   "disabled": false,
-                  "label": "Place Ship",
+                  "label": "Place ship",
                   "on": "SHIPS",
                   "style": "primary",
                   "type": "button",
@@ -2371,7 +2371,7 @@ exports[`old battleship boards: renders and presses > each step of placing a shi
                 },
                 {
                   "disabled": false,
-                  "label": "Place Ship",
+                  "label": "Place ship",
                   "on": "SHIPS",
                   "style": "primary",
                   "type": "button",
@@ -3437,7 +3437,7 @@ exports[`old battleship boards: renders and presses > each step of placing a shi
             {
               "row": [
                 {
-                  "label": "< Back",
+                  "label": "‹ Back",
                   "on": "START",
                   "style": "secondary",
                   "type": "button",
@@ -4427,7 +4427,7 @@ exports[`old battleship boards: renders and presses > each step of placing a shi
             {
               "row": [
                 {
-                  "label": "< Back",
+                  "label": "‹ Back",
                   "on": "START",
                   "style": "secondary",
                   "type": "button",
@@ -5424,7 +5424,7 @@ exports[`old battleship boards: renders and presses > each step of placing a shi
                 },
                 {
                   "disabled": true,
-                  "label": "Place Ship",
+                  "label": "Place ship",
                   "on": "SHIPS",
                   "style": "primary",
                   "type": "button",
@@ -6490,7 +6490,7 @@ exports[`old battleship boards: renders and presses > each step of placing a shi
                 },
                 {
                   "disabled": true,
-                  "label": "Place Ship",
+                  "label": "Place ship",
                   "on": "SHIPS",
                   "style": "primary",
                   "type": "button",
@@ -7558,7 +7558,7 @@ exports[`old battleship boards: renders and presses > each step of placing a shi
                 },
                 {
                   "disabled": true,
-                  "label": "Place Ship",
+                  "label": "Place ship",
                   "on": "SHIPS",
                   "style": "primary",
                   "type": "button",
@@ -8626,7 +8626,7 @@ exports[`old battleship boards: renders and presses > each step of placing a shi
                 },
                 {
                   "disabled": true,
-                  "label": "Place Ship",
+                  "label": "Place ship",
                   "on": "SHIPS",
                   "style": "primary",
                   "type": "button",
@@ -9688,7 +9688,7 @@ exports[`old battleship boards: renders and presses > each step of placing a shi
             {
               "row": [
                 {
-                  "label": "< Back",
+                  "label": "‹ Back",
                   "on": "START",
                   "style": "secondary",
                   "type": "button",
@@ -10685,7 +10685,7 @@ exports[`old battleship boards: renders and presses > each step of placing a shi
                 },
                 {
                   "disabled": true,
-                  "label": "Place Ship",
+                  "label": "Place ship",
                   "on": "SHIPS",
                   "style": "primary",
                   "type": "button",
@@ -11754,7 +11754,7 @@ exports[`old battleship boards: renders and presses > each step of placing a shi
                 },
                 {
                   "disabled": false,
-                  "label": "Place Ship",
+                  "label": "Place ship",
                   "on": "SHIPS",
                   "style": "primary",
                   "type": "button",
@@ -12823,7 +12823,7 @@ exports[`old battleship boards: renders and presses > each step of placing a shi
                 },
                 {
                   "disabled": false,
-                  "label": "Place Ship",
+                  "label": "Place ship",
                   "on": "SHIPS",
                   "style": "primary",
                   "type": "button",
@@ -21315,7 +21315,7 @@ exports[`old battleship boards: renders and presses > each step of placing a shi
                 },
                 {
                   "disabled": true,
-                  "label": "Place Ship",
+                  "label": "Place ship",
                   "on": "SHIPS",
                   "style": "primary",
                   "type": "button",
@@ -22377,7 +22377,7 @@ exports[`old battleship boards: renders and presses > your board with attacked t
           {
             "row": [
               {
-                "label": "< Back",
+                "label": "‹ Back",
                 "on": "START",
                 "style": "secondary",
                 "type": "button",
@@ -22492,7 +22492,7 @@ exports[`old battleship boards: renders and presses > your board with attacked t
           {
             "row": [
               {
-                "label": "< Back",
+                "label": "‹ Back",
                 "on": "START",
                 "style": "secondary",
                 "type": "button",
@@ -22614,7 +22614,7 @@ exports[`old battleship boards: renders and presses > your board with attacked t
               },
               {
                 "disabled": false,
-                "label": "Place Ship",
+                "label": "Place ship",
                 "on": "SHIPS",
                 "style": "primary",
                 "type": "button",

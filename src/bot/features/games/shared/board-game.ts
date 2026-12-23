@@ -1,22 +1,21 @@
 // The board games (each game's rules.ts: the rules and boards, no Discord) as button games:
 // paper soccer, ultimate tic tac toe, connect 4 and checkers. They share the lobby, the
-// rules button and how a move button is pressed; each draws its own buttons (its game.ts).
+// rules part and how a move button is pressed; each draws its own buttons (its game.ts).
 
 import { type BoardRules } from "./board-rules";
 import {
-	button,
 	element,
 	type Catalog,
 	type Ctx,
+	type LayoutRow,
 	type Localized,
 	type Plain,
-	type Row,
 	type Text,
 } from "../../../framework";
 import {
 	GAME_USAGE_KEY,
 	GAME_OPENED_BY,
-	answerPrivately,
+	OLD_RULES_BUTTON,
 	buttonNameCodec,
 	notDrawn,
 	type Game,
@@ -34,6 +33,8 @@ import {
 	type Joining,
 	type SharedLobby,
 	type Stage,
+	canceledStage,
+	lobbyRules,
 	overStage,
 } from "./lobby";
 import { boardMessage } from "./board-view";
@@ -47,20 +48,15 @@ const MOVE = "E";
 export type BoardGameState<T> =
 	| ({ mode: "joining" } & Joining)
 	| Playing<T>
-	| { mode: "canceled"; by?: string; expired?: true };
+	| { mode: "canceled"; by?: string; expired?: true; reposted?: string };
 type Playing<T> = {
 	mode: "playing";
 	state: T;
 	/** when the last move was made, or the game began (ms; unset in games stored before) */
 	moved?: number;
-	/** the game is over and a rematch was posted */
-	rematch?: true;
+	/** the game is over and a rematch was posted: the link to it (true: posted before links were kept) */
+	rematch?: true | string;
 };
-
-/** A row with a link button to a game's full rules. */
-export const moreHelp = (t: Catalog, url: string): Row<never> => [
-	button({ label: t.games.shared.moreHelp, url, disabled: false }),
-];
 
 /** A board game: its rules and how it draws its board. */
 type BoardGameDef<T> = {
@@ -74,16 +70,18 @@ type BoardGameDef<T> = {
 	seat: (state: T) => 0 | 1 | undefined;
 	/** each player's piece or colour, in the order of `players` */
 	marks: (state: T) => [Text, Text];
+	/** each player's colour on the bar while it's their move (GAME_ACCENT) */
+	colors?: [number, number];
 	/** what a press does now, while the game is on */
 	hint: (state: T, t: Catalog) => Plain;
-	/** the Rules answer (`t`: the presser's) */
-	rules: (state: T | undefined, t: Catalog) => [Text, Row<never>[]];
+	/** the rules, as a list */
+	rules: Localized<Text>;
 	/** `moves`: the buttons of the moves there are; undefined when the game is over */
 	board: (
 		moves: ReadonlySet<string> | undefined,
 		state: Playing<T>,
 		t: Catalog,
-	) => Row<string>[];
+	) => LayoutRow<string>[];
 	/**
 	 * The game ended by a player: Give Up by either player (`reason`: GAVE_UP_REASON), or
 	 * a win claimed from one who stopped moving (ABANDONED_REASON); the player in seat
@@ -121,6 +119,7 @@ export function boardGame<T>(
 			const players = def.players(state.state);
 			const marks = def.marks(state.state);
 			const status = def.game.status(state.state);
+			const seat = def.seat(state.state);
 			return boardMessage(
 				t,
 				{
@@ -148,6 +147,10 @@ export function boardGame<T>(
 					),
 					hint: def.hint(state.state, t),
 					...(state.moved !== undefined && { moved: state.moved }),
+					...(def.colors &&
+						seat !== undefined && { turnColor: def.colors[seat] }),
+					won: "winner" in status && status.winner !== undefined,
+					rules: lobbyRules(t, lobby),
 				},
 				stage,
 				def.board(moves, state, t),
@@ -155,13 +158,7 @@ export function boardGame<T>(
 		},
 		async update(state, name, ctx): Promise<GameUpdate<BoardGameState<T>>> {
 			const by = ctx.user.id;
-			if (name === "rules")
-				return answerPrivately(
-					...def.rules(
-						state.mode === "playing" ? state.state : undefined,
-						ctx.t,
-					),
-				);
+			if (name === OLD_RULES_BUTTON) return { state };
 			const stage = stageOf(state);
 			const shared = await stagePress(ctx, {
 				game: el,
@@ -184,7 +181,7 @@ function boardLobby<T>(def: BoardGameDef<T>): SharedLobby<BoardGameState<T>> {
 	return {
 		title: def.title,
 		goal: def.goal,
-		rules: true,
+		rules: def.rules,
 		open: (seat) => ({
 			mode: "joining",
 			...joining(seat),
@@ -205,8 +202,7 @@ function boardStage<T>(
 	state: BoardGameState<T>,
 ): Stage<BoardGameState<T>> {
 	if (state.mode === "joining") return { is: "joining", seat: seatOf(state) };
-	if (state.mode === "canceled")
-		return { is: "canceled", by: state.by, expired: state.expired };
+	if (state.mode === "canceled") return canceledStage(state);
 	if (!def.game.isOver(state.state)) return { is: "playing" };
 	return overStage(state, def.players(state.state));
 }

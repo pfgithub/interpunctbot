@@ -89,12 +89,10 @@ exports[`help as the website shows it > example award.json 1`] = `
 "you:
   ip!award @owner best owner
 inter·punct:
-  **=============== 🏅 =================**
-                           Congratulations @owner,
-                 You have been granted the award:
-                                   **best owner**
-              for all your dedication and hard work!
-  **===================================**"
+  ## 🏅 Award
+  Congratulations @owner, you have been granted the award
+  ### best owner
+  -# for all your dedication and hard work!"
 `;
 
 exports[`help as the website shows it > example battleship.json 1`] = `
@@ -103,12 +101,16 @@ exports[`help as the website shows it > example battleship.json 1`] = `
 inter·punct (edited):
   ### Battleship
   Both players place their ships.
-  @alice: placing ships
-  @bob: placing ships
+  @alice is placing ships.
+  @bob is placing ships.
   -# @alice vs @bob
   -# Press Your board to place your ships. Only you see your board.
   -# Last move <time>
-  [Your board] [:rules: Rules] [Give Up]"
+  [collapsible: Rules]
+  - Each player places five ships on their own board, which only they see, then presses Ready.
+  - Then take turns firing at the other player's board. Pick a letter and a number, then press Fire!
+  - Hit every square of a ship to sink it. Sink all five ships to win.
+  [Your board] ⟨⋯ [Give up]⟩"
 `;
 
 exports[`help as the website shows it > example botdev.json 1`] = `
@@ -180,8 +182,13 @@ inter·punct (edited):
   -# :rt: @alice vs :bt: @bob
   -# Press a piece's number to pick it, then an arrow to move it.
   -# Last move <time>
-  [↖](off) [↗](off) [:rules: Rules]
-  [↙](off) [↘](off) [Give Up]
+  [collapsible: Rules]
+  - Pieces move one square diagonally forward, onto an empty square.
+  - Jump over the other player's piece onto the empty square behind it to capture it. A piece that can jump has to, and it keeps jumping while it can.
+  - A piece that reaches the far side becomes a king, which also moves backward.
+  - Capture every piece of the other player to win.
+  [↖](off) [↗](off)
+  [↙](off) [↘](off) ⟨⋯ [Give up]⟩
   [1](off) [2](off) [3] [4](off)
   [5](off) [6] [7](off) [8](off)
   [9] [A](off) [B](off) [C]"
@@ -202,7 +209,12 @@ inter·punct (edited):
   :et::rt::et::et_2::et::bt::et::bt:
   :rt::et::rt::et::et_2::et::bt::et:
   -# :rt: @alice vs :bt: @bob
-  [:rules: Rules] [Rematch]
+  [collapsible: Rules]
+  - Pieces move one square diagonally forward, onto an empty square.
+  - Jump over the other player's piece onto the empty square behind it to capture it. A piece that can jump has to, and it keeps jumping while it can.
+  - A piece that reaches the far side becomes a king, which also moves backward.
+  - Capture every piece of the other player to win.
+  [Rematch]
 inter·punct (only alice, edited, alice used a component):
   You gave up."
 `;
@@ -214,9 +226,13 @@ inter·punct (edited):
   ### Circle Game
   It's @alice's turn (🟦).
   -# 🟦 @alice vs 🟩 @bob
-  -# Take circles from one row: a button's number is how many it takes. Whoever takes the last circle wins.
+  -# Take circles from one row. A button's number is how many it takes.
   -# Last move <time>
-  [​1] [Give Up]
+  [collapsible: Rules]
+  - Take turns taking circles from one row, as many as you like.
+  - A button's number is how many circles it takes.
+  - Whoever takes the last circle wins.
+  [​1] ⟨⋯ [Give up]⟩
   [​2] [​1]
   [​3] [​2] [​1]
   [​4] [​3] [​2] [​1]
@@ -247,40 +263,20 @@ inter·punct (edited):
   -# :e_r: @alice vs :e_y: @bob
   -# Press a column's number to drop your piece into it.
   -# Last move <time>
+  [collapsible: Rules]
+  - Take turns dropping a piece into a column. It falls to the lowest empty space.
+  - Four of your pieces in a row (across, down or diagonally) win.
+  - A full board with no four in a row is a tie.
   [1] [2] [3] [4]
-  [5] [6] [7]
-  [:rules: Rules] [Give Up]"
-`;
-
-exports[`help as the website shows it > example connect4-rules.json 1`] = `
-"alice:
-  ip!connect4
-inter·punct (edited):
-  ### Connect 4
-  It's @alice's turn (:e_r:).
-  :number1::number2::number3::number4::number5::number6::number7:
-  :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
-  :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
-  :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
-  :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
-  :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
-  :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
-  -# :e_r: @alice vs :e_y: @bob
-  -# Press a column's number to drop your piece into it.
-  -# Last move <time>
-  [1] [2] [3] [4]
-  [5] [6] [7]
-  [:rules: Rules] [Give Up]
-inter·punct (only alice, alice used a component):
-  Try to get 4 in a row in any direction, including diagonal."
+  [5] [6] [7] ⟨⋯ [Give up]⟩"
 `;
 
 exports[`help as the website shows it > example cube.json 1`] = `
 "you:
   ip!cube
 inter·punct:
-  https://i.imgur.com/HXoUOPN.png
-  > For more info on making cubes, ip!tutorial cube"
+  [gallery: https://i.imgur.com/HXoUOPN.png]
+  [Making a cube in Blender](<https://interpunct.info/help/tutorial/cube>)"
 `;
 
 exports[`help as the website shows it > example diagnose.json 1`] = `
@@ -408,32 +404,24 @@ inter·punct (edited):
   -# X @alice vs O @bob
   -# Press an empty square in the middle to put your mark there. Your mark becomes the middle of the next move.
   -# Last move <time>
+  [collapsible: Rules]
+  - Take turns putting your mark in the 3×3 area in the middle.
+  - The square you play on becomes the middle of the next move, so the board never runs out.
+  - Three of your marks in a row win.
+  - A middle with no empty square left is a tie.
   [​](off) [​](off) [​](off) [​](off) [​](off)
   [​](off) [​] [​] [​] [​](off)
   [​](off) [​] [​] [​] [​](off)
   [​](off) [​] [​] [​] [​](off)
   [​](off) [​](off) [​](off) [​](off) [​](off)
-  [Give Up]"
-`;
-
-exports[`help as the website shows it > example infinitetictactoe-rules.json 1`] = `
-"alice:
-  ip!infinitetictactoe
-inter·punct:
-  ### Infinite Tic Tac Toe
-  @alice wants to play. Anyone can join.
-  -# Get three in a row on a board without edges.
-  -# Closes <time> if nobody joins.
-  [Join] [Cancel] [:rules: Rules]
-inter·punct (only alice, alice used a component):
-  Try to get three in a row. The place you go becomes the center for next turn."
+  ⟨⋯ [Give up]⟩"
 `;
 
 exports[`help as the website shows it > example inspirobot.json 1`] = `
 "you:
   ip!inspirobot
 inter·punct:
-  ​
+  [gallery: attachment://inspiration.png]
   [attachment inspiration.png]"
 `;
 
@@ -477,38 +465,40 @@ exports[`help as the website shows it > example members.json 1`] = `
 "you:
   ip!members
 inter·punct:
-  This server has 5 members
+  This server has 5 members.
 you:
   ip!members @cool
 inter·punct:
-  This server has 1 member with the role @cool (20.0%)"
+  This server has 1 member with the role @cool (20.0%)."
 `;
 
 exports[`help as the website shows it > example members-slash.json 1`] = `
 "inter·punct (you used /members):
-  This server has 5 members
+  This server has 5 members.
 inter·punct (you used /members):
-  This server has 1 member with the role @cool (20.0%)"
+  This server has 1 member with the role @cool (20.0%)."
 `;
 
 exports[`help as the website shows it > example minesweeper.json 1`] = `
 "you:
   ip!minesweeper 3x3 0%
 inter·punct:
-  ## 💣 Minesweeper
+  ### 💣 Minesweeper
   -# 3×3 · 0% mines · 0 mines
   ⬜​⬜​⬜
   ⬜​⬜​⬜
-  ⬜​⬜​⬜"
+  ⬜​⬜​⬜
+  [💣 New board]"
 `;
 
 exports[`help as the website shows it > example minesweeper-slash.json 1`] = `
 "inter·punct (you used /minesweeper):
-  ## 💣 Minesweeper
+  ### 💣 Minesweeper
   -# 3×3 · 0% mines · 0 mines
   ⬜​⬜​⬜
   ⬜​⬜​⬜
-  ⬜​⬜​⬜"
+  ⬜​⬜​⬜
+  [💣 New board]"
 `;
 
 exports[`help as the website shows it > example needle.json 1`] = `
@@ -547,10 +537,14 @@ inter·punct (edited):
   -# ⬆️ @alice vs ⬇️ @bob
   -# Press an arrow to move the ball along a new line. A point that has a line already gives you another move.
   -# Last move <time>
-  [↖] [↑] [↗️]
+  [collapsible: Rules]
+  - Take turns moving the ball one step, along a line that isn't drawn yet.
+  - Landing on a point that already has a line gives you another move.
+  - ⬆️ wins by getting the ball to the top end, ⬇️ to the bottom end. The arrows beside the players' names say who is which.
+  - If you get the ball stuck, the other player wins.
+  [↖] [↑] [↗] ⟨⋯ [Give up]⟩
   [←] [​](off) [→]
-  [↙] [↓] [↘]
-  [:rules: Rules] [Give Up]"
+  [↙] [↓] [↘]"
 `;
 
 exports[`help as the website shows it > example papersoccer-give-up.json 1`] = `
@@ -572,7 +566,12 @@ inter·punct (edited):
   :ps_01100000::ps_01000000::ps_01000000::ps_00000000::ps_00000000::ps_01000000::ps_01000000::ps_01010000:
   ⬛⬛⬛:ps_01100000::ps_01010000:
   -# ⬆️ @alice vs ⬇️ @bob
-  [:rules: Rules] [Rematch]
+  [collapsible: Rules]
+  - Take turns moving the ball one step, along a line that isn't drawn yet.
+  - Landing on a point that already has a line gives you another move.
+  - ⬆️ wins by getting the ball to the top end, ⬇️ to the bottom end. The arrows beside the players' names say who is which.
+  - If you get the ball stuck, the other player wins.
+  [Rematch]
 inter·punct (only alice, edited, alice used a component):
   You gave up."
 `;
@@ -633,14 +632,17 @@ inter·punct:
 exports[`help as the website shows it > example play-game.json 1`] = `
 "inter·punct (edited, you used /play):
   ### Tic Tac Toe
-  It's @you's turn (X).
-  -# X @you vs O @bob
+  It's @you's turn (:ttt_x:).
+  -# :ttt_x: @you vs :ttt_o: @bob
   -# Press an empty square to put your mark there.
   -# Last move <time>
+  [collapsible: Rules]
+  - Take turns putting your mark on an empty square.
+  - Three of your marks in a row (across, down or diagonally) win.
+  - A full board with no three in a row is a tie.
   [​] [​] [​]
   [​] [​] [​]
-  [​] [​] [​]
-  [Give Up]"
+  [​] [​] [​] ⟨⋯ [Give up]⟩"
 `;
 
 exports[`help as the website shows it > example pong.json 1`] = `
@@ -729,7 +731,7 @@ exports[`help as the website shows it > example reminders.json 1`] = `
   ⏰ You'll get a DM <time>, on <time>.
   [Cancel reminder]
 inter·punct (only you, you used /reminders):
-  ## ⏰ Your reminders here
+  ## ⏰ Your reminders here · 1
   <time>, on <time>
   > stretch
   [Cancel]"
@@ -744,7 +746,7 @@ inter·punct:
 you:
   ip!reminders
 inter·punct:
-  ## ⏰ Your reminders here
+  ## ⏰ Your reminders here · 1
   <time>, on <time>
   > stretch
   [Cancel]"
@@ -776,6 +778,10 @@ inter·punct (edited):
   ### Rock Paper Scissors
   🏆 @alice won: rock beats scissors.
   -# 🪨 @alice vs ✂️ @bob
+  [collapsible: Rules]
+  - Both players pick rock, paper or scissors. Picks stay hidden until both have picked, and can't be changed.
+  - Rock beats scissors, scissors beat paper, and paper beats rock.
+  - The same pick is a tie.
   [Rematch]
 inter·punct (only bob, bob used a component):
   You picked ✂️ Scissors."
@@ -1107,14 +1113,17 @@ exports[`help as the website shows it > example tictactoe.json 1`] = `
   ip!tictactoe
 inter·punct (edited):
   ### Tic Tac Toe
-  It's @alice's turn (X).
-  -# X @alice vs O @bob
+  It's @alice's turn (:ttt_x:).
+  -# :ttt_x: @alice vs :ttt_o: @bob
   -# Press an empty square to put your mark there.
   -# Last move <time>
+  [collapsible: Rules]
+  - Take turns putting your mark on an empty square.
+  - Three of your marks in a row (across, down or diagonally) win.
+  - A full board with no three in a row is a tie.
   [​] [​] [​]
   [​] [​] [​]
-  [​] [​] [​]
-  [Give Up]"
+  [​] [​] [​] ⟨⋯ [Give up]⟩"
 `;
 
 exports[`help as the website shows it > example time.json 1`] = `
@@ -1136,14 +1145,14 @@ exports[`help as the website shows it > example trivia.json 1`] = `
   ip!trivia
 inter·punct (edited):
   ### Trivia
-  -# Science & Nature · easy · from <https://opentdb.com/>
+  -# Science & Nature · easy · from [Open Trivia Database](<https://opentdb.com/>)
   **What is the largest planet in the Solar System?**
   ▫️ 🇦 Earth · 0
   ✅ 🇧 Jupiter · 1
   ▫️ 🇨 Neptune · 0
   ▫️ 🇩 Saturn · 1
   🏆 @bob got it right.
-  -# For another question, use /play.
+  [Another question]
 inter·punct (only bob, bob used a component):
   You picked 🇧 Jupiter. You can change it until the time is up."
 `;
@@ -1170,51 +1179,22 @@ inter·punct (edited):
   -# ❎ @alice vs 🅾️ @bob
   -# Press a board's number to pick the board to play in.
   -# Last move <time>
+  [collapsible: Rules]
+  - On your turn, pick the board to play in (when you have a choice), then a square on it.
+  - Three in a row on a small board wins that board.
+  - Three won boards in a row (across, down or diagonally) win the game.
+  - The square you play on decides which board the other player plays in next.
   [1] [2] [3]
   [4] [5] [6]
   [7] [8] [9]
-  [Other board](off) [:rules: Rules] [Give Up]"
-`;
-
-exports[`help as the website shows it > example ultimatetictactoe-rules.json 1`] = `
-"alice:
-  ip!ultimatetictactoe
-inter·punct (edited):
-  ### Ultimate Tic Tac Toe
-  It's @alice's turn (❎).
-  🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨
-  🟨1️⃣1️⃣1️⃣⬛2⃣2⃣2⃣⬛3⃣3⃣3⃣🟨
-  🟨1️⃣1️⃣1️⃣⬛2⃣2⃣2⃣⬛3⃣3⃣3⃣🟨
-  🟨1️⃣1️⃣1️⃣⬛2⃣2⃣2⃣⬛3⃣3⃣3⃣🟨
-  🟨⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛🟨
-  🟨4⃣4⃣4⃣⬛5⃣5⃣5⃣⬛6⃣6⃣6⃣🟨
-  🟨4⃣4⃣4⃣⬛5⃣5⃣5⃣⬛6⃣6⃣6⃣🟨
-  🟨4⃣4⃣4⃣⬛5⃣5⃣5⃣⬛6⃣6⃣6⃣🟨
-  🟨⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛🟨
-  🟨7⃣7⃣7⃣⬛8⃣8⃣8⃣⬛9⃣9⃣9⃣🟨
-  🟨7⃣7⃣7⃣⬛8⃣8⃣8⃣⬛9⃣9⃣9⃣🟨
-  🟨7⃣7⃣7⃣⬛8⃣8⃣8⃣⬛9⃣9⃣9⃣🟨
-  🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨🟨
-  -# ❎ @alice vs 🅾️ @bob
-  -# Press a board's number to pick the board to play in.
-  -# Last move <time>
-  [1] [2] [3]
-  [4] [5] [6]
-  [7] [8] [9]
-  [Other board](off) [:rules: Rules] [Give Up]
-inter·punct (only alice, alice used a component):
-  - On your turn, select which board to play on (if you have a choice) and then play your x/o.
-  - When you get 3 in a row on a small board, you win that board.
-  - To win the game, win 3 small boards in a row (up/down, left/right, or diagonal)
-  - The square you play on determines which board your opponent must play on next.
-  [More Help](<https://interpunct.info/help/fun/ultimatetictactoe>)"
+  [Other board](off) ⟨⋯ [Give up]⟩"
 `;
 
 exports[`help as the website shows it > example userinfo.json 1`] = `
 "inter·punct (only alice, alice used /userinfo):
   ## Info about @bob
-  Joined Discord <time> <time>
-  Joined this server <time> <time>"
+  Joined Discord <time> · <time>
+  Joined this server <time> · <time>"
 `;
 
 exports[`help as the website shows it > example userinfo-text.json 1`] = `
@@ -1222,8 +1202,8 @@ exports[`help as the website shows it > example userinfo-text.json 1`] = `
   ip!userinfo @bob
 inter·punct:
   ## Info about @bob
-  Joined Discord <time> <time>
-  Joined this server <time> <time>"
+  Joined Discord <time> · <time>
+  Joined this server <time> · <time>"
 `;
 
 exports[`help as the website shows it > example vdb.json 1`] = `

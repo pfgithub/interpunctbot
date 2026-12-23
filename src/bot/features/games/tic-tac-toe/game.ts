@@ -5,15 +5,19 @@ import { boardMessage } from "../shared/board-view";
 import { GAME_KINDS } from "../shared/kinds";
 import {
 	element,
+	emoji,
+	emojiText,
 	fixedText,
 	type Catalog,
 	type Text,
 } from "../../../framework";
 import {
 	type Game,
+	GAME_ACCENT,
 	GAME_USAGE_KEY,
 	GAME_OPENED_BY,
 	buttonNameCodec,
+	giveUpMenu,
 	refuse,
 	type GameUpdate,
 	notDrawn,
@@ -22,7 +26,7 @@ import {
 	otherMark,
 } from "../shared/game";
 import { inARow } from "../shared/grid";
-import { gameButton, giveUpButton } from "../shared/buttons";
+import { gameButton } from "../shared/buttons";
 import {
 	forfeitPress,
 	joining,
@@ -34,10 +38,11 @@ import {
 	type Joining,
 	type SharedLobby,
 	type Stage,
+	canceledStage,
+	lobbyRules,
 	overStage,
 } from "../shared/lobby";
 import { buttonName, pairOf } from "../shared/button-names";
-import { drawn } from "../shared/text";
 
 /** A tile's button: "T,<x>,<y>" on the 3 by 3 grid. */
 const TILE = "T";
@@ -60,10 +65,17 @@ export type TicTacToeState =
 			};
 			/** when the last move was made, or the game began (ms; unset in games stored before) */
 			moved?: number;
-			/** a rematch was posted */
-			rematch?: true;
+			/** a rematch was posted: the link to it (true: posted before links were kept) */
+			rematch?: true | string;
 	  }
-	| { mode: "canceled"; initiator: string; by?: string; expired?: true };
+	| {
+			mode: "canceled";
+			initiator: string;
+			by?: string;
+			expired?: true;
+			/** the link to the lobby Post again opened */
+			reposted?: string;
+	  };
 type Started = Extract<TicTacToeState, { mode: "playing" | "won" }>;
 
 /** Whether the tile just placed at (x, y) makes three in a row. */
@@ -80,10 +92,17 @@ function threeInARow(grid: Grid, placedX: number, placedY: number): boolean {
 
 const full = (grid: Grid) => grid.every((l) => l.every((t) => t !== " "));
 const TILE_STYLE = { " ": "secondary", X: "primary", O: "accept" } as const;
+/** Each mark's emoji, the same on the buttons and in the lines, and its bar colour. */
+const MARK = {
+	X: { emoji: "ttt_x", color: GAME_ACCENT.blue },
+	O: { emoji: "ttt_o", color: GAME_ACCENT.green },
+} as const;
+const markText = (mark: "X" | "O") => emojiText(MARK[mark].emoji);
 
 export const ticTacToeLobby: SharedLobby<TicTacToeState> = {
 	title: (t) => t.games.ticTacToe.title,
 	goal: (t) => t.games.ticTacToe.goal,
+	rules: (t) => t.games.ticTacToe.rules,
 	open: (seat) => ({
 		mode: "joining",
 		...joining(seat),
@@ -122,36 +141,41 @@ export const ticTacToe: Game<TicTacToeState> = element({
 		if (state.mode === "joining" || state.mode === "canceled")
 			return stageView(t, ticTacToeLobby, stage)!;
 		const playing = state.mode === "playing";
-		const rows = [
-			...state.board.grid.map((row, y) =>
-				row.map((tile, x) =>
-					gameButton(
-						buttonName(TILE, x, y),
-						fixedText(tile),
-						TILE_STYLE[tile],
-						{
-							// a taken square can't be played; the board stays, but nobody
-							// can play on it once it's over
-							...((!playing || tile !== " ") && {
-								disabled: true,
-							}),
-						},
-					),
+		const rows = state.board.grid.map((row, y) => [
+			...row.map((tile, x) =>
+				gameButton(
+					buttonName(TILE, x, y),
+					fixedText(""),
+					TILE_STYLE[tile],
+					{
+						...(tile !== " " && { emoji: emoji(MARK[tile].emoji) }),
+						// a taken square can't be played; the board stays, but nobody
+						// can play on it once it's over
+						...((!playing || tile !== " ") && {
+							disabled: true,
+						}),
+					},
 				),
 			),
-			...(playing ? [[giveUpButton(t)]] : []),
-		];
+			// after the squares, so they keep their places 1 to 9
+			...(playing && y === state.board.grid.length - 1
+				? [giveUpMenu(t)]
+				: []),
+		]);
 		return boardMessage(
 			t,
 			{
 				title: ticTacToeLobby.title(t),
 				status: statusLine(t, state),
 				players: playersLine(t, [
-					{ mark: drawn("X"), id: state.players.X },
-					{ mark: drawn("O"), id: state.players.O },
+					{ mark: markText("X"), id: state.players.X },
+					{ mark: markText("O"), id: state.players.O },
 				]),
 				hint: t.games.ticTacToe.hint,
 				...(state.moved !== undefined && { moved: state.moved }),
+				...(playing && { turnColor: MARK[state.player].color }),
+				won: state.win !== undefined && state.win.player !== "Tie",
+				rules: lobbyRules(t, ticTacToeLobby),
 			},
 			stage,
 			rows,
@@ -223,7 +247,7 @@ export const ticTacToe: Game<TicTacToeState> = element({
 function statusLine(t: Catalog, state: Started): Text {
 	const { X, O } = state.players;
 	if (state.mode === "playing")
-		return turnLine(t, state.players[state.player], drawn(state.player));
+		return turnLine(t, state.players[state.player], markText(state.player));
 	// a finished game stored without how it ended
 	if (!state.win) return t.games.shared.over;
 	return resultLine(
@@ -238,8 +262,7 @@ function statusLine(t: Catalog, state: Started): Text {
 
 export function ticTacToeStage(state: TicTacToeState): Stage<TicTacToeState> {
 	if (state.mode === "joining") return { is: "joining", seat: seatOf(state) };
-	if (state.mode === "canceled")
-		return { is: "canceled", by: state.by, expired: state.expired };
+	if (state.mode === "canceled") return canceledStage(state);
 	if (state.mode === "playing") return { is: "playing" };
 	return overStage(state, [state.players.X, state.players.O]);
 }

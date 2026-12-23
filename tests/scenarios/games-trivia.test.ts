@@ -83,12 +83,12 @@ describe("trivia", () => {
 			const { start, post, game } = await ask(s);
 			expect(at(t.discord.redact(textOf(post.body))))
 				.toMatchInlineSnapshot(`
-				"### Trivia
-				-# Science & Nature · easy · from <https://opentdb.com/>
-				**What is H\\<sub\\>2\\</sub\\>O commonly called?**
-				Answers close <t:…:R>.
-				-# Press an answer. Only you see what you picked, and you can change it until the time is up."
-			`);
+					"### Trivia
+					-# Science & Nature · easy · from [Open Trivia Database](<https://opentdb.com/>)
+					**What is H\\<sub\\>2\\</sub\\>O commonly called?**
+					Answers close <t:…:R>.
+					-# Press an answer. Only you see what you picked, and you can change it until the time is up."
+				`);
 			// answers sorted: Air Salt Water Wine, lettered in that order
 			expect(labelRows(post.body)).toMatchInlineSnapshot(`
 				[
@@ -129,17 +129,32 @@ describe("trivia", () => {
 			expect(t.discord.redact(textOf(final.body))).toBe(
 				[
 					"### Trivia",
-					"-# Science & Nature · easy · from <https://opentdb.com/>",
+					"-# Science & Nature · easy · from [Open Trivia Database](<https://opentdb.com/>)",
 					"**What is H\\<sub\\>2\\</sub\\>O commonly called?**",
 					"▫️ 🇦 Air · 0",
 					"▫️ 🇧 Salt · 1",
 					"✅ 🇨 Water · 2",
 					"▫️ 🇩 Wine · 0",
 					"🏆 <@<user:bob>> and <@<user:alice>> got it right.",
-					"-# For another question, use </play:<id>>.",
 				].join("\n"),
 			);
-			expect(buttonsOf(final.body)).toEqual([]);
+			expect(buttonsOf(final.body).map((b) => b.label)).toEqual([
+				"Another question",
+			]);
+			// Another question asks a new one in the channel
+			const again = t.discord.mark();
+			const r = await t.discord.waitForInteractionResponse(
+				t.discord.clickButton(
+					game,
+					s.carol,
+					idOf(game, "Another question"),
+				),
+			);
+			expect(r.data?.flags & EPHEMERAL).toBe(EPHEMERAL);
+			const next = await t.discord.waitForBotMessage(s.general, {
+				after: again,
+			});
+			expect(textOf(next.body)).toMatch(/^### Trivia\n/);
 		});
 
 		it("a press after the question closed says so", async () => {
@@ -181,7 +196,7 @@ describe("trivia", () => {
 			const { post } = await ask(s);
 			expect(at(textOf(post.body))).toMatchInlineSnapshot(`
 				"### Trivia
-				-# General Knowledge · medium · from <https://opentdb.com/>
+				-# General Knowledge · medium · from [Open Trivia Database](<https://opentdb.com/>)
 				**When\\'s \\"tea time\\"?**
 				Answers close <t:…:R>.
 				-# Press an answer. Only you see what you picked, and you can change it until the time is up."

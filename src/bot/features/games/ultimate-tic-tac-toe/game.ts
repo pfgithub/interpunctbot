@@ -1,11 +1,10 @@
 // Ultimate tic tac toe as a button game (rules.ts has the rules and the board).
 
-import { docsUrl, fixedText } from "../../../framework";
+import { fixedText } from "../../../framework";
 import { GAME_KINDS } from "../shared/kinds";
-import { giveUpButton, rulesButton } from "../shared/buttons";
-import { boardGame, moreHelp, moveButton } from "../shared/board-game";
+import { boardGame, moveButton } from "../shared/board-game";
+import { GAME_ACCENT, giveUpMenu } from "../shared/game";
 import * as rules from "./rules";
-import { ultimateTicTacToeCommand } from "./command";
 import { drawn } from "../shared/text";
 
 export const [
@@ -21,18 +20,16 @@ export const [
 	seat: (s) =>
 		s.status.s === "playing" ? (s.status.turn === "x" ? 0 : 1) : undefined,
 	marks: () => [drawn(rules.tileset.x), drawn(rules.tileset.o)],
+	colors: [GAME_ACCENT.green, GAME_ACCENT.red],
 	hint(s, t) {
 		const u = t.games.ultimateTicTacToe;
 		if (s.status.s !== "playing" || s.status.board === "pick")
 			return u.hintPickBoard;
 		return s.status.back ? u.hintPickSquareOrBack : u.hintPickSquare;
 	},
-	rules: (_, t) => [
-		t.games.ultimateTicTacToe.rules,
-		[moreHelp(t, docsUrl(ultimateTicTacToeCommand.docs.path))],
-	],
+	rules: (t) => t.games.ultimateTicTacToe.rules,
 	board(moves, playing, t) {
-		if (!moves) return [[rulesButton(t)]];
+		if (!moves) return [];
 		const ts = rules.tileset;
 		const status = playing.state.status;
 		const picking = status.s === "playing" && status.board === "pick";
@@ -51,8 +48,7 @@ export const [
 					t.games.ultimateTicTacToe.otherBoard,
 					"primary",
 				),
-				rulesButton(t),
-				giveUpButton(t),
+				giveUpMenu(t),
 			],
 		];
 	},

@@ -15,7 +15,7 @@
 		},
 		{
 			"as": "alice",
-			"click": "Give Up"
+			"click": "Give up"
 		},
 		{
 			"as": "alice",

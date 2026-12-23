@@ -86,7 +86,7 @@ describe("demo flows", () => {
 		expect(results[4]!.error).toMatch(/isn't ephemeral/);
 		// the first react landed on the bot's cube, under the ephemeral reply
 		expect(session.transcript("general", "owner")).toMatch(
-			/ip!tutorial cube\n {2}👍 1\ninter·punct \(only owner/,
+			/help\/tutorial\/cube>\)\n {2}👍 1\ninter·punct \(only owner/,
 		);
 	}, 60_000);
 

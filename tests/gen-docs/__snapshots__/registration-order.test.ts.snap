@@ -282,13 +282,17 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "SAVEREPLY",
     "ANSWERREPLY",
     "REMINDCANCEL",
+    "REMINDUNDO",
     "REMINDDROP",
+    "REMINDPAGE",
     "REMINDSNOOZE",
     "REMINDMSG",
+    "MINESNEW",
     "STYLES",
     "GAME",
     "fancylib",
     "TRIVIA",
+    "TRIVIA_AGAIN",
     "GRANTROLE",
     "PICKROLES",
     "ERROR_PERMS",
@@ -663,7 +667,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       "ping",
       {
         "default_member_permissions": null,
-        "description": "Check that inter·punct is answering; it replies with Pong.",
+        "description": "Check that inter·punct is answering. It replies with Pong.",
         "name": "ping",
         "options": [],
         "type": 1,
@@ -758,8 +762,60 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         "name": "minesweeper",
         "options": [
           {
+            "choices": [
+              {
+                "name": "easy",
+                "value": "easy",
+              },
+              {
+                "name": "medium",
+                "value": "medium",
+              },
+              {
+                "name": "hard",
+                "value": "hard",
+              },
+              {
+                "name": "very hard",
+                "value": "veryhard",
+              },
+              {
+                "name": "epic",
+                "value": "epic",
+              },
+              {
+                "name": "ultra",
+                "value": "ultra",
+              },
+            ],
+            "description": "How many of the squares are mines",
+            "name": "difficulty",
+            "required": false,
+            "type": 3,
+          },
+          {
+            "choices": [
+              {
+                "name": "Emojis",
+                "value": "emojis",
+              },
+              {
+                "name": "Numbers",
+                "value": "numbers",
+              },
+              {
+                "name": "Custom emojis",
+                "value": "customemojis",
+              },
+            ],
+            "description": "What the squares show",
+            "name": "theme",
+            "required": false,
+            "type": 3,
+          },
+          {
             "autocomplete": true,
-            "description": "Any of: a difficulty, a mine percentage like 20%, a size like 10x10, a theme, flag, group",
+            "description": "Any of: a mine percentage like 20%, a size like 10x10, flag, group",
             "name": "options",
             "required": false,
             "type": 3,
@@ -839,7 +895,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
             "type": 3,
           },
           {
-            "description": "Who to play against; leave it out so anyone can join",
+            "description": "Who to play against, or leave it out so anyone can join",
             "name": "opponent",
             "required": false,
             "type": 6,
@@ -1028,6 +1084,18 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         "description": "",
         "name": "Give rank",
         "type": 3,
+      },
+    ],
+    [
+      "2:User info",
+      {
+        "contexts": [
+          0,
+        ],
+        "default_member_permissions": null,
+        "description": "",
+        "name": "User info",
+        "type": 2,
       },
     ],
     [
