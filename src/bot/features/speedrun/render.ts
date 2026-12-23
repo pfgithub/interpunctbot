@@ -17,6 +17,7 @@ import {
 	type Button,
 	type Catalog,
 	type Layout,
+	type Select,
 	type Text,
 } from "../../framework";
 import { truncate } from "../../../lib/text";
@@ -68,10 +69,12 @@ function runnerText(t: Catalog, r: Runner | undefined): Text {
 const timeLink = (t: Catalog, seconds: number, url: string) =>
 	t.speedrun.cards.link(t.framework.format.runTime(seconds), address(url));
 
+/** A run's card: `buttons` in a row, then `menu` (a world record's other categories). */
 export function runCard(
 	t: Catalog,
 	card: RunCard,
 	buttons: Button<never>[],
+	menu?: Select<never>,
 ): Layout {
 	const c = t.speedrun.cards;
 	const ordinal = t.framework.format.ordinal(card.place);
@@ -103,6 +106,7 @@ export function runCard(
 					]
 				: []),
 			row(...buttons),
+			...(menu ? [row(menu)] : []),
 		]),
 	]);
 }
