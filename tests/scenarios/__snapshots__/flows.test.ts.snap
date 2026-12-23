@@ -8,14 +8,14 @@ exports[`demo flows > story-autoban.json (after) 1`] = `
 inter·punct (only admin, edited, admin used /autoban):
   ## 🚫 Autoban
   -# inter·punct bans anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. inter·punct's role must be above theirs.
+  🗑️ Removed \`nitro\`.
   **2 words:** \`discord.gg\` · \`free nitro\`
   -# Bans aren't announced anywhere yet. Choose a channel, like a channel for moderators, and inter·punct says who it banned there, with **Unban**.
   [‹ All settings]
+  [↩️ Undo]
   ⟨select: Remove words⟩
   [➕ Add words]
-  ⟨select: Channel where bans are announced⟩
-inter·punct (only admin, admin used a component):
-  Added \`discord.gg\`, \`free nitro\`, and \`nitro\`."
+  ⟨select: Channel where bans are announced⟩"
 `;
 
 exports[`demo flows > story-autoban-join.json (after) 1`] = `
@@ -26,14 +26,13 @@ exports[`demo flows > story-autoban-join.json (after) 1`] = `
 inter·punct (only admin, edited, admin used /autoban):
   ## 🚫 Autoban
   -# inter·punct bans anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. inter·punct's role must be above theirs.
+  Added \`nitro\`.
   **1 word:** \`nitro\`
   -# Bans aren't announced anywhere yet. Choose a channel, like a channel for moderators, and inter·punct says who it banned there, with **Unban**.
   [‹ All settings]
   ⟨select: Remove words⟩
   [➕ Add words]
   ⟨select: Channel where bans are announced⟩
-inter·punct (only admin, admin used a component):
-  Added \`nitro\`.
 inter·punct (only admin, edited, admin used /autoban):
   ## 🚫 Autoban
   -# inter·punct bans anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. inter·punct's role must be above theirs.
@@ -44,11 +43,14 @@ inter·punct (only admin, edited, admin used /autoban):
   [➕ Add words]
   ⟨select: Channel where bans are announced⟩
 inter·punct:
-  🚫 Banned **free nitro giveaway** (@free nitro giveaway) when they joined: their name has “nitro”.
-  -# Account created <time>
-  [Unban]
+  🚫 Banned **free nitro giveaway** (@free nitro giveaway) when they joined. Their name has “nitro”.
+  -# Account created <time> · ID <user:free nitro giveaway>
+  [Unban] ⟨⋯ [➖ Remove “nitro” from autoban] [🚫 Autoban settings]⟩
 inter·punct (edited):
-  @admin unbanned @Nitro Sam. They can join again with an invite."
+  🚫 Banned **Nitro Sam** (@Nitro Sam) when they joined. Their name has “nitro”.
+  -# Account created <time> · ID <user:Nitro Sam>
+  -# Unbanned by @admin <time>. They can join again with an invite.
+  [Ban again] ⟨⋯ [➖ Remove “nitro” from autoban] [🚫 Autoban settings]⟩"
 `;
 
 exports[`demo flows > story-autodelete.json (after) 1`] = `

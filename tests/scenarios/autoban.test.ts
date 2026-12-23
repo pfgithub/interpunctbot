@@ -190,6 +190,31 @@ describe("autoban", () => {
 		expect(listed()).toEqual(all.slice(25, 29));
 	});
 
+	it("Remove words offers Undo until the next press; the card's accent shows the state", async () => {
+		const s = await seeded({ autoban: JSON.stringify(["a", "b", "c"]) });
+		const panel = await Panel.open(
+			t.discord,
+			s.channel,
+			s.owner,
+			"ip!autoban",
+		);
+		const accents = () =>
+			panel.components
+				.filter((c) => c.type === 17)
+				.map((c) => c.accent_color);
+		expect(accents()).toEqual([0x23a55a]);
+		await panel.choose("Remove words", ["a", "c"]);
+		expect(await words(s.guild.id)).toEqual(["b"]);
+		expect(panel.text).toContain("🗑️ Removed `a` and `c`.");
+		await panel.press("Undo");
+		expect(await words(s.guild.id)).toEqual(["b", "a", "c"]);
+		expect(panel.text).not.toContain("Removed");
+		expect(panel.button("Undo")).toBeUndefined();
+		await panel.choose("Remove words", ["a", "b", "c"]);
+		// no words: grey
+		expect(accents()).toEqual([0x80848e]);
+	});
+
 	it("a list longer than a message can hold: the page's words, and how many more", async () => {
 		// 900 words of six characters: the whole list would be past 4000 characters
 		const all = Array.from(
@@ -255,7 +280,7 @@ describe("autoban", () => {
 				{ as: "owner", in: "general", slash: "autoban" },
 				{ click: "Add words" },
 				{ submit: { "Words, one per line": "spam" } },
-				// the panel again: under it is only the note of what Add words added
+				// the panel again
 				{ slash: "autoban" },
 				{
 					expect: {
@@ -323,6 +348,13 @@ describe("autoban", () => {
 			[],
 		);
 	});
+	async function removeAll(guildId: string) {
+		await t.bot.query(`update guilds set autoban = ? where id = ?`, [
+			JSON.stringify([]),
+			guildId,
+		]);
+	}
+
 	/** The notice's text, its account age line with the time written as <time>. */
 	const noticeText = (notice: Panel) =>
 		t.discord.redact(notice.text).replace(/<t:\d+:R>/, "<time>");
@@ -369,14 +401,81 @@ describe("autoban", () => {
 				s.owner,
 			);
 			expect(noticeText(notice)).toBe(
-				"🚫 Banned **twitch.tv/spam** (<@<user:twitch.tv/spam>>) when they joined: their name has “twitch.tv”.\n-# Account created <time>",
+				"🚫 Banned **twitch.tv/spam** (<@<user:twitch.tv/spam>>) when they joined. Their name has “twitch.tv”.\n-# Account created <time> · ID <user:twitch.tv/spam>",
 			);
+			// the member's avatar beside the text
+			expect(JSON.stringify(notice.components)).toContain('"type":11');
 			await notice.press("Unban", s.owner);
 			expect(s.guild.bans.has(spammer.id)).toBe(false);
-			expect(t.discord.redact(notice.text)).toBe(
-				"<@<user:owner>> unbanned <@<user:twitch.tv/spam>>. They can join again with an invite.",
+			// the card stays, grey, with who unbanned them and when
+			expect(noticeText(notice).replace(/<t:\d+:R>/, "<time>")).toBe(
+				"🚫 Banned **twitch.tv/spam** (<@<user:twitch.tv/spam>>) when they joined. Their name has “twitch.tv”.\n-# Account created <time> · ID <user:twitch.tv/spam>\n-# Unbanned by <@<user:owner>> <time>. They can join again with an invite.",
 			);
 			expect(notice.button("Unban")).toBeUndefined();
+			// Ban again bans them, and the card says who did
+			await notice.press("Ban again", s.owner);
+			expect(s.guild.bans.has(spammer.id)).toBe(true);
+			expect(noticeText(notice).replace(/<t:\d+:R>/, "<time>")).toBe(
+				"🚫 Banned **twitch.tv/spam** (<@<user:twitch.tv/spam>>). Their name has “twitch.tv”.\n-# Account created <time> · ID <user:twitch.tv/spam>\n-# Banned by <@<user:owner>> <time>",
+			);
+			expect(notice.button("Unban")).toBeDefined();
+		});
+
+		it("a notice from before the card carried its words: Unban reads them again", async () => {
+			const s = await withChannel();
+			const { user, notice } = await joinAndNotice(s, "twitch.tv/spam");
+			// the button as older notices had it: the user alone
+			const unban = notice.button("Unban")!;
+			unban.custom_id = unban.custom_id!.replace(
+				/AUTOBAN_UNBAN\|.*/,
+				`AUTOBAN_UNBAN|${user.id}`,
+			);
+			await notice.press("Unban", s.owner);
+			expect(s.guild.bans.has(user.id)).toBe(false);
+			expect(noticeText(notice)).toContain("Their name has “twitch.tv”.");
+		});
+
+		it("⋯ Remove the word from autoban, with Undo", async () => {
+			const s = await withChannel();
+			const { notice } = await joinAndNotice(s, "twitch.tv/spam");
+			const replies = await notice.press(
+				"Remove “twitch.tv” from autoban",
+				s.owner,
+			);
+			expect(await words(s.guild.id)).toEqual([]);
+			expect(
+				replies.map((r) => t.discord.redact(textOf(r.data ?? {}))),
+			).toEqual(["🗑️ Removed “twitch.tv” from the autoban words."]);
+			// the word back, from the private answer's Undo, pressed as it was sent
+			const undo = new Panel(
+				t.discord,
+				{ ...notice.message, components: replies[0].data.components },
+				s.owner,
+			);
+			await undo.press("Undo");
+			expect(await words(s.guild.id)).toEqual(["twitch.tv"]);
+			// a word no longer listed: it says so
+			await removeAll(s.guild.id);
+			const again = await notice.press(
+				"Remove “twitch.tv” from autoban",
+				s.owner,
+			);
+			expect(
+				again.map((r) => t.discord.redact(textOf(r.data ?? {}))),
+			).toEqual(["<:warning:0> “twitch.tv” isn't an autoban word now."]);
+		});
+
+		it("Ban on a notice whose ban failed", async () => {
+			const s = await withChannel();
+			s.guild.botRole.permissions &= ~Perm.BanMembers;
+			const { user, notice } = await joinAndNotice(s, "twitch.tv/spam");
+			expect(notice.button("Ban")?.style).toBe(4);
+			s.guild.botRole.permissions |= Perm.BanMembers;
+			await notice.press("Ban", s.owner);
+			expect(s.guild.bans.has(user.id)).toBe(true);
+			expect(t.discord.redact(notice.text)).toContain(
+				"-# Banned by <@<user:owner>>",
+			);
 		});
 
 		it("Unban needs Ban Members", async () => {
@@ -447,7 +546,7 @@ describe("autoban", () => {
 				s.owner,
 			);
 			expect(noticeText(notice)).toBe(
-				"⚠️ **twitch.tv mod** (<@<user:twitch.tv mod>>) joined with “twitch.tv” in their name, but inter·punct couldn't ban them: inter·punct's highest role isn't above theirs. A moderator can ban them from their profile.\n-# Account created <time>",
+				"⚠️ **twitch.tv mod** (<@<user:twitch.tv mod>>) joined with “twitch.tv” in their name, but inter·punct couldn't ban them. inter·punct's highest role isn't above theirs.\n-# Account created <time> · ID <user:twitch.tv mod>",
 			);
 			expect(
 				t.discord.callsSince(start, (c) => c.route.startsWith("PUT")),
@@ -484,7 +583,7 @@ describe("autoban", () => {
 			);
 			const { notice, start } = await joinAndNotice(s, "twitch.tv/spam");
 			expect(noticeText(notice)).toBe(
-				"⚠️ **twitch.tv/spam** (<@<user:twitch.tv/spam>>) joined with “twitch.tv” in their name, but inter·punct couldn't ban them: inter·punct doesn't have **Ban Members**. A moderator can ban them from their profile.\n-# Account created <time>",
+				"⚠️ **twitch.tv/spam** (<@<user:twitch.tv/spam>>) joined with “twitch.tv” in their name, but inter·punct couldn't ban them. inter·punct doesn't have **Ban Members**.\n-# Account created <time> · ID <user:twitch.tv/spam>",
 			);
 			expect(
 				t.discord.callsSince(start, (c) => c.route.startsWith("PUT")),
@@ -497,7 +596,7 @@ describe("autoban", () => {
 			s.guild.botRole.permissions &= ~Perm.BanMembers;
 			const { user, notice } = await joinAndNotice(s, "twitch.tv/spam");
 			expect(noticeText(notice)).toBe(
-				"⚠️ **twitch.tv/spam** (<@<user:twitch.tv/spam>>) joined with “twitch.tv” in their name, but inter·punct couldn't ban them: Discord refused. A moderator can ban them from their profile.\n-# Account created <time>",
+				"⚠️ **twitch.tv/spam** (<@<user:twitch.tv/spam>>) joined with “twitch.tv” in their name, but inter·punct couldn't ban them. Discord refused.\n-# Account created <time> · ID <user:twitch.tv/spam>",
 			);
 			expect(s.guild.bans.has(user.id)).toBe(false);
 		});
@@ -524,10 +623,10 @@ describe("autoban", () => {
 			const replies = await notice.press("Unban", s.owner);
 			expect(replies.map((r) => t.discord.redact(textOf(r.data ?? {}))))
 				.toMatchInlineSnapshot(`
-				[
-				  "<:error:0> Couldn't unban them: they may be unbanned already.",
-				]
-			`);
+					[
+					  "<:error:0> Couldn't unban them. They may be unbanned already.",
+					]
+				`);
 			expect(notice.button("Unban")).toBeDefined();
 		});
 

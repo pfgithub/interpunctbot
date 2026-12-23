@@ -356,6 +356,7 @@ export class FakeDiscord extends EventEmitter {
 		this.resetBetweenTests();
 		this.withholdReady.clear();
 		this.fileScan.clear();
+		this.users.clear();
 		this.externalCalls.length = 0;
 	}
 
@@ -371,8 +372,12 @@ export class FakeDiscord extends EventEmitter {
 			...(opts.bot ? { bot: true } : {}),
 		};
 		this.names.set(user.id, { kind: "user", name: username });
+		this.users.set(user.id, user);
 		return user;
 	}
+
+	/** every user createUser made, by id: GET /users finds a banned one there */
+	readonly users = new Map<string, FakeUser>();
 
 	/**
 	 * Replace snowflakes in any value with stable names (`<user:member>`,

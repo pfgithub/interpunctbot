@@ -22,8 +22,9 @@ import {
 	labelled,
 	layout,
 	modal,
-	reply,
 	row,
+	section,
+	ACCENT,
 	select,
 	textBlock,
 	textInput,
@@ -54,7 +55,15 @@ import { truncate } from "../../../lib/text";
  * `page`: which 25 words the Remove words menu lists (unset: the first); `channel`: where
  * the bot says who it banned.
  */
-type State = { words: string[]; page?: number; channel?: ChannelId };
+type State = {
+	words: string[];
+	page?: number;
+	channel?: ChannelId;
+	/** the words Remove words took off last, for Undo, until the next press */
+	removed?: string[];
+	/** what Add words did last, until the next press */
+	added?: { added: string[]; already: string[] };
+};
 
 const loadState = async (guildId: string): Promise<State> => {
 	const { words, channel } = await loadAutoban(guildId);
@@ -63,6 +72,7 @@ const loadState = async (guildId: string): Promise<State> => {
 type Msg =
 	| { t: "add" }
 	| { t: "remove"; values: string[] }
+	| { t: "undo" }
 	| { t: "page"; page: number }
 	| { t: "channel"; values: string[] }
 	| { t: "settings" };
@@ -98,6 +108,7 @@ function render(state: State, ctx: GuildCtx) {
 	} = pageOf(words, (state.page ?? 0) + 1, MAX_SELECT_OPTIONS);
 	const cantBan =
 		words.length > 0 && botCanBan(ctx.guilds, ctx.guild.id) === false;
+	const said = state.added && addedText(ctx.t, state.added);
 	return layout<Msg>([
 		...areaHeader<Msg>(
 			ctx.t,
@@ -105,42 +116,67 @@ function render(state: State, ctx: GuildCtx) {
 			{ t: "settings" },
 			ctx.t.autoban.panel.about,
 		),
-		...(cantBan ? [textBlock(ctx.t.autoban.panel.cantBan)] : []),
-		container<Msg>({}, [
-			textBlock(
-				words.length
-					? listText(ctx, words, listed)
-					: ctx.t.autoban.panel.empty,
-			),
-			...(words.length
-				? [
-						row<Msg>(
-							select({
-								placeholder: ctx.t.autoban.panel.remove,
-								max: listed.length,
-								options: listed.map((w, i) => ({
-									label: userPlain(
-										w.slice(0, MAX_SELECT_OPTION_TEXT),
-									),
-									value: String(first + i),
-								})),
-								on: { t: "remove", values: [] },
-							}),
+		...(said ? [textBlock(said)] : []),
+		...(state.removed?.length
+			? [
+					section<Msg>(
+						ctx.t.autoban.panel.removed(
+							codeList(ctx.t, state.removed),
 						),
-						...elementPageButtons<Msg>(
-							ctx.t,
-							page,
-							pages,
-							(n) => ({ t: "page", page: n - 1 }),
-							ctx.t.autoban.panel.pageLabel(
-								first + 1,
-								first + listed.length,
-								words.length,
+						button({
+							label: ctx.t.autoban.panel.undo,
+							emoji: "↩️",
+							on: { t: "undo" },
+						}),
+					),
+				]
+			: []),
+		// green while it bans, orange when it can't (the warning inside), grey with no words
+		container<Msg>(
+			{
+				accent: cantBan
+					? ACCENT.warning
+					: words.length
+						? ACCENT.on
+						: ACCENT.off,
+			},
+			[
+				textBlock(
+					words.length
+						? listText(ctx, words, listed)
+						: ctx.t.autoban.panel.empty,
+				),
+				...(cantBan ? [textBlock(ctx.t.autoban.panel.cantBan)] : []),
+				...(words.length
+					? [
+							row<Msg>(
+								select({
+									placeholder: ctx.t.autoban.panel.remove,
+									max: listed.length,
+									options: listed.map((w, i) => ({
+										label: userPlain(
+											w.slice(0, MAX_SELECT_OPTION_TEXT),
+										),
+										value: String(first + i),
+									})),
+									on: { t: "remove", values: [] },
+								}),
 							),
-						),
-					]
-				: []),
-		]),
+							...elementPageButtons<Msg>(
+								ctx.t,
+								page,
+								pages,
+								(n) => ({ t: "page", page: n - 1 }),
+								ctx.t.autoban.panel.pageLabel(
+									first + 1,
+									first + listed.length,
+									words.length,
+								),
+							),
+						]
+					: []),
+			],
+		),
 		row<Msg>(
 			button({
 				label: ctx.t.autoban.panel.add,
@@ -167,20 +203,23 @@ function render(state: State, ctx: GuildCtx) {
 	]);
 }
 
+/** Words in code style, as a list ("`a`, `b` and `c`"). */
+const codeList = (t: Catalog, ws: readonly string[]): Text =>
+	t.framework.format.listText(
+		ws.map((w) => code(truncate(w, SHOWN_MAX))),
+		"and",
+	);
+
 /** What Add words did: the words added, and those listed already (undefined: none typed). */
 function addedText(
 	t: Catalog,
-	added: string[],
-	already: string[],
+	{ added, already }: { added: string[]; already: string[] },
 ): Text | undefined {
-	const list = (ws: string[]) =>
-		t.framework.format.listText(
-			ws.map((w) => code(truncate(w, SHOWN_MAX))),
-			"and",
-		);
-	const a = added.length ? t.autoban.added.added(list(added)) : undefined;
+	const a = added.length
+		? t.autoban.added.added(codeList(t, added))
+		: undefined;
 	const b = already.length
-		? t.autoban.added.already(list(already))
+		? t.autoban.added.already(codeList(t, already))
 		: undefined;
 	return a && b ? t.autoban.added.both(a, b) : (a ?? b);
 }
@@ -220,11 +259,14 @@ export const autobanPanel = element<State, Msg, InServer>({
 		if (tag === "r") return { t: "remove", values };
 		if (tag === "c") return { t: "channel", values };
 		if (tag === "s") return { t: "settings" };
+		if (tag === "u") return { t: "undo" };
 		return undefined;
 	},
 	render,
-	async update(state, msg, ctx) {
+	async update(prev, msg, ctx) {
 		const guildId = ctx.guild.id;
+		// Undo and Add words' note are for the press right after
+		const { removed, added: _, ...state } = prev;
 		switch (msg.t) {
 			case "settings":
 				return { response: await openSettings(ctx) };
@@ -254,6 +296,7 @@ export const autobanPanel = element<State, Msg, InServer>({
 					state: {
 						...state,
 						words: await removeAutobanWords(guildId, gone),
+						removed: [...gone],
 					},
 				};
 			}
@@ -269,13 +312,19 @@ export const autobanPanel = element<State, Msg, InServer>({
 					guildId,
 					typed,
 				);
-				const said = addedText(ctx.t, added, already);
 				return {
-					state: { ...state, words, page: 0 },
-					...(said && {
-						response: reply(said, { visibility: "private" }),
-					}),
+					state: {
+						...state,
+						words,
+						page: 0,
+						added: { added, already },
+					},
 				};
+			}
+			case "undo": {
+				if (!removed?.length) return { state };
+				const { words } = await addAutobanWords(guildId, removed);
+				return { state: { ...state, words } };
 			}
 		}
 	},

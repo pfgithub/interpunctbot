@@ -22,7 +22,7 @@ When someone joins, {Interpunct} checks their name (their server nickname or dis
 
 {Interpunct} needs the Ban Members permission, and its highest role must be above the member's roles. The list says when {Interpunct} doesn't have the permission.
 
-Choose a channel on the {Command|autoban} page, like a channel for moderators, and {Interpunct} says there who it banned and which word matched, with an **Unban** button. It also says there when it couldn't ban someone, and why.
+Choose a channel on the {Command|autoban} page, like a channel for moderators, and {Interpunct} says there who it banned and which word matched, with an **Unban** button. It also says there when it couldn't ban someone, and why, with a **Ban** button.
 
 {Emoji|warning} A short word matches many names: "bot" also bans "Abbott".
 
@@ -50,19 +50,48 @@ Choose a channel on the {Command|autoban} page, like a channel for moderators, a
 		banReason: (words: readonly string[]) =>
 			plain`Name contains disallowed words: ${words.join(", ")}`,
 		banned: (who: Text, words: Text) =>
-			md`🚫 Banned ${who} when they joined: their name has ${words}.`,
+			md`🚫 Banned ${who} when they joined. Their name has ${words}.`,
+		/** an old notice whose words aren't known any more */
+		bannedName: (who: Text) => md`🚫 Banned ${who} when they joined.`,
+		/** after Ban on the card */
+		bannedLater: (who: Text, words: Text) =>
+			md`🚫 Banned ${who}. Their name has ${words}.`,
+		bannedLaterName: (who: Text) => md`🚫 Banned ${who}.`,
 		couldNotBan: (who: Text, words: Text, why: Text | Plain | string) =>
-			md`⚠️ ${who} joined with ${words} in their name, but inter·punct couldn't ban them: ${why}. A moderator can ban them from their profile.`,
-		/** under the notice: when the account was made, `seconds` since 1970 */
-		accountAge: (seconds: number) =>
-			md`-# Account created <t:${seconds}:R>`,
+			md`⚠️ ${who} joined with ${words} in their name, but inter·punct couldn't ban them. ${why}.`,
+		couldNotBanName: (who: Text, why: Text | Plain | string) =>
+			md`⚠️ ${who} joined, but inter·punct couldn't ban them. ${why}.`,
+		/** under the notice: when the account was made, `seconds` since 1970, and their ID */
+		accountAge: (seconds: number, id: string) =>
+			md`-# Account created <t:${seconds}:R> · ID ${id}`,
+		/** the avatar's alt text */
+		avatar: "Their avatar",
 		unban: "Unban",
+		/** on a card whose ban failed */
+		ban: "Ban",
+		/** after Unban */
+		banAgain: "Ban again",
 		/** the unban's audit log reason, before "by <name>" */
 		unbanned: "Unbanned",
-		unbanFailed: "Couldn't unban them: they may be unbanned already.",
-		/** the notice after Unban */
-		unbannedBy: (by: Text, user: Text) =>
-			md`${by} unbanned ${user}. They can join again with an invite.`,
+		/** a ban from the card's button: the audit log reason, before "by <name>" */
+		bannedAudit: "Autoban word in their name",
+		unbanFailed: "Couldn't unban them. They may be unbanned already.",
+		banFailed:
+			"Couldn't ban them. inter·punct's highest role may not be above theirs, or they may be banned already.",
+		/** under the card after Unban, `at` in seconds since 1970 */
+		unbannedBy: (by: Text, at: number) =>
+			md`-# Unbanned by ${by} <t:${at}:R>. They can join again with an invite.`,
+		/** under the card after Ban, `at` in seconds since 1970 */
+		bannedBy: (by: Text, at: number) => md`-# Banned by ${by} <t:${at}:R>`,
+		/** the ⋯ menu: one per word that matched */
+		removeWord: (word: string) => plain`Remove “${word}” from autoban`,
+		settings: "Autoban settings",
+		/** after Remove, with Undo */
+		wordRemoved: (word: string) =>
+			md`🗑️ Removed “${word}” from the autoban words.`,
+		/** after Undo */
+		wordBack: (word: string) => md`“${word}” is an autoban word again.`,
+		notListed: (word: string) => md`“${word}” isn't an autoban word now.`,
 	},
 	panel: {
 		/** under the heading (markdown) */
@@ -80,6 +109,9 @@ Choose a channel on the {Command|autoban} page, like a channel for moderators, a
 		// prettier-ignore
 		empty: md`-# No words yet, so autoban is off. Words people put in spam accounts' names, like an invite link, go well here.`,
 		remove: "Remove words",
+		/** above the list after Remove words, with Undo */
+		removed: (words: Text) => md`🗑️ Removed ${words}.`,
+		undo: "Undo",
 		/** the page row's label */
 		pageLabel: (from: number, to: number, of: number) =>
 			plain`Words ${from}–${to} of ${of}`,
@@ -90,7 +122,7 @@ Choose a channel on the {Command|autoban} page, like a channel for moderators, a
 		noChannel: md`-# Bans aren't announced anywhere yet. Choose a channel, like a channel for moderators, and inter·punct says who it banned there, with **Unban**.`,
 		channelPlaceholder: "Channel where bans are announced",
 	},
-	/** what Add words did, only for the one who added them */
+	/** what Add words did, above the list until the next press */
 	added: {
 		/** the words added, as a list in code style */
 		added: (words: Text) => md`Added ${words}.`,
