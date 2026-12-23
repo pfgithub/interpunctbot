@@ -226,15 +226,18 @@ describe("channel management", () => {
 			const asked = Date.now();
 			const { confirm, command } = await ask(s, 2);
 			// it expires 5 minutes after it was asked
-			const expires = Number(/<t:(\d+):R>/.exec(confirm.text)?.[1]);
+			const expires = Number(
+				[...confirm.text.matchAll(/<t:(\d+):R>/g)].at(-1)?.[1],
+			);
 			expect(expires * 1000 - asked).toBeGreaterThanOrEqual(
 				5 * 60_000 - 1000,
 			);
 			expect(expires * 1000 - asked).toBeLessThan(5 * 60_000 + 10_000);
 			expect(t.discord.redact(confirm.text)).toMatchInlineSnapshot(`
 				"**Delete the last 2 messages in this channel?**
-				Pinned messages are kept. Your command message is one of them. You can't undo this.
+				The count includes your command message. Pinned messages are kept. You can't undo this.
 				-# **Don't ask again** does it now, and next time does it without asking.
+				-# From <@<user:owner>> (1) and <@<user:member>> (1), the oldest <t:…:R>
 				-# Expires <t:…:R>"
 			`);
 			// nothing yet
@@ -249,6 +252,24 @@ describe("channel management", () => {
 			// the question became the result; nothing else was posted
 			expect(t.discord.botMessagesIn(s.general)).toHaveLength(1);
 		});
+
+		it("in the text form, the result goes after a few seconds", async () => {
+			const s = setup();
+			t.discord.userSends(s.general, s.member, "m1");
+			await t.discord.barrier(s.general);
+			const { confirm } = await ask(s, 1);
+			const start = t.discord.mark();
+			await confirm.press("Delete 1 message");
+			expect(confirm.text).toBe(
+				"<:success:0> Deleted 1 message in this channel.",
+			);
+			await t.discord.waitForCall(
+				(c) =>
+					c.route === ROUTES.deleteMessage &&
+					c.params.message === confirm.message.id,
+				{ after: start, timeout: 30_000 },
+			);
+		}, 40_000);
 
 		it("filters: only the matching messages among the last N go, and the question names the filters", async () => {
 			const s = setup();
@@ -277,8 +298,9 @@ describe("channel management", () => {
 				"**Delete the matching messages among the last 10 messages in this channel?**
 				Only messages from <@<user:member>>.
 				Only messages containing “DISCORD.GG”.
-				Pinned messages are kept. Your command message is one of them. You can't undo this.
+				The count includes your command message. Pinned messages are kept. You can't undo this.
 				-# **Don't ask again** does it now, and next time does it without asking.
+				-# From <@<user:member>> (1), the oldest <t:…:R>
 				-# Expires <t:…:R>"
 			`);
 			await confirm.press("Delete matching messages");
@@ -570,7 +592,7 @@ describe("channel management", () => {
 			expect(await run(general, mod, `ip!slowmode 5s <#${locked.id}>`))
 				.toMatchInlineSnapshot(`
 					[
-					  "<:error:0> You need permission to Manage Channels in <#<channel:locked>> to set its slowmode.",
+					  "<:error:0> You need the **Manage Channels** permission in <#<channel:locked>> to set its slowmode.",
 					]
 				`);
 			expect(
@@ -581,6 +603,65 @@ describe("channel management", () => {
 						c.params.channel === locked.id,
 				),
 			).toEqual([]);
+		});
+
+		it("Undo acts only while the slowmode is still the one it set", async () => {
+			const s = setup();
+			t.discord.storeInteractionReplies = true;
+			try {
+				const ix = t.discord.slashCommand(
+					s.general,
+					s.owner,
+					"slowmode",
+					[{ type: 3, name: "duration", value: "45m" }],
+				);
+				await t.discord.waitForInteractionResponse(ix);
+				const reply = new Panel(
+					t.discord,
+					t.discord.botMessagesIn(s.general).at(-1)!,
+					s.owner,
+				);
+				// someone set another slowmode in Discord's own settings
+				s.general.rate_limit_per_user = 10;
+				const start = t.discord.mark();
+				await reply.press("Undo");
+				expect(t.discord.redact(reply.message.content)).toBe(
+					"The slowmode in <#<channel:general>> was changed since then and is 10 seconds now, so Undo changed nothing.",
+				);
+				expect(
+					t.discord.callsSince(
+						start,
+						(c) => c.route === "PATCH /channels/:channel",
+					),
+				).toEqual([]);
+			} finally {
+				t.discord.storeInteractionReplies = false;
+			}
+		});
+
+		it("/slowmode's duration suggests this channel's slowmode, then common ones", async () => {
+			const s = setup();
+			s.general.rate_limit_per_user = 30;
+			const start = t.discord.mark();
+			t.discord.autocomplete(s.general, s.owner, "slowmode", [
+				{ type: 3, name: "duration", value: "", focused: true },
+			]);
+			const call = await t.discord.waitForCall(
+				(c) =>
+					c.route ===
+					"POST /interactions/:interaction/:token/callback",
+				{ after: start },
+			);
+			expect(
+				(call.body.data.choices as { name: string; value: string }[])
+					.slice(0, 4)
+					.map((c) => `${c.name} → ${c.value}`),
+			).toEqual([
+				"30 seconds (now) → 30s",
+				"Off → 0s",
+				"5 seconds → 5s",
+				"10 seconds → 10s",
+			]);
 		});
 
 		it("can set values Discord's UI doesn't offer, like 45 minutes", async () => {
@@ -681,7 +762,7 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<:warning:0> Sent in <#<channel:other>>.
+				  "<:warning:0> Sent in <#<channel:other>>, but not everywhere.
 				inter·punct can't send messages in <#<channel:locked>>. Give it **Send Messages** there, or choose another channel.",
 				]
 			`);
@@ -708,7 +789,8 @@ describe("channel management", () => {
 			expect(await run(general, mod, `ip!send <#${staff.id}> hi`))
 				.toMatchInlineSnapshot(`
 					[
-					  "<:error:0> You can't send messages in <#<channel:staff>>, so inter·punct won't post there for you. Choose another channel.",
+					  "<:error:0> The message wasn't sent.
+					You can't send messages in <#<channel:staff>>, so inter·punct won't post there for you. Choose another channel.",
 					]
 				`);
 			expect(
@@ -723,7 +805,7 @@ describe("channel management", () => {
 			expect(await run(s.general, s.owner, "ip!send hi"))
 				.toMatchInlineSnapshot(`
 					[
-					  "Press **Write** to write the message and choose the channels; inter·punct posts it there.",
+					  "Press **Write** to write the message and choose the channels. inter·punct posts it there.",
 					]
 				`);
 		});
@@ -735,7 +817,7 @@ describe("channel management", () => {
 			expect(await run(s.general, s.member, "ip!spoiler secret"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<:error:0> Attach an image.",
+					  "<:error:0> Attach a file.",
 					]
 				`);
 		});
@@ -778,6 +860,26 @@ describe("channel management", () => {
 						c.params.message === cmd.id,
 					{ after: start },
 				);
+			});
+		});
+
+		it("keeps the file's alt text", async () => {
+			const s = setup();
+			await withCdn(PNG, async (url) => {
+				const start = t.discord.mark();
+				t.discord.userSends(s.general, s.member, "ip!spoiler", {
+					attachments: [
+						{ ...attachment(url, "cat.png"), description: "a cat" },
+					],
+				});
+				const posted = await t.discord.waitForBotMessage(s.general, {
+					after: start,
+				});
+				expect(
+					(posted.body.attachments as { description?: string }[]).map(
+						(a) => a.description,
+					),
+				).toEqual(["a cat"]);
 			});
 		});
 
@@ -835,7 +937,7 @@ describe("channel management", () => {
 				after: start,
 			});
 			expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-				`"<:error:0> Attach only one image."`,
+				`"<:error:0> Attach only one file."`,
 			);
 		});
 
@@ -1146,6 +1248,7 @@ describe("channel management", () => {
 				"**Delete this message?**
 				Messages sent before you answer go too. You can't undo this.
 				-# **Don't ask again** does it now, and next time does it without asking.
+				-# From <@<user:member>> (1), the oldest <t:…:R>
 				-# Expires <t:…:R>"
 			`);
 			const confirm = new Panel(
@@ -1180,6 +1283,7 @@ describe("channel management", () => {
 				"**Delete this message and the 2 messages after it?**
 				Pinned messages are kept. Messages sent before you answer go too. You can't undo this.
 				-# **Don't ask again** does it now, and next time does it without asking.
+				-# From <@<user:member>> (2), the oldest <t:…:R>
 				-# Expires <t:…:R>"
 			`);
 		});
@@ -1195,7 +1299,7 @@ describe("channel management", () => {
 				t.discord.existingMessage(s.general, s.member, "after " + i);
 			const { r } = await fromHere(first, s.owner);
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(
-				`"<:error:0> That message is more than 100 messages up (or gone): at most the last 100 can be deleted at once."`,
+				`"<:error:0> That message is more than 100 messages up, or it's gone. At most the last 100 can be deleted at once."`,
 			);
 		});
 
@@ -1368,7 +1472,7 @@ describe("channel management", () => {
 				expect(reply.button("Undo")).toBeDefined();
 				await reply.press("Undo");
 				expect(t.discord.redact(reply.message.content)).toBe(
-					"Slowmode in <#<channel:general>> is back to off.",
+					"Slowmode in <#<channel:general>> is off again.",
 				);
 				expect(
 					t.discord.redact(
@@ -1508,7 +1612,8 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<:error:0> <#<channel:voice>> isn't a text channel. Choose another channel.
+				  "<:error:0> The message wasn't sent.
+				<#<channel:voice>> isn't a text channel. Choose another channel.
 				inter·punct can't send messages in <#<channel:locked>>. Give it **Send Messages** there, or choose another channel.",
 				]
 			`);
@@ -1556,7 +1661,7 @@ describe("channel management", () => {
 			expect(await run(s.general, s.owner, `ip!send <#${theirs.id}> hi`))
 				.toMatchInlineSnapshot(`
 					[
-					  "Press **Write** to write the message and choose the channels; inter·punct posts it there.",
+					  "Press **Write** to write the message and choose the channels. inter·punct posts it there.",
 					]
 				`);
 			expect(

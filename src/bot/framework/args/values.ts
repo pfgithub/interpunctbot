@@ -25,8 +25,10 @@ import {
 	type Arg,
 	type ArgDescription,
 	type Autocomplete,
+	type Choice,
 } from "./core";
 import { plainField } from "../wire-text";
+import type { Ctx } from "../context";
 
 /** One word (the whole option value on slash). */
 export function word(opts: {
@@ -180,11 +182,13 @@ const durationError = (error: DurationError) =>
 
 /**
  * A duration in milliseconds ("1h 30min"); suggests completions on slash unless
- * `autocomplete: false` (a slash option registered without them).
+ * `autocomplete: false` (a slash option registered without them). `presets`: what it
+ * suggests before anything is typed (common values, the current one).
  */
 export function duration(opts: {
 	description?: ArgDescription;
 	autocomplete?: false;
+	presets?: (ctx: Ctx) => Choice[] | Promise<Choice[]>;
 }): Arg<number> {
 	const suggest = opts.autocomplete !== false;
 	return {
@@ -206,12 +210,14 @@ export function duration(opts: {
 			return { value: r.ms, rest: r.rest };
 		},
 		autocomplete: suggest
-			? (typed) =>
-					durationFromSlash(typed).suggestions.map((s) => ({
-						// a duration as typed, completed: "5" → "5m"
-						name: fixedText(s),
-						value: s,
-					}))
+			? (typed, ctx) =>
+					opts.presets && !typed.trim()
+						? opts.presets(ctx)
+						: durationFromSlash(typed).suggestions.map((s) => ({
+								// a duration as typed, completed: "5" → "5m"
+								name: fixedText(s),
+								value: s,
+							}))
 			: undefined,
 	};
 }

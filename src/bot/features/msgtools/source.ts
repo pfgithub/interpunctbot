@@ -1,14 +1,14 @@
 // View source (Apps → View source): a message's text with its formatting, for anyone who can
 // read its channel, privately. Text that fits shows in a code block, ready to copy; longer
-// text comes as a file. A fancy message of the bot's shows its design code, with a link
-// that opens it in the editor.
+// text comes as a file. A fancy message of the bot's shows its design code, with Open in
+// editor.
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
+	button,
 	designCode,
-	editorMarkdown,
+	editorLink,
 	fail,
-	messageUrl,
 	postedDesign,
 	reply,
 	channelMention,
@@ -19,9 +19,14 @@ import {
 	type Ctx,
 	type FetchedMessage,
 	type Response,
+	type Row,
 	MAX_CONTENT,
 	Plain,
 } from "../../framework";
+import type { Design } from "../../framework";
+
+/** Discord's longest link button URL. */
+const MAX_BUTTON_URL = 512;
 import { markdownOf } from "../../framework";
 
 /** The user can read `m`'s channel and its history. */
@@ -36,7 +41,7 @@ export function sourceRefusal(
 ): Response | undefined {
 	if (canReadSource(ctx, m)) return undefined;
 	return fail(
-		ctx.t.msgtools.source.needPermission(channelMention(m.channelId)),
+		ctx.t.msgtools.source.needPermissions(channelMention(m.channelId)),
 	);
 }
 
@@ -48,25 +53,35 @@ function inCodeBlock(head: Text, text: string): Text | undefined {
 		: undefined;
 }
 
+/**
+ * Open in editor: the editor opened on the design, or the bare editor when the link is too
+ * long for a button (the code is in the answer, to paste there).
+ */
+function openInEditor(ctx: Ctx, design: Design): Row<never> {
+	const link = editorLink(design);
+	return [
+		button({
+			label: ctx.t.msgtools.source.openInEditor,
+			url: link.length <= MAX_BUTTON_URL ? link : link.split("#")[0]!,
+		}),
+	];
+}
+
 /** The source: in a code block, or as a file when it doesn't fit one; privately. */
 export function source(ctx: Ctx, m: FetchedMessage): Response {
-	const link = messageUrl(ctx, m);
 	if (m.layout) {
 		const design = postedDesign(ctx.t, m);
 		if (!(design instanceof Plain)) {
 			const code = designCode(design);
-			const head = ctx.t.msgtools.source.design(
-				link,
-				editorMarkdown(ctx.t.msgtools.source.openInEditor, design),
-			);
-			return answer(inCodeBlock(head, code), head, code, "design.txt");
+			const head = ctx.t.msgtools.source.design;
+			return answer(inCodeBlock(head, code), head, code, "design.txt", [
+				openInEditor(ctx, design),
+			]);
 		}
 	}
 	if (!m.content)
-		return reply(ctx.t.msgtools.source.noText(link), {
-			visibility: "private",
-		});
-	const head = ctx.t.msgtools.source.text(link);
+		return reply(ctx.t.msgtools.source.noText, { visibility: "private" });
+	const head = ctx.t.msgtools.source.text;
 	return answer(inCodeBlock(head, m.content), head, m.content, "source.md");
 }
 
@@ -75,11 +90,14 @@ function answer(
 	head: Text,
 	text: string,
 	name: string,
+	rows: Row<never>[] = [],
 ): Response {
-	if (inline !== undefined) return reply(inline, { visibility: "private" });
+	if (inline !== undefined)
+		return reply({ text: inline, rows }, { visibility: "private" });
 	return reply(
 		{
 			text: head,
+			rows,
 			files: [
 				{
 					name,

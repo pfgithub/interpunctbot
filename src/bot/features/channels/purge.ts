@@ -5,7 +5,9 @@
 // can answer it, and it becomes the progress and then the result. Recent messages go in
 // one bulk delete; Discord refuses those older than two weeks there, so they are deleted
 // one at a time while the message counts them. Filters (a member, bots, a text) narrow
-// the last messages to those that match; the confirmation names them.
+// the last messages to those that match; the confirmation names them, and says whose
+// messages go and how old the oldest is. In the text form the result stays a few seconds,
+// then goes, as the messages did.
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
@@ -41,6 +43,7 @@ import {
 	textBlock,
 	Text,
 	textOf,
+	timedEvent,
 	userText,
 	type Ask,
 	type Command,
@@ -64,6 +67,10 @@ const PROGRESS_EVERY_MS = 3000;
 const MAX_FETCH = 100;
 /** the longest text to look for: it travels in the confirmation's custom_ids */
 const MAX_CONTAINS = 25;
+/** how long the text form's result stays before it goes too */
+export const RESULT_SHOWN_MS = 10_000;
+/** how many members the question names before "and 2 others" */
+const MAX_AUTHORS = 3;
 
 /** Which of the last messages to delete; every one given must match. */
 type Filter = {
@@ -136,14 +143,66 @@ function countError(
 const card = (text: Text, accent?: number): Layout =>
 	layout([container(accent ? { accent } : {}, [textBlock(text)])]);
 
-/** `deleted` undefined: before any is deleted. */
+/**
+ * `deleted` undefined: before any is deleted. Red as the question was, until the result
+ * turns it green.
+ */
 function progressCard(ctx: Ctx, total: number, deleted?: number): Layout {
 	return card(
 		deleted === undefined
 			? ctx.t.channels.purge.deleting(total)
 			: ctx.t.channels.purge.deletingSlowly(total, deleted),
+		ACCENT.danger,
 	);
 }
+
+/**
+ * The question's small print: whose messages go, with how many each, and when the oldest
+ * was sent ("From @spammer (4) and @alice (1), the oldest 3 hours ago"); undefined for none.
+ */
+function whose(ctx: Ctx, messages: readonly ListedMessage[]): Text | undefined {
+	if (!messages.length) return undefined;
+	const t = ctx.t.channels.purge;
+	const counts = new Map<UserId, number>();
+	for (const m of messages)
+		counts.set(m.authorId, (counts.get(m.authorId) ?? 0) + 1);
+	const authors = [...counts].sort((a, b) => b[1] - a[1]);
+	const named = authors
+		.slice(0, MAX_AUTHORS)
+		.map(([user, n]) => t.author(mention({ user, ping: false }), n));
+	const others = authors.length - named.length;
+	const oldest = Math.min(...messages.map((m) => snowflakeTime(m.id)));
+	return t.whose(
+		ctx.t.framework.format.listText(
+			others ? [...named, t.others(others)] : named,
+			"and",
+		),
+		Math.floor(oldest / 1000),
+	);
+}
+
+/** After the text form's result has been seen: it goes too. */
+export const resultGone = timedEvent<{
+	channel: ChannelId;
+	message: MessageId;
+}>({
+	kind: "PURGE_RESULT",
+	parse: (data) => {
+		const d = data as { channel?: unknown; message?: unknown } | null;
+		return typeof d?.channel === "string" && typeof d.message === "string"
+			? {
+					channel: d.channel as ChannelId,
+					message: d.message as MessageId,
+				}
+			: undefined;
+	},
+	async run(ctx, { channel, message }) {
+		// already gone (someone deleted it): nothing to do
+		await ctx.discord
+			.deleteMessages(channel, [message])
+			.catch(() => undefined);
+	},
+});
 
 /** The kind of ask, for "Don't ask again" (asking.ts asksSkipped). */
 const ASK = "purge" satisfies Ask;
@@ -156,9 +215,15 @@ const deleting: InServer = {
 
 /**
  * What to delete: the last `count` messages, or (`from`) a message and every one after
- * it, at most 100.
+ * it, at most 100. `text`: asked in the text form, so the result is posted in the channel
+ * and goes after a while.
  */
-type Which = { count: number; from?: MessageId; filter?: Filter };
+type Which = {
+	count: number;
+	from?: MessageId;
+	filter?: Filter;
+	text?: boolean;
+};
 
 /** "Delete the last 25 messages in this channel?", "Delete this message and the 3 after it?" */
 function question(ctx: Ctx, { count, from, filter }: Which): Plain {
@@ -187,14 +252,18 @@ async function ask(
 	ctx: Ctx,
 	which: Which,
 	detail: Plain | Text,
+	going: readonly ListedMessage[],
 ): Promise<Response> {
-	const visibility = ctx.surface === "text" ? "public" : "private";
+	const text = ctx.surface === "text";
+	const visibility = text ? "public" : "private";
 	if (await asksSkipped(ctx, ASK))
-		return await deleteNow(ctx, which, undefined, visibility);
+		return await deleteNow(ctx, { ...which, text }, undefined, visibility);
 	const asked = askedBy(ctx);
+	const more = whose(ctx, going);
 	const id = (answer: string) =>
 		answerRoute.id(
-			answer,
+			// T: asked in the text form
+			text ? answer + "T" : answer,
 			String(which.count),
 			...asked,
 			...(which.filter
@@ -210,6 +279,7 @@ async function ask(
 		confirmation(ctx.t, {
 			question: question(ctx, which),
 			detail,
+			...(more ? { more } : {}),
 			action: which.filter
 				? ctx.t.channels.purge.actionMatching
 				: ctx.t.channels.purge.action(which.count),
@@ -249,17 +319,21 @@ async function run(
 		ctx.surface === "text"
 			? ctx.t.channels.purge.pinnedKeptText
 			: ctx.t.channels.purge.pinnedKept;
+	const last = await lastMessages(ctx, count, undefined);
 	return await ask(
 		ctx,
 		{ count, ...(filter ? { filter } : {}) },
 		filter
 			? joinText([...filterLines(ctx, filter), textOf(kept)], "\n")
 			: kept,
+		last.filter((m) => !m.pinned && (!filter || matches(filter, m))),
 	);
 }
 
 type Answer = {
 	answer: "go" | "always" | "no";
+	/** asked in the text form */
+	text: boolean;
 	count: number;
 	user: string;
 	at: number;
@@ -272,7 +346,9 @@ export const answerRoute = route<Answer, InServer>({
 	prefix: "PURGE",
 	// checked again on the press: they or the bot may have lost the permission since
 	requires: deleting,
-	parse: ([answer, count, user, at, from, ...filter]) => {
+	parse: ([pressed, count, user, at, from, ...filter]) => {
+		const text = pressed?.endsWith("T") ?? false;
+		const answer = text ? pressed!.slice(0, -1) : pressed;
 		const asked = readAsked(user, at);
 		const n = Number(count);
 		const f = filter.length
@@ -287,6 +363,7 @@ export const answerRoute = route<Answer, InServer>({
 			return undefined;
 		return {
 			answer,
+			text,
 			count: n,
 			...asked,
 			// the message id the bot put in its own custom_id
@@ -309,6 +386,7 @@ export const answerRoute = route<Answer, InServer>({
 				count: a.count,
 				...(a.from ? { from: a.from } : {}),
 				...(a.filter ? { filter: a.filter } : {}),
+				text: a.text,
 			},
 			ctx.message?.id,
 		);
@@ -381,6 +459,9 @@ async function deleteNow(
 		const none = ctx.t.channels.purge.noneMatched(which.count);
 		return ctx.message ? finished(none) : reply(none, { visibility });
 	}
+	// the text form's result: the confirmation pressed, or the message posted now
+	let result: MessageId | undefined =
+		which.text && ctx.message ? ctx.message.id : undefined;
 	return progress(
 		progressCard(ctx, total),
 		async (show) => {
@@ -405,6 +486,12 @@ async function deleteNow(
 					edits.end();
 				}
 			}
+			if (which.text && result)
+				await ctx.schedule(
+					resultGone,
+					{ channel, message: result },
+					{ in: RESULT_SHOWN_MS, key: `PURGE_RESULT:${result}` },
+				);
 			return card(
 				ctx.t.channels.purge.deleted(
 					emojiText("success"),
@@ -417,6 +504,9 @@ async function deleteNow(
 		visibility,
 		{
 			commandDeleted: toDelete.some((m) => m.id === ctx.textMessage?.id),
+			onSent: async (sent) => {
+				result = sent.messageId;
+			},
 		},
 	);
 }
@@ -474,8 +564,10 @@ export const purgeFromHere = messageCommand({
 	async run(ctx, m: FetchedMessage) {
 		if (!runnerHasIn(ctx, m.channelId, P.ManageMessages))
 			return fail(
-				ctx.t.channels.purge.needPermission(
+				ctx.t.framework.requires.youNeedIn(
+					ctx.t.framework.requires.permissions.manage_messages,
 					channelMention(m.channelId),
+					textOf(ctx.t.channels.purge.does),
 				),
 			);
 		const list = await fromMessage(ctx, m.channelId, m.id);
@@ -487,6 +579,7 @@ export const purgeFromHere = messageCommand({
 			pinned
 				? ctx.t.channels.purge.pinnedKeptBeforeAnswer
 				: ctx.t.channels.purge.beforeAnswer,
+			list.filter((x) => !x.pinned),
 		);
 	},
 });

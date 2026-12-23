@@ -382,6 +382,10 @@ class TextReplies {
 				const { ids, lead } = await this.reply("", r.first, false, {
 					mention: r.commandDeleted,
 				});
+				await r.onSent?.({
+					channelId: this.msg.channelId,
+					messageId: ids[0]!,
+				});
 				// what reply put before the first message's text, kept on each edit
 				const edit = (v: View) =>
 					this.runtime.discord.edit(

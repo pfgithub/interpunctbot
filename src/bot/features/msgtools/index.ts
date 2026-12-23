@@ -7,13 +7,14 @@ import { messageCommand, type Feature } from "../../framework";
 import { commands } from "./commands";
 import { editRefusal, editRoute, editor } from "./edit";
 import { source, sourceRefusal } from "./source";
-import { sendRoute } from "./write";
+import { sendAgain, sendRoute } from "./write";
 import { purgeFromHere } from "../channels/purge";
 
 export const msgtools: Feature = {
 	name: "msgtools",
 	commands,
 	routes: [sendRoute, editRoute],
+	elements: [sendAgain],
 	// in Apps order
 	messageCommands: [
 		messageCommand({

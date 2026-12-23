@@ -170,6 +170,8 @@ export const en = defineCatalog({
 			md`You need the **${permission}** permission to ${action}.`,
 		youNeedHere: (permission: Plain, action: Text) =>
 			md`You need the **${permission}** permission in this channel to ${action}.`,
+		youNeedIn: (permission: Plain, channel: Text, action: Text) =>
+			md`You need the **${permission}** permission in ${channel} to ${action}.`,
 		/** a permission's name in a list of them (botManagerRole's) */
 		permissionBold: (permission: Plain) => md`**${permission}**`,
 		/**

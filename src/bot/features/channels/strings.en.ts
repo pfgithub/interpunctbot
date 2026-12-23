@@ -85,7 +85,7 @@ Right-click (or tap and hold) a message, then Apps:
 		],
 		/** the text form's answer with no channel mentioned */
 		// prettier-ignore
-		pressWrite: md`Press **Write** to write the message and choose the channels; inter·punct posts it there.`,
+		pressWrite: md`Press **Write** to write the message and choose the channels. inter·punct posts it there.`,
 		write: "Write",
 		/** `sendmsg`, `channels sendMany` */
 		moved: (send: Text) =>
@@ -107,8 +107,12 @@ Right-click (or tap and hold) a message, then Apps:
 		},
 		/** a slowmode of 0 */
 		off: "off",
-		needPermission: (channel: Text) =>
-			md`You need permission to Manage Channels in ${channel} to set its slowmode.`,
+		/** a slowmode of 0, as a suggestion of the duration option */
+		offChoice: "Off",
+		/** what a denial says the member tried */
+		setIt: "set its slowmode",
+		/** the duration's first suggestion on slash: the channel's slowmode now */
+		current: (duration: Plain | string) => plain`${duration} (now)`,
 		/** the audit log reason's action ("Set by Alice (123)") */
 		auditSet: "Set",
 		notHere:
@@ -118,9 +122,13 @@ Right-click (or tap and hold) a message, then Apps:
 		isNow: (channel: Text, duration: Plain | string) =>
 			md`Slowmode in ${channel} is ${duration} now.`,
 		undo: "Undo",
-		/** after Undo; `duration` is "off" or a time */
+		/** after Undo */
 		isBack: (channel: Text, duration: Plain | string) =>
-			md`Slowmode in ${channel} is back to ${duration}.`,
+			md`Slowmode in ${channel} is ${duration} again.`,
+		isOffAgain: (channel: Text) => md`Slowmode in ${channel} is off again.`,
+		/** Undo after someone else changed the slowmode; `duration` is "off" or a time */
+		changedSince: (channel: Text, duration: Plain | string) =>
+			md`The slowmode in ${channel} was changed since then and is ${duration} now, so Undo changed nothing.`,
 		/** `slowmode set` */
 		moved: (slowmode: Text) =>
 			md`Use ${slowmode} in the channel, with the time.`,
@@ -128,21 +136,18 @@ Right-click (or tap and hold) a message, then Apps:
 	spoiler: {
 		description: "Post an image or file as a spoiler.",
 		extendedDescription:
-			'- With the slash command, pick the file and add text if you like: {Interpunct} posts both as spoilers.\n- In the text form, attach one file to your command and add text if you like. {Interpunct} deletes your message and posts "@you sent a spoiler:" with your text and the file, both hidden as spoilers. It needs Manage Messages in the channel for this.',
+			"Discord's phone app can't mark a picture as a spoiler, so this does it for you.\n\n- With the slash command, pick the file and add text if you like. {Interpunct} posts both as spoilers.\n- In the text form, attach one file to your command and add text if you like. {Interpunct} deletes your message and posts \"@you sent a spoiler:\" with your text and the file, both hidden as spoilers. It needs Manage Messages in the channel for this.\n\nBoth keep the file's alt text.",
 		examples: ["spoiler secret"],
 		args: {
 			text: "Text to post hidden with the file",
 			image: "The image or file to post as a spoiler",
 		},
 		tooLarge: "That file is too big to post again: 25 MB at most.",
-		attach: "Attach an image.",
-		attachOne: "Attach only one image.",
+		attach: "Attach a file.",
+		attachOne: "Attach only one file.",
 		/** the text form's post; `hidden` is the text as a spoiler, or nothing */
 		sent: (user: Text, hidden: Text | string) =>
 			md`${user} sent a spoiler: ${hidden}`,
-		/** the slash command's post without text */
-		// prettier-ignore
-		spoiler: md`Spoiler`,
 	},
 	purge: {
 		description:
@@ -208,9 +213,17 @@ Right-click (or tap and hold) a message, then Apps:
 		/** with filters, when none of the last messages match */
 		noneMatched: (count: number) =>
 			plain`None of the last ${messages(count)} match, so nothing was deleted.`,
+		/** the confirmation's small print: whose messages go, and when the oldest was sent (seconds since 1970) */
+		whose: (authors: Text, oldest: number) =>
+			md`-# From ${authors}, the oldest <t:${oldest}:R>`,
+		/** a member in `whose`, with how many of their messages go */
+		author: (user: Text, count: number) => md`${user} (${count})`,
+		/** the members `whose` doesn't name */
+		others: (n: number) =>
+			plural(n, { one: md`${n} other`, other: md`${n} others` }),
 		/** the confirmation's detail */
 		pinnedKeptText:
-			"Pinned messages are kept. Your command message is one of them.",
+			"The count includes your command message. Pinned messages are kept.",
 		pinnedKept: "Pinned messages are kept.",
 		pinnedKeptBeforeAnswer:
 			"Pinned messages are kept. Messages sent before you answer go too.",
@@ -220,14 +233,12 @@ Right-click (or tap and hold) a message, then Apps:
 		does: "delete messages",
 		nothing: "nothing was deleted",
 		canceled: "Canceled. Nothing was deleted.",
-		tooFar: "That message is more than 100 messages up (or gone): at most the last 100 can be deleted at once.",
+		tooFar: "That message is more than 100 messages up, or it's gone. At most the last 100 can be deleted at once.",
 		/** the result; `icon` is the success emoji */
 		deleted: (icon: Text, total: number, kept: number) =>
 			kept
 				? md`${icon} Deleted ${messages(total)} in this channel. Kept ${kept} ${plural(kept, { one: "pinned message", other: "pinned messages" })}.`
 				: md`${icon} Deleted ${messages(total)} in this channel.`,
-		needPermission: (channel: Text) =>
-			md`You need permission to Manage Messages in ${channel} to delete messages there.`,
 	},
 });
 

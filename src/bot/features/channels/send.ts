@@ -61,11 +61,13 @@ export const send: Command = command({
 				]),
 			);
 		// the message without the channels, @everyone, @here or any other mention
+		const text = stripMentions(typed ?? "");
 		return await sendTo(
 			ctx,
 			channels,
-			{ text: userMarkdown(stripMentions(typed ?? "")) },
+			{ text: userMarkdown(text) },
 			"public",
+			text,
 		);
 	},
 });
