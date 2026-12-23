@@ -73,7 +73,6 @@ import {
 	type HelpTopic,
 } from "./catalog";
 import { markdownOf } from "../../framework";
-import { markdownToPlain } from "../../../lib/discord-markdown";
 
 /**
  * Where the panel is. Stored in the panel's state and carried by its buttons as one string
@@ -622,12 +621,9 @@ function bodyBlocks<M>(
 				if (shot)
 					media.push({
 						url: shot.url,
-						...(shot.alt !== undefined && {
-							description: new Plain({
-								k: "rendered",
-								node: linesOf(node, j, j + 1),
-								s: shot.alt,
-							}),
+						// the line is its alt text, when it has one
+						...(shot.alt && {
+							description: new Plain(linesOf(node, j, j + 1)),
 						}),
 					});
 				else if (lines[j]!.trim()) break;
@@ -646,17 +642,20 @@ function bodyBlocks<M>(
 	const items = starts.flatMap((start, n) => {
 		const inside = part(start + 1, starts[n + 1] ?? lines.length);
 		if (!inside.length) return [];
-		const words = markdownToPlain(lines[start]!.replace(HEADING, "$1"));
+		// the heading's words, without its `### `
+		const words: TextNode = {
+			k: "lines",
+			from: start,
+			to: start + 1,
+			skip: "### ".length,
+			node,
+		};
 		return [
 			{
 				label: new Plain({
 					k: "cut",
 					max: MAX_COLLAPSIBLE_TEXT,
-					node: {
-						k: "rendered",
-						node: linesOf(node, start, start + 1),
-						s: words,
-					},
+					node: words,
 				}),
 				blocks: inside,
 			},

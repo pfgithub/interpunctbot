@@ -3,9 +3,7 @@
 exports[`slash commands > commands with text and slash forms > /help <command> shows that command's page in one panel 1`] = `
 "## Autodelete
 Autodelete rules make <@<user:bot>> delete messages a set time after they're sent. Use them for a channel that clears itself, to tidy up another bot's replies, or to keep a media channel free of chatter.
-
-### Set it up
-1. Use \`/autodelete\`: a panel with your rules opens, only for you.
+1. Use </autodelete:<id>>: a panel with your rules opens, only for you.
 2. Press **Add a rule**. A rule is made of parts, each with its own menu:
    - **Delete messages in**: some channels or categories, or every channel.
    - **From**: some users, bots or roles, or anyone.
@@ -16,15 +14,9 @@ Autodelete rules make <@<user:bot>> delete messages a set time after they're sen
 4. Each rule shows as a card. A green card works; an orange one says what <@<user:bot>> is missing, usually the Manage Messages permission in a channel.
 
 To change a rule, press its **Edit**: the same page opens, with **Delete this rule** at the top. With more than a few rules, the channel menu at the top shows only the rules that delete in one channel.
-
-### Publish announcements
-<@<user:bot>> can publish every new message in an announcement channel to the servers that follow it. Use \`/autopublish\`, or **Publish announcements** in the panel, and choose the channels in its menu. Each shows in the panel as a card. To stop, take the channel out of the menu.
-
-### Commands
-- \`/autodelete\` — Set up the rules that delete messages a set time after they're sent: a panel of the rules, to add, change, delete and filter them.
-- \`/autopublish\` — Publish every new message in announcement channels to the servers that follow them. The page has a menu of the announcement channels: choose some, and each new message there is published the moment it's sent. Messages someone already published are skipped. The page is also in the \`/autodelete\` panel, as **Publish announcements**.
-
-### Common problems
+<@<user:bot>> can publish every new message in an announcement channel to the servers that follow it. Use </autopublish:<id>>, or **Publish announcements** in the panel, and choose the channels in its menu. Each shows in the panel as a card. To stop, take the channel out of the menu.
+- </autodelete:<id>> — Set up the rules that delete messages a set time after they're sent: a panel of the rules, to add, change, delete and filter them.
+- </autopublish:<id>> — Publish every new message in announcement channels to the servers that follow them. The page has a menu of the announcement channels: choose some, and each new message there is published the moment it's sent. Messages someone already published are skipped. The page is also in the </autodelete:<id>> panel, as **Publish announcements**.
 - Nothing is deleted: <@<user:bot>> needs Manage Messages in that channel. The rule's card turns orange and says where.
 - "Paused in #channel": <@<user:bot>> couldn't delete messages there for a few minutes, so it stopped trying. Give it Manage Messages in the channel; the rule starts again by itself with the next message there.
 - Messages aren't published: <@<user:bot>> needs Manage Messages in the announcement channel to publish others' messages. The card says so.

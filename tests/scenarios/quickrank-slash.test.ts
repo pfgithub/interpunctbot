@@ -804,7 +804,7 @@ describe("/quickrank and /rank", () => {
 			expect(replies).toMatchInlineSnapshot(`
 				[
 				  "[4 flags 64] <:error:0> You need the **Manage Roles** permission or a quickrank role to give ranks. | pings {"parse":[],"users":[],"roles":[]}",
-				  "[4 flags 64] <:error:0> There's no rank by that name. See the rank names in \`/quickrank\`.
+				  "[4 flags 64] <:error:0> There's no rank by that name. See the rank names in </quickrank:<id>>.
 				-# [More info](<https://interpunct.info/errors/quickrank/invalid-role>) | pings {"parse":[],"users":[],"roles":[]}",
 				]
 			`);

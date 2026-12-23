@@ -21,7 +21,7 @@ exports[`fun commands > argument errors 1`] = `
 -# For example: \`ip!award @owner best owner\`",
   ],
   "color": [
-    "<:error:0> The hex code is missing. This needs a word.
+    "<:error:0> The hex code is missing. This needs a value, written as one word with no spaces.
 -# Usage: \`ip!color <hex code>\`
 -# For example: \`ip!color #ff8800\`",
   ],
@@ -299,40 +299,19 @@ exports[`fun commands > help pages 1`] = `
 {
   "/help/tutorial": [
     "## Tutorials
-- cube: \`ip!help tutorial cube\` — making a cube in blender",
+- **cube** — making a cube in blender",
   ],
   "/help/tutorial/cube": [
     "## Making a cube in blender
 Making cubes in blender is easy and fun!
-
-screenshot: <https://i.imgur.com/HXoUOPN.png>
-
 Start by downloading and installing blender (any version above 2.8). Open blender and create a new project. Next, switch to the cycles renderer.
-
-screenshot: <https://i.imgur.com/ukrXL1F.png>
-
 Now it's time to modify your cube. Select your cube and navigate to the materials tab.
-
-screenshot: <https://i.imgur.com/0qMb8cO.png>
-
 Try changing around some of the settings. You will notice that nothing changes. This is because your cube is being rendered in solid mode. To view the real material, switch to rendered mode.
-
-screenshot: <https://i.imgur.com/VLMgLkF.png>
-
 Now you can see the cube and material changes, but everything will be noisy. If you get tired of the noise, you can switch back to solid mode.
 
 It's time to make a floor. Click the add button and select mesh > cube to add another cube or plane.
-
-screenshot: <https://i.imgur.com/bmkiRGL.png>
-
 Move and resize this cube into a floor using the tools on the side.
-
-screenshot: <https://i.imgur.com/5ouoDNF.png>
-
 Congratulations, you have completed the tutorial. All that is left now is to render your cube by pressing F12. To preview how it will look before rendering, press Numpad0.
-
-screenshot: <https://i.imgur.com/KnYCPJW.png>
-
 Looking a bit noisy? Enable denoise in the Layer Properties tab. Taking too long? Decrease the resolution in the Output Properties tab.",
   ],
   "eval": [
@@ -342,20 +321,15 @@ Usage: \`ip!eval <code>\`
 Pretend to run JavaScript; it only knows a few inputs.
 
 It doesn't run code. It answers 1 + 1, client.guilds.cache.size and a few others, and gives a syntax error for anything else.
-
 **you**: ip!eval 1 + 1",
   ],
   "fun": [
     "## Fun
-<@<user:bot>> has small commands for your members: some useful, like reminders, and some just for fun. For games, see \`ip!help games\`.
-
-### Turning fun off
+<@<user:bot>> has small commands for your members: some useful, like reminders, and some just for fun. For games, see **Games**.
 Fun commands and games are on by default. To turn them off for the whole server:
 1. Open \`ip!settings\`, then General, and press Turn off beside Fun commands and games. You need Manage Server.
 2. Members who use a fun command or a game now get "Fun commands and games are turned off on this server. …"
 3. Press Turn on there to turn them back on.
-
-### Useful
 - \`ip!remindme <time> [message]\` — Get a DM from inter·punct with your message after the time you choose.
 - \`ip!reminders\` — See your reminders in this server, and cancel them.
 - \`ip!members [role]\` — Count the members of this server, or the members who have a role.
@@ -363,12 +337,8 @@ Fun commands and games are on by default. To turn them off for the whole server:
 - \`ip!time\` — Show the current date and time, in each reader's own time zone.
 - \`ip!calculator\` — Open a calculator you use with buttons. It does + - × ÷ and powers (xʸ); ± changes the sign, ⌫ deletes a digit and AC clears. From </play:<id>>, only you see it; the text command posts it in the channel, and only you can press its buttons.
 - \`ip!stats\` — Show how many servers inter·punct is in, how long it has been running and how fast it answered.
-
-### Messages
 - \`ip!send [channels] [message]\` — Write a message and have inter·punct post it in this channel or several others.
 Right-click (or tap and hold) a message, then Apps: **Edit message** edits one of <@<user:bot>>'s messages, **View source** shows a message's source, **Delete from here down** deletes it and every message after it, and **Remind me about this** sets a reminder that links to it.
-
-### Just for fun
 - \`ip!ping\` — Check that inter·punct is answering; it replies with Pong.
 - \`ip!needle\` — Find the one needle hidden among the spoiler-tagged haystacks.
 - \`ip!bubblewrap\` — Post a sheet of bubble wrap to pop by opening spoilers.
@@ -378,8 +348,6 @@ Right-click (or tap and hold) a message, then Apps: **Edit message** edits one o
 - \`ip!color <hex code>\` — Show a color from its hex code, with its red, green and blue values.
 - \`ip!tiny <text>\` — Rewrite your text in tiny superscript letters.
 - \`ip!small <text>\` — Rewrite your text in small capital letters.
-
-### Common problems
 - "Fun commands and games are turned off on this server." → Ask an admin to turn fun on in \`ip!settings\` → General.
 - A reminder never arrived: <@<user:bot>> sends reminders by DM, so you need DMs from server members allowed in a server you share with <@<user:bot>>.",
   ],
@@ -390,7 +358,6 @@ Usage: \`ip!members [role]\`
 Count the members of this server, or the members who have a role.
 
 With a role, it also shows what share of the server has it. If several roles have that name, you get one line for each.
-
 **you**: ip!members
 **you**: ip!members @cool",
   ],
@@ -409,10 +376,7 @@ Tap a square to open it; the top-left corner is open for you. By default the boa
 - group: empty squares next to each other open together
 
 In the slash form, the options are suggested as you type them.
-
-### Common problems
 - "That board doesn't fit in one message" → Pick the size it suggests, or a smaller one.
-
 **you**: ip!minesweeper 3x3 0%",
   ],
   "ping": [
@@ -420,7 +384,6 @@ In the slash form, the options are suggested as you type them.
 Usage: \`ip!ping\`
 
 Check that inter·punct is answering; it replies with Pong.
-
 **you**: ip!ping",
   ],
   "remindme": [
@@ -435,11 +398,8 @@ It works only in a server. Press Cancel reminder on the confirmation to cancel i
 - On any message: right-click it (on a phone, hold it), then Apps → **Remind me about this**. A form asks when, and a note; the reminder links to that message.
 
 The reminder is a DM with your message, when and where you set it, and a link back. For a day after it comes, its buttons snooze it for 10 minutes, an hour or a day. Reminders a minute or more ahead survive restarts. A reminder that comes due while <@<user:bot>> is offline is sent late, with a note saying so.
-
-### Common problems
-- "Usage: …remindme <time> [message]" (text form) or "error in argument [missing number]" (slash) → Give the time as a number and a unit, like 1h 10m.
+- "This needs a length of time" → Give the time as a number and a unit, like 1h 10m.
 - No DM arrived → Allow DMs from server members in a server you share with <@<user:bot>>.
-
 **you**: ip!remindme 1d stretch",
   ],
 }

@@ -208,6 +208,11 @@ function discordHelpers(docs: DocsRegistry, o: DiscordOpts): Helpers {
 			}
 			case "Emoji":
 				return str(emojiNamed(a));
+			// its alt text, on a line of its own, where help shows the picture (help/panel.ts)
+			case "Screenshot":
+				return args[1] === undefined
+					? markdown(fn, args, bindArg)
+					: str(args[1]);
 			case "CmdSummary": {
 				const page = commandDocs(docs, a);
 				return docsSeq(

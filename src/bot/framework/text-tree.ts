@@ -78,12 +78,14 @@ export type TextNode =
 	  }
 	/**
 	 * lines `from` to `to` (to its end when not given) of `node`'s text, once that is
-	 * trimmed and each run of blank lines made one (pageLines)
+	 * trimmed and each run of blank lines made one (pageLines); `skip`: the first characters
+	 * of the first of them left out (a heading's `### `)
 	 */
 	| {
 			readonly k: "lines";
 			readonly from: number;
 			readonly to?: number;
+			readonly skip?: number;
 			readonly node: TextNode;
 	  };
 
@@ -236,11 +238,16 @@ function walk(
 			return;
 		}
 		case "lines": {
+			// the lines of the text itself; the entries' marks go back around what's kept
 			const parts: Segment[] = [];
-			walk(node.node, owners, o, parts);
+			walk(node.node, owners, {}, parts);
 			const text = parts.map((p) => p.text).join("");
+			const kept = keepSegments(
+				parts,
+				pageLines(text, node.from, node.to, node.skip),
+			);
 			out.push(
-				...keepSegments(parts, pageLines(text, node.from, node.to)),
+				...(o.entry ? withMarks(kept, owners.length, o.entry) : kept),
 			);
 			return;
 		}
@@ -251,7 +258,12 @@ function walk(
  * Which characters of `text` are lines `from` to `to` of it, once it is trimmed and each run
  * of blank lines made one: as a page shows it, its heading line apart.
  */
-function pageLines(text: string, from: number, to?: number): boolean[] {
+function pageLines(
+	text: string,
+	from: number,
+	to?: number,
+	skip = 0,
+): boolean[] {
 	const keep: boolean[] = new Array<boolean>(text.length).fill(false);
 	// the indexes of the characters kept, as one string
 	const kept: number[] = [];
@@ -271,11 +283,59 @@ function pageLines(text: string, from: number, to?: number): boolean[] {
 			const last = to === undefined ? lines.length - 1 : to - 1;
 			// the newline after a line that isn't the last one shown
 			const length = line.length + (n < last ? 1 : 0);
-			for (let i = at; i < at + length; i++) keep[kept[i]!] = true;
+			const first = n === from ? Math.min(skip, line.length) : 0;
+			for (let i = at + first; i < at + length; i++)
+				keep[kept[i]!] = true;
 		}
 		at += line.length + 1;
 	});
 	return keep;
+}
+
+/**
+ * `parts` with each entry they are from marked around them again (RenderOptions.entry), as
+ * walk marks an entry: the entries in their owners after the first `depth`, which are
+ * marked outside them.
+ */
+function withMarks(
+	parts: readonly Segment[],
+	depth: number,
+	entry: NonNullable<RenderOptions["entry"]>,
+): Segment[] {
+	const out: Segment[] = [];
+	/** the entries open, outermost first, each with its owners up to itself */
+	let open: { node: EntryNode; owners: readonly TextNode[] }[] = [];
+	const close = (keep: number) => {
+		for (const e of open.slice(keep).reverse())
+			out.push({ text: entry.close, owners: e.owners });
+		open = open.slice(0, keep);
+	};
+	for (const p of parts) {
+		const chain = p.owners.flatMap((n, i) =>
+			i >= depth && n.k === "entry"
+				? [{ node: n, owners: p.owners.slice(0, i + 1) }]
+				: [],
+		);
+		let same = 0;
+		while (
+			same < open.length &&
+			same < chain.length &&
+			open[same]!.node === chain[same]!.node
+		)
+			same++;
+		close(same);
+		for (const e of chain.slice(same)) {
+			const { open: mark } = entry;
+			out.push({
+				text: typeof mark === "string" ? mark : mark(e.node),
+				owners: e.owners,
+			});
+			open.push(e);
+		}
+		out.push(p);
+	}
+	close(0);
+	return out;
 }
 
 /** The characters of `parts` that `keep` says, with their owners. */
