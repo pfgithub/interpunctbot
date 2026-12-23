@@ -1,11 +1,14 @@
 // `/quickrank` opens a private panel of the server's ranks.
 //
-// Each rank is a card: its role, the names typed after /rank, its emoji, its time and the
-// ranks it also gives, with an Edit button; a line under it says when inter·punct can't
-// give the role. "Add a rank" and Edit open the same page: the role, an emoji menu (the
-// server's own emojis, or "Type an emoji…" for any), a time menu (or Custom… to type one),
-// an "also gives" role menu and a form for the names. Under them the rank reads as a
-// sentence. Delete this rank deletes it at once, and the list then offers Undo. Who may
+// Each rank is a card (the framework's card list, 5 to a page, with a menu that jumps to a
+// rank past one page): its role, the names typed after /rank, its emoji, its time and the
+// ranks it also gives, with an Edit button; the card turns orange and says so when
+// inter·punct can't give the role. "Add a rank" and Edit open the same page: the role, an
+// emoji menu (the server's own emojis, or "Type an emoji…" for any), a time menu (or
+// Custom… to type one), an "also gives" role menu and a form for the names. Under them the
+// rank reads as a sentence. Choosing a role that is a rank already in Add opens that rank's
+// page. "Add many ranks at once" is on the empty panel beside Add a rank, and on the new
+// rank's page. Delete this rank deletes it at once, and the list then offers Undo. Who may
 // give ranks is a role menu on the panel itself.
 //
 // Giving a rank is in give.ts (Apps → Give rank on the member's message or the member) and
@@ -33,11 +36,14 @@ import {
 	typeEmojiOption,
 	MAX_MENU_EMOJIS,
 	areaHeading,
-	settingsBackRow,
 	type SettingsArea,
 	ACCENT,
 	button,
 	canManageRole,
+	cardList,
+	jumpPage,
+	type ItemCard,
+	slashMention,
 	command,
 	type Command,
 	container,
@@ -54,7 +60,6 @@ import {
 	row,
 	section,
 	select,
-	separator,
 	textBlock,
 	textInput,
 	type Update,
@@ -138,6 +143,8 @@ const LIST_OPTIONAL = {
 	unlisted: number,
 	/** the rank Delete this rank just deleted: the list offers Undo */
 	deleted: RANK,
+	/** the list's page, counting from 1 (kept while a rank's page is open) */
+	page: number,
 };
 /** a rank's page */
 const RANK_PAGE = object({ ...LIST_FIELDS, draft: DRAFT }, LIST_OPTIONAL);
@@ -172,7 +179,10 @@ type Msg =
 	| { t: "custom" }
 	| { t: "emoji" }
 	| { t: "restore" }
-	| { t: "many" };
+	| { t: "many" }
+	| { t: "page"; to: number }
+	/** the jump menu: the chosen value is its first item's index (cardList) */
+	| { t: "jump"; value?: string };
 
 const TIMES = [5, 10, 15, 20, 30, 60].map((m) => m * MINUTE);
 
@@ -242,7 +252,11 @@ const keptWith = (t: Catalog, problems: readonly Text[]) =>
 
 // ---------------------------------------------------------------- the list
 
-function card(ctx: GuildCtx, r: Rank) {
+/**
+ * A rank's card: its role and the ways to give it, what else it gives, and what keeps
+ * inter·punct from giving it (the card is then orange), with Edit.
+ */
+function card(ctx: GuildCtx, r: Rank): ItemCard<Msg> {
 	const t = ctx.t.quickrank.panel;
 	const ways = [
 		...(r.emoji ? [emojiText(ctx, r.emoji)] : []),
@@ -254,75 +268,111 @@ function card(ctx: GuildCtx, r: Rank) {
 		...(r.gives.length ? [t.cardGives(roleList(ctx.t, r.gives))] : []),
 	];
 	const trouble = rankProblem(ctx, r);
+	// the problem beside Edit, in the section: a card is then 4 parts, so 5 fit a page
+	return {
+		text: [joinText(lines, "\n"), ...(trouble ? [trouble] : [])],
+		state: trouble ? "warning" : "on",
+		accessory: button({ label: t.edit, on: { t: "edit", role: r.role } }),
+	};
+}
+
+/** A rank in the jump menu: its role's name. */
+const rankLabel = (ctx: GuildCtx, r: Rank) =>
+	userPlain(
+		ctx.guilds.role(ctx.guild.id, r.role)?.name ??
+			plainOf(ctx.t.quickrank.give.deletedRole),
+	);
+
+/** "Add many ranks at once": a role menu, each role chosen becomes a rank. */
+function addManyPart(t: Catalog) {
+	const said = t.quickrank.panel;
 	return [
-		section<Msg>(
-			[joinText(lines, "\n")],
-			button({ label: t.edit, on: { t: "edit", role: r.role } }),
+		textBlock(said.addMany),
+		row<Msg>(
+			roleSelect<Msg>({
+				placeholder: said.chooseRoles,
+				min: 1,
+				max: 25,
+				on: { t: "many" },
+			}),
 		),
-		...(trouble ? [textBlock(trouble)] : []),
 	];
+}
+
+/** Who can give ranks: a role menu, and how ranks are given. */
+function whoPart(state: State, t: Catalog) {
+	const said = t.quickrank.panel;
+	return container<Msg>({}, [
+		textBlock(said.whoCanRank),
+		row<Msg>(
+			roleSelect<Msg>({
+				placeholder: said.onlyManageRoles,
+				min: 0,
+				max: MAX_MANAGER_ROLES,
+				defaults: managerRolesOf(state),
+				on: { t: "manager" },
+			}),
+		),
+		textBlock(said.howToGive(slashMention("rank"))),
+	]);
 }
 
 function renderList(state: State, ctx: GuildCtx) {
 	const t = ctx.t.quickrank.panel;
 	const n = state.ranks.length;
-	const broken = state.ranks.some((r) => rankProblem(ctx, r));
+	const back = button<Msg>({
+		label: ctx.t.framework.allSettings,
+		on: { t: "settings" },
+	});
+	const add = button<Msg>({
+		label: t.addRank,
+		emoji: "➕",
+		style: "primary",
+		on: { t: "new" },
+	});
+	const undo = state.deleted
+		? [
+				section<Msg>(
+					[t.deleted(roleMention(state.deleted.role))],
+					button({
+						label: t.undo,
+						emoji: "↩️",
+						on: { t: "restore" },
+					}),
+				),
+			]
+		: [];
+	if (!n)
+		// the empty panel starts the setup: one rank, or many at once
+		return layout<Msg>([
+			row<Msg>(back),
+			areaHeading(ctx.t, quickrankArea, t.count(0)),
+			...undo,
+			container<Msg>({}, [
+				textBlock(t.empty),
+				row<Msg>(add),
+				...addManyPart(ctx.t),
+			]),
+			whoPart(state, ctx.t),
+		]);
+	const list = cardList<Rank, Msg>(ctx.t, {
+		items: state.ranks,
+		page: state.page ?? 1,
+		card: (r) => card(ctx, r),
+		pageTo: (to) => ({ t: "page", to }),
+		jump: {
+			placeholder: t.jump,
+			label: (r) => rankLabel(ctx, r),
+			on: { t: "jump" },
+		},
+		empty: { things: t.ranksWord },
+	});
 	return layout<Msg>([
-		settingsBackRow<Msg>(ctx.t, { t: "settings" }),
-		container<Msg>(
-			{ accent: broken ? ACCENT.warning : n ? ACCENT.on : undefined },
-			[
-				areaHeading(ctx.t, quickrankArea, t.count(n)),
-				...(n
-					? state.ranks.flatMap((r) => card(ctx, r))
-					: [textBlock(t.empty)]),
-			],
-		),
-		...(state.deleted
-			? [
-					section<Msg>(
-						[t.deleted(roleMention(state.deleted.role))],
-						button({
-							label: t.undo,
-							emoji: "↩️",
-							on: { t: "restore" },
-						}),
-					),
-				]
-			: []),
-		container<Msg>({}, [
-			textBlock(t.whoCanRank),
-			row<Msg>(
-				roleSelect<Msg>({
-					placeholder: t.onlyManageRoles,
-					min: 0,
-					max: MAX_MANAGER_ROLES,
-					defaults: managerRolesOf(state),
-					on: { t: "manager" },
-				}),
-			),
-			separator(),
-			textBlock(t.howToGive),
-		]),
-		row<Msg>(
-			button({
-				label: t.addRank,
-				emoji: "➕",
-				style: "primary",
-				on: { t: "new" },
-			}),
-		),
-		container<Msg>({}, [
-			textBlock(t.addMany),
-			row<Msg>(
-				roleSelect<Msg>({
-					placeholder: t.chooseRoles,
-					min: 1,
-					max: 25,
-					on: { t: "many" },
-				}),
-			),
-		]),
+		row<Msg>(back, add),
+		areaHeading(ctx.t, quickrankArea, t.count(n)),
+		...list.blocks,
+		...undo,
+		whoPart(state, ctx.t),
 	]);
 }
 
@@ -343,6 +393,7 @@ function sentence(ctx: GuildCtx, d: Draft): Text {
 		...(d.names.length
 			? [
 					said.withRank(
+						slashMention("rank"),
 						textList(
 							t,
 							d.names.map((n) => code(n)),
@@ -469,6 +520,7 @@ function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
 	const changes = editing(d);
 	const trouble = d.role ? rankProblem(ctx, d) : undefined;
 	const typed = typedProblems(ctx.t, state.ranks, d).length > 0;
+	const names = namesProblems(ctx.t, state.ranks, d);
 	return layout<Msg>([
 		row<Msg>(
 			button({ label: said.cancel, on: { t: "cancel" } }),
@@ -492,12 +544,25 @@ function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
 			...emojiPart(ctx, d, state),
 			...timePart(ctx.t, d),
 			section<Msg>(
-				[said.names(d.names.map((n) => code(n)))],
+				[
+					said.names(
+						d.names.map((n) => code(n)),
+						slashMention("rank"),
+					),
+				],
 				button({ label: said.change, on: { t: "names" } }),
 			),
-			...namesProblems(ctx.t, state.ranks, d).map((p) =>
-				textBlock(said.problem(p)),
-			),
+			// one block for them all, however many names have a problem
+			...(names.length
+				? [
+						textBlock(
+							joinText(
+								names.map((p) => said.problem(p)),
+								"\n",
+							),
+						),
+					]
+				: []),
 		]),
 		container<Msg>(
 			{
@@ -522,6 +587,10 @@ function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
 				on: { t: "save" },
 			}),
 		),
+		// a new rank's page offers many at once too
+		...(changes === undefined
+			? [container<Msg>({}, addManyPart(ctx.t))]
+			: []),
 	]);
 }
 
@@ -585,7 +654,7 @@ function customForm(t: Catalog, d: Draft) {
 
 async function loadPanelState(
 	ctx: GuildCtx,
-	more: { draft?: Draft; deleted?: Rank } = {},
+	more: { draft?: Draft; deleted?: Rank; page?: number } = {},
 ): Promise<State> {
 	const guildId = ctx.guild.id;
 	const config = await loadQuickrankConfig(guildId);
@@ -689,6 +758,8 @@ const TAG = {
 	many: "y",
 	emoji: "j",
 	restore: "u",
+	page: "p",
+	jump: "k",
 } as const;
 const PARTS: Part[] = ["role", "emoji", "time", "gives"];
 const PLAIN = [
@@ -703,13 +774,13 @@ const PLAIN = [
 ] as const;
 
 /** One of the draft's menus: its role, the roles it also gives, its emoji or its time. */
-function setPart(
+async function setPart(
 	ctx: GuildCtx,
 	state: State,
 	d: Draft,
 	part: Part,
 	v: string[],
-): Update<State, Msg> {
+): Promise<Update<State, Msg>> {
 	switch (part) {
 		case "role": {
 			const role = ctx.input?.roles()[0];
@@ -717,11 +788,16 @@ function setPart(
 			const no = whyNotRankable(ctx, role);
 			if (no) return { response: warning(no) };
 			if (role !== editing(d) && state.ranks.some((r) => r.role === role))
-				return {
-					response: warning(
-						ctx.t.quickrank.panel.rankAlready(roleMention(role)),
-					),
-				};
+				// a new rank's role that is a rank already: that rank's page instead
+				return isChange(d)
+					? {
+							response: warning(
+								ctx.t.quickrank.panel.rankAlready(
+									roleMention(role),
+								),
+							),
+						}
+					: await editRank(ctx, role, state.page);
 			return withDraft(state, d, {
 				role,
 				gives: d.gives.filter((g) => g !== role),
@@ -844,16 +920,17 @@ function setCustomTime(
 async function editRank(
 	ctx: GuildCtx,
 	role: RoleId,
+	page: number | undefined,
 ): Promise<Update<State, Msg>> {
-	const fresh = await loadPanelState(ctx);
+	const fresh = await loadPanelState(ctx, page ? { page } : {});
 	const r = fresh.ranks.find((x) => x.role === role);
 	if (!r)
 		return {
 			state: fresh,
 			response: deletedAlready(ctx.t, ctx.t.quickrank.panel.rankWord),
 		};
-	const page = { ...fresh, draft: { ...r, editing: r.role } };
-	return { state: page };
+	const draft = { ...r, editing: r.role };
+	return { state: { ...fresh, draft } };
 }
 
 /** Who can give ranks: sets the quickrank roles (none: only Manage Roles). */
@@ -881,6 +958,7 @@ async function setManagerRoles(
 async function deleteRank(
 	ctx: GuildCtx,
 	role: RoleId,
+	page: number | undefined,
 ): Promise<Update<State, Msg>> {
 	const deleted = await updateQuickrankConfig(ctx.guild.id, (config) => {
 		const rank = ranksOf(ctx.guilds, ctx.guild.id, config).find(
@@ -890,7 +968,10 @@ async function deleteRank(
 		return rank;
 	});
 	return {
-		state: await loadPanelState(ctx, deleted ? { deleted } : {}),
+		state: await loadPanelState(ctx, {
+			...(deleted ? { deleted } : {}),
+			...(page ? { page } : {}),
+		}),
 	};
 }
 
@@ -932,7 +1013,11 @@ async function restoreRank(
  * Saves the draft as a rank (replacing the one it edits), unless what was typed has a
  * problem: then the page is drawn again with the ranks as stored now, and the answer names it.
  */
-async function saveDraft(ctx: GuildCtx, d: Draft): Promise<Update<State, Msg>> {
+async function saveDraft(
+	ctx: GuildCtx,
+	d: Draft,
+	page: number | undefined,
+): Promise<Update<State, Msg>> {
 	for (const id of [d.role, ...d.gives]) {
 		const no = whyNotRankable(ctx, id);
 		if (no) return { response: warning(no) };
@@ -948,7 +1033,7 @@ async function saveDraft(ctx: GuildCtx, d: Draft): Promise<Update<State, Msg>> {
 	await updateQuickrankConfig(ctx.guild.id, (config) =>
 		saveRank(config, rank, editing(d)),
 	);
-	return { state: await loadPanelState(ctx) };
+	return { state: await loadPanelState(ctx, page ? { page } : {}) };
 }
 
 export const quickrankPanel = element<State, Msg, InServer>({
@@ -964,6 +1049,11 @@ export const quickrankPanel = element<State, Msg, InServer>({
 				return [TAG[msg.t], msg.role];
 			case "set":
 				return [TAG.set, msg.part];
+			case "page":
+				return [TAG.page, String(msg.to)];
+			case "jump":
+				// the chosen value comes after it
+				return [TAG.jump];
 			default:
 				// a select's choices (manager, many) come after its parts
 				return [TAG[msg.t]];
@@ -976,6 +1066,14 @@ export const quickrankPanel = element<State, Msg, InServer>({
 				return { t: "manager" };
 			case TAG.many:
 				return { t: "many" };
+			case TAG.page:
+				return a && /^\d+$/.test(a)
+					? { t: "page", to: Number(a) }
+					: undefined;
+			case TAG.jump:
+				return a === undefined
+					? { t: "jump" }
+					: { t: "jump", value: a };
 			// a select's choices come after its parts
 			case TAG.set: {
 				const p = PARTS.find((x) => x === a);
@@ -1008,14 +1106,26 @@ export const quickrankPanel = element<State, Msg, InServer>({
 				return {
 					state: await loadPanelState(ctx, {
 						draft: { role: NO_ROLE, names: [], gives: [] },
+						...(state.page ? { page: state.page } : {}),
 					}),
 				};
 			case "edit":
-				return await editRank(ctx, msg.role);
+				return await editRank(ctx, msg.role, state.page);
 			case "cancel":
-				return { state: await loadPanelState(ctx) };
+				return {
+					state: await loadPanelState(
+						ctx,
+						state.page ? { page: state.page } : {},
+					),
+				};
 			case "delete":
-				return await deleteRank(ctx, msg.role);
+				return await deleteRank(ctx, msg.role, state.page);
+			case "page":
+				return { state: { ...state, page: msg.to } };
+			case "jump": {
+				const page = jumpPage(msg.value);
+				return page ? { state: { ...state, page } } : {};
+			}
 			case "restore":
 				return state.deleted
 					? await restoreRank(ctx, state.deleted)
@@ -1023,7 +1133,9 @@ export const quickrankPanel = element<State, Msg, InServer>({
 			case "manager":
 				return await setManagerRoles(ctx, ctx.input?.roles() ?? []);
 			case "set":
-				return d ? setPart(ctx, state, d, msg.part, msg.values) : {};
+				return d
+					? await setPart(ctx, state, d, msg.part, msg.values)
+					: {};
 			case "names":
 				return d ? setNames(ctx, state, d) : {};
 			case "custom":
@@ -1031,7 +1143,7 @@ export const quickrankPanel = element<State, Msg, InServer>({
 			case "emoji":
 				return d ? setTypedEmoji(ctx, state, d) : {};
 			case "save":
-				return d?.role ? await saveDraft(ctx, d) : {};
+				return d?.role ? await saveDraft(ctx, d, state.page) : {};
 		}
 	},
 });

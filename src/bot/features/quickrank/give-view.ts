@@ -15,6 +15,7 @@ import {
 	modal,
 	row,
 	select,
+	slashMention,
 	textBlock,
 	textInput,
 	treeText,
@@ -187,10 +188,11 @@ export function renderGive(s: State, ctx: Pick<Ctx, "t">) {
 	}
 	const notes = [
 		...(s.ranks.length > MAX_IN_SELECTS
-			? [t.onlyFirst(MAX_IN_SELECTS)]
+			? [t.onlyFirst(MAX_IN_SELECTS, slashMention("rank"))]
 			: []),
 		...s.also.map(stored),
-		...(s.ranks.some((r) => r.has) ? [t.greyedOut] : []),
+		// the menus say it in each option instead
+		...(buttons && s.ranks.some((r) => r.has) ? [t.greyedOut] : []),
 	];
 	return layout<Msg>([
 		container<Msg>({}, [

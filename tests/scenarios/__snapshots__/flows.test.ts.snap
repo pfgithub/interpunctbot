@@ -856,17 +856,13 @@ inter·punct (only admin, edited, admin used /quickrank):
   -# Also gives @SUB-20
   @SUB-20 · under 20 minutes
   **Who can give ranks**
-  -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
-  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or \`/rank\`.
-  **Add many ranks at once**
-  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
-  [‹ All settings]
+  -# Members with Manage Roles can give the ranks below their highest role. Members with one of these roles can give every rank.
+  -# To give a rank, react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or use /rank.
+  [‹ All settings] [➕ Add a rank]
   [Edit]
   [Edit]
   [Edit]
   ⟨select: Only members with Manage Roles⟩
-  [➕ Add a rank]
-  ⟨select: Choose roles⟩
 
 #submissions
 runner:
@@ -888,16 +884,12 @@ inter·punct (only admin, edited, admin used /quickrank):
   @SUB-10 · :sub10: · \`SUB-10\`
   @SUB-15 · :sub15: · \`SUB-15\`
   **Who can give ranks**
-  -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
-  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or \`/rank\`.
-  **Add many ranks at once**
-  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
-  [‹ All settings]
+  -# Members with Manage Roles can give the ranks below their highest role. Members with one of these roles can give every rank.
+  -# To give a rank, react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or use /rank.
+  [‹ All settings] [➕ Add a rank]
   [Edit]
   [Edit]
   ⟨select: Only members with Manage Roles⟩
-  [➕ Add a rank]
-  ⟨select: Choose roles⟩
 
 #submissions
 runner:
