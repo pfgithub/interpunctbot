@@ -1,9 +1,11 @@
 // Help in Discord: one private message you move around in. It opens on the categories
-// (catalog.ts); a category lists its topics with their command, what each is for and, for
+// (catalog.ts); a category lists its topics with their commands, what each is for and, for
 // staff, where it stands on this server; Details turns the message into that topic's page:
-// its short part (the docs page), an Open button for the settings it's about, and a link
-// to the rest on the website. Back goes up a level, the menu jumps to any topic, and Share
-// posts the page in the channel for everyone. Topics a member can't use are left out.
+// its short part (the docs page) with each `###` part closed under its heading, Details
+// beside the lines that link to another page, an Open button for the settings it's about,
+// and a link to the rest on the website. Back goes up a level, the menu jumps to any topic,
+// and Share posts the page in the channel for everyone. Topics a member can't use are left
+// out. Help for what has no page opens on the categories, under the closest pages.
 //
 // The website shows the same topic pages, drawn as Discord draws them
 // (tests/scenarios/help-site.test.ts records them), so a page is written once for both.
@@ -11,6 +13,15 @@
 import {
 	areaButton,
 	arg,
+	callsIn,
+	collapsible,
+	docsCall,
+	gallery,
+	mostThatFit,
+	MAX_COLLAPSIBLE_ITEMS,
+	MAX_COLLAPSIBLE_TEXT,
+	MAX_GALLERY_ITEMS,
+	type ItemBlock,
 	HELP_PAGE_PREFIX,
 	inactive,
 	route,
@@ -18,7 +29,6 @@ import {
 	callOf,
 	code,
 	command,
-	fail,
 	loadCommandPrefix,
 	type Command,
 	container,
@@ -63,6 +73,7 @@ import {
 	type HelpTopic,
 } from "./catalog";
 import { markdownOf } from "../../framework";
+import { markdownToPlain } from "../../../lib/discord-markdown";
 
 /**
  * Where the panel is. Stored in the panel's state and carried by its buttons as one string
@@ -111,13 +122,13 @@ type Page =
 			hidden: number;
 			/** the help command as the reader uses it; pages stored before it show /help */
 			help?: Stored;
+			/** what was asked when help has no page for it, and the pages closest to it */
+			missing?: { asked: Stored; closest: Line[] };
 	  }
 	| {
 			k: "category";
 			id: string;
 			lines: Line[];
-			/** the settings areas of its topics, by id */
-			areas: string[];
 			hidden: number;
 	  }
 	| {
@@ -131,7 +142,20 @@ type Page =
 			area?: string;
 			/** on the website: its address, and whether there's more there than here */
 			site?: { url: string; more: boolean };
+			/** the lines of `body` that link to another page */
+			links?: Link[];
+			/** the lines of `body` that are a screenshot */
+			shots?: Shot[];
 	  };
+
+/**
+ * A link to another page in a page's body, as the body's markdown shows it: a line that is
+ * the link (`whole`: a page's or a command's summary) or a line with it in a sentence.
+ */
+type Link = { md: string; path: string; whole: boolean };
+
+/** A screenshot in a page's body: its line's markdown, its address and its alt text. */
+type Shot = { md: string; url: string; alt?: string };
 
 type State = {
 	/** who asked: a text command's help is public, and someone else's press opens their own */
@@ -229,7 +253,7 @@ async function pageAt(ctx: Ctx, at: string): Promise<Page | undefined> {
 }
 
 /** The categories with something this member can use, and how many topics are hidden. */
-async function homePage(ctx: Ctx): Promise<Page> {
+async function homePage(ctx: Ctx): Promise<PageOf<"home">> {
 	let hidden = 0;
 	const categories: string[] = [];
 	for (const c of HELP_CATEGORIES) {
@@ -246,24 +270,34 @@ async function categoryPage(ctx: Ctx, c: HelpCategory): Promise<Page> {
 	const { shown, hidden } = await visibleTopics(ctx, c);
 	const manage = await canManage(ctx);
 	const lines: Line[] = [];
-	const areas: string[] = [];
 	for (const t of shown) {
-		const page = ctx.docs.page(t.path);
-		if (!page) continue;
-		const area = areaOf(ctx, t.path);
-		if (area && manage && !areas.includes(area)) areas.push(area);
-		const state = await stateOf(ctx, area, manage);
-		lines.push({
-			path: t.path,
-			title: await titleOf(ctx, t.path),
-			summary: linesOf((await renderDocs(ctx, page.description)).node),
-			...(t.command !== undefined && {
-				command: slashMention(t.command).node,
-			}),
-			...(state !== undefined && { state }),
-		});
+		const state = await stateOf(ctx, areaOf(ctx, t.path), manage);
+		const line = await lineOf(ctx, t.path, t);
+		if (line)
+			lines.push({ ...line, ...(state !== undefined && { state }) });
 	}
-	return { k: "category", id: c.id, lines, areas, hidden };
+	return { k: "category", id: c.id, lines, hidden };
+}
+
+/** A page as a list shows it: its title, its commands and its summary. */
+async function lineOf(
+	ctx: Ctx,
+	path: string,
+	topic = topicOf(path),
+): Promise<Line | undefined> {
+	const page = ctx.docs.page(path);
+	if (!page) return undefined;
+	const commands = [topic?.command ?? []].flat();
+	return {
+		path,
+		title: await titleOf(ctx, path),
+		summary: linesOf((await renderDocs(ctx, page.description)).node),
+		...(commands.length && {
+			command: commands
+				.map((c): Text => slashMention(c))
+				.reduce((all, c) => ctx.t.help.panel.nextCommand(all, c)).node,
+		}),
+	};
 }
 
 /** A docs page: its heading, its short part, its settings state and its website link. */
@@ -281,11 +315,14 @@ async function topicPage(ctx: Ctx, at: string): Promise<Page | undefined> {
 	const manage = await canManage(ctx);
 	const area = areaOf(ctx, at);
 	const state = await stateOf(ctx, area, manage);
+	const { links, shots } = await linksIn(ctx, docs);
 	return {
 		k: "page",
 		path: at,
 		head,
 		body,
+		...(links.length && { links }),
+		...(shots.length && { shots }),
 		...(state !== undefined && { state }),
 		...(area && manage && { area }),
 		...(!page.hidden && {
@@ -298,6 +335,46 @@ async function topicPage(ctx: Ctx, at: string): Promise<Page | undefined> {
 			},
 		}),
 	};
+}
+
+/**
+ * The links and screenshots in a page's docs text, each with its markdown as the page
+ * shows it, so its line can be found in the rendered page.
+ */
+async function linksIn(
+	ctx: Ctx,
+	docs: TextNode,
+): Promise<{ links: Link[]; shots: Shot[] }> {
+	const links: Link[] = [];
+	const shots: Shot[] = [];
+	const shownAs = async (call: TextNode) =>
+		markdownOf(await renderDocs(ctx, call));
+	for (const { fn, args } of callsIn(docs)) {
+		const [first = "", alt] = args;
+		// a value worked out by the code: its line can't be told
+		if (args.some((a) => a.includes("${…}"))) continue;
+		if (fn === "Screenshot") {
+			shots.push({
+				md: await shownAs(docsCall(fn, ...args)),
+				url: first,
+				...(alt !== undefined && { alt }),
+			});
+			continue;
+		}
+		const path =
+			fn === "CmdSummary"
+				? ctx.docs.commandPath(first.toLowerCase())
+				: fn === "LinkSummary" || fn === "LinkDocs"
+					? first
+					: undefined;
+		if (path === undefined || !ctx.docs.page(path)) continue;
+		links.push({
+			md: await shownAs(docsCall(fn, first)),
+			path,
+			whole: fn !== "LinkDocs",
+		});
+	}
+	return { links, shots };
 }
 
 async function jumpList(ctx: Ctx): Promise<State["jump"]> {
@@ -339,8 +416,16 @@ function content<M>(t: Catalog, s: State, nav?: Nav<M>): Block<M> {
 
 /** A button to the page at `at`. */
 type Go<M> = (label: Plain, at: string) => Button<M>;
-/** The panel's buttons: to another page, and to a settings area's page (by its id). */
-type Nav<M> = { go: Go<M>; open: (area: string) => Button<M> | undefined };
+/**
+ * The panel's buttons: to another page, and to a settings area's page (by its id);
+ * `links`: how many of a page's links get a Details button (the rest are text), so the
+ * page fits Discord's limits.
+ */
+type Nav<M> = {
+	go: Go<M>;
+	open: (area: string) => Button<M> | undefined;
+	links: number;
+};
 
 function blocksOf<M>(
 	t: Catalog,
@@ -349,7 +434,7 @@ function blocksOf<M>(
 ): InnerBlock<M>[] {
 	switch (p.k) {
 		case "home":
-			return homeBlocks(t, p, nav?.go);
+			return homeBlocks(t, p, nav);
 		case "category":
 			return categoryBlocks(t, p, nav);
 		case "page":
@@ -365,12 +450,44 @@ const goTo: Go<Msg> = (label, at) => button({ label, on: { t: "go", at } });
 const stateText = (state: Stored | undefined, shared: boolean) =>
 	state && !shared ? stored(state) : undefined;
 
+/** Pages as a list shows them, each with its Details button when there's `nav`. */
+function lineBlocks<M>(
+	t: Catalog,
+	lines: readonly Line[],
+	nav: Nav<M> | undefined,
+): InnerBlock<M>[] {
+	return lines.map((l) => {
+		const text = t.help.panel.topic(
+			stored(l.title),
+			l.command === undefined ? undefined : stored(l.command),
+			stored(l.summary),
+			stateText(l.state, !nav),
+		);
+		return nav
+			? section<M>(text, nav.go(t.help.panel.details, l.path))
+			: textBlock(text);
+	});
+}
+
 function homeBlocks<M>(
 	t: Catalog,
 	p: PageOf<"home">,
-	go: Go<M> | undefined,
+	nav: Nav<M> | undefined,
 ): InnerBlock<M>[] {
-	const blocks: InnerBlock<M>[] = [
+	const go = nav?.go;
+	const blocks: InnerBlock<M>[] = [];
+	if (p.missing) {
+		blocks.push(
+			textBlock(
+				p.missing.closest.length
+					? t.help.panel.notFoundClosest(stored(p.missing.asked))
+					: t.help.panel.notFound(stored(p.missing.asked)),
+			),
+			...lineBlocks(t, p.missing.closest, nav),
+			separator(),
+		);
+	}
+	blocks.push(
 		section<M>(
 			t.help.panel.home(
 				p.help === undefined ? code("/help") : stored(p.help),
@@ -378,7 +495,7 @@ function homeBlocks<M>(
 			link(t.help.panel.onWebsite, helpUrl()),
 		),
 		separator(),
-	];
+	);
 	for (const id of p.categories) {
 		const c = HELP_CATEGORIES.find((x) => x.id === id)!;
 		const text = t.help.panel.category(
@@ -402,9 +519,8 @@ function categoryBlocks<M>(
 	p: PageOf<"category">,
 	nav: Nav<M> | undefined,
 ): InnerBlock<M>[] {
-	const go = nav?.go;
 	const c = HELP_CATEGORIES.find((x) => x.id === p.id)!;
-	const blocks: InnerBlock<M>[] = [
+	return [
 		section<M>(
 			t.help.panel.categoryHeading(
 				c.icon,
@@ -414,24 +530,9 @@ function categoryBlocks<M>(
 			link(t.help.panel.onWebsite, helpUrl(categoryAnchor(c, t))),
 		),
 		separator(),
+		...lineBlocks(t, p.lines, nav),
+		...(p.hidden ? [textBlock(t.help.panel.hidden)] : []),
 	];
-	for (const l of p.lines) {
-		const text = t.help.panel.topic(
-			stored(l.title),
-			l.command === undefined ? undefined : stored(l.command),
-			stored(l.summary),
-			stateText(l.state, !go),
-		);
-		blocks.push(
-			go
-				? section<M>(text, go(t.help.panel.details, l.path))
-				: textBlock(text),
-		);
-	}
-	const open = p.areas.flatMap((a) => nav?.open(a) ?? []);
-	if (open.length) blocks.push(row<M>(...open.slice(0, 5)));
-	if (p.hidden) blocks.push(textBlock(t.help.panel.hidden));
-	return blocks;
 }
 
 function topicBlocks<M>(
@@ -439,8 +540,7 @@ function topicBlocks<M>(
 	p: PageOf<"page">,
 	nav: Nav<M> | undefined,
 ): InnerBlock<M>[] {
-	const go = nav?.go;
-	const head = t.help.panel.heading(stored(p.head), stateText(p.state, !go));
+	const head = t.help.panel.heading(stored(p.head), stateText(p.state, !nav));
 	const site =
 		p.site &&
 		link(
@@ -449,11 +549,177 @@ function topicBlocks<M>(
 		);
 	const blocks: InnerBlock<M>[] = [
 		site ? section<M>(head, site) : textBlock(head),
+		...bodyBlocks(t, p, nav),
 	];
-	if (p.body) blocks.push(textBlock(stored(p.body)));
 	const open = p.area === undefined ? undefined : nav?.open(p.area);
 	if (open) blocks.push(row<M>(open));
 	return blocks;
+}
+
+/** A `### ` heading line, and its words. */
+const HEADING = /^### (.+)$/;
+
+/**
+ * A page's body as Discord shows it: what comes before its first `### ` heading as it is,
+ * and each heading's part closed, under its heading (the website shows it all). A line that
+ * links to another page has a Details button beside it, and screenshots are pictures.
+ */
+function bodyBlocks<M>(
+	t: Catalog,
+	p: PageOf<"page">,
+	nav: Nav<M> | undefined,
+): InnerBlock<M>[] {
+	const node = stored(p.body).node;
+	const lines = markdownOf(treeText(linesOf(node))).split("\n");
+	const lineText = (from: number, to: number) =>
+		treeText(linesOf(node, from, to));
+	let links = nav?.links ?? 0;
+	/** the page a line links to, when it's one page and it gets a button */
+	const linkOf = (line: string): string | undefined => {
+		if (!nav || links <= 0) return undefined;
+		const paths = new Set(
+			(p.links ?? [])
+				.filter((l) => (l.whole ? line === l.md : line.includes(l.md)))
+				.map((l) => l.path),
+		);
+		return paths.size === 1 ? [...paths][0] : undefined;
+	};
+	const shotOf = (line: string) => p.shots?.find((x) => x.md === line);
+
+	/** lines `from` to `to` as blocks: text, links beside their button, pictures */
+	const part = (from: number, to: number): ItemBlock<M>[] => {
+		const out: ItemBlock<M>[] = [];
+		let run = from;
+		const flush = (end: number) => {
+			let a = run;
+			let b = end;
+			while (a < b && !lines[a]!.trim()) a++;
+			while (b > a && !lines[b - 1]!.trim()) b--;
+			if (a < b) out.push(textBlock(lineText(a, b)));
+		};
+		for (let i = from; i < to; i++) {
+			const line = lines[i]!;
+			const path = linkOf(line);
+			if (path !== undefined) {
+				flush(i);
+				links--;
+				out.push(
+					section<M>(
+						lineText(i, i + 1),
+						nav!.go(t.help.panel.details, path),
+					),
+				);
+				run = i + 1;
+				continue;
+			}
+			if (!shotOf(line)) continue;
+			flush(i);
+			// the screenshots that follow each other, blank lines between them, in one gallery
+			const media: Parameters<typeof gallery>[0] = [];
+			let j = i;
+			while (j < to && media.length < MAX_GALLERY_ITEMS) {
+				const shot = shotOf(lines[j]!);
+				if (shot)
+					media.push({
+						url: shot.url,
+						...(shot.alt !== undefined && {
+							description: new Plain({
+								k: "rendered",
+								node: linesOf(node, j, j + 1),
+								s: shot.alt,
+							}),
+						}),
+					});
+				else if (lines[j]!.trim()) break;
+				j++;
+			}
+			out.push(gallery(media));
+			i = j - 1;
+			run = j;
+		}
+		flush(to);
+		return out;
+	};
+
+	const starts = lines.flatMap((l, i) => (HEADING.test(l) ? [i] : []));
+	const blocks: InnerBlock<M>[] = part(0, starts[0] ?? lines.length);
+	const items = starts.flatMap((start, n) => {
+		const inside = part(start + 1, starts[n + 1] ?? lines.length);
+		if (!inside.length) return [];
+		const words = markdownToPlain(lines[start]!.replace(HEADING, "$1"));
+		return [
+			{
+				label: new Plain({
+					k: "cut",
+					max: MAX_COLLAPSIBLE_TEXT,
+					node: {
+						k: "rendered",
+						node: linesOf(node, start, start + 1),
+						s: words,
+					},
+				}),
+				blocks: inside,
+			},
+		];
+	});
+	for (let i = 0; i < items.length; i += MAX_COLLAPSIBLE_ITEMS)
+		blocks.push(
+			collapsible<M>(...items.slice(i, i + MAX_COLLAPSIBLE_ITEMS)),
+		);
+	return blocks;
+}
+
+/** How many Details buttons a page's links could have. */
+const linkCount = (p: Page) => (p.k === "page" ? (p.links?.length ?? 0) : 0);
+
+/**
+ * The jump menu's choices: Help home and every topic; past what a menu holds, Help home,
+ * the categories and the topics of the one the panel is in, so every topic is a choice or
+ * in a category that is.
+ */
+function jumpOptions(t: Catalog, s: State) {
+	const option = (title: Stored, value: string) => ({
+		// a title worked out when the page was opened
+		label:
+			typeof title === "string"
+				? userPlain(title.slice(0, MAX_SELECT_OPTION_TEXT))
+				: new Plain({
+						k: "cut",
+						max: MAX_SELECT_OPTION_TEXT,
+						mark: "",
+						node: title,
+					}),
+		value,
+		default: value === s.at,
+	});
+	const home = {
+		label: t.help.panel.helpHome,
+		value: HOME,
+		default: s.at === HOME,
+	};
+	if (s.jump.length < MAX_SELECT_OPTIONS)
+		return [home, ...s.jump.map((j) => option(j.title, j.path))];
+	const here = placeOf(s.at);
+	const current =
+		here.kind === "category"
+			? HELP_CATEGORIES.find((c) => c.id === here.id)
+			: here.kind === "page"
+				? categoryOf(here.path)
+				: undefined;
+	const categories = HELP_CATEGORIES.filter((c) =>
+		s.jump.some((j) => categoryOf(j.path) === c),
+	).map((c) => {
+		const at = atOf({ kind: "category", id: c.id });
+		return {
+			label: t.help.panel.jumpCategory(c.icon, localize(c.name, t)),
+			value: at,
+			default: at === s.at,
+		};
+	});
+	const topics = s.jump
+		.filter((j) => current && categoryOf(j.path) === current)
+		.map((j) => option(j.title, j.path));
+	return [home, ...categories, ...topics].slice(0, MAX_SELECT_OPTIONS);
 }
 
 function render(s: State, ctx: Ctx): Layout<Msg> {
@@ -462,62 +728,38 @@ function render(s: State, ctx: Ctx): Layout<Msg> {
 		const area = ctx.features.settingsArea(id);
 		return area && areaButton(area, ctx.t);
 	};
-	return layout<Msg>([
-		content(ctx.t, s, { go: goTo, open }),
-		row<Msg>(
-			select<Msg>({
-				placeholder: ctx.t.help.panel.jump,
-				options: [
-					{
-						label: ctx.t.help.panel.helpHome,
-						value: HOME,
-						default: s.at === HOME,
-					},
-					// as many topics as fit after Help home
-					...s.jump.slice(0, MAX_SELECT_OPTIONS - 1).map((j) => ({
-						// a title worked out when the page was opened
-						label:
-							typeof j.title === "string"
-								? userPlain(
-										j.title.slice(
-											0,
-											MAX_SELECT_OPTION_TEXT,
-										),
-									)
-								: new Plain({
-										k: "cut",
-										max: MAX_SELECT_OPTION_TEXT,
-										mark: "",
-										node: j.title,
-									}),
-						value: j.path,
-						default: j.path === s.at,
-					})),
-				],
-				on: { t: "jump", values: [] },
-			}),
-		),
-		row<Msg>(
-			...(up
-				? [
-						button<Msg>({
-							label: ctx.t.help.panel.back,
-							on: { t: "go", at: up },
-						}),
-					]
-				: []),
-			button<Msg>({
-				label: ctx.t.help.panel.share,
-				emoji: "📣",
-				on: { t: "share" },
-			}),
-		),
-	]);
+	const build = (links: number) =>
+		layout<Msg>([
+			content(ctx.t, s, { go: goTo, open, links }),
+			row<Msg>(
+				select<Msg>({
+					placeholder: ctx.t.help.panel.jump,
+					options: jumpOptions(ctx.t, s),
+					on: { t: "jump", values: [] },
+				}),
+			),
+			row<Msg>(
+				...(up
+					? [
+							button<Msg>({
+								label: ctx.t.help.panel.back,
+								on: { t: "go", at: up },
+							}),
+						]
+					: []),
+				button<Msg>({
+					label: ctx.t.help.panel.share,
+					emoji: "📣",
+					on: { t: "share" },
+				}),
+			),
+		]);
+	return build(mostThatFit(linkCount(s.page), build));
 }
 
 /** The page as Share posts it: no buttons that move, and who shared it. */
-function sharedLayout(t: Catalog, s: State, by: Text): Layout {
-	return layout([content(t, s), textBlock(t.help.panel.shared(by))]);
+function sharedLayout(t: Catalog, s: State, by: Text, help: Text): Layout {
+	return layout([content(t, s), textBlock(t.help.panel.shared(by, help))]);
 }
 
 const TAG = { go: "g", jump: "j", share: "s" } as const;
@@ -545,6 +787,7 @@ export const helpPanel: Element<State, Msg> = element({
 						ctx.t,
 						state,
 						mention({ user: ctx.user.id, ping: false }),
+						slashMention("help"),
 					),
 					{ visibility: "public" },
 				),
@@ -562,6 +805,46 @@ export const helpPanel: Element<State, Msg> = element({
 		return { state: next };
 	},
 });
+
+/** How many pages help suggests for what it has no page for. */
+const CLOSEST = 3;
+/** How much of what was asked help repeats. */
+const MAX_ASKED = 50;
+
+/**
+ * Help for what has no page: the home page, under a line saying so and the pages closest
+ * to what was asked (the help index's best matches, else the command closest to it).
+ */
+async function notFound(
+	ctx: Ctx,
+	typed: string,
+	asked: string,
+): Promise<Response> {
+	const home = await homePage(ctx);
+	const closest: Line[] = [];
+	const paths = ctx.docs.search(asked).map((e) => e.path);
+	const meant = ctx.docs.closestCommand(asked.split(" ")[0] ?? "");
+	const meantPath =
+		meant === undefined ? undefined : ctx.docs.commandPath(meant);
+	if (!paths.length && meantPath !== undefined) paths.push(meantPath);
+	for (const path of paths) {
+		if (closest.length >= CLOSEST) break;
+		const topic = topicOf(path);
+		if (topic && !(await canUse(ctx, topic))) continue;
+		const line = await lineOf(ctx, path);
+		if (line) closest.push(line);
+	}
+	const shown = code(
+		typed.length > MAX_ASKED ? typed.slice(0, MAX_ASKED) + "…" : typed,
+	).node;
+	const state: State = {
+		by: ctx.user.id,
+		at: HOME,
+		page: { ...home, missing: { asked: shown, closest } },
+		jump: await jumpList(ctx),
+	};
+	return helpPanel.create(ctx, state, { visibility: "private" });
+}
 
 /** /help's answer: the page at `at` ("home", or a docs path), in a new private message. */
 export async function openHelp(ctx: Ctx, at: string): Promise<Response> {
@@ -584,8 +867,6 @@ export const helpPageButton = route({
 		return helpPanel.create(ctx, state, { visibility: "private" });
 	},
 });
-
-const NOT_FOUND = "/errors/help-path-not-found";
 
 /**
  * What was asked, as help looks it up: a command as it's typed, `/purge`, `ip!purge` or
@@ -660,14 +941,7 @@ export const helpCommand: Command = command({
 							.find((e) => e.title.toLowerCase() === words.at(-1))
 					: undefined;
 			if (found) return await openHelp(ctx, found.path);
-			const page = ctx.docs.page(NOT_FOUND);
-			if (!page) throw new Error("no docs page " + NOT_FOUND);
-			return fail(
-				ctx.t.help.panel.notFound(
-					await renderDocs(ctx, page.description),
-					userMarkdown(docsUrl(NOT_FOUND)),
-				),
-			);
+			return await notFound(ctx, typed, asked);
 		}
 		return await openHelp(ctx, path);
 	},

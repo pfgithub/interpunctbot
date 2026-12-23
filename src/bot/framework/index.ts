@@ -81,7 +81,7 @@ export {
 	HELP_PAGE_PREFIX,
 	renderDocs,
 } from "./docs/command-docs";
-export { commandsNamed } from "./docs/text";
+export { callsIn, commandsNamed, docsCall } from "./docs/text";
 export type { TextNode } from "./text-tree";
 export {
 	code,
@@ -317,8 +317,11 @@ export {
 	tooLongToPost,
 } from "./fill-member";
 export {
+	MAX_COLLAPSIBLE_ITEMS,
+	MAX_COLLAPSIBLE_TEXT,
 	MAX_CONTENT,
 	MAX_EMBEDS,
+	MAX_GALLERY_ITEMS,
 	MAX_MODAL_TEXT,
 	MAX_ROW_BUTTONS,
 	MAX_SELECT_OPTIONS,

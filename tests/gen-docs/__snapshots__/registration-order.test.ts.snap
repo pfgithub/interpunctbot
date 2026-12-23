@@ -102,6 +102,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/arg/user",
     "/arg/user/not-found",
     "/arg/word",
+    "/arg/word/invalid",
     "/arg/word/not-found",
     "/errors/help-path-not-found",
     "/errors/ourperms/manage-roles",

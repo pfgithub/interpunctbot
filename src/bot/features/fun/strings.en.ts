@@ -381,7 +381,7 @@ In the slash form, the options are suggested as you type them.
 The reminder is a DM with your message, when and where you set it, and a link back. For a day after it comes, its buttons snooze it for 10 minutes, an hour or a day. Reminders a minute or more ahead survive restarts. A reminder that comes due while {Interpunct} is offline is sent late, with a note saying so.
 
 ### Common problems
-- "Usage: …remindme <time> [message]" (text form) or "error in argument [missing number]" (slash) → Give the time as a number and a unit, like 1h 10m.
+- "This needs a length of time" → Give the time as a number and a unit, like 1h 10m.
 - No DM arrived → Allow DMs from server members in a server you share with {Interpunct}.`,
 		examples: ["remindme 1d stretch"],
 		when: "How long from now, like 10m, 2h or 1d 12h",
@@ -506,33 +506,33 @@ Right-click (or tap and hold) a message, then Apps: **Edit message** edits one o
 			short: `## Making a cube in blender
 Making cubes in blender is easy and fun!
 
-{Screenshot|https://i.imgur.com/HXoUOPN.png}
+{Screenshot|https://i.imgur.com/HXoUOPN.png|A rendered white cube on a grey floor}
 
 Start by downloading and installing blender (any version above 2.8). Open blender and create a new project. Next, switch to the cycles renderer.
 
-{Screenshot|https://i.imgur.com/ukrXL1F.png}
+{Screenshot|https://i.imgur.com/ukrXL1F.png|Blender's Render Engine menu, with Cycles picked}
 
 Now it's time to modify your cube. Select your cube and navigate to the materials tab.
 
-{Screenshot|https://i.imgur.com/0qMb8cO.png}
+{Screenshot|https://i.imgur.com/0qMb8cO.png|The cube's material settings in the Material tab}
 
 Try changing around some of the settings. You will notice that nothing changes. This is because your cube is being rendered in solid mode. To view the real material, switch to rendered mode.
 
-{Screenshot|https://i.imgur.com/VLMgLkF.png}
+{Screenshot|https://i.imgur.com/VLMgLkF.png|The viewport shading buttons, with Rendered mode on}
 
 Now you can see the cube and material changes, but everything will be noisy. If you get tired of the noise, you can switch back to solid mode.
 
 It's time to make a floor. Click the add button and select mesh > cube to add another cube or plane.
 
-{Screenshot|https://i.imgur.com/bmkiRGL.png}
+{Screenshot|https://i.imgur.com/bmkiRGL.png|The Add menu, at Mesh, then Cube}
 
 Move and resize this cube into a floor using the tools on the side.
 
-{Screenshot|https://i.imgur.com/5ouoDNF.png}
+{Screenshot|https://i.imgur.com/5ouoDNF.png|A selected cube, with the move and scale tools on the side}
 
 Congratulations, you have completed the tutorial. All that is left now is to render your cube by pressing F12. To preview how it will look before rendering, press Numpad0.
 
-{Screenshot|https://i.imgur.com/KnYCPJW.png}
+{Screenshot|https://i.imgur.com/KnYCPJW.png|A rendered green cube on a purple floor}
 
 Looking a bit noisy? Enable denoise in the Layer Properties tab. Taking too long? Decrease the resolution in the Output Properties tab.`,
 		},

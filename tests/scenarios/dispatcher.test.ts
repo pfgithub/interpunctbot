@@ -327,14 +327,12 @@ describe("dispatcher", () => {
 				await unanswered(never.general, never.owner, "ip!notacommand"),
 			).toEqual([]);
 			const page = await run(never.general, never.member, "ip!channels");
-			expect(page.join("\n")).toContain(
-				"**Full Help**: <https://interpunct.info/help/channels?syntax=text>",
-			);
+			expect(page).toEqual(["[panel] ## Channels"]);
 		});
 	});
 
 	describe("a help page by its words", () => {
-		it("`ip!customcommands` (a docs page, not a command) shows the help page", async () => {
+		it("`ip!customcommands` (a docs page, not a command) opens the help panel at its page", async () => {
 			const s = await setup();
 			expect(
 				await run(s.general, s.member, "ip!customcommands"),

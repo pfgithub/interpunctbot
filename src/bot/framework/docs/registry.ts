@@ -282,6 +282,8 @@ export function helpPage(
 	if (docs.examples.length)
 		parts.push(
 			"\n\n",
+			words.examplesHeading.node,
+			"\n",
 			...docs.examples.flatMap((ex, i) => [
 				...(i ? ["\n"] : []),
 				docsCall("Example", ex),
@@ -311,14 +313,8 @@ export function errorDocsPage(
 	);
 	return {
 		path: docsPath,
-		body: docsSeq(
-			t.framework.docs.errorTitle.node,
-			"\n",
-			error.overview,
-			"\n\n",
-			error.detail,
-			moreInfo,
-		),
+		// titled by the error itself, as it's said
+		body: docsSeq("## ", error.overview, "\n", error.detail, moreInfo),
 		summaries: {
 			// the error as the bot says it: what someone who got it looks for
 			title: error.overview,

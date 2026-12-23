@@ -147,8 +147,8 @@ describe("security audit", () => {
 			const reply = await t.discord.waitForBotMessage(s.general, {
 				after: start,
 			});
-			expect(reply.body.content).toContain(
-				"That help page could not be found",
+			expect(textOf(reply.body)).toContain(
+				`There's no help page for \`${key}\``,
 			);
 		}
 	});
@@ -374,7 +374,7 @@ describe("security audit", () => {
 			    "customCommand": "<:warning:0> \`__proto__\` can't be a command's name. Choose another.
 			-# Kept as you typed it in </savedreplies:<id>>: it doesn't run until that's fixed with its **Edit**.",
 			    "duration": "<:error:0> That isn't a unit of time. Use s, m, h, d, w, mo or y, like 10m.",
-			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
+			    "help": "There's no help page for \`__proto__\`.",
 			    "list": "<:warning:0> \`__proto__\` can't be a command's name. Choose another.
 			-# Kept as you typed it in </savedreplies:<id>>: it doesn't run until that's fixed with its **Edit**.",
 			    "quickrankName": "<:warning:0> \`__proto__\` can't be a name. Choose another.
@@ -387,7 +387,7 @@ describe("security audit", () => {
 			    "customCommand": "<:warning:0> \`constructor\` can't be a command's name. Choose another.
 			-# Kept as you typed it in </savedreplies:<id>>: it doesn't run until that's fixed with its **Edit**.",
 			    "duration": "<:error:0> That isn't a unit of time. Use s, m, h, d, w, mo or y, like 10m.",
-			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
+			    "help": "There's no help page for \`constructor\`.",
 			    "list": "<:warning:0> \`constructor\` can't be a command's name. Choose another.
 			-# Kept as you typed it in </savedreplies:<id>>: it doesn't run until that's fixed with its **Edit**.",
 			    "quickrankName": "<:warning:0> \`constructor\` can't be a name. Choose another.
@@ -399,7 +399,7 @@ describe("security audit", () => {
 			    "command": "<:error:0> There's no command \`ip!hasOwnProperty\`. To see the commands, use </help:<id>>.",
 			    "customCommand": "(saved)",
 			    "duration": "<:error:0> That isn't a unit of time. Use s, m, h, d, w, mo or y, like 10m.",
-			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
+			    "help": "There's no help page for \`hasOwnProperty\`.",
 			    "list": "<:warning:0> There's already a command named \`hasownproperty\`: choose another name, or edit that one with </savedreplies:<id>>.
 			-# Kept as you typed it in </savedreplies:<id>>: it doesn't run until that's fixed with its **Edit**.",
 			    "quickrankName": "(saved)",
@@ -411,7 +411,7 @@ describe("security audit", () => {
 			    "customCommand": "<:warning:0> \`prototype\` can't be a command's name. Choose another.
 			-# Kept as you typed it in </savedreplies:<id>>: it doesn't run until that's fixed with its **Edit**.",
 			    "duration": "<:error:0> That isn't a unit of time. Use s, m, h, d, w, mo or y, like 10m.",
-			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
+			    "help": "There's no help page for \`prototype\`. These are the closest.",
 			    "list": "<:warning:0> \`prototype\` can't be a command's name. Choose another.
 			-# Kept as you typed it in </savedreplies:<id>>: it doesn't run until that's fixed with its **Edit**.",
 			    "quickrankName": "<:warning:0> \`prototype\` can't be a name. Choose another.
@@ -423,7 +423,7 @@ describe("security audit", () => {
 			    "command": "<:error:0> There's no command \`ip!toString\`. To see the commands, use </help:<id>>.",
 			    "customCommand": "(saved)",
 			    "duration": "<:error:0> That isn't a unit of time. Use s, m, h, d, w, mo or y, like 10m.",
-			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
+			    "help": "There's no help page for \`toString\`. These are the closest.",
 			    "list": "<:warning:0> There's already a command named \`tostring\`: choose another name, or edit that one with </savedreplies:<id>>.
 			-# Kept as you typed it in </savedreplies:<id>>: it doesn't run until that's fixed with its **Edit**.",
 			    "quickrankName": "(saved)",

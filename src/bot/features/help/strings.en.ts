@@ -86,10 +86,19 @@ export const en = defineCatalog({
 		helpHome: "Help home",
 		back: "‹ Back",
 		share: "Share",
-		shared: (by: Text) => md`-# Shared by ${by} from /help`,
-		/** the not-found page's summary, and its link */
-		notFound: (summary: Text, url: Text) =>
-			md`${summary}\n\n> More Info: <${url}>`,
+		/** under a shared page: who shared it, and the help command */
+		shared: (by: Text, help: Text) => md`-# Shared by ${by} with ${help}`,
+		/** a topic's commands, one after another */
+		nextCommand: (commands: Text, command: Text) =>
+			md`${commands} · ${command}`,
+		/** the jump menu's choice for a category, when the topics don't all fit */
+		jumpCategory: (icon: string, name: Plain): Plain =>
+			plain`${icon} ${name}`,
+		/** above the home page, when help has no page for what was asked */
+		notFound: (asked: Text) => md`There's no help page for ${asked}.`,
+		/** the same, with the closest pages under it */
+		notFoundClosest: (asked: Text) =>
+			md`There's no help page for ${asked}. These are the closest.`,
 	},
 	/** /help's docs */
 	command: {
@@ -97,7 +106,7 @@ export const en = defineCatalog({
 		description:
 			"Show help for a command or topic, or the list of topics. Give a command name, like `purge` or `slowmode`, or a topic, like `autodelete`. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.",
 		extendedDescription:
-			'### Common problems\n- "That help page could not be found" → Type the command without the prefix or slash: `help purge`, not `help /purge`.',
+			'### Common problems\n- "There\'s no help page for …" → Check the spelling, or pick one of the closest pages under it.',
 		examples: ["help purge"],
 		arg: "A command or topic, like purge or slowmode (leave empty for the list)",
 		/** a suggestion while typing: the page's title and summary */
@@ -111,9 +120,6 @@ export const en = defineCatalog({
 	},
 	/** text commands that aren't one (unknown-command.ts) */
 	unknown: {
-		/** a help page by its words, and its link on the website */
-		page: (body: Text, url: Text) =>
-			md`${body}\n\n**Full Help**: <${url}?syntax=text>`,
 		command: (typed: Text, help: Text) =>
 			md`There's no command ${typed}. To see the commands, use ${help}.`,
 		/** with the command closest to what was typed */
@@ -284,7 +290,7 @@ ${CONTACT}
 				"Role buttons, button panels, and every game moved to buttons",
 			body: `## 2021-05-30: buttons
 
-{Screenshot|https://i.imgur.com/2uXFcqX.png}
+{Screenshot|https://i.imgur.com/2uXFcqX.png|inter·punct's calculator, a message of buttons}
 
 Create buttons that give roles, and panels of buttons:
 {LinkSummary|/help/buttons}
@@ -392,9 +398,8 @@ See also {LinkDocs|/help/autodelete}, to delete messages automatically.`,
 			detail: "",
 		},
 		errorsHelpPathNotFound: {
-			overview:
-				"That help page could not be found. To see every topic, use {Command|help}.",
-			detail: "",
+			overview: "There's no help page with that name.",
+			detail: "To see every topic, use {Command|help}.",
 		},
 		about: {
 			title: "About inter·punct",
@@ -588,7 +593,8 @@ Some values are one of a few words, like \`enable\` or \`disable\`. The command'
 {LinkSummary|/arg/enum/not-found}`,
 		},
 		argEnumNotFound: {
-			overview: "Pick one of the options listed above.",
+			overview:
+				"That isn't one of the options here. The command's usage lists them.",
 			detail: "",
 		},
 		argWord: {
@@ -598,10 +604,16 @@ Some values are one of a few words, like \`enable\` or \`disable\`. The command'
 Some values are one word: everything up to the next space.
 
 ### Errors
-{LinkSummary|/arg/word/not-found}`,
+{LinkSummary|/arg/word/not-found}
+{LinkSummary|/arg/word/invalid}`,
 		},
 		argWordNotFound: {
-			overview: "This needs a word.",
+			overview: "This needs a value, written as one word with no spaces.",
+			detail: "",
+		},
+		argWordInvalid: {
+			overview:
+				"That isn't a value this command takes here. The command's page says what goes there.",
 			detail: "",
 		},
 	},

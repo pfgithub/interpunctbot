@@ -460,7 +460,8 @@ describe("text arguments", () => {
 			value: 12,
 			rest: "rest",
 		});
-		expect(page(text(leadingNumber, "abc"))).toBe("/arg/word/not-found");
+		// a word that's there but doesn't parse is the wrong value, not a missing one
+		expect(page(text(leadingNumber, "abc"))).toBe("/arg/word/invalid");
 		expect(page(text(leadingNumber, ""))).toBe("/arg/word/not-found");
 		const slash = (value: string) =>
 			leadingNumber.fromSlash(
@@ -469,7 +470,7 @@ describe("text arguments", () => {
 				scope,
 			);
 		expect(slash("3 - a rule")).toBe(3);
-		expect(page(slash("a rule"))).toBe("/arg/word/not-found");
+		expect(page(slash("a rule"))).toBe("/arg/word/invalid");
 		expect(leadingNumber.option(en)).toEqual(
 			arg.word({ description: "" }).option(en),
 		);

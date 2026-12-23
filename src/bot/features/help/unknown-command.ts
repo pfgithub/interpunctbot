@@ -6,18 +6,15 @@ import { DEFAULT_PREFIX } from "../../../db/guild-row";
 import {
 	code,
 	denial,
-	docsUrl,
 	nameCommand,
 	noAnswer,
-	renderDocs,
 	reply,
 	slashMention,
 	typedCommand,
-	userMarkdown,
 	type Ctx,
 	type TextFallback,
 } from "../../framework";
-import { treeText } from "../../framework";
+import { openHelp } from "./panel";
 
 /**
  * The prefix these replies show: the server's, or in DMs (where no prefix is needed) the
@@ -27,23 +24,15 @@ async function shownPrefix(ctx: Pick<Ctx, "guild">): Promise<string> {
 	return ctx.guild ? await ctx.guild.settings.loadPrefix() : DEFAULT_PREFIX;
 }
 
-/** `ip!help purge` without the `help`: the page at /help/<words> or /<words>. */
+/** `ip!help purge` without the `help`: the help panel at /help/<words> or /<words>. */
 const docsPage: TextFallback = {
 	usageName: "docs_page",
 	async run(ctx, cmd) {
 		const words = "/" + cmd.trim().split(" ").join("/");
-		const found = [`/help${words}`, words]
-			.map((path) => ({ path, docs: ctx.docs.body(path) }))
-			.find((p) => p.docs !== undefined);
-		if (found?.docs === undefined) return undefined;
-		const { path, docs } = found;
-		// a text fallback: the page in text command syntax, and its address as it is
-		const page = ctx.t.help.unknown.page(
-			await renderDocs(ctx, docs),
-			userMarkdown(docsUrl(path)),
+		const path = [`/help${words}`, words].find(
+			(p) => ctx.docs.body(p) !== undefined,
 		);
-		// at most one blank line at a time
-		return reply(treeText({ k: "lines", from: 0, node: page.node }));
+		return path === undefined ? undefined : await openHelp(ctx, path);
 	},
 };
 

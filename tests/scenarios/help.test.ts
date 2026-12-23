@@ -3,7 +3,19 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { layoutText } from "../harness/layout";
+import { allComponents, COMPONENT, type Component } from "../../sim/flow/view";
 import { dumpDocs } from "../harness/gen-docs/pages";
+
+/** A help panel's text (layoutText), then the labels of its closed parts. */
+function helpText(body: { content?: string; components?: Component[] }) {
+	const labels = allComponents(body.components ?? [])
+		.filter((c) => c.type === COMPONENT.COLLAPSIBLE)
+		.flatMap((c) => (c.items ?? []).map((i) => i.label ?? ""));
+	return [
+		layoutText(body),
+		...(labels.length ? [`[parts: ${labels.join(" / ")}]`] : []),
+	].join("\n");
+}
 
 describe("help", () => {
 	const t = useBot();
@@ -26,7 +38,7 @@ describe("help", () => {
 		const msg = await t.discord.waitForBotMessage(s.general, {
 			after: start,
 		});
-		return t.discord.redact(layoutText(msg.body));
+		return t.discord.redact(helpText(msg.body));
 	}
 
 	async function slash(
@@ -40,7 +52,7 @@ describe("help", () => {
 			command ? [{ type: 3, name: "command", value: command }] : [],
 		);
 		const r = await t.discord.waitForInteractionResponse(ix);
-		return t.discord.redact(layoutText(r.data));
+		return t.discord.redact(helpText(r.data));
 	}
 
 	it("ip!help purge", async () => {
@@ -52,8 +64,7 @@ describe("help", () => {
 			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Pinned messages count toward the number but are kept.
 			To delete only some of the last messages, add filters: a member, **bots** (messages from bots and webhooks), or **contains** and a text (in any case, at most 25 characters). Only messages that match every filter go; the question lists them. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. <@<user:bot>> needs Manage Messages in the channel.
 			To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → Delete from here down.
-			### Common problems
-			- "inter·punct needs the Manage Messages permission in this channel to use purge." → Give <@<user:bot>> Manage Messages in the channel.
+			- "inter·punct needs the **Manage Messages** permission in this channel" → Give <@<user:bot>> Manage Messages in the channel.
 			- "That message is more than 100 messages up" → Delete from a message further down, then again.
 			**you**: ip!purge 4
 			**you**: ip!purge 101
@@ -61,7 +72,8 @@ describe("help", () => {
 			**you**: ip!purge 20 @Alice contains discord.gg
 			[On the website](<https://interpunct.info/help/channels/purge?syntax=text>)
 			⟨select: Jump to a topic⟩
-			[‹ Back] [📣 Share]"
+			[‹ Back] [📣 Share]
+			[parts: Common problems / Examples]"
 		`);
 	});
 
@@ -84,8 +96,7 @@ describe("help", () => {
 			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Pinned messages count toward the number but are kept.
 			To delete only some of the last messages, add filters: a member, **bots** (messages from bots and webhooks), or **contains** and a text (in any case, at most 25 characters). Only messages that match every filter go; the question lists them. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. <@<user:bot>> needs Manage Messages in the channel.
 			To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → Delete from here down.
-			### Common problems
-			- "inter·punct needs the Manage Messages permission in this channel to use purge." → Give <@<user:bot>> Manage Messages in the channel.
+			- "inter·punct needs the **Manage Messages** permission in this channel" → Give <@<user:bot>> Manage Messages in the channel.
 			- "That message is more than 100 messages up" → Delete from a message further down, then again.
 			**you**: ?purge 4
 			**you**: ?purge 101
@@ -93,7 +104,8 @@ describe("help", () => {
 			**you**: ?purge 20 @Alice contains discord.gg
 			[On the website](<https://interpunct.info/help/channels/purge?syntax=text>)
 			⟨select: Jump to a topic⟩
-			[‹ Back] [📣 Share]"
+			[‹ Back] [📣 Share]
+			[parts: Common problems / Examples]"
 		`);
 	});
 
@@ -106,8 +118,7 @@ describe("help", () => {
 			In the text form, your command message is one of them. <@<user:bot>> asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Pinned messages count toward the number but are kept.
 			To delete only some of the last messages, add filters: a member, **bots** (messages from bots and webhooks), or **contains** and a text (in any case, at most 25 characters). Only messages that match every filter go; the question lists them. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. <@<user:bot>> needs Manage Messages in the channel.
 			To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → Delete from here down.
-			### Common problems
-			- "inter·punct needs the Manage Messages permission in this channel to use purge." → Give <@<user:bot>> Manage Messages in the channel.
+			- "inter·punct needs the **Manage Messages** permission in this channel" → Give <@<user:bot>> Manage Messages in the channel.
 			- "That message is more than 100 messages up" → Delete from a message further down, then again.
 			**you**: \`/purge count:4\`
 			**you**: \`/purge count:101\`
@@ -115,7 +126,8 @@ describe("help", () => {
 			**you**: \`/purge count:20 user:@Alice contains:discord.gg\`
 			[On the website](<https://interpunct.info/help/channels/purge>)
 			⟨select: Jump to a topic⟩
-			[‹ Back] [📣 Share]"
+			[‹ Back] [📣 Share]
+			[parts: Common problems / Examples]"
 		`);
 	});
 
@@ -173,11 +185,88 @@ describe("help", () => {
 
 	it("ip!help for an unknown page", async () => {
 		expect(await text(setup(), "ip!help nonsense")).toMatchInlineSnapshot(`
-			"<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.
-			More info:
-			- help: \`ip!help help help\` — Show help for a command or topic, or the list of topics. Give a command name, like \`purge\` or \`slowmode\`, or a topic, like \`autodelete\`. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.
-			> More Info: <https://interpunct.info/errors/help-path-not-found>"
+			"There's no help page for \`nonsense\`.
+			## inter·punct help
+			inter·punct helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Pick a topic, or type </help:<id>> and a command's name.
+			⚙️ **Set up**
+			-# Add inter·punct, give it what it needs, and choose how it works on your server.
+			🎫 **Tickets**
+			-# Private channels where a member talks to your staff.
+			🎲 **Games and fun**
+			-# Games your members play with buttons, and small commands.
+			-# Topics for server staff are left out, as you can't use them here. The website lists every topic.
+			[On the website](<https://interpunct.info/help>)
+			[Browse]
+			[Browse]
+			[Browse]
+			⟨select: Jump to a topic⟩
+			[📣 Share]"
 		`);
+	});
+
+	it("help for what has no page opens the topics under the closest pages", async () => {
+		expect(await slash(setup(), "slowmod")).toMatchInlineSnapshot(`
+			"There's no help page for \`slowmod\`. These are the closest.
+			**slowmode**
+			-# Set the slowmode of this channel or another to any time up to 6 hours, like 5s or 45m.
+			**help**
+			-# Show help for a command or topic, or the list of topics. Give a command name, like \`purge\` or \`slowmode\`, or a topic, like \`autodelete\`. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.
+			## inter·punct help
+			inter·punct helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Pick a topic, or type </help:<id>> and a command's name.
+			⚙️ **Set up**
+			-# Add inter·punct, give it what it needs, and choose how it works on your server.
+			🎫 **Tickets**
+			-# Private channels where a member talks to your staff.
+			🎲 **Games and fun**
+			-# Games your members play with buttons, and small commands.
+			-# Topics for server staff are left out, as you can't use them here. The website lists every topic.
+			[Details]
+			[Details]
+			[On the website](<https://interpunct.info/help>)
+			[Browse]
+			[Browse]
+			[Browse]
+			⟨select: Jump to a topic⟩
+			[📣 Share]"
+		`);
+	});
+
+	it("an error page is titled by its error, and links to its page with Details", async () => {
+		expect(await text(setup(), "ip!help /arg/enum/not-found"))
+			.toMatchInlineSnapshot(`
+			"## That isn't one of the options here. The command's usage lists them.
+			More info:
+			- **Choices** — Pick one of a command's listed options.
+			[On the website](<https://interpunct.info/arg/enum/not-found?syntax=text>)
+			[Details]
+			⟨select: Jump to a topic⟩
+			[‹ Back] [📣 Share]"
+		`);
+	});
+
+	it("a tutorial's screenshots are pictures with alt text", async () => {
+		const s = setup();
+		const ix = t.discord.slashCommand(s.general, s.member, "help", [
+			{ type: 3, name: "command", value: "/help/tutorial/cube" },
+		]);
+		const r = await t.discord.waitForInteractionResponse(ix);
+		const media = allComponents(r.data.components ?? [])
+			.filter((c) => c.type === COMPONENT.MEDIA_GALLERY)
+			.flatMap((c) => c.items ?? [])
+			.map((i) => [i.media?.url, i.description]);
+		expect(media).toHaveLength(7);
+		expect(media[0]).toEqual([
+			"https://i.imgur.com/HXoUOPN.png",
+			"A rendered white cube on a grey floor",
+		]);
+		expect(layoutText(r.data)).not.toContain("screenshot:");
+	});
+
+	it("a help page typed as a command opens it in the help panel", async () => {
+		const s = setup();
+		expect(await text(s, "ip!customcommands")).toBe(
+			await text(s, "ip!help customcommands"),
+		);
 	});
 
 	it("ip!help finds docs paths, topics, and commands in any case", async () => {
@@ -185,11 +274,14 @@ describe("help", () => {
 		expect(await text(s, "ip!help /arg/word")).toMatchInlineSnapshot(`
 			"## Words
 			Some values are one word: everything up to the next space.
-			### Errors
-			- This needs a word. — \`ip!help /arg/word/not-found\`
+			- This needs a value, written as one word with no spaces.
+			- That isn't a value this command takes here. The command's page says what goes there.
 			[On the website](<https://interpunct.info/arg/word?syntax=text>)
+			[Details]
+			[Details]
 			⟨select: Jump to a topic⟩
-			[‹ Back] [📣 Share]"
+			[‹ Back] [📣 Share]
+			[parts: Errors]"
 		`);
 		expect(await text(s, "ip!help log")).toMatchInlineSnapshot(`
 			"## Logging (removed)
@@ -206,7 +298,8 @@ describe("help", () => {
 			**you**: ip!invite
 			[On the website](<https://interpunct.info/help/invite?syntax=text>)
 			⟨select: Jump to a topic⟩
-			[‹ Back] [📣 Share]"
+			[‹ Back] [📣 Share]
+			[parts: Examples]"
 		`);
 	});
 
@@ -233,9 +326,10 @@ describe("help", () => {
 		expect(layoutText(msg.body)).toContain("<:warning:0> warn");
 	});
 
-	it("the getting started page has one Get help heading", async () => {
+	it("the getting started page has one Get help part", async () => {
 		const reply = await text(setup(), "ip!help start");
 		expect(reply.split("Get help")).toHaveLength(2);
+		expect(reply).toMatch(/\[parts: .*Get help/);
 	});
 
 	it("topic pages list their framework commands' summaries", async () => {
@@ -260,23 +354,36 @@ describe("help", () => {
 		const start = t.discord.mark();
 		t.discord.userSends(dm, s.member, "ip!help invite");
 		const msg = await t.discord.waitForBotMessage(dm, { after: start });
-		expect(t.discord.redact(layoutText(msg.body))).toMatchInlineSnapshot(`
+		expect(t.discord.redact(helpText(msg.body))).toMatchInlineSnapshot(`
 			"### invite
 			Usage: \`invite\`
 			Get the link to add inter·punct to a server.
 			**you**: invite
 			[On the website](<https://interpunct.info/help/invite?syntax=text>)
 			⟨select: Jump to a topic⟩
-			[‹ Back] [📣 Share]"
+			[‹ Back] [📣 Share]
+			[parts: Examples]"
 		`);
 	});
 
 	it("/help command:nonsense", async () => {
 		expect(await slash(setup(), "nonsense")).toMatchInlineSnapshot(`
-			"<:error:0> That help page could not be found. To see every topic, use \`/help\`.
-			More info:
-			- help: \`/help command:help help\` — Show help for a command or topic, or the list of topics. Give a command name, like \`purge\` or \`slowmode\`, or a topic, like \`autodelete\`. With nothing, it shows the topics by category. Only you see it, and Share posts the page for everyone.
-			> More Info: <https://interpunct.info/errors/help-path-not-found>"
+			"There's no help page for \`nonsense\`.
+			## inter·punct help
+			inter·punct helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Pick a topic, or type </help:<id>> and a command's name.
+			⚙️ **Set up**
+			-# Add inter·punct, give it what it needs, and choose how it works on your server.
+			🎫 **Tickets**
+			-# Private channels where a member talks to your staff.
+			🎲 **Games and fun**
+			-# Games your members play with buttons, and small commands.
+			-# Topics for server staff are left out, as you can't use them here. The website lists every topic.
+			[On the website](<https://interpunct.info/help>)
+			[Browse]
+			[Browse]
+			[Browse]
+			⟨select: Jump to a topic⟩
+			[📣 Share]"
 		`);
 	});
 
@@ -313,7 +420,8 @@ describe("help", () => {
 			**you**: \`/speedrun wr category:chapter 1\`
 			[On the website](<https://interpunct.info/help/speedrun/wr>)
 			⟨select: Jump to a topic⟩
-			[‹ Back] [📣 Share]"
+			[‹ Back] [📣 Share]
+			[parts: Examples]"
 		`);
 	});
 

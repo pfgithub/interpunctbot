@@ -1,31 +1,7 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`dispatcher > a help page by its words > \`ip!customcommands\` (a docs page, not a command) shows the help page 1`] = `
+exports[`dispatcher > a help page by its words > \`ip!customcommands\` (a docs page, not a command) opens the help panel at its page 1`] = `
 [
-  "## Saved replies
-
-Saved replies are your own commands, like \`rules\` or \`faq\`, that reply with a text you write. Quote lists are saved replies that reply with a random quote from a list on pastebin.com.
-
-### Set it up
-1. Open \`ip!savedreplies\` and press **Add a reply**: give it a name, like rules, and its text, several lines if you like. Or save a good answer you already wrote: right-click it, then Apps → Save as reply.
-2. Anyone can now use it: your server's prefix, then \`rules\`, or \`ip!reply rules\`. \`ip!reply\` on its own lists them.
-3. To answer someone with it, reply to their message with it (Discord's Reply, then \`rules\`), or right-click their message, then Apps → Answer with saved reply. Either way the answer is a reply to their message, so they're notified.
-4. To change or delete one, press **Edit** on it in \`ip!savedreplies\`.
-
-### What members see
-<@<user:bot>> posts the text as you wrote it, as a reply to the message that typed the command. It doesn't ping anyone.
-
-### Commands
-- \`ip!savedreplies\` — The server's saved replies and quote lists: add one, or edit or delete one.
-- \`ip!reply [name] [words]\` — Post one of the server's saved replies or quote lists in the channel, or see the list of them.
-- \`ip!lists list\` — Show the server's saved replies and quote lists.
-- Quote lists: \`ip!help customcommands quotes\` — Make a command that replies with a random quote from a pastebin list.
-
-### Common problems
-- "… is one of inter·punct's own commands" → Pick a name that isn't one of <@<user:bot>>'s commands.
-- "… takes nothing after its name" → Use the saved reply on its own. To answer someone, reply to their message with it.
-- Mentions in the text are shown but don't ping anyone.
-
-**Full Help**: <https://interpunct.info/help/customcommands?syntax=text>",
+  "[panel] ## Saved replies",
 ]
 `;

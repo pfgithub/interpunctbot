@@ -51,7 +51,8 @@ const ARGUMENTS: Record<Helper, (args: readonly string[]) => void> = {
 		one(args);
 		if (!isDocsEmoji(args[0]!)) throw new Error("Invalid emoji " + args[0]);
 	},
-	Screenshot: one,
+	// its address, and its alt text
+	Screenshot: count(1, 2),
 	CmdSummary: one,
 	LinkSummary: one,
 	LinkDocs: one,

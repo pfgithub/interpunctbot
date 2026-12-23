@@ -78,4 +78,9 @@ export const argPages: DocsPage[] = [
 		detail: (t) => t.help.argPages.argWordNotFound.detail,
 		mainPath: "/arg/word",
 	}),
+	errorPage("/arg/word/invalid", {
+		overview: (t) => t.help.argPages.argWordInvalid.overview,
+		detail: (t) => t.help.argPages.argWordInvalid.detail,
+		mainPath: "/arg/word",
+	}),
 ];

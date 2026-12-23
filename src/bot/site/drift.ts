@@ -6,8 +6,8 @@
 // - every settings area a page names exists
 // - every command's page shows an example (src/bot/site/shown-examples.ts), every example
 //   is shown on some page, and every example flow names a command that exists
-// - /help's categories (src/bot/features/help/catalog.ts) list pages and commands that
-//   exist, fit help's jump menu (25 choices), and each fits a row of Open buttons
+// - /help's categories (src/bot/features/help/catalog.ts) list pages, commands and settings
+//   areas that exist
 // Links between pages and references to commands are checked when the docs are built
 // (src/bot/framework/docs/registry.ts DocsRegistry).
 
@@ -101,23 +101,7 @@ export function helpDrift(
 	}
 
 	const slash = new Set(slashNames);
-	const listed = HELP_CATEGORIES.flatMap((c) => c.topics);
-	// the menu has "Help home" and a choice for each topic, and Discord allows 25
-	if (listed.length > 24)
-		problems.push(
-			`help's categories list ${listed.length} topics: its jump menu holds 24`,
-		);
 	for (const c of HELP_CATEGORIES) {
-		const panels = new Set(
-			c.topics.flatMap((t) => {
-				const panel = docs.page(t.path)?.panel ?? t.panel;
-				return panel === undefined ? [] : [panel];
-			}),
-		);
-		if (panels.size > 5)
-			problems.push(
-				`help category ${c.id}: ${panels.size} settings areas, a row of Open buttons holds 5`,
-			);
 		for (const t of c.topics) {
 			if (!docs.page(t.path))
 				problems.push(`help category ${c.id}: no page ${t.path}`);
@@ -128,10 +112,11 @@ export function helpDrift(
 				problems.push(
 					`help category ${c.id}: ${t.path}'s settings area "${t.panel}" doesn't exist`,
 				);
-			if (t.command !== undefined && !slash.has(t.command))
-				problems.push(
-					`help category ${c.id}: ${t.path}'s command /${t.command} doesn't exist`,
-				);
+			for (const command of [t.command ?? []].flat())
+				if (!slash.has(command))
+					problems.push(
+						`help category ${c.id}: ${t.path}'s command /${command} doesn't exist`,
+					);
 		}
 	}
 

@@ -23,8 +23,8 @@ export type HelpTopic = {
 	title?: Localized<Plain>;
 	/** the id of the settings area it's about, when its page doesn't say (a command's page) */
 	panel?: string;
-	/** the slash command it's used through, shown as a clickable mention ("ticket") */
-	command?: string;
+	/** the slash commands it's used through, shown as clickable mentions ("ticket") */
+	command?: string | readonly string[];
 	/**
 	 * who can use it, when it's for server staff: members without it don't see the topic
 	 * in Discord (the website lists every topic)
@@ -127,7 +127,7 @@ export const HELP_CATEGORIES: readonly HelpCategory[] = [
 			{ path: "/help/autoban", command: "autoban", staff: "ban_members" },
 			{
 				path: "/help/channels",
-				command: "purge",
+				command: ["purge", "slowmode", "send"],
 				staff: "manage_messages_here",
 			},
 			{ path: "/help/emoji", staff: "manage_emoji" },

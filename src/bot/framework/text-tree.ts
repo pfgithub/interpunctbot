@@ -357,7 +357,7 @@ const HELPERS = [
 	"Mention",
 	/** {Emoji|success}: one of the bot's emojis (or sub10, a server's emoji in examples) */
 	"Emoji",
-	/** {Screenshot|url} */
+	/** {Screenshot|url|alt text}: a picture; the alt text describes it */
 	"Screenshot",
 	/** {CmdSummary|purge}: a command's usage and summary, as a list item */
 	"CmdSummary",

@@ -34,7 +34,6 @@ exports[`help panel > opens on the categories, and each category lists its topic
   [Details]
   [Details]
   [Details]
-  [🏁 Open Speedrun]
   ⟨select: Jump to a topic⟩
   [‹ Back] [📣 Share]"
 `;
@@ -87,7 +86,6 @@ exports[`help panel > opens on the categories, and each category lists its topic
   [Details]
   [Details]
   [Details]
-  [👋 Open Welcome and goodbye] [🔘 Open Role buttons] [⭐ Open Quickrank] [💬 Open Saved replies] [📌 Open Pinned at the bottom]
   ⟨select: Jump to a topic⟩
   [‹ Back] [📣 Share]"
 `;
@@ -102,7 +100,7 @@ exports[`help panel > opens on the categories, and each category lists its topic
   **Autoban** · /autoban
   -# Ban members whose names contain certain words, when they join
   -# On this server: Off
-  **Channels** · /purge
+  **Channels** · /purge · /slowmode · /send
   -# Purge messages, set any slowmode, send to several channels, keep a message at the bottom
   **Emoji**
   -# Limit one of your server's emojis to members with certain roles.
@@ -111,7 +109,6 @@ exports[`help panel > opens on the categories, and each category lists its topic
   [Details]
   [Details]
   [Details]
-  [🗑️ Open Autodelete] [🚫 Open Autoban]
   ⟨select: Jump to a topic⟩
   [‹ Back] [📣 Share]"
 `;
@@ -137,7 +134,6 @@ exports[`help panel > opens on the categories, and each category lists its topic
   [Details]
   [Details]
   [Details]
-  [⚙️ Open General]
   ⟨select: Jump to a topic⟩
   [‹ Back] [📣 Share]"
 `;
@@ -154,7 +150,6 @@ exports[`help panel > opens on the categories, and each category lists its topic
   [On the website](<https://interpunct.info/help#tickets>)
   [Details]
   [Details]
-  [🎫 Open Tickets]
   ⟨select: Jump to a topic⟩
   [‹ Back] [📣 Share]"
 `;

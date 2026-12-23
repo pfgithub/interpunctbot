@@ -7,7 +7,7 @@
 
 import { escapeDocsText as safe, renderDocs, renderNode } from "../markup";
 import { typedCommand } from "../naming";
-import { slashCommandLink, slashFormText } from "./slash-forms";
+import { slashCommandLink, slashFormText, slashParts } from "./slash-forms";
 import { nullProto } from "../../../lib/safekeys";
 import { markdownToPlain } from "../../../lib/discord-markdown";
 import { MAX_SLASH_DESCRIPTION } from "../limits";
@@ -77,20 +77,6 @@ function commandDocs(docs: DocsRegistry, name: string): CommandPageSummary {
 	if (page?.summaries.usage === undefined)
 		throw new Error("docs summarise a command with no page " + name);
 	return page as CommandPageSummary;
-}
-
-/**
- * `help <page>` for a docs page, as typed (`raw`) and escaped (`safe`):
- * `/help/ticket/welcome` is `help ticket welcome`.
- */
-function helpCommandOf(docsPath: string): { raw: string; safe: string } {
-	const words =
-		docsPath.split("/")[1] === "help"
-			? docsPath.slice(1).split("/").join(" ")
-			: undefined;
-	return words !== undefined
-		? { safe: safe(words), raw: words }
-		: { safe: "help " + safe(docsPath), raw: "help " + docsPath };
 }
 
 const inlineOrBlockQuote = (text: string) =>
@@ -195,16 +181,21 @@ function discordHelpers(docs: DocsRegistry, o: DiscordOpts): Helpers {
 	const typed = (text: string) => typedCommand(safe(o.prefix), text);
 	/** A command in code style. */
 	const command = (raw: string) => "`" + (slashForm(raw) ?? typed(raw)) + "`";
-	const helpCommand = (docsPath: string) =>
-		command(helpCommandOf(docsPath).raw);
 	const bind = (text: DocsText) => bindCalls(text, discordHelpers(docs, o));
 	const said = docs.t.framework.render;
 	const markdown = markdownHelpers(docs);
 	return (fn, args, bindArg) => {
 		const a = first(args);
 		switch (fn) {
-			case "Command":
-				return str(command(a));
+			case "Command": {
+				// on slash, a command named alone is its mention, which opens it
+				const alone = o.slash ? slashParts(docs, a) : undefined;
+				return str(
+					alone && !alone.args.length
+						? slashMentionMarkdown(alone.command)
+						: command(a),
+				);
+			}
 			case "Slash":
 				return str(slashMentionMarkdown(a));
 			case "Interpunct":
@@ -226,25 +217,21 @@ function discordHelpers(docs: DocsRegistry, o: DiscordOpts): Helpers {
 					bind(page.summaries.description),
 				);
 			}
+			// the help panel puts a Details button beside a line with a link (help/panel.ts)
 			case "LinkSummary": {
 				const page = pageAt(docs, a);
 				// an error page's title is the error itself
-				if (page.overview)
-					return docsSeq(
-						"- ",
-						bind(page.overview),
-						" — " + helpCommand(page.path),
-					);
+				if (page.overview) return docsSeq("- ", bind(page.overview));
 				return docsSeq(
-					"- ",
+					"- **",
 					bind(page.summaries.title),
-					": " + helpCommand(page.path) + " — ",
+					"** — ",
 					bind(page.summaries.description),
 				);
 			}
 			case "LinkDocs": {
 				const page = pageAt(docs, a);
-				return str(helpCommand(page.path));
+				return docsSeq("**", bind(page.summaries.title), "**");
 			}
 			default:
 				return markdown(fn, args, bindArg);

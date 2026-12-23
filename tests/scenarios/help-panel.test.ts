@@ -96,6 +96,29 @@ describe("help panel", () => {
 		expect(text("owner")).toContain("## Games");
 	}, 60_000);
 
+	it("a page's links are Details buttons that open the page they link to", async () => {
+		const { step, text } = await open();
+		await step("owner", { slash: "help", options: { command: "/arg" } });
+		expect(text("owner")).toContain("- **Channels** — Give a channel");
+		expect(text("owner")).not.toContain("/help command:");
+		// the first link, after nothing else on the page that's pressed
+		await step("owner", { click: "Details" });
+		expect(text("owner")).toContain("## Channels");
+	}, 60_000);
+
+	it("help for what has no page opens the categories under the closest pages", async () => {
+		const { step, text } = await open();
+		await step("owner", {
+			slash: "help",
+			options: { command: "autodelet" },
+		});
+		expect(text("owner")).toContain(
+			"There's no help page for `autodelet`. These are the closest.",
+		);
+		await step("owner", { click: "Details" });
+		expect(text("owner")).toContain("### autodelete");
+	}, 60_000);
+
 	it("Share posts the page in the channel, for everyone, with who shared it", async () => {
 		const { step, session } = await open();
 		await step("owner", { slash: "help", options: { command: "games" } });

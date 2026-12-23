@@ -42,8 +42,8 @@ export const en = defineCatalog({
 		/** a usage error whose arguments parsed but left words over */
 		extraArguments:
 			"There's more after the last option than the command takes.",
-		/** an error page's heading */
-		errorTitle: "## Error",
+		/** the heading of a command page's examples, in Discord */
+		examplesHeading: "### Examples",
 		/** under an error page: its main page */
 		moreInfo: (path: string): Plain =>
 			plain`More info:\n{LinkSummary|${path}}`,

@@ -163,13 +163,19 @@ export function refine<T, U>(
 		parse: (value: T) => U | undefined;
 		/**
 		 * the docs page of every text error, the inner argument's included (default: the
-		 * inner kind's not-found page for this error, the inner argument's own pages)
+		 * inner kind's not-found page, /arg/word/invalid for a word, for this error, the
+		 * inner argument's own pages)
 		 */
 		page?: string;
 	},
 ): Arg<U> {
 	const invalid = new ArgError({
-		page: opts.page ?? `/arg/${inner.kind}/not-found`,
+		page:
+			opts.page ??
+			// a word is any text: one that doesn't parse isn't missing, it's the wrong value
+			(inner.kind === "word"
+				? "/arg/word/invalid"
+				: `/arg/${inner.kind}/not-found`),
 	});
 	const parse = (value: T) => opts.parse(value) ?? invalid;
 	return {

@@ -6,14 +6,13 @@ exports[`help as the website shows it > example about.json 1`] = `
 inter·punct:
   ## About inter·punct
   @inter·punct is a Discord bot that helps you run a server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. To see everything it can do, use \`ip!help\`.
-  ### Add it to your server
+  [collapsible: Add it to your server / Get help / Source code]
   [Invite inter·punct](<https://interpunct.info/invite>).
-  The invite asks only for the permissions most servers need. Some features need more: \`ip!help start\` lists them.
-  ### Get help
+  The invite asks only for the permissions most servers need. Some features need more: **Getting started** lists them.
   Ask on [the support server](<https://interpunct.info/support>).
-  ### Source code
   [pfgithub/interpunctbot on GitHub](<https://github.com/pfgithub/interpunctbot>)
   [On the website](<https://interpunct.info/about?syntax=text>)
+  [Details]
   ⟨select: Jump to a topic⟩
   [‹ Back] [📣 Share]"
 `;
@@ -356,8 +355,8 @@ exports[`help as the website shows it > example help.json 1`] = `
   In the text form, your command message is one of them. @inter·punct asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Pinned messages count toward the number but are kept.
   To delete only some of the last messages, add filters: a member, **bots** (messages from bots and webhooks), or **contains** and a text (in any case, at most 25 characters). Only messages that match every filter go; the question lists them. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. @inter·punct needs Manage Messages in the channel.
   To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → Delete from here down.
-  ### Common problems
-  - "inter·punct needs the Manage Messages permission in this channel to use purge." → Give @inter·punct Manage Messages in the channel.
+  [collapsible: Common problems / Examples]
+  - "inter·punct needs the **Manage Messages** permission in this channel" → Give @inter·punct Manage Messages in the channel.
   - "That message is more than 100 messages up" → Delete from a message further down, then again.
   **you**: \`/purge count:4\`
   **you**: \`/purge count:101\`
@@ -379,8 +378,8 @@ inter·punct:
   In the text form, your command message is one of them. @inter·punct asks first, since deleted messages can't come back: only you can answer, and **Don't ask again** deletes them and stops the question for you in this server. Pinned messages count toward the number but are kept.
   To delete only some of the last messages, add filters: a member, **bots** (messages from bots and webhooks), or **contains** and a text (in any case, at most 25 characters). Only messages that match every filter go; the question lists them. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. @inter·punct needs Manage Messages in the channel.
   To delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → Delete from here down.
-  ### Common problems
-  - "inter·punct needs the Manage Messages permission in this channel to use purge." → Give @inter·punct Manage Messages in the channel.
+  [collapsible: Common problems / Examples]
+  - "inter·punct needs the **Manage Messages** permission in this channel" → Give @inter·punct Manage Messages in the channel.
   - "That message is more than 100 messages up" → Delete from a message further down, then again.
   **you**: ip!purge 4
   **you**: ip!purge 101
