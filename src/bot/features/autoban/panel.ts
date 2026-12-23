@@ -48,7 +48,7 @@ import {
 	saveAutobanChannel,
 } from "./storage";
 import type { ChannelId } from "../../../lib/snowflake";
-import { botCanBan } from "./join";
+import { botCanBan } from "./can-ban";
 import { truncate } from "../../../lib/text";
 
 /**

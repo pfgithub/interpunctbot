@@ -10,9 +10,9 @@ export function userRoutes(fake: FakeDiscord): void {
 			return { status: 200, body: fake.botUser };
 		// a banned user is still a Discord user, though no guild has them now
 		const banned = [...fake.guilds.values()].some((g) =>
-			g.bans.has(params.user!),
+			g.bans.has(params.user),
 		);
-		const user = banned ? fake.users.get(params.user!) : undefined;
+		const user = banned ? fake.users.get(params.user) : undefined;
 		return {
 			status: 200,
 			body: user ?? memberUserOr404(fake, params.user),

@@ -35,7 +35,7 @@ exports[`debug samples > spooky, inertmenu and their buttons 1`] = `
       Button style=Secondary custom_id="NONE" label="Quickrank"
       Button style=Secondary custom_id="NONE" label="Autodelete"
     ActionRow
-      Button style=Link url="https://interpunct.info/help" label="Full Help" disabled=false
+      Button style=Link url="https://interpunct.info/help" label="Full help" disabled=false
 - route="POST /interactions callback" body={"type":6}
 - route="POST /interactions callback"
   body: type=7

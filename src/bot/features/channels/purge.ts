@@ -68,7 +68,7 @@ const MAX_FETCH = 100;
 /** the longest text to look for: it travels in the confirmation's custom_ids */
 const MAX_CONTAINS = 25;
 /** how long the text form's result stays before it goes too */
-export const RESULT_SHOWN_MS = 10_000;
+const RESULT_SHOWN_MS = 10_000;
 /** how many members the question names before "and 2 others" */
 const MAX_AUTHORS = 3;
 

@@ -140,7 +140,7 @@ Choose a channel on the {Command|autoban} page, like a channel for moderators, a
 	},
 	command: {
 		description:
-			"Ban members who join with certain words in their name: the list of words, to add or remove some.",
+			"Ban members who join with certain words in their name. Add or remove the words.",
 		extendedDescription:
 			"{Interpunct} needs Ban Members, and its highest role must be above the member's roles. It's also in {Command|settings}.",
 	},

@@ -53,7 +53,7 @@ Right-click (or tap and hold) a message, then Apps:
 		// prettier-ignore
 		roleIds: md`To see a role's ID, turn on Developer Mode in Discord's settings (Advanced), then right-click the role in Server Settings → Roles and choose Copy Role ID.`,
 		// prettier-ignore
-		usePolls: md`Discord has polls of its own: press the + next to the message box, then Create Poll.`,
+		usePolls: md`Discord has polls of its own. Press the + next to the message box, then Create Poll.`,
 		// prettier-ignore
 		permReplacements: md`It was never finished.`,
 		/** `spyfall` */
@@ -79,7 +79,7 @@ Right-click (or tap and hold) a message, then Apps:
 		description:
 			"Write a message and have inter·punct post it in this channel or several others.",
 		extendedDescription:
-			'The form has a menu of channels, with this one chosen, and the message: text, or a design code from the website. The message never pings anyone. You need Manage Messages, and in each channel Send Messages and Manage Messages.\n\nThe text form takes the channels as mentions anywhere in it, and posts the rest without mentions; without channels, it answers with a Write button that opens the form.\n\n### Common problems\n- "You need Manage Messages in #channel to have inter·punct post there" → Get Manage Messages in that channel, or choose another.\n- "Couldn\'t post in #channel" → Give {Interpunct} View Channel and Send Messages there.',
+			'The form has a menu of channels, with this one chosen, and the message: text, or a design code from the website. The message never pings anyone. You need Manage Messages, and in each channel Send Messages and Manage Messages.\n\nThe text form takes the channels as mentions anywhere in it, and posts the rest without mentions. Without channels, it answers with a Write button that opens the form. When some channels refuse the message, **Keep editing** opens the form again with those channels.\n\n### Common problems\n- "You need the Manage Messages permission in #channel to have inter·punct post there" → Get Manage Messages in that channel, or choose another.\n- "Couldn\'t post in #channel" → Give {Interpunct} View Channel and Send Messages there.',
 		examples: [
 			"send {Mention|#rules} {Mention|#general} Welcome to the server!",
 		],
@@ -97,7 +97,7 @@ Right-click (or tap and hold) a message, then Apps:
 		description:
 			"Set the slowmode of this channel or another to any time up to 6 hours, like 5s or 45m.",
 		extendedDescription:
-			'Discord\'s menu only offers a few values; this takes any time, rounded up to whole seconds. Set it to 0s to turn slowmode off. **Undo** under the answer puts back the slowmode it had. It works where Discord has slowmode: text, voice, stage, forum and media channels, and threads (in a forum or media channel, it is the wait between new posts). You need Manage Channels in the channel.\n\n### Common problems\n- "Discord has no slowmode in announcement channels or categories." → Pick another channel.',
+			"Discord's menu only offers a few values. This takes any time, rounded up to whole seconds. Set it to 0s to turn slowmode off. **Undo** under the answer puts back the slowmode it had, unless someone changed it since. The slash form suggests common times and the channel's slowmode now. It works where Discord has slowmode: text, voice, stage, forum and media channels, and threads (in a forum or media channel, it is the wait between new posts). You need Manage Channels in the channel.\n\n### Common problems\n- \"Discord has no slowmode in announcement channels or categories.\" → Pick another channel.",
 		examples: ["slowmode 45 minutes", "slowmode 5s {Mention|#other}"],
 		args: {
 			duration:
@@ -151,9 +151,9 @@ Right-click (or tap and hold) a message, then Apps:
 	},
 	purge: {
 		description:
-			"Delete the last messages in this channel, skipping pinned ones; filter by member, bots or text.",
+			"Delete the last messages in this channel, skipping pinned ones. Filter by member, bots or text.",
 		extendedDescription:
-			'In the text form, your command message is one of them. {Interpunct} asks first, since deleted messages can\'t come back: only you can answer, and **Don\'t ask again** deletes them and stops the question for you in this server. Pinned messages count toward the number but are kept.\n\nTo delete only some of the last messages, add filters: a member, **bots** (messages from bots and webhooks), or **contains** and a text (in any case, at most 25 characters). Only messages that match every filter go; the question lists them. Messages older than about two weeks are deleted one at a time, which is slower; the question counts them meanwhile, then says what was deleted. {Interpunct} needs Manage Messages in the channel.\n\nTo delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → Delete from here down.\n\n### Common problems\n- "inter·punct needs the Manage Messages permission in this channel to use purge." → Give {Interpunct} Manage Messages in the channel.\n- "That message is more than 100 messages up" → Delete from a message further down, then again.',
+			'In the text form, your command message is one of them. {Interpunct} asks first, since deleted messages can\'t come back. It says whose messages go and when the oldest was sent. Only you can answer, and **Don\'t ask again** deletes them and stops the question for you in this server. Pinned messages count toward the number but are kept.\n\nTo delete only some of the last messages, add filters: a member, **bots** (messages from bots and webhooks), or **contains** and a text (in any case, at most 25 characters). Only messages that match every filter go, and the question lists the filters. Messages older than about two weeks are deleted one at a time, which is slower, and the answer counts them meanwhile, then says what was deleted. In the text form, that answer goes after a few seconds. {Interpunct} needs Manage Messages in the channel.\n\nTo delete a message and every one after it without counting them, right-click (or tap and hold) the first one and choose Apps → Delete from here down.\n\n### Common problems\n- "inter·punct needs the Manage Messages permission in this channel to use purge." → Give {Interpunct} Manage Messages in the channel.\n- "That message is more than 100 messages up" → Delete from a message further down, then again.',
 		examples: [
 			"purge 4",
 			"purge 101",

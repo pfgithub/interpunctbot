@@ -1,5 +1,5 @@
 // ip!restart's report (src/bot/features/debug/restart.ts): the bot process that becomes
-// ready next finds the marker the restart left and edits its "Restarting..." message.
+// ready next finds the marker the restart left and edits its "Restarting…" message.
 
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -23,7 +23,7 @@ describe("ip!restart's report", () => {
 	const t = useBot({ env: { INTERPUNCT_STATE_DIR: stateDir }, ownBot: true });
 	afterAll(() => rmSync(stateDir, { recursive: true, force: true }));
 
-	it("once ready, the bot edits the Restarting... message and removes the marker", async () => {
+	it("once ready, the bot edits the Restarting… message and removes the marker", async () => {
 		t.bot.allowErrorLogs();
 		const edit = () =>
 			t.discord.calls.find(
@@ -54,7 +54,7 @@ describe("ip!restart", () => {
 	});
 	afterAll(() => rmSync(ownerStateDir, { recursive: true, force: true }));
 
-	it("the bot owner's ip!restart says Restarting..., and the next bot process edits it to say how long it took", async () => {
+	it("the bot owner's ip!restart says Restarting…, and the next bot process edits it to say how long it took", async () => {
 		// the launcher logs the exit as an error
 		t.bot.allowErrorLogs();
 		const guild = t.discord.createGuild();
@@ -68,7 +68,7 @@ describe("ip!restart", () => {
 		const restarting = await t.discord.waitForBotMessage(general, {
 			after: start,
 		});
-		expect(restarting.body.content).toBe("<a:loading:0> Restarting...");
+		expect(restarting.body.content).toBe("<a:loading:0> Restarting…");
 		await t.bot.waitForEvent({ event: "ready" }, { from, timeout: 30_000 });
 		const edit = await t.discord.waitForCall(
 			(c) =>

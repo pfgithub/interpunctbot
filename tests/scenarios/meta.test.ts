@@ -191,15 +191,18 @@ describe("/diagnose", () => {
 		// once the bot has read the commands' ids, /ticket is a mention
 		await t.bot.waitForEvent({ event: "slashIdsRead" });
 		const r = await slash(s.general, s.member, "diagnose");
+		// only for whoever asked, with the tickets page's Open beside its card
+		expect(r.data.flags & 64).toBe(64);
+		expect(JSON.stringify(r.data.components)).toContain(
+			'"label":"Open Tickets"',
+		);
 		expect(textOf(r.data)).toMatchInlineSnapshot(`
 			"## Diagnostics
-			Server ID: \`<guild:test guild>\` (shard id 0)
-
 			### Tickets
 			</ticket:<id>> says whether tickets work and what's missing.
-
 			### Support server
-			If you need help with the bot, ask on [the support server](<https://interpunct.info/support>)."
+			If you need help with the bot, ask on [the support server](<https://interpunct.info/support>).
+			-# Server ID \`<guild:test guild>\` · shard 0"
 		`);
 	});
 });
@@ -234,15 +237,13 @@ describe("what the bot lacks in the channel", () => {
 		);
 		expect(t.discord.redact(textOf(diagnose.data))).toMatchInlineSnapshot(`
 			"## Diagnostics
-			Server ID: \`<guild:test guild>\` (shard id 0)
-
 			### This channel
 			In this channel inter·punct doesn't have:
 			- **Manage Messages**, for autodelete and purge
 			-# Give them to inter·punct's role in Server Settings → Roles, or in this channel's permissions.
-
 			### Support server
-			If you need help with the bot, ask on [the support server](<https://interpunct.info/support>)."
+			If you need help with the bot, ask on [the support server](<https://interpunct.info/support>).
+			-# Server ID \`<guild:test guild>\` · shard 0"
 		`);
 	});
 
@@ -273,8 +274,6 @@ describe("what the bot lacks in the channel", () => {
 		);
 		expect(t.discord.redact(textOf(diagnose.data))).toMatchInlineSnapshot(`
 			"## Diagnostics
-			Server ID: \`<guild:test guild>\` (shard id 0)
-
 			### This channel
 			In this channel inter·punct doesn't have:
 			- **Send Messages**, to answer text commands
@@ -283,9 +282,9 @@ describe("what the bot lacks in the channel", () => {
 			- **Read Message History**, to reply to messages
 			- **Manage Messages**, for autodelete and purge
 			-# Give them to inter·punct's role in Server Settings → Roles, or in this channel's permissions.
-
 			### Support server
-			If you need help with the bot, ask on [the support server](<https://interpunct.info/support>)."
+			If you need help with the bot, ask on [the support server](<https://interpunct.info/support>).
+			-# Server ID \`<guild:test guild>\` · shard 0"
 		`);
 	});
 });

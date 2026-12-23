@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 describe("the restart report", () => {
-	it("edits the Restarting... message once, from the first process to read the marker", async () => {
+	it("edits the Restarting… message once, from the first process to read the marker", async () => {
 		const file = markerFile();
 		await writeRestartMarker(file, {
 			channelId: "123",
@@ -40,7 +40,7 @@ describe("the restart report", () => {
 			reportRestart(file, edit, 6_500, en),
 		]);
 		expect(edits).toEqual([
-			["123", "456", "<:success:0> Bot restarted in 5 seconds, 500ms."],
+			["123", "456", "<:success:0> Bot restarted in 6 seconds."],
 		]);
 		expect(existsSync(file)).toBe(false);
 	});

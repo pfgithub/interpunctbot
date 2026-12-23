@@ -90,6 +90,8 @@ type FakeAttachment = {
 	proxy_url: string;
 	/** attachment flags: a spoiler (8), content scanning's marks (16, 64, 128) */
 	flags?: number;
+	/** its alt text */
+	description?: string;
 };
 /** A custom emoji of a guild (addEmoji). */
 export type FakeEmoji = {

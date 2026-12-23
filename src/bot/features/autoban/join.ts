@@ -8,7 +8,6 @@
 // custom_id), so a press years later redraws the same card; a part that didn't fit is read
 // again (the member's name from Discord, the words that match it now).
 
-import { hasPermissions } from "../../../lib/permissions";
 import {
 	ACCENT,
 	button,
@@ -28,7 +27,6 @@ import {
 	type BackgroundCtx,
 	type Catalog,
 	type Ctx,
-	type GuildLookup,
 	type InServer,
 	type MemberAddPayload,
 	type MenuItem,
@@ -44,27 +42,15 @@ import {
 	MAX_LABEL,
 	MAX_MENU_ITEMS,
 } from "../../framework/limits";
-import { PermissionFlagsBits as P } from "discord-api-types/v10";
+import { botCanBan } from "./can-ban";
 import { logger } from "../../../observability/log";
 import { addAutobanWords, loadAutoban, removeAutobanWords } from "./storage";
 import { shownName } from "../../../lib/shown-name";
-import {
-	snowflakeTime,
-	type GuildId,
-	type UserId,
-} from "../../../lib/snowflake";
+import { snowflakeTime, type UserId } from "../../../lib/snowflake";
 import { truncate } from "../../../lib/text";
 import { autobanArea } from "./panel";
 
 const log = logger("autoban");
-
-/** Whether the bot has Ban Members on the server (undefined: it can't tell). */
-export function botCanBan(
-	guilds: GuildLookup,
-	guildId: GuildId,
-): boolean | undefined {
-	return hasPermissions(guilds.botGuildPermissions(guildId), P.BanMembers);
-}
 
 /** The words of `words` that `name` contains, in any letter case. */
 const matching = (words: readonly string[], name: string): string[] =>
@@ -307,7 +293,7 @@ const auditBy = (ctx: Ctx, what: PlainLike) =>
  * Unban on a ban's notice (`AUTOBAN_UNBAN|<user>|<name>|<words>`; older notices have the
  * user alone): lifts the ban, and the card turns grey with who did it and Ban again.
  */
-export const unbanRoute: Route<Pressed, InServer> = route<Pressed, InServer>({
+const unbanRoute: Route<Pressed, InServer> = route<Pressed, InServer>({
 	prefix: "AUTOBAN_UNBAN",
 	requires: banning,
 	parse: parsePressed,
