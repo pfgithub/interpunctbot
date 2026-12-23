@@ -2,7 +2,8 @@
 // in the ticket can bring it back. The channel loses its closing- name and its topic is
 // marked written (so the autoclose for unwritten tickets leaves it; the one for quiet tickets
 // starts its time again), and its pending delete is canceled (so closing it again counts its
-// time from then). The notice says who reopened it, and so does the logs
+// time from then). The first message is green again with Close and Claim back (Reopen's
+// custom_id has its id; first-post.ts). The notice says who reopened it, and so does the logs
 // channel.
 
 import {
@@ -19,12 +20,16 @@ import { logNotice, whoseTicket } from "./logs";
 import { loadTicketConfig } from "./storage";
 import { deleteKey, REOPEN_ID } from "./close";
 import { restartAutoclose } from "./autoclose";
+import { changeFirstPost, findFirstPost } from "./first-post";
+import type { MessageId } from "../../../lib/snowflake";
 
 export const reopenButton = route({
 	prefix: REOPEN_ID,
 	requires: { guild: true },
-	parse: () => ({}),
-	async handle(ctx) {
+	// the ticket's first message, which the bot put in its own custom_id
+	parse: ([post]) =>
+		post && /^\d+$/.test(post) ? { post: post as MessageId } : {},
+	async handle(ctx, { post }) {
 		const channel = await ctx.discord.fetchChannel(ctx.channelId);
 		const name = channel?.name ?? "";
 		if (!channel || !isClosingName(name))
@@ -55,6 +60,11 @@ export const reopenButton = route({
 				config.autoclose,
 				ctx.now(),
 			);
+		const firstPost = await findFirstPost(ctx, ctx.channelId, post);
+		if (firstPost)
+			await changeFirstPost(ctx, ctx.channelId, config, firstPost, {
+				t: "reopened",
+			});
 		await logNotice(
 			ctx,
 			config,

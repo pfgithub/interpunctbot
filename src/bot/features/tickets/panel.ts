@@ -13,9 +13,13 @@
 // transcripts channel in it. "Fix it" sets a category's permissions the way tickets need
 // them, and choosing staff lets them see the category.
 //
+// The closing settings are one closed part whose description gives their values. Rare and
+// dangerous actions (Turn tickets off, and stopping what older servers have) are in a ⋯ menu
+// beside Post the button and Open a test ticket.
+//
 // Servers set up before the panel may have an invitation (a message whose reactions open
-// tickets) and a logs channel: the panel says they still work, under its status, and its
-// Stop buttons (then Turn back on) switch each off.
+// tickets) and a logs channel: the panel says they still work, under its status, and the
+// menu's Stop items (then Turn back on) switch each off.
 
 import { keysOf } from "../../../lib/safekeys";
 import { openSettings } from "../settings";
@@ -34,9 +38,13 @@ import {
 	asksSkipped,
 	button,
 	channelSelect,
+	collapsible,
 	command,
 	type Command,
 	container,
+	fitsLimits,
+	type MenuItem,
+	overflowMenu,
 	designGist,
 	designLayout,
 	type Design,
@@ -56,7 +64,6 @@ import {
 	type Row,
 	section,
 	select,
-	separator,
 	textBlock,
 	type Update,
 	presserCantManage,
@@ -232,13 +239,14 @@ function categoryBlocks(
 
 /**
  * The transcripts menu (a channel, a forum, or one of each), then what's wrong with either (`problem`,
- * `forumTrouble`) or an offer to make a channel.
+ * `forumTrouble`) or an offer to make a channel (not when `compact`).
  */
 function transcriptsBlocks(
 	t: Catalog,
 	config: State,
 	problem: Text | undefined,
 	forumTrouble: Text | undefined,
+	compact: boolean,
 ) {
 	const said = t.tickets.panel;
 	return [
@@ -270,7 +278,7 @@ function transcriptsBlocks(
 						),
 					),
 				]
-			: !config.transcripts && config.category
+			: !config.transcripts && config.category && !compact
 				? [
 						section<Msg>(
 							[said.makeTranscripts],
@@ -285,8 +293,11 @@ function transcriptsBlocks(
 	];
 }
 
-/** When tickets close by themselves, and what happens when one closes. */
-function closingBlocks(t: Catalog, config: State) {
+/**
+ * When tickets close by themselves, and what happens when one closes: one closed part,
+ * read once and then skipped, whose description gives the values.
+ */
+function closingPart(t: Catalog, config: State) {
 	const said = t.tickets.panel;
 	const duration = t.framework.format.duration;
 	const close = config.autoclose;
@@ -298,69 +309,82 @@ function closingBlocks(t: Catalog, config: State) {
 		close === undefined || CLOSE_AFTER.includes(close)
 			? CLOSE_AFTER
 			: [...CLOSE_AFTER, close].sort((a, b) => a - b);
-	return [
-		textBlock(said.autocloseHeading),
-		row<Msg>(
-			select<Msg>({
-				placeholder: said.never,
-				options: [
-					{
-						label: said.never,
-						value: NEVER,
-						default: close === undefined,
-					},
-					// each time twice: for tickets never written in, and for any quiet one
-					...closeTimes.map((ms) => ({
-						label: said.after(duration(ms)),
+	return collapsible<Msg>({
+		label: said.closingPart,
+		description: said.closingValues(
+			close === undefined
+				? said.never
+				: config.autocloseInactive
+					? said.quietAfter(duration(close))
+					: said.unwrittenAfter(duration(close)),
+			duration(deleteAfter),
+			!config.creatorCannotClose,
+			!!config.dmOnClose,
+		),
+		blocks: [
+			textBlock(said.autocloseHeading),
+			row<Msg>(
+				select<Msg>({
+					placeholder: said.never,
+					options: [
+						{
+							label: said.never,
+							value: NEVER,
+							default: close === undefined,
+						},
+						// each time twice: for tickets never written in, and for any quiet one
+						...closeTimes.map((ms) => ({
+							label: said.after(duration(ms)),
+							value: String(ms),
+							description: said.onlyUnwrittenAbout,
+							default: ms === close && !config.autocloseInactive,
+						})),
+						...closeTimes.map((ms) => ({
+							label: said.quietAfter(duration(ms)),
+							value: QUIET + String(ms),
+							description: said.quietAbout,
+							default: ms === close && !!config.autocloseInactive,
+						})),
+					],
+					on: { t: "set", part: "autoclose", values: [] },
+				}),
+			),
+			// the part's label heads these two: their options say what they do
+			row<Msg>(
+				select<Msg>({
+					placeholder: said.deleteAfterMinute,
+					options: deleteTimes.map((ms) => ({
+						label: said.deleteAfter(duration(ms)),
 						value: String(ms),
-						description: said.onlyUnwrittenAbout,
-						default: ms === close && !config.autocloseInactive,
+						default: ms === deleteAfter,
 					})),
-					...closeTimes.map((ms) => ({
-						label: said.quietAfter(duration(ms)),
-						value: QUIET + String(ms),
-						description: said.quietAbout,
-						default: ms === close && !!config.autocloseInactive,
-					})),
-				],
-				on: { t: "set", part: "autoclose", values: [] },
-			}),
-		),
-		textBlock(said.closingHeading),
-		row<Msg>(
-			select<Msg>({
-				placeholder: said.deleteAfterMinute,
-				options: deleteTimes.map((ms) => ({
-					label: said.deleteAfter(duration(ms)),
-					value: String(ms),
-					default: ms === deleteAfter,
-				})),
-				on: { t: "set", part: "deleteAfter", values: [] },
-			}),
-		),
-		row<Msg>(
-			select<Msg>({
-				placeholder: said.closingNone,
-				min: 0,
-				max: 2,
-				options: [
-					{
-						label: said.creatorCloses,
-						value: CREATOR_CLOSES,
-						description: said.creatorClosesAbout,
-						default: !config.creatorCannotClose,
-					},
-					{
-						label: said.dmOnClose,
-						value: DM_ON_CLOSE,
-						description: said.dmOnCloseAbout,
-						default: !!config.dmOnClose,
-					},
-				],
-				on: { t: "set", part: "closing", values: [] },
-			}),
-		),
-	];
+					on: { t: "set", part: "deleteAfter", values: [] },
+				}),
+			),
+			row<Msg>(
+				select<Msg>({
+					placeholder: said.closingNone,
+					min: 0,
+					max: 2,
+					options: [
+						{
+							label: said.creatorCloses,
+							value: CREATOR_CLOSES,
+							description: said.creatorClosesAbout,
+							default: !config.creatorCannotClose,
+						},
+						{
+							label: said.dmOnClose,
+							value: DM_ON_CLOSE,
+							description: said.dmOnCloseAbout,
+							default: !!config.dmOnClose,
+						},
+					],
+					on: { t: "set", part: "closing", values: [] },
+				}),
+			),
+		],
+	});
 }
 
 /**
@@ -427,36 +451,35 @@ function olderLines(ctx: GuildCtx, config: State): Text[] {
 	];
 }
 
-/** Stop (or Turn back on) for what olderLines shows. */
-function olderButtons(t: Catalog, config: State) {
+/** Stop (or Turn back on) for what olderLines shows, as items of the panel's ⋯ menu. */
+function olderItems(t: Catalog, config: State): MenuItem<Msg>[] {
 	const said = t.tickets.panel;
 	return [
 		...(config.invitation
 			? [
-					button<Msg>({
+					{
 						label: config.invitationStopped
 							? said.reactionsOn
 							: said.reactionsOff,
-						style: "secondary",
-						on: { t: "toggle", what: "invitation" },
-					}),
+						on: { t: "toggle", what: "invitation" } as const,
+					},
 				]
 			: []),
 		...(config.logsChannel
 			? [
-					button<Msg>({
+					{
 						label: config.logsStopped ? said.logsOn : said.logsOff,
-						style: "secondary",
-						on: { t: "toggle", what: "logs" },
-					}),
+						on: { t: "toggle", what: "logs" } as const,
+					},
 				]
 			: []),
 	];
 }
 
 /**
- * Post the button, Open a test ticket (not while the category has a problem) and Turn
- * tickets off.
+ * Post the button and Open a test ticket (not while the category has a problem), then a ⋯
+ * menu for the rare ones: stopping what a server set up before the panel, and Turn tickets
+ * off (it still asks).
  */
 function actionRow(
 	t: Catalog,
@@ -477,17 +500,25 @@ function actionRow(
 			disabled: !config.category || !!categoryTrouble,
 			on: { t: "test" },
 		}),
-		button({
-			label: said.turnOff,
-			style: "danger",
-			disabled: !config.category,
-			on: { t: "off" },
+		overflowMenu<Msg>({
+			items: [
+				...olderItems(t, config),
+				{
+					label: said.turnOff,
+					danger: true,
+					disabled: !config.category,
+					on: { t: "off" },
+				},
+			],
 		}),
-		...olderButtons(t, config),
 	);
 }
 
-function render(config: State, ctx: GuildCtx) {
+/**
+ * The panel. `compact` leaves out the offer to make a transcripts channel (the menu above it
+ * still picks one): for a panel that would pass Discord's 40 components otherwise.
+ */
+function build(config: State, ctx: GuildCtx, compact: boolean) {
 	const s = readiness(ctx, config);
 	const categoryTrouble = config.category
 		? categoryProblem(ctx, config.category)
@@ -539,15 +570,20 @@ function render(config: State, ctx: GuildCtx) {
 					config,
 					transcriptsTrouble,
 					forumTrouble,
+					compact,
 				),
-				...closingBlocks(ctx.t, config),
-				separator(),
+				closingPart(ctx.t, config),
 				...messageBlocks(ctx, config, welcomeTrouble),
 				...(unposted ? [textBlock(unposted)] : []),
 			],
 		),
 		actionRow(ctx.t, config, categoryTrouble),
 	]);
+}
+
+function render(config: State, ctx: GuildCtx) {
+	const full = build(config, ctx, false);
+	return fitsLimits(full) ? full : build(config, ctx, true);
 }
 
 // ---------------------------------------------------------------- answering

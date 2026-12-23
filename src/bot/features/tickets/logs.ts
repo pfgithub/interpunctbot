@@ -1,5 +1,6 @@
 // The logs channel (`logsChannel`, set up before the /ticket panel; the panel can stop it):
-// a line when a ticket opens, closes or is reopened. Mentions in it don't ping.
+// a line when a ticket opens, closes or is reopened. Mentions in it don't ping, and it's sent
+// silently: nobody needs a notification for each.
 
 import { ChannelType } from "discord-api-types/v10";
 import { logger } from "../../../observability/log";
@@ -40,7 +41,7 @@ export async function logNotice(
 			channel.type !== ChannelType.GuildText
 		)
 			return;
-		await ctx.discord.send(logsId, message(text));
+		await ctx.discord.send(logsId, { ...message(text), silent: true });
 	} catch (e) {
 		log.warn("posting in the logs channel failed", { err: e });
 	}

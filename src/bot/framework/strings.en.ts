@@ -342,6 +342,7 @@ export const en = defineCatalog({
 	design: {
 		/** the bot's own blocks a design can place, as the editor names them */
 		blocks: {
+			answer: "Question's answer",
 			ticket: "Close and Claim",
 			rank: "Rank menu",
 			open: "Open a ticket",

@@ -673,15 +673,11 @@ exports[`help as the website shows it > example quickrank.json 1`] = `
   -# 1 rank
   @Verified
   **Who can give ranks**
-  -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
-  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or \`/rank\`.
-  **Add many ranks at once**
-  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
-  [‹ All settings]
+  -# Members with Manage Roles can give the ranks below their highest role. Members with one of these roles can give every rank.
+  -# To give a rank, react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or use /rank.
+  [‹ All settings] [➕ Add a rank]
   [Edit]
-  ⟨select: Only members with Manage Roles⟩
-  [➕ Add a rank]
-  ⟨select: Choose roles⟩"
+  ⟨select: Only members with Manage Roles⟩"
 `;
 
 exports[`help as the website shows it > example quickrank-text.json 1`] = `
@@ -692,15 +688,11 @@ inter·punct (edited):
   -# 1 rank
   @Verified
   **Who can give ranks**
-  -# Members with Manage Roles, the ranks below their highest role. Members with one of these roles, every rank:
-  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or \`/rank\`.
-  **Add many ranks at once**
-  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
-  [‹ All settings]
+  -# Members with Manage Roles can give the ranks below their highest role. Members with one of these roles can give every rank.
+  -# To give a rank, react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **Give rank** → the rank. Or use /rank.
+  [‹ All settings] [➕ Add a rank]
   [Edit]
-  ⟨select: Only members with Manage Roles⟩
-  [➕ Add a rank]
-  ⟨select: Choose roles⟩"
+  ⟨select: Only members with Manage Roles⟩"
 `;
 
 exports[`help as the website shows it > example randomword.json 1`] = `
@@ -1044,8 +1036,8 @@ exports[`help as the website shows it > example ticket.json 1`] = `
   **Transcripts**
   -# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both.
   -# Or make a new one that only your staff can see.
+  [collapsible: When tickets close]
   **Close tickets nobody writes in**
-  **When a ticket closes**
   **Welcome message**
   -# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”
   **Question before it opens**
@@ -1060,7 +1052,7 @@ exports[`help as the website shows it > example ticket.json 1`] = `
   ⟨select: Only staff close tickets, nobody is told⟩
   [Edit]
   [Edit]
-  [📮 Change the button] [Open a test ticket] [Turn tickets off]
+  [📮 Change the button] [Open a test ticket] ⟨⋯ [Turn tickets off]⟩
 inter·punct:
   **Need help?** Press the button to open a private channel with the staff.
   [🎫 Open a ticket]"
@@ -1079,8 +1071,8 @@ inter·punct (edited):
   **Transcripts**
   -# A copy of every message sent in tickets: in a channel, in a forum post for each ticket, or both.
   -# Or make a new one that only your staff can see.
+  [collapsible: When tickets close]
   **Close tickets nobody writes in**
-  **When a ticket closes**
   **Welcome message**
   -# None: tickets start with “Thanks for opening a ticket. Write what you need here and the staff will answer.”
   **Question before it opens**
@@ -1095,7 +1087,7 @@ inter·punct (edited):
   ⟨select: Only staff close tickets, nobody is told⟩
   [Edit]
   [Edit]
-  [📮 Change the button] [Open a test ticket] [Turn tickets off]
+  [📮 Change the button] [Open a test ticket] ⟨⋯ [Turn tickets off]⟩
 inter·punct:
   **Need help?** Press the button to open a private channel with the staff.
   [🎫 Open a ticket]"

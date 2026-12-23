@@ -118,7 +118,7 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 - [x] The panel's closing settings (delete time, members closing their own ticket, the DM on close) and Turn tickets off, so the old commands could go
 - [x] `ticket category`, `ticket invitation`, `ticket welcome`, `ticket transcripts`, `ticket ping`, `ticket autoclose`, `ticket deletetime`, `ticket creatorcanclose`, `ticket dmonclose`, `ticket disable`, `ticket diagnose`, `ticket logs`, `ticket info`, `createticketbtn`: say where they moved
 - [x] The ticket help pages, and the replies that named `ticket category` or `ticket welcome`, point to the panel
-- [x] Invitations by reaction (set up before the panel) still open tickets; the panel says so and has Stop the reactions, and Stop the logs for a logs channel set up the old way
+- [x] Invitations by reaction (set up before the panel) still open tickets; the panel says so and its ⋯ menu has Stop the reactions, and Stop the logs for a logs channel set up the old way
 - [ ] _Retire reaction invitations in time? Add a "Staff can claim tickets" switch to the panel (claiming is only set up the old way)? Keep the logs channel as plain lines, or make it a panel setting?_
 
 ### Saved replies (customCommands)
@@ -156,7 +156,7 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 
 - [x] The ticket button message members press; Change the button edits it in place
 - [x] What a press of Open a ticket answers: "Your ticket is open", or "You have a ticket open already"
-- [x] A new ticket channel: its first message is a card, the staff ping is plain words, Claim shows on the first message. Story: `story-tickets-channel`
+- [x] A new ticket channel: its first message is a card (green, the member's avatar, the question's answer in it), the staff ping is plain words, Claim shows on the first message. Closing greys it with who closed it and its buttons disabled; Reopen puts it back. Story: `story-tickets-channel`
 - [x] Closing a ticket with Close: it closes at once, with no question, as the 🗑️ reaction on old tickets does; Reopen on the notice is the undo (owner decision, 2026-12-14: a question and Reopen together make no sense)
 - [x] The notice when it closes: who closed it or why, Discord's countdown to the delete, and Reopen, which brings the ticket back until the channel is deleted (the delete then deletes nothing)
 - [x] Autoclose: the creator is told when a quarter of the time is left (at most an hour before) that a message keeps it open; the close says why in one notice

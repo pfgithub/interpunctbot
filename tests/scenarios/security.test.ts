@@ -378,7 +378,7 @@ describe("security audit", () => {
 			    "list": "<:warning:0> \`__proto__\` can't be a command's name. Choose another.
 			-# Kept as you typed it in </savedreplies:<id>>: it doesn't run until that's fixed with its **Edit**.",
 			    "quickrankName": "<:warning:0> \`__proto__\` can't be a name. Choose another.
-			-# What you typed is kept on the page: change it there before you save the rank.",
+			-# What you typed is kept on the page. Change it there before you save the rank.",
 			    "rankName": "<:error:0> There's no rank by that name. See the rank names in \`ip!quickrank\`.",
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			  },
@@ -391,7 +391,7 @@ describe("security audit", () => {
 			    "list": "<:warning:0> \`constructor\` can't be a command's name. Choose another.
 			-# Kept as you typed it in </savedreplies:<id>>: it doesn't run until that's fixed with its **Edit**.",
 			    "quickrankName": "<:warning:0> \`constructor\` can't be a name. Choose another.
-			-# What you typed is kept on the page: change it there before you save the rank.",
+			-# What you typed is kept on the page. Change it there before you save the rank.",
 			    "rankName": "<:error:0> There's no rank by that name. See the rank names in \`ip!quickrank\`.",
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			  },
@@ -415,7 +415,7 @@ describe("security audit", () => {
 			    "list": "<:warning:0> \`prototype\` can't be a command's name. Choose another.
 			-# Kept as you typed it in </savedreplies:<id>>: it doesn't run until that's fixed with its **Edit**.",
 			    "quickrankName": "<:warning:0> \`prototype\` can't be a name. Choose another.
-			-# What you typed is kept on the page: change it there before you save the rank.",
+			-# What you typed is kept on the page. Change it there before you save the rank.",
 			    "rankName": "<:error:0> There's no rank by that name. See the rank names in \`ip!quickrank\`.",
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			  },

@@ -1,6 +1,7 @@
 // Opening a ticket: a channel in the ticket category that only the creator and whoever
-// the category lets in can see, with the welcome message, its buttons (Close, and Claim
-// when claiming is on), quickrank's rank menu, and the autoclose. The Open a ticket button
+// the category lets in can see, with the welcome message (beside the creator's avatar, with
+// their answer to the question under it), its buttons (Close, and Claim when claiming is
+// on), quickrank's rank menu, and the autoclose. The Open a ticket button
 // (the panel's Post the button) opens one here; so does a reaction on an invitation message
 // set up before the button (events.ts).
 
@@ -34,7 +35,7 @@ import type { TicketCtx } from "./close";
 import { ticketRankMenu } from "../quickrank/ticket-menu";
 import { ticketName, ticketTopic, withMark } from "./channel";
 import { logger } from "../../../observability/log";
-import { controlsRow } from "./controls";
+import { controlsRow } from "./first-post";
 import { logNotice } from "./logs";
 import {
 	olderMentions,
@@ -75,11 +76,14 @@ async function forumPost(
 			creator.name
 				? userPlain(creator.name.slice(0, MAX_POST_NAME))
 				: t.tickets.transcripts.noName,
-			message(
-				t.tickets.transcripts.postStart(
-					mention({ user: creator.id, ping: false }),
+			{
+				...message(
+					t.tickets.transcripts.postStart(
+						mention({ user: creator.id, ping: false }),
+					),
 				),
-			),
+				silent: true,
+			},
 		);
 		return post.id;
 	} catch (e) {
@@ -193,13 +197,7 @@ async function openTicketNow(
 				message(textWithMentions(content, allowed)),
 			);
 		}
-		if (answer)
-			await postAnswer(ctx, config, {
-				channelId: open,
-				creator,
-				answer,
-				isNew: false,
-			});
+		if (answer) await postAnswer(ctx, config, open, creator, answer);
 		return { channel: open, existing: true };
 	}
 	const inCategory = ctx.guilds
@@ -243,6 +241,14 @@ async function openTicketNow(
 	}, CREATED_FOR_MS).unref();
 	ctx.count("ticket", "opened");
 	const rank = await ticketRankMenu(ctx.guildT, ctx.guilds, guildId);
+	// the member's avatar beside the welcome message; without it if Discord doesn't say
+	const avatar = await ctx.discord
+		.user(creator.id)
+		.then((u) => u?.avatarUrl)
+		.catch((e: unknown) => {
+			log.debug("looking up the member's avatar failed", { err: e });
+			return undefined;
+		});
 	await ctx.discord.send(
 		channel.id,
 		welcomePost(
@@ -254,16 +260,15 @@ async function openTicketNow(
 				...(rank ? { rank: [rank] } : {}),
 			},
 			olderMentions(ctx),
+			{
+				...(avatar ? { avatar } : {}),
+				// the answer is in the first message, under the welcome message
+				...(answer ? { answer } : {}),
+			},
 		),
 	);
 	if (answer)
-		await postAnswer(ctx, config, {
-			channelId: channel.id,
-			creator,
-			answer,
-			isNew: true,
-			topic: plainOf(topic),
-		});
+		await markAnswered(ctx, config, channel.id, creator, plainOf(topic));
 	const autocloseMs = config.autoclose;
 	if (autocloseMs)
 		await scheduleAutoclose(
@@ -285,24 +290,16 @@ async function openTicketNow(
 }
 
 /**
- * The member's answer to the question, under the welcome message, as if they had written
- * it: in a new ticket the staff are pinged now, and the ticket counts as written in (no
- * autoclose, no second ping).
+ * The member's answer to the question in the ticket they had open already, as if they had
+ * written it. (A new ticket has it in its first message: welcomePost.)
  */
 async function postAnswer(
 	ctx: TicketCtx,
 	config: TicketConfig,
-	posted: {
-		channelId: ChannelId;
-		creator: { id: UserId };
-		answer: string;
-		/** in a ticket just opened (else one the member had open already) */
-		isNew: boolean;
-		/** a new ticket's topic */
-		topic?: string;
-	},
+	channelId: ChannelId,
+	creator: { id: UserId },
+	answer: string,
 ): Promise<void> {
-	const { channelId, creator, answer, isNew, topic } = posted;
 	const t = ctx.guildT;
 	await ctx.discord.send(
 		channelId,
@@ -317,7 +314,20 @@ async function postAnswer(
 			),
 		),
 	);
-	if (!isNew || topic === undefined) return;
+}
+
+/**
+ * A new ticket whose member answered the question counts as written in: the staff are
+ * pinged now, and there's no autoclose for unwritten tickets and no second ping.
+ */
+async function markAnswered(
+	ctx: TicketCtx,
+	config: TicketConfig,
+	channelId: ChannelId,
+	creator: { id: UserId },
+	topic: string,
+): Promise<void> {
+	const t = ctx.guildT;
 	await ctx.discord.editChannel(
 		channelId,
 		{ topic: withMark(topic, "written") },

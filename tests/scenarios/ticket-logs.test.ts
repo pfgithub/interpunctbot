@@ -92,6 +92,8 @@ describe("tickets: servers with the old ticket logs", () => {
 				"🎫 <@<user:member>> opened a ticket: <#<channel:ticket-user:member>>.",
 			allowed_mentions: { parse: [], users: [], roles: [] },
 		});
+		// silent: nobody needs a notification for each line
+		expect(opened.body.flags! & 4096).toBe(4096);
 		t.discord.userSends(channel, member, "hello");
 		await t.discord.barrier(channel);
 

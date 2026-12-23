@@ -343,7 +343,7 @@ describe("quickrank: ranks from a ticket header", () => {
 		);
 		const r = await t.discord.waitForInteractionResponse(click);
 		expect(t.discord.redact(r.data.content)).toBe(
-			"<:error:0> This isn't a ticket any more.",
+			"<:error:0> This isn't a ticket anymore.",
 		);
 	});
 

@@ -34,16 +34,17 @@ Press **Open a test ticket**, then close it with its Close button.
 ### Optional settings
 All on the same panel:
 - **Transcripts**: a channel that gets a copy of every message sent in tickets, with its files (or press **Make one**). A file that Discord marks as sensitive is left out, and the copy says so. A forum channel works too, beside it or instead: each ticket gets its own post there, named after the member, and the ticket's topic links to it.
+- **When tickets close** holds the next two settings. The line under it says what they are now.
 - **Close tickets nobody writes in**: after how long, and whether that's only tickets the member never wrote in, or any ticket nobody wrote in for that long. A warning comes first, with a **Keep open** button.
-- **When a ticket closes**: how long its channel stays before it's deleted, whether members can close their own ticket, and whether they're told in a direct message.
+- How long a closed ticket's channel stays before it's deleted, whether members can close their own ticket, and whether they're told in a direct message. That message links back to the button, to open another ticket.
 - **Welcome message**: what the ticket starts with.
 - **Question before it opens**: members answer it in a form, and the answer starts the ticket.
-- **Turn tickets off** removes every ticket setting, after you confirm.
+- **Turn tickets off**, in the ⋯ menu beside **Open a test ticket**, removes every ticket setting after you confirm.
 
 ### Set up before the panel
-A server that set up tickets with the old commands may have two more things. The panel says so under its status, with a button to stop each (and to turn it back on):
-- **An invitation message**: reacting to it opens a ticket, and it keeps working. To use only the button, post the button, then press **Stop the reactions**.
-- **A logs channel**: it gets a line when a ticket opens, closes or is reopened. **Stop the logs** stops it; the transcripts have every message.
+A server that set up tickets with the old commands may have two more things. The panel says so under its status, and the ⋯ menu beside **Open a test ticket** stops each (and turns it back on):
+- **An invitation message**: reacting to it opens a ticket, and it keeps working. To use only the button, post the button, then choose **Stop the reactions**.
+- **A logs channel**: it gets a line, without a notification, when a ticket opens, closes or is reopened. **Stop the logs** stops it. The transcripts have every message.
 
 ### Multiple ticket types
 Not yet. If you want this, ask in the [support server](https://interpunct.info/support).
@@ -55,11 +56,11 @@ Tickets give each member who asks for help their own private channel, which only
 
 ### What members see
 - They click the button, or react to the invitation message. {Interpunct} opens a channel named ticket-(their user ID); with a reaction, it removes their reaction.
-- If you set a question, they answer it in a form first, and their answer starts the ticket.
-- The ticket starts with a mention of them and your welcome message (or a short one of {Interpunct}'s), with a Close button under it. If claiming is on, there's a Claim button too: a staff member presses it to say the ticket is theirs, and the first message then shows who claimed it.
+- If you set a question, they answer it in a form first.
+- The ticket starts with a mention of them, your welcome message (or a short one of {Interpunct}'s) and their answer, beside their avatar, with a Close button under it. If claiming is on, there's a Claim button too. A staff member presses it to say the ticket is theirs, and the first message then shows who claimed it.
 - When they first write (or answer the question), {Interpunct} pings your staff roles in the ticket.
 - Asking again while their ticket is open doesn't open a second one: {Interpunct} mentions them in the ticket they already have.
-- When someone presses Close (or reacts 🗑️), {Interpunct} renames the channel to closing-… and says who closed it. It deletes the channel after the delete time (1 minute unless you change it). Until then, anyone in the ticket can press Reopen on that message to bring it back.
+- When someone presses Close (or reacts 🗑️), {Interpunct} renames the channel to closing-… and says who closed it. The first message turns grey, with its buttons greyed out. It deletes the channel after the delete time (1 minute unless you change it). Until then, anyone in the ticket can press Reopen on that message to bring it back.
 
 ### Set it up
 Open {Command|ticket}: choose the category, the staff, and post the button. The step-by-step guide: {LinkDocs|/help/ticket/setup}.
@@ -76,7 +77,7 @@ Open {Command|ticket}: choose the category, the staff, and post the button. The 
 - New tickets start with {Interpunct}'s short welcome: write your own in {Command|ticket}.
 - A ticket stays as closing-…: press Reopen on its closed message to keep it, or Close (or react 🗑️) again to delete it.
 - Close or 🗑️ does nothing: they only work in channels of the ticket category whose names start with ticket- or closing-, and only while tickets are set up.
-- To turn tickets off, press **Turn tickets off** in {Command|ticket}.
+- To turn tickets off, choose **Turn tickets off** in the ⋯ menu of {Command|ticket}.
 `;
 
 export const en = defineCatalog({
@@ -135,20 +136,20 @@ export const en = defineCatalog({
 		closedBy: (whose: Text, closer: Text) =>
 			md`🔒 ${whose} was closed by ${closer}.`,
 		closedUnwritten: (whose: Text, duration: Plain | string) =>
-			md`🔒 ${whose} closed: nothing was written in it for ${duration}.`,
+			md`🔒 ${whose} closed because nothing was written in it for ${duration}.`,
 		reopened: (whose: Text, by: Text) =>
 			md`🔓 ${whose} was reopened by ${by}.`,
 	},
 	/** posted in the ticket when nobody wrote in it and it closes soon; `when` is a countdown */
 	autocloseWarning: (creator: Text, when: Text) =>
-		md`${creator}, this ticket closes ${when} because nothing has been written in it yet. Write a message or press **Keep open** to keep it open.`,
+		md`${creator}, this ticket closes ${when} because nothing has been written in it yet. Write a message to keep it open.`,
 	/** the same when nobody wrote in it for `duration` (the autoclose for quiet tickets) */
 	autocloseQuietWarning: (
 		creator: Text,
 		when: Text,
 		duration: Plain | string,
 	) =>
-		md`${creator}, this ticket closes ${when} because nothing has been written in it for ${duration}. Write a message or press **Keep open** to keep it open.`,
+		md`${creator}, this ticket closes ${when} because nothing has been written in it for ${duration}. Write a message to keep it open.`,
 	/** the warning's button, and the warning once it's pressed */
 	keepOpen: {
 		button: "Keep open",
@@ -169,19 +170,13 @@ export const en = defineCatalog({
 		reopen: "Reopen",
 		creatorCantClose:
 			"You can't close your own ticket once you've written in it.",
-		/** the direct message to the member; `opener` is the channel of the button */
-		dmClosedBy: (server: Plain, closer: Text, opener: Text | undefined) =>
-			opener
-				? md`Your ticket on **${server}** was closed by ${closer}. To open another, use the button in ${opener}.`
-				: md`Your ticket on **${server}** was closed by ${closer}.`,
-		dmClosedUnwritten: (
-			server: Plain,
-			duration: Plain | string,
-			opener: Text | undefined,
-		) =>
-			opener
-				? md`Your ticket on **${server}** closed because nothing was written in it for ${duration}. To open another, use the button in ${opener}.`
-				: md`Your ticket on **${server}** closed because nothing was written in it for ${duration}.`,
+		/** the direct message to the member */
+		dmClosedBy: (server: Plain, closer: Text) =>
+			md`Your ticket on **${server}** was closed by ${closer}.`,
+		dmClosedUnwritten: (server: Plain, duration: Plain | string) =>
+			md`Your ticket on **${server}** closed because nothing was written in it for ${duration}.`,
+		/** its link to the Open a ticket button */
+		openAnother: "Open another ticket",
 	},
 	/** reopening a closed ticket (reopen.ts) */
 	reopen: {
@@ -190,7 +185,7 @@ export const en = defineCatalog({
 	},
 	/** Close and Claim on a ticket's first message (controls.ts) */
 	controls: {
-		notATicket: "This isn't a ticket any more.",
+		notATicket: "This isn't a ticket anymore.",
 		closingAlready: "This ticket is already closing.",
 		claimingOff: "Claiming tickets is off on this server.",
 		closing: "This ticket is closing.",
@@ -206,12 +201,19 @@ export const en = defineCatalog({
 		/** the first message when the server hasn't written a welcome message */
 		// prettier-ignore
 		defaultWelcome: md`Thanks for opening a ticket. Write what you need here and the staff will answer.`,
-		/** the first message: the member, then the welcome message */
-		welcome: (creator: Text, welcome: Text) => md`${creator}, ${welcome}`,
+		/** the first message: the member on their own line, then the welcome message */
+		welcome: (creator: Text, welcome: Text) => md`${creator}\n${welcome}`,
+		/** the member's avatar beside it, for screen readers */
+		avatar: "The member's avatar",
+		/** the member's answer to the question, under it: the question, then the answer quoted */
+		answer: (question: Text, answer: Text) =>
+			md`**${question}**\n${answer}`,
 		/** under the welcome message when transcripts are on */
 		// prettier-ignore
 		copied: md`-# Messages here are copied to the staff's transcripts.`,
 		claimedBy: (claimer: Text) => md`-# 📝 Claimed by ${claimer}.`,
+		/** above Close and Claim once it's closed: close.closedBy or close.closedUnwritten */
+		closedLine: (why: Text) => md`-# 🔒 ${why}`,
 		/** the staff ping: the staff roles, then the member */
 		waiting: (roles: Text, creator: Text) =>
 			md`${roles}, ${creator} is waiting for an answer here.`,
@@ -278,7 +280,7 @@ export const en = defineCatalog({
 			md`⚠️ inter·punct can't send messages in ${channel}, so transcripts won't be copied there.`,
 		/** a warning reply: the warning tone adds the sign */
 		// prettier-ignore
-		cantMake: md`Couldn't do that: inter·punct's role needs **Manage Channels** and **Manage Roles** in the server settings.`,
+		cantMake: md`Couldn't do that. inter·punct's role needs **Manage Channels** and **Manage Roles** in the server settings.`,
 		/** the channels the panel makes */
 		categoryName: "Tickets",
 		transcriptsName: "ticket-transcripts",
@@ -374,7 +376,7 @@ export const en = defineCatalog({
 		oneOfEach: md`Choose one channel for the transcripts, one forum, or one of each.`,
 		/** what keeps the bot from making posts in the transcripts forum */
 		forumProblem: (forum: Text) =>
-			md`⚠️ inter·punct can't make posts in ${forum}: give it **View Channel**, **Send Messages** and **Send Messages in Threads** there.`,
+			md`⚠️ inter·punct can't make posts in ${forum}. Give it **View Channel**, **Send Messages** and **Send Messages in Threads** there.`,
 		// prettier-ignore
 		makeTranscripts: md`-# Or make a new one that only your staff can see.`,
 		// prettier-ignore
@@ -385,10 +387,20 @@ export const en = defineCatalog({
 		/** the same times for any ticket nobody wrote in for that long */
 		quietAfter: (duration: Plain | string): Plain =>
 			plain`After ${duration} with no messages`,
-		quietAbout: "Any ticket: each message starts the time again",
+		quietAbout: "Any ticket. Each message starts the time again.",
 		after: (duration: Plain | string): Plain => plain`After ${duration}`,
-		// prettier-ignore
-		closingHeading: md`**When a ticket closes**`,
+		/** the closing settings' part, and its description: the values set */
+		closingPart: "When tickets close",
+		closingValues: (
+			autoclose: Plain | string,
+			deleteAfter: Plain | string,
+			creatorCloses: boolean,
+			dm: boolean,
+		): Plain =>
+			plain`${autoclose} · delete after ${deleteAfter} · ${creatorCloses ? "members can close theirs" : "only staff close"}${dm ? " · the member is told" : ""}`,
+		/** the autoclose for tickets never written in, in the part's description */
+		unwrittenAfter: (duration: Plain | string): Plain =>
+			plain`Unwritten tickets close after ${duration}`,
 		deleteAfterMinute: "Delete it after a minute",
 		deleteAfter: (duration: Plain | string): Plain =>
 			plain`Delete it after ${duration}`,
@@ -438,7 +450,7 @@ export const en = defineCatalog({
 		unpinged: (warnings: Text) =>
 			md`${warnings} Turn on **Allow anyone to @mention this role** in the role's settings.`,
 		testFull: (max: number) =>
-			md`The ticket category is full: it has ${max} channels, Discord's limit. Delete old tickets or choose another category above.`,
+			md`The ticket category is full. It has ${max} channels, Discord's limit. Delete old tickets or choose another category above.`,
 		// prettier-ignore
 		testGone: md`The ticket category was deleted. Choose another one above.`,
 		testOpenAlready: (channel: Text) =>

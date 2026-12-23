@@ -224,7 +224,7 @@ describe("tickets: forum transcripts and quiet tickets", () => {
 		await t.discord.waitForBotMessage(channel, { after: start });
 		const warning = t.discord.botMessagesIn(channel).at(-1)!;
 		expect(t.discord.redact(untimed(textOf(warning)))).toBe(
-			"<@<user:member>>, this ticket closes <t:…:R> because nothing has been written in it for 10 minutes. Write a message or press **Keep open** to keep it open.",
+			"<@<user:member>>, this ticket closes <t:…:R> because nothing has been written in it for 10 minutes. Write a message to keep it open.",
 		);
 		const before = Date.now();
 		await new Panel(t.discord, warning, s.member).press("Keep open");

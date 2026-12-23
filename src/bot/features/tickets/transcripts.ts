@@ -307,8 +307,10 @@ async function send(
 	copy: Copy,
 ): Promise<void> {
 	// the copy's text: the lines made above, and the ticket's own markdown
+	// silent: the staff would get a notification for every message written in every ticket
 	const view = (text: Text): View => ({
 		...message(text),
+		silent: true,
 		...(copy.embeds.length ? { embeds: copy.embeds } : {}),
 	});
 	await ctx.discord.send(
