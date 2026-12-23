@@ -12,13 +12,25 @@ import type { Catalog, TextLike } from "./i18n";
 import { emoji } from "./app-emojis";
 import { concatText, markdownOf } from "./markup";
 import { textOf } from "./i18n";
+import type { Button } from "./message";
 
 export class UserError extends Error {
 	readonly text: Text;
-	constructor(text: TextLike) {
+	/**
+	 * buttons under the text, that lead on from the error: a command's Help, an Open, a
+	 * fresh copy of a stale panel
+	 */
+	readonly buttons: readonly Button<never>[];
+	constructor(text: TextLike, buttons: readonly Button<never>[] = []) {
 		const t = textOf(text);
 		super(markdownOf(t));
 		this.text = t;
+		this.buttons = buttons;
+	}
+
+	/** the buttons as a legacy message's rows: none, or one row */
+	get rows(): Button<never>[][] {
+		return this.buttons.length ? [[...this.buttons]] : [];
 	}
 }
 

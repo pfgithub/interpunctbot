@@ -708,9 +708,9 @@ exports[`help as the website shows it > example randomword.json 1`] = `
   ip!randomword banana
 inter·punct:
   :error: There's more after the last option than the command takes.
-  Usage: \`ip!randomword\`
-  For example: \`ip!randomword\`
-  [Help: randomword](<https://interpunct.info/help/fun/randomword>)"
+  -# Usage: \`ip!randomword\`
+  -# For example: \`ip!randomword\`
+  [❔ Help]"
 `;
 
 exports[`help as the website shows it > example rank.json 1`] = `

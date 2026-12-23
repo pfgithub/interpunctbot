@@ -91,13 +91,13 @@ describe("a press on an element that can't act", () => {
 		const add = idOf(msg, "+1");
 		await t.bot.query("delete from elements where id = ?", [rowOf(add)]);
 		expect(shown(await click(msg, s.alice, add))).toBe(
-			"4 <:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
+			"4 <:error:0> These buttons stopped working because nobody used them for 90 days.",
 		);
 		// a button of a kind this version doesn't have
 		const nokind = add.replace("|FWCOUNT|", "|NOSUCHKIND|");
 		const old = t.discord.botMessageWith(s.general, [nokind]);
 		expect(shown(await click(old, s.alice, nokind))).toBe(
-			"4 <:error:0> This message is out of date, and inter·punct couldn't update it. Use the command again to get a new one.",
+			"4 <:error:0> This message is out of date, and inter·punct couldn't update it.",
 		);
 	});
 
@@ -111,7 +111,7 @@ describe("a press on an element that can't act", () => {
 			["null", rowOf(add)],
 		);
 		expect(shown(await click(msg, s.alice, add))).toBe(
-			"4 <:error:0> This message is out of date, and inter·punct couldn't update it. Use the command again to get a new one.",
+			"4 <:error:0> This message is out of date, and inter·punct couldn't update it.",
 		);
 		await t.bot.waitForEvent({
 			event: "errorReportSaved",
@@ -212,7 +212,7 @@ describe("a press on an element that can't act", () => {
 			);
 		// not opened from a message: nothing to update
 		expect(shown(await submit())).toBe(
-			"4 <:error:0> This message is out of date, and inter·punct couldn't update it. Use the command again to get a new one.",
+			"4 <:error:0> This message is out of date, and inter·punct couldn't update it.",
 		);
 		// the typed name is dropped: the message shows the stored state again
 		expect(shown(await submit(msg))).toBe("7 **Count**: 1");

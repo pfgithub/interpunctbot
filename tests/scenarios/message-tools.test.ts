@@ -198,7 +198,7 @@ describe("message tools", () => {
 			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(`
 				"<:warning:0> Sent in <#<channel:general>>.
 				You need **Manage Messages** in <#<channel:announcements>> to have inter·punct post there.
-				inter·punct can't send messages in <#<channel:locked>>: give it **Send Messages** there, or choose another channel."
+				inter·punct can't send messages in <#<channel:locked>>. Give it **Send Messages** there, or choose another channel."
 			`);
 			expect(sent.map((c) => t.discord.redact(c.params.channel))).toEqual(
 				["<channel:general>"],
@@ -264,7 +264,7 @@ describe("message tools", () => {
 				t.discord.clickButton(refused, s.owner, keep.custom_id!),
 			);
 			expect(t.discord.redact(late.data.content)).toBe(
-				"This form is out of date. Open it again to start a new one.",
+				"This form is out of date. Open it again from its button or command.",
 			);
 		});
 
@@ -448,24 +448,24 @@ describe("message tools", () => {
 				  "<:error:0> That design has more than 40 parts.",
 				  "<:error:0> A picture in that design has no web address.",
 				  "<:error:0> A button in that design has no web address.",
-				  "<:error:0> Pictures in a design have to be posted in Discord first: post the picture in any channel, then use its Copy Media Link (on a phone: hold it, Share, Copy Link).",
+				  "<:error:0> Pictures in a design have to be posted in Discord first. Post the picture in any channel, then use its Copy Media Link (on a phone: hold it, Share, Copy Link).",
 				  "<:error:0> A section in that design has something that isn't text.",
 				  "<:error:0> That design has more than 4000 characters of text.",
 				  "<:error:0> That design has something that isn't a part.",
-				  "<:error:0> Buttons in a design can only be links, or inter·punct's own blocks from the editor: the bot doesn't know what another button would do.",
+				  "<:error:0> Buttons in a design can only be links, or inter·punct's own blocks from the editor. inter·punct doesn't know what another button would do.",
 				  "<:error:0> A link button in that design has no label.",
 				  "<:error:0> A section in that design needs 1 to 3 texts.",
 				  "<:error:0> That design has a block of inter·punct's that this version doesn't know.",
 				  "<:error:0> A row in that design needs 1 to 5 buttons.",
 				  "<:error:0> A gallery in that design needs 1 to 10 pictures.",
 				  "<:error:0> A box in that design has another box in it.",
-				  "<:error:0> That design has a part the bot can't show (only text, sections, pictures, separators, boxes and link buttons).",
-				  "<:error:0> The **Close and Claim** block in that design isn't part of this message: take it out in the editor.",
-				  "<:error:0> The **Rank menu** block in that design isn't part of this message: take it out in the editor.",
-				  "<:error:0> The **Open a ticket** block in that design isn't part of this message: take it out in the editor.",
-				  "<:error:0> The **Role buttons** block in that design isn't part of this message: take it out in the editor.",
-				  "<:error:0> The **inter·punct's buttons** block in that design isn't part of this message: take it out in the editor.",
-				  "<:error:0> That design code is cut short or changed: copy it from the website again.",
+				  "<:error:0> That design has a part inter·punct can't show (only text, sections, pictures, separators, boxes and link buttons).",
+				  "<:error:0> The **Close and Claim** block in that design isn't part of this message. Take it out in the editor.",
+				  "<:error:0> The **Rank menu** block in that design isn't part of this message. Take it out in the editor.",
+				  "<:error:0> The **Open a ticket** block in that design isn't part of this message. Take it out in the editor.",
+				  "<:error:0> The **Role buttons** block in that design isn't part of this message. Take it out in the editor.",
+				  "<:error:0> The **inter·punct's buttons** block in that design isn't part of this message. Take it out in the editor.",
+				  "<:error:0> That design code is cut short or changed. Copy it from the website again.",
 				]
 			`);
 		});
@@ -668,7 +668,7 @@ describe("message tools", () => {
 					  [
 					    "followup",
 					    undefined,
-					    "<:error:0> That took too long. Please try again.",
+					    "<:error:0> That took too long. Try again.",
 					  ],
 					]
 				`);
@@ -742,7 +742,7 @@ describe("message tools", () => {
 			const r = await pressEdit(prompt, s.owner, button.custom_id);
 			expect(r.type).toBe(4);
 			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
-				`"<:error:0> That message can't be opened as a design: Buttons in a design can only be links, or inter·punct's own blocks from the editor: the bot doesn't know what another button would do."`,
+				`"<:error:0> That message can't be opened as a design: Buttons in a design can only be links, or inter·punct's own blocks from the editor. inter·punct doesn't know what another button would do."`,
 			);
 		});
 
@@ -1186,7 +1186,7 @@ describe("message tools", () => {
 			expect(replies).toMatchInlineSnapshot(`
 				[
 				  "<:error:0> That action is no longer available.",
-				  "<:error:0> That message isn't there any more.",
+				  "<:error:0> That message isn't there anymore.",
 				]
 			`);
 		});

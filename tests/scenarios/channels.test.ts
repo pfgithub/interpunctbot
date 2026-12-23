@@ -1,6 +1,6 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { textOf } from "../harness/layout";
 import { Panel } from "../harness/features/panels";
@@ -171,6 +171,11 @@ describe("channel management", () => {
 	});
 
 	describe("purge asks first", () => {
+		// the question's expiry moves with the clock: shown as <t:…:R>
+		beforeEach(() => {
+			t.discord.redactTimes = true;
+		});
+
 		/** `user` sends `ip!purge <count>`: the confirmation it posts. */
 		async function ask(
 			s: ReturnType<typeof setup>,
@@ -218,11 +223,19 @@ describe("channel management", () => {
 			);
 			await t.discord.barrier(s.general);
 			const start = t.discord.mark();
+			const asked = Date.now();
 			const { confirm, command } = await ask(s, 2);
+			// it expires 5 minutes after it was asked
+			const expires = Number(/<t:(\d+):R>/.exec(confirm.text)?.[1]);
+			expect(expires * 1000 - asked).toBeGreaterThanOrEqual(
+				5 * 60_000 - 1000,
+			);
+			expect(expires * 1000 - asked).toBeLessThan(5 * 60_000 + 10_000);
 			expect(t.discord.redact(confirm.text)).toMatchInlineSnapshot(`
 				"**Delete the last 2 messages in this channel?**
 				Pinned messages are kept. Your command message is one of them. You can't undo this.
-				-# **Don't ask again** does it now, and next time does it without asking."
+				-# **Don't ask again** does it now, and next time does it without asking.
+				-# Expires <t:…:R>"
 			`);
 			// nothing yet
 			expect(deleted(start)).toEqual([]);
@@ -265,7 +278,8 @@ describe("channel management", () => {
 				Only messages from <@<user:member>>.
 				Only messages containing “DISCORD.GG”.
 				Pinned messages are kept. Your command message is one of them. You can't undo this.
-				-# **Don't ask again** does it now, and next time does it without asking."
+				-# **Don't ask again** does it now, and next time does it without asking.
+				-# Expires <t:…:R>"
 			`);
 			await confirm.press("Delete matching messages");
 			expect(deleted(start)).toEqual([spam.id]);
@@ -353,7 +367,7 @@ describe("channel management", () => {
 				`);
 				expect(await answers(admin)).toMatchInlineSnapshot(`
 					[
-					  "Only <@<user:owner>> can answer this. To delete messages yourself, use </purge:<id>>.",
+					  "<:error:0> Only <@<user:owner>> can answer this. To delete messages yourself, use </purge:<id>>.",
 					]
 				`);
 			} finally {
@@ -668,7 +682,7 @@ describe("channel management", () => {
 			).toMatchInlineSnapshot(`
 				[
 				  "<:warning:0> Sent in <#<channel:other>>.
-				inter·punct can't send messages in <#<channel:locked>>: give it **Send Messages** there, or choose another channel.",
+				inter·punct can't send messages in <#<channel:locked>>. Give it **Send Messages** there, or choose another channel.",
 				]
 			`);
 		});
@@ -694,7 +708,7 @@ describe("channel management", () => {
 			expect(await run(general, mod, `ip!send <#${staff.id}> hi`))
 				.toMatchInlineSnapshot(`
 					[
-					  "<:error:0> You can't send messages in <#<channel:staff>>, so inter·punct won't post there for you: choose another channel.",
+					  "<:error:0> You can't send messages in <#<channel:staff>>, so inter·punct won't post there for you. Choose another channel.",
 					]
 				`);
 			expect(
@@ -1106,6 +1120,11 @@ describe("channel management", () => {
 	});
 
 	describe("Delete from here down (Apps)", () => {
+		// the question's expiry moves with the clock: shown as <t:…:R>
+		beforeEach(() => {
+			t.discord.redactTimes = true;
+		});
+
 		/** `user` picks Apps → Delete from here down on `target`: the answer, and the interaction it answered. */
 		async function fromHere(target: FakeMessage, user: FakeUser) {
 			const ix = t.discord.messageCommand(
@@ -1126,7 +1145,8 @@ describe("channel management", () => {
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
 				"**Delete this message?**
 				Messages sent before you answer go too. You can't undo this.
-				-# **Don't ask again** does it now, and next time does it without asking."
+				-# **Don't ask again** does it now, and next time does it without asking.
+				-# Expires <t:…:R>"
 			`);
 			const confirm = new Panel(
 				t.discord,
@@ -1159,7 +1179,8 @@ describe("channel management", () => {
 			expect(t.discord.redact(textOf(r.data))).toMatchInlineSnapshot(`
 				"**Delete this message and the 2 messages after it?**
 				Pinned messages are kept. Messages sent before you answer go too. You can't undo this.
-				-# **Don't ask again** does it now, and next time does it without asking."
+				-# **Don't ask again** does it now, and next time does it without asking.
+				-# Expires <t:…:R>"
 			`);
 		});
 
@@ -1404,10 +1425,23 @@ describe("channel management", () => {
 				      "roles": [],
 				      "users": [],
 				    },
-				    "components": [],
-				    "content": "<:error:0> This needs a length of time, like 10s, 5m or 1h.
-				Usage: \`/slowmode duration:<time> channel:[channel]\`
-				[Help: slowmode](<https://interpunct.info/help/channels/slowmode>)",
+				    "components": [
+				      {
+				        "components": [
+				          {
+				            "custom_id": "#0#HELP_PAGE|/help/channels/slowmode",
+				            "emoji": {
+				              "name": "❔",
+				            },
+				            "label": "Help",
+				            "style": 2,
+				            "type": 2,
+				          },
+				        ],
+				        "type": 1,
+				      },
+				    ],
+				    "content": "<:error:0> This needs a length of time, like 10s, 5m or 1h.",
 				    "flags": 64,
 				  },
 				  "kind": "callback",
@@ -1474,8 +1508,8 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<:error:0> <#<channel:voice>> isn't a text channel: choose another channel.
-				inter·punct can't send messages in <#<channel:locked>>: give it **Send Messages** there, or choose another channel.",
+				  "<:error:0> <#<channel:voice>> isn't a text channel. Choose another channel.
+				inter·punct can't send messages in <#<channel:locked>>. Give it **Send Messages** there, or choose another channel.",
 				]
 			`);
 		});

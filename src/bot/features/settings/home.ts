@@ -17,7 +17,7 @@ import {
 	button,
 	inactive,
 	nameCommand,
-	checkRequires,
+	areaDenial,
 	command,
 	container,
 	element,
@@ -27,14 +27,12 @@ import {
 	modal,
 	modalText,
 	reply,
-	route,
 	row,
 	section,
 	select,
 	separator,
 	textBlock,
 	textInput,
-	type Button,
 	type Command,
 	type GuildCtx,
 	type InServer,
@@ -52,7 +50,6 @@ import {
 	type TextNode,
 	treeText,
 } from "../../framework";
-import { globalConfig } from "../../../config";
 import {
 	saveCommandErrorsAudience,
 	saveFunEnabled,
@@ -82,18 +79,6 @@ function serverName(ctx: GuildCtx) {
 		throw new Error("settings: the server isn't cached");
 	// escaped as the heading always was (escapeNoPings), so it's kept as markdown
 	return userMarkdown(escapeNoPings(name));
-}
-
-/** Why the presser can't open the area (besides Manage Server), if they can't. */
-async function areaDenial(d: SettingsArea, ctx: GuildCtx) {
-	if (!d.requires) return undefined;
-	const denied = await checkRequires(d.requires, ctx, {
-		ownerIds: globalConfig.owners,
-		action: ctx.t.settings.home.openAction(localize(d.name, ctx.t)),
-	});
-	return denied
-		? reply(denied, { visibility: "private", tone: "warning" })
-		: undefined;
 }
 
 /**
@@ -202,38 +187,6 @@ export const settingsHome = element<HomeState, HomeMsg, InServer>({
 		return { response: (await areaDenial(d, ctx)) ?? (await d.open(ctx)) };
 	},
 });
-
-/**
- * An area's page as its own private message, from a button on another message (help's
- * Open button): the area's checks first, as from the first page.
- */
-export const openAreaButton = route({
-	prefix: "SETTINGS_AREA",
-	requires: manageServer,
-	parse: ([tag]) => (tag === undefined ? undefined : { tag }),
-	async handle(ctx, { tag }): Promise<Response> {
-		const d = areaOfTag(ctx, tag);
-		// a tag no area has: as a button that's no longer active
-		if (!d) return inactive(ctx.t);
-		const denied = await areaDenial(d, ctx);
-		if (denied) return denied;
-		const page = await d.open(ctx);
-		// a page opens in place of the pressed message; here it's a new one
-		return page.kind === "update"
-			? reply(page.message, { visibility: "private" })
-			: page;
-	},
-});
-
-/** The button that opens an area's page: "Open Tickets". */
-export function areaButton(d: SettingsArea, t: Catalog): Button<never> {
-	return button({
-		label: t.settings.home.openArea(localize(d.name, t)),
-		emoji: d.icon,
-		style: "secondary",
-		customId: openAreaButton.id(d.tag),
-	});
-}
 
 /** The first page in place of the pressed message: every area page's "‹ All settings". */
 export async function openSettings(ctx: GuildCtx): Promise<Response> {

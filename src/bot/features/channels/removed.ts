@@ -54,6 +54,7 @@ export const removedCommands: Command[] = [
 		use({ slash: "savedreplies", text: "savedreplies" }, (r, c) =>
 			r.useForLists(c),
 		),
+		"replies",
 	),
 	moved(
 		"settings discmoji",
@@ -64,6 +65,7 @@ export const removedCommands: Command[] = [
 		use({ slash: "quickrank", text: "quickrank" }, (r, c) =>
 			r.useForRankEmoji(c),
 		),
+		"quickrank",
 	),
 	retired(
 		"settings permreplacements",
@@ -74,8 +76,17 @@ export const removedCommands: Command[] = [
 		use({ slash: "speedrun-setup", text: "speedrun setup" }, (r, c) =>
 			r.useForSpeedrun(c),
 		),
+		"speedrun",
 	),
-	moved("settings nameScreening", use({ slash: "autoban", text: "autoban" })),
-	moved("settings events", use({ slash: "welcome", text: "welcome" })),
+	moved(
+		"settings nameScreening",
+		use({ slash: "autoban", text: "autoban" }),
+		"autoban",
+	),
+	moved(
+		"settings events",
+		use({ slash: "welcome", text: "welcome" }),
+		"welcome",
+	),
 	retired("settings autospaceChannels", NO_CHANNEL_SPACES),
 ];

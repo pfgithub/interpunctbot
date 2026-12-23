@@ -75,7 +75,7 @@ describe("element routes", () => {
 		const h = await setup();
 		await h.handle(press("OLD|1|PANL|0|x"));
 		expect(lastContent(h)).toBe(
-			"<:error:0> This message is out of date, and inter·punct couldn't update it. Use the command again to get a new one.",
+			"<:error:0> This message is out of date, and inter·punct couldn't update it.",
 		);
 		const id = await h.elements.insert("LCOUNT", { count: 4 }, 0);
 		await h.handle(press(`OLD|${id.toString(36)}|LCOUNT|x|x`));
@@ -85,11 +85,11 @@ describe("element routes", () => {
 		expect((await h.elements.load(id))!.stage).toBe(0);
 		await h.handle(press("OLD|1|LCOUNT"));
 		expect(lastContent(h)).toBe(
-			"<:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
+			"<:error:0> These buttons stopped working because nobody used them for 90 days.",
 		);
 		await h.handle(press("OLD|zz|LCOUNT|0|add,1"));
 		expect(lastContent(h)).toBe(
-			"<:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
+			"<:error:0> These buttons stopped working because nobody used them for 90 days.",
 		);
 	});
 });

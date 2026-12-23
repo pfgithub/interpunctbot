@@ -26,9 +26,12 @@ export const removedCommands: Command[] = [
 		"ticket diagnose",
 		"ticket info",
 		"createticketbtn",
-	].map((name) => moved(name, IN_THE_PANEL)),
+	].map((name) => moved(name, IN_THE_PANEL, "tickets")),
 	// `ticket logs`: transcripts do what the logs did
-	moved("ticket logs", async (ctx) =>
-		ctx.t.tickets.removed.logs(await callOf(ctx, ticketCommand)),
+	moved(
+		"ticket logs",
+		async (ctx) =>
+			ctx.t.tickets.removed.logs(await callOf(ctx, ticketCommand)),
+		"tickets",
 	),
 ];

@@ -25,7 +25,7 @@ const RENAMED: MovedTo = async (ctx) =>
 	ctx.t.panels.removed.renamed(await callOf(ctx, roleButtonsCommand));
 
 export const removedCommands: Command[] = [
-	moved("panel", RENAMED),
+	moved("panel", RENAMED, "rolebuttons"),
 	...[
 		"newpanel",
 		"editpanel",
@@ -34,10 +34,12 @@ export const removedCommands: Command[] = [
 		"givetext",
 		"giverole",
 		"giveemoji",
-	].map((name) => moved(name, NOW)),
+	].map((name) => moved(name, NOW, "rolebuttons")),
 ];
 
-export const movedSlashCommands: MovedSlash[] = [movedSlash("panel", RENAMED)];
+export const movedSlashCommands: MovedSlash[] = [
+	movedSlash("panel", RENAMED, "rolebuttons"),
+];
 
 /** The old editor's messages: their buttons say where it moved. */
 export const retiredEditor: { kind: string; now: MovedTo } = {

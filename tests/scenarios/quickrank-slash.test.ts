@@ -585,7 +585,7 @@ describe("/quickrank and /rank", () => {
 		expect(options.length).toBe(25);
 		expect(options.at(-1)).toMatchObject({
 			label: "Type an emoji…",
-			description: "7 more of this server's aren't listed: type one",
+			description: "7 more of this server's aren't listed. Type one",
 		});
 		await step("owner", {
 			select: ["Type an emoji…"],
@@ -624,7 +624,7 @@ describe("/quickrank and /rank", () => {
 		await step("owner", { submit: { Emoji: "<:other:123456789>" } });
 		expect(text("owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: \`:other:\` isn't one of this server's emojis: inter·punct can only use this server's own, or emojis like 🏆.
+			  :warning: \`:other:\` isn't one of this server's emojis. inter·punct can only use this server's own, or emojis like 🏆.
 			  [Keep editing]"
 		`);
 		await step("owner", {
@@ -805,9 +805,7 @@ describe("/quickrank and /rank", () => {
 				[
 				  "[4 flags 64] <:error:0> You need the **Manage Roles** permission or a quickrank role to give ranks. | pings {"parse":[],"users":[],"roles":[]}",
 				  "[4 flags 64] <:error:0> There's no rank by that name. See the rank names in \`/quickrank\`.
-				More info:
-				- Quickrank: \`/help command:quickrank\` — Let moderators give ranks from a member's message, by name or by a reaction.
-				> More Info: <https://interpunct.info/errors/quickrank/invalid-role> | pings {"parse":[],"users":[],"roles":[]}",
+				-# [More info](<https://interpunct.info/errors/quickrank/invalid-role>) | pings {"parse":[],"users":[],"roles":[]}",
 				]
 			`);
 		}, 60_000);

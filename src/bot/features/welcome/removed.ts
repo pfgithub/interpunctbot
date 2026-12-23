@@ -31,10 +31,10 @@ export const removedCommands: Command[] = [
 		"messages remove goodbye",
 		"settings events welcome",
 		"settings events goodbye",
-	].map((name) => moved(name, IN_THE_PANEL)),
-	moved("messages", RENAMED),
+	].map((name) => moved(name, IN_THE_PANEL, "welcome")),
+	moved("messages", RENAMED, "welcome"),
 ];
 
 export const movedSlashCommands: MovedSlash[] = [
-	movedSlash("msgs setup", RENAMED),
+	movedSlash("msgs setup", RENAMED, "welcome"),
 ];

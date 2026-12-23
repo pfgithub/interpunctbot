@@ -188,211 +188,241 @@
   body:
     content="`ip!set prefix` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!set prefix (alerting)"
 - send="20"
   body:
     content="`ip!set prefix` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!set prefix (as a member)"
 - send="20"
   body:
     content="`ip!set prefix` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!prefix "
 - send="20"
   body:
     content="`ip!prefix` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!prefix (alerting)"
 - send="20"
   body:
     content="`ip!prefix` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!prefix (as a member)"
 - send="20"
   body:
     content="`ip!prefix` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!fun "
 - send="20"
   body:
     content="`ip!fun` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!fun (alerting)"
 - send="20"
   body:
     content="`ip!fun` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!fun (as a member)"
 - send="20"
   body:
     content="`ip!fun` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!set showerrors "
 - send="20"
   body:
     content="`ip!set showerrors` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!set showerrors (alerting)"
 - send="20"
   body:
     content="`ip!set showerrors` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!set showerrors (as a member)"
 - send="20"
   body:
     content="`ip!set showerrors` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!set show errors "
 - send="20"
   body:
     content="`ip!set show errors` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!set show errors (alerting)"
 - send="20"
   body:
     content="`ip!set show errors` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!set show errors (as a member)"
 - send="20"
   body:
     content="`ip!set show errors` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!set showunknowncommand "
 - send="20"
   body:
     content="`ip!set showunknowncommand` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!set showunknowncommand (alerting)"
 - send="20"
   body:
     content="`ip!set showunknowncommand` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!set showunknowncommand (as a member)"
 - send="20"
   body:
     content="`ip!set showunknowncommand` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!set show unknown command "
 - send="20"
   body:
     content="`ip!set show unknown command` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!set show unknown command (alerting)"
 - send="20"
   body:
     content="`ip!set show unknown command` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!set show unknown command (as a member)"
 - send="20"
   body:
     content="`ip!set show unknown command` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!settings prefix "
 - send="20"
   body:
     content="`ip!settings prefix` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!settings prefix (alerting)"
 - send="20"
   body:
     content="`ip!settings prefix` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!settings prefix (as a member)"
 - send="20"
   body:
     content="`ip!settings prefix` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!settings unknowncommandmessages "
 - send="20"
   body:
     content="`ip!settings unknownCommandMessages` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!settings unknowncommandmessages (alerting)"
 - send="20"
   body:
     content="`ip!settings unknownCommandMessages` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!settings unknowncommandmessages (as a member)"
 - send="20"
   body:
     content="`ip!settings unknownCommandMessages` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!settings commandfailuremessages "
 - send="20"
   body:
     content="`ip!settings commandFailureMessages` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!settings commandfailuremessages (alerting)"
 - send="20"
   body:
     content="`ip!settings commandFailureMessages` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!settings commandfailuremessages (as a member)"
 - send="20"
   body:
     content="`ip!settings commandFailureMessages` has a new home. Open `ip!settings`, then **General**."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|g" label="Open General" emoji={"name":"⚙️"}
 - "ip!set managebotrole "
 - send="20"
   body:
@@ -458,64 +488,73 @@
   body:
     content="`ip!autoban add` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|x" label="Open Autoban" emoji={"name":"🚫"}
 - "ip!autoban add (alerting)"
 - send="20"
   body:
     content="`ip!autoban add` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|x" label="Open Autoban" emoji={"name":"🚫"}
 - "ip!autoban add (as a member)"
 - send="20"
   body:
     content="`ip!autoban add` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|x" label="Open Autoban" emoji={"name":"🚫"}
 - "ip!autoban list "
 - send="20"
   body:
     content="`ip!autoban list` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|x" label="Open Autoban" emoji={"name":"🚫"}
 - "ip!autoban list (alerting)"
 - send="20"
   body:
     content="`ip!autoban list` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|x" label="Open Autoban" emoji={"name":"🚫"}
 - "ip!autoban list (as a member)"
 - send="20"
   body:
     content="`ip!autoban list` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|x" label="Open Autoban" emoji={"name":"🚫"}
 - "ip!autoban clear "
 - send="20"
   body:
     content="`ip!autoban clear` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|x" label="Open Autoban" emoji={"name":"🚫"}
 - "ip!autoban clear (alerting)"
 - send="20"
   body:
     content="`ip!autoban clear` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|x" label="Open Autoban" emoji={"name":"🚫"}
 - "ip!autoban clear (as a member)"
 - send="20"
   body:
     content="`ip!autoban clear` has a new home. Autoban words are in one place now: `ip!autoban` lists them, adds some and removes some."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|x" label="Open Autoban" emoji={"name":"🚫"}
 - "ip!ticket "
 - send="20"
   body:
@@ -686,295 +725,337 @@
   body:
     content="`ip!ticket category` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket category (alerting)"
 - send="20"
   body:
     content="`ip!ticket category` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket category (as a member)"
 - send="20"
   body:
     content="`ip!ticket category` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket invitation "
 - send="20"
   body:
     content="`ip!ticket invitation` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket invitation (alerting)"
 - send="20"
   body:
     content="`ip!ticket invitation` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket invitation (as a member)"
 - send="20"
   body:
     content="`ip!ticket invitation` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket welcome "
 - send="20"
   body:
     content="`ip!ticket welcome` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket welcome (alerting)"
 - send="20"
   body:
     content="`ip!ticket welcome` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket welcome (as a member)"
 - send="20"
   body:
     content="`ip!ticket welcome` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket transcripts "
 - send="20"
   body:
     content="`ip!ticket transcripts` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket transcripts (alerting)"
 - send="20"
   body:
     content="`ip!ticket transcripts` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket transcripts (as a member)"
 - send="20"
   body:
     content="`ip!ticket transcripts` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket ping "
 - send="20"
   body:
     content="`ip!ticket ping` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket ping (alerting)"
 - send="20"
   body:
     content="`ip!ticket ping` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket ping (as a member)"
 - send="20"
   body:
     content="`ip!ticket ping` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket autoclose "
 - send="20"
   body:
     content="`ip!ticket autoclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket autoclose (alerting)"
 - send="20"
   body:
     content="`ip!ticket autoclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket autoclose (as a member)"
 - send="20"
   body:
     content="`ip!ticket autoclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket deletetime "
 - send="20"
   body:
     content="`ip!ticket deletetime` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket deletetime (alerting)"
 - send="20"
   body:
     content="`ip!ticket deletetime` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket deletetime (as a member)"
 - send="20"
   body:
     content="`ip!ticket deletetime` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket creatorcanclose "
 - send="20"
   body:
     content="`ip!ticket creatorcanclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket creatorcanclose (alerting)"
 - send="20"
   body:
     content="`ip!ticket creatorcanclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket creatorcanclose (as a member)"
 - send="20"
   body:
     content="`ip!ticket creatorcanclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket dmonclose "
 - send="20"
   body:
     content="`ip!ticket dmonclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket dmonclose (alerting)"
 - send="20"
   body:
     content="`ip!ticket dmonclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket dmonclose (as a member)"
 - send="20"
   body:
     content="`ip!ticket dmonclose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket disable "
 - send="20"
   body:
     content="`ip!ticket disable` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket disable (alerting)"
 - send="20"
   body:
     content="`ip!ticket disable` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket disable (as a member)"
 - send="20"
   body:
     content="`ip!ticket disable` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket diagnose "
 - send="20"
   body:
     content="`ip!ticket diagnose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket diagnose (alerting)"
 - send="20"
   body:
     content="`ip!ticket diagnose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket diagnose (as a member)"
 - send="20"
   body:
     content="`ip!ticket diagnose` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket info "
 - send="20"
   body:
     content="`ip!ticket info` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket info (alerting)"
 - send="20"
   body:
     content="`ip!ticket info` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket info (as a member)"
 - send="20"
   body:
     content="`ip!ticket info` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!createticketbtn "
 - send="20"
   body:
     content="`ip!createticketbtn` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!createticketbtn (alerting)"
 - send="20"
   body:
     content="`ip!createticketbtn` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!createticketbtn (as a member)"
 - send="20"
   body:
     content="`ip!createticketbtn` has a new home. Tickets are set up in one place now: `ip!ticket` has every setting, posts the button members press, and opens a test ticket."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket logs "
 - send="20"
   body:
     content="`ip!ticket logs` has a new home. Ticket logs are replaced by transcripts, which copy every message and file sent in a ticket. Choose a transcripts channel in `ip!ticket`."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket logs (alerting)"
 - send="20"
   body:
     content="`ip!ticket logs` has a new home. Ticket logs are replaced by transcripts, which copy every message and file sent in a ticket. Choose a transcripts channel in `ip!ticket`."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "ip!ticket logs (as a member)"
 - send="20"
   body:
     content="`ip!ticket logs` has a new home. Ticket logs are replaced by transcripts, which copy every message and file sent in a ticket. Choose a transcripts channel in `ip!ticket`."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#SETTINGS_AREA|t" label="Open Tickets" emoji={"name":"🎫"}
 - "create ticket (not set up)"
 -
   respond: type=4
@@ -1029,8 +1110,5 @@
 - "create ticket (DM)"
 -
   respond: type=4
-    data:
-      content="This only works in a server. Use it in a server channel inter·punct is in."
-      flags=64
-      allowed_mentions={"parse":[]}
+    data: content="<:error:0> You can only do that in a server, not in DMs." flags=64 allowed_mentions={"parse":[]}
 - rows={"10":{}}

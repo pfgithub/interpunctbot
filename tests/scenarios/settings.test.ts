@@ -176,7 +176,7 @@ describe("settings", () => {
 			t.discord.deliverGuild(guild);
 			const s = { channel };
 			expect(await cmd(s, manager, "ip!settings")).toMatchInlineSnapshot(
-				`"<:error:0> inter·punct's bot manager role was removed, so @bot managers no longer lets you use \`ip!settings\`. You need **Manage Server** now: a server admin gives permissions to roles in Server Settings → Roles."`,
+				`"<:error:0> inter·punct's bot manager role was removed, so @bot managers no longer lets you use \`ip!settings\`. You need **Manage Server** now. A server admin gives permissions to roles in Server Settings → Roles."`,
 			);
 		});
 	});

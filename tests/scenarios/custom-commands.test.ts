@@ -123,11 +123,16 @@ describe("custom commands and quote lists", () => {
 				replies.push(...(await run(s.general, s.owner, "ip!" + c)));
 			expect(replies).toMatchInlineSnapshot(`
 				[
-				  "\`ip!lists add\` has a new home. Quote lists are added and changed in one place now: </savedreplies:<id>>, then **Add a quote list**, or **Edit** on a list (an empty link deletes it). ↩",
-				  "\`ip!lists edit\` has a new home. Quote lists are added and changed in one place now: </savedreplies:<id>>, then **Add a quote list**, or **Edit** on a list (an empty link deletes it). ↩",
-				  "\`ip!command remove\` has a new home. Custom commands are deleted in one place now: </savedreplies:<id>>: press **Edit** on one, and empty its text, link or name. ↩",
-				  "\`ip!lists remove\` has a new home. Custom commands are deleted in one place now: </savedreplies:<id>>: press **Edit** on one, and empty its text, link or name. ↩",
-				  "\`ip!list remove\` has a new home. Custom commands are deleted in one place now: </savedreplies:<id>>: press **Edit** on one, and empty its text, link or name. ↩",
+				  "\`ip!lists add\` has a new home. Quote lists are added and changed in one place now: </savedreplies:<id>>, then **Add a quote list**, or **Edit** on a list (an empty link deletes it).
+				[💬 Open Saved replies] ↩",
+				  "\`ip!lists edit\` has a new home. Quote lists are added and changed in one place now: </savedreplies:<id>>, then **Add a quote list**, or **Edit** on a list (an empty link deletes it).
+				[💬 Open Saved replies] ↩",
+				  "\`ip!command remove\` has a new home. Custom commands are deleted in one place now: </savedreplies:<id>>: press **Edit** on one, and empty its text, link or name.
+				[💬 Open Saved replies] ↩",
+				  "\`ip!lists remove\` has a new home. Custom commands are deleted in one place now: </savedreplies:<id>>: press **Edit** on one, and empty its text, link or name.
+				[💬 Open Saved replies] ↩",
+				  "\`ip!list remove\` has a new home. Custom commands are deleted in one place now: </savedreplies:<id>>: press **Edit** on one, and empty its text, link or name.
+				[💬 Open Saved replies] ↩",
 				]
 			`);
 			expect(await stored(s.guild.id)).toEqual({ maths: MATHS });
@@ -153,7 +158,8 @@ describe("custom commands and quote lists", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "\`ip!command add\` has a new home. Saved replies are added and changed in one place now: </savedreplies:<id>>, then **Add a reply**, or **Edit** on a reply (an empty text deletes it). ↩",
+				  "\`ip!command add\` has a new home. Saved replies are added and changed in one place now: </savedreplies:<id>>, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).
+				[💬 Open Saved replies] ↩",
 				]
 			`);
 			expect(
@@ -185,7 +191,8 @@ describe("custom commands and quote lists", () => {
 			expect(await run(s.general, s.owner, "ip!command remove faq"))
 				.toMatchInlineSnapshot(`
 					[
-					  "\`ip!command remove\` has a new home. Custom commands are deleted in one place now: </savedreplies:<id>>: press **Edit** on one, and empty its text, link or name. ↩",
+					  "\`ip!command remove\` has a new home. Custom commands are deleted in one place now: </savedreplies:<id>>: press **Edit** on one, and empty its text, link or name.
+					[💬 Open Saved replies] ↩",
 					]
 				`);
 			expect(await stored(s.guild.id)).toEqual({

@@ -71,8 +71,11 @@ export type CommandDocs<A extends Args = Args> =
 	 * the reason (usageErrorText).
 	 */
 	| { page: false; description: LocalizedPlain }
-	/** a notice (notice()): no help page, nothing to document */
-	| { notice: true };
+	/**
+	 * a notice (notice()): no help page, nothing to document; `area`: the settings area its
+	 * answer opens (checked against the features' areas at startup)
+	 */
+	| { notice: true; area?: string };
 
 /**
  * The help entry of a test, debug or owner command: its path and one line, with no
@@ -243,10 +246,12 @@ function checkSurfaces(def: CommandDef<Args>): string[] | undefined {
 export function notice(
 	name: string,
 	answer: (ctx: Ctx) => Response | Promise<Response>,
+	/** the settings area (SettingsArea.id) the answer's Open button opens */
+	area?: string,
 ): Command {
 	return command({
 		name,
-		docs: { notice: true },
+		docs: { notice: true, ...(area !== undefined && { area }) },
 		args: {},
 		slash: false,
 		text: { ignoreRest: true },

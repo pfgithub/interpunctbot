@@ -17,6 +17,15 @@ export {
 } from "./asking";
 export { elementPageButtons, pageButtons, pageOf } from "./paging";
 export {
+	CARD_PAGE_SIZE,
+	cardList,
+	itemCard,
+	jumpPage,
+	type CardListOpts,
+	type CardState,
+	type ItemCard,
+} from "./card-list";
+export {
 	bareName,
 	EMOJI_FIELD,
 	emojiForm,
@@ -64,7 +73,14 @@ export {
 	type GuildSettings,
 } from "./context";
 export { embed, type Embed } from "./embed";
-export { docsError, docsUrl, docsUsage, renderDocs } from "./docs/command-docs";
+export {
+	docsError,
+	docsUrl,
+	docsUsage,
+	helpButton,
+	HELP_PAGE_PREFIX,
+	renderDocs,
+} from "./docs/command-docs";
 export { commandsNamed } from "./docs/text";
 export type { TextNode } from "./text-tree";
 export {
@@ -95,6 +111,12 @@ export {
 	settingsBackRow,
 	type SettingsArea,
 } from "./settings-area";
+export {
+	areaButton,
+	areaButtonFor,
+	areaDenial,
+	openAreaButton,
+} from "./area-button";
 export type { Field, Input } from "./input";
 export {
 	ACCENT,
@@ -102,6 +124,8 @@ export {
 	container,
 	file,
 	fitsLimits,
+	layoutSize,
+	mostThatFit,
 	gallery,
 	layout,
 	row,

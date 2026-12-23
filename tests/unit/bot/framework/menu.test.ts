@@ -151,8 +151,8 @@ describe("context menu commands", () => {
 			"from the bot",
 			"choice: from the bot",
 			"<:error:0> That action is no longer available.",
-			"<:error:0> That message isn't there any more.",
-			"<:error:0> That message isn't there any more.",
+			"<:error:0> That message isn't there anymore.",
+			"<:error:0> That message isn't there anymore.",
 			expect.stringContaining("Manage Messages"),
 		]);
 	});

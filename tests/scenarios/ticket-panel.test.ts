@@ -623,13 +623,13 @@ describe("tickets", () => {
 			),
 		).toMatchInlineSnapshot(`
 			[
-			  "<:warning:0> You can't send messages in <#<channel:staff-only>>, so inter·punct won't post there for you: choose another channel.
+			  "<:warning:0> You can't send messages in <#<channel:staff-only>>, so inter·punct won't post there for you. Choose another channel.
 			Nothing was posted. The form still has what you wrote.",
 			]
 		`);
 		expect(t.discord.botMessagesIn(hidden)).toEqual([]);
 		expect(t.discord.redact(panel.text)).toContain(
-			"⚠️ The button's message isn't posted. You can't send messages in <#<channel:staff-only>>, so inter·punct won't post there for you: choose another channel.",
+			"⚠️ The button's message isn't posted. You can't send messages in <#<channel:staff-only>>, so inter·punct won't post there for you. Choose another channel.",
 		);
 		await panel.press("Post the button");
 		expect(
@@ -661,7 +661,7 @@ describe("tickets", () => {
 			),
 		).toMatchInlineSnapshot(`
 			[
-			  "<:warning:0> That design code is cut short or changed: copy it from the website again.
+			  "<:warning:0> That design code is cut short or changed. Copy it from the website again.
 			Nothing was posted. The form still has what you wrote.",
 			]
 		`);
@@ -682,7 +682,7 @@ describe("tickets", () => {
 			> Please describe your request.
 			**Question before it opens**
 			-# None.
-			⚠️ The button's message isn't posted. That design code is cut short or changed: copy it from the website again."
+			⚠️ The button's message isn't posted. That design code is cut short or changed. Copy it from the website again."
 		`);
 		await panel.press("Post the button");
 		expect(formValue(panel.form, "text")).toBe("ipd1.cut-short");
@@ -707,7 +707,7 @@ describe("tickets", () => {
 		expect(
 			warnings(await panel.choose("No transcripts", [hidden.id])),
 		).toEqual([
-			"<:warning:0> You can't send messages in <#<channel:staff-only>>, so inter·punct won't post there for you: choose another channel.",
+			"<:warning:0> You can't send messages in <#<channel:staff-only>>, so inter·punct won't post there for you. Choose another channel.",
 		]);
 		expect((await stored(s))?.transcripts).toBeUndefined();
 	});
@@ -762,13 +762,13 @@ describe("tickets", () => {
 		expect(warnings(await panel.submit({ "Welcome message": typed })))
 			.toMatchInlineSnapshot(`
 				[
-				  "<:warning:0> That's too long: a message holds 2000 characters, and this one comes to 2623. Shorten it.
+				  "<:warning:0> That's too long. A message holds 2000 characters, and this one comes to 2623.
 				Saved. Until that's fixed, tickets start with the default welcome.",
 				]
 			`);
 		expect((await stored(s))?.welcome).toBe(typed);
 		expect(t.discord.redact(panel.text)).toContain(
-			"⚠️ That's too long: a message holds 2000 characters, and this one comes to 2623. Shorten it. Until then, tickets start with the default welcome.",
+			"⚠️ That's too long. A message holds 2000 characters, and this one comes to 2623. Until then, tickets start with the default welcome.",
 		);
 		await panel.press("Edit");
 		expect(formValue(panel.form, "welcome")).toBe(typed);
@@ -830,10 +830,11 @@ describe("tickets", () => {
 			expect(t.discord.ephemeralFor.get(confirm.message.id)).toBe(
 				s.owner.id,
 			);
-			expect(confirm.text).toMatchInlineSnapshot(`
+			expect(untimed(confirm.text)).toMatchInlineSnapshot(`
 				"**Turn tickets off?**
 				Every ticket setting is removed. Ticket channels that are open now stay. You can't undo this.
-				-# **Don't ask again** does it now, and next time does it without asking."
+				-# **Don't ask again** does it now, and next time does it without asking.
+				-# Expires <t:…:R>"
 			`);
 			expect(await stored(s))?.toBeDefined();
 			await confirm.press("Turn tickets off");

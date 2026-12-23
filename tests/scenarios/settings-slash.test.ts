@@ -150,7 +150,7 @@ describe("/settings → General", () => {
 		const r = await t.discord.waitForInteractionResponse(ix);
 		expect(r.data?.flags).toBe(EPHEMERAL);
 		expect(t.discord.redact(r.data?.content)).toMatchInlineSnapshot(
-			`"<:error:0> inter·punct's bot manager role was removed, so @bot managers no longer lets you use </settings:<id>>. You need **Manage Server** now: a server admin gives permissions to roles in Server Settings → Roles."`,
+			`"<:error:0> inter·punct's bot manager role was removed, so @bot managers no longer lets you use </settings:<id>>. You need **Manage Server** now. A server admin gives permissions to roles in Server Settings → Roles."`,
 		);
 	});
 });

@@ -136,7 +136,7 @@ describe("pressing", () => {
 		expect(
 			errorOf((await press("E|TESTCOUNT|1|0|a,1")).responses[0]!),
 		).toBe(
-			"These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
+			"These buttons stopped working because nobody used them for 90 days.",
 		);
 		// a row of another kind under this id: nothing of it is drawn
 		const other = await elements.insert("OTHER", {}, 0);
@@ -145,7 +145,7 @@ describe("pressing", () => {
 		);
 		expect(otherKind.stale).toBe("refused");
 		expect(errorOf(otherKind.responses[0]!)).toBe(
-			"This message is out of date, and inter·punct couldn't update it. Use the command again to get a new one.",
+			"This message is out of date, and inter·punct couldn't update it.",
 		);
 	});
 
@@ -169,7 +169,7 @@ describe("pressing", () => {
 		expect(r.stale).toBe("refused");
 		expect(r.error).toBeInstanceOf(TypeError);
 		expect(errorOf(r.responses[0]!)).toBe(
-			"This message is out of date, and inter·punct couldn't update it. Use the command again to get a new one.",
+			"This message is out of date, and inter·punct couldn't update it.",
 		);
 	});
 
@@ -194,7 +194,7 @@ describe("pressing", () => {
 		);
 		expect(r.stale).toBe("refused");
 		expect(errorOf(r.responses[0]!)).toBe(
-			"This message is out of date, and inter·punct couldn't update it. Use the command again to get a new one.",
+			"This message is out of date, and inter·punct couldn't update it.",
 		);
 	});
 

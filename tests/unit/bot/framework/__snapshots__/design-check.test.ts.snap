@@ -4,11 +4,11 @@ exports[`checkDesign > refuses a bot block this version doesn't know 1`] = `"Tha
 
 exports[`checkDesign > refuses a box in a box 1`] = `"A box in that design has another box in it."`;
 
-exports[`checkDesign > refuses a button that isn't a link 1`] = `"Buttons in a design can only be links, or inter·punct's own blocks from the editor: the bot doesn't know what another button would do."`;
+exports[`checkDesign > refuses a button that isn't a link 1`] = `"Buttons in a design can only be links, or inter·punct's own blocks from the editor. inter·punct doesn't know what another button would do."`;
 
 exports[`checkDesign > refuses a link without a label 1`] = `"A link button in that design has no label."`;
 
-exports[`checkDesign > refuses a picture from elsewhere 1`] = `"Pictures in a design have to be posted in Discord first: post the picture in any channel, then use its Copy Media Link (on a phone: hold it, Share, Copy Link)."`;
+exports[`checkDesign > refuses a picture from elsewhere 1`] = `"Pictures in a design have to be posted in Discord first. Post the picture in any channel, then use its Copy Media Link (on a phone: hold it, Share, Copy Link)."`;
 
 exports[`checkDesign > refuses a picture with no address 1`] = `"A picture in that design has no web address."`;
 
@@ -20,7 +20,7 @@ exports[`checkDesign > refuses an empty gallery 1`] = `"A gallery in that design
 
 exports[`checkDesign > refuses an empty row 1`] = `"A row in that design needs 1 to 5 buttons."`;
 
-exports[`checkDesign > refuses an unknown part 1`] = `"That design has a part the bot can't show (only text, sections, pictures, separators, boxes and link buttons)."`;
+exports[`checkDesign > refuses an unknown part 1`] = `"That design has a part inter·punct can't show (only text, sections, pictures, separators, boxes and link buttons)."`;
 
 exports[`checkDesign > refuses no text or pictures 1`] = `"That design has no text or pictures."`;
 

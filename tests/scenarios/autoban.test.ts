@@ -555,10 +555,10 @@ describe("autoban", () => {
 			);
 			expect(replies.map((r) => t.discord.redact(textOf(r.data ?? {}))))
 				.toMatchInlineSnapshot(`
-				[
-				  "<:warning:0> inter·punct can't send messages in <#<channel:locked>>: give it **Send Messages** there, or choose another channel.",
-				]
-			`);
+					[
+					  "<:warning:0> inter·punct can't send messages in <#<channel:locked>>. Give it **Send Messages** there, or choose another channel.",
+					]
+				`);
 			expect(dbJson(await column(s.guild.id, "autoban"))).toEqual([
 				"twitch.tv",
 			]);

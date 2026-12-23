@@ -212,7 +212,7 @@ function withKeepEditing(t: Catalog, r: Response, buttonId: string): Response {
 		r.kind === "error"
 			? {
 					kind: "reply",
-					message: { text: r.error.text },
+					message: { text: r.error.text, rows: r.error.rows },
 					visibility: "private",
 					tone: "error",
 				}

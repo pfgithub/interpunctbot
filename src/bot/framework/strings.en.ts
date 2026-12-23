@@ -27,16 +27,18 @@ export const en = defineCatalog({
 	docs: {
 		/** a usage line, in an answer or on a help page */
 		usage: (usage: Plain): Plain => plain`Usage: ${usage}`,
+		/** a usage error's usage line, in small print under what went wrong */
+		usageSmall: (usage: Plain): Plain => plain`-# Usage: ${usage}`,
 		/** a help page's list of what a command needs */
 		permissions: (needs: Plain): Plain => plain`Permissions: ${needs}`,
-		/** a usage error's example: the command typed, in a code span */
-		forExample: (typed: string): Plain => plain`For example: \`${typed}\``,
-		/** the link to a command's help page under a usage error */
+		/** a usage error's example, in small print: the command typed, in a code span */
+		forExample: (typed: string): Plain =>
+			plain`-# For example: \`${typed}\``,
+		/** the button under an error that opens the command's help page privately */
+		help: "Help",
+		/** the link to a command's help page under a usage error, where a button can't go */
 		helpLink: (name: string, url: string): Plain =>
-			plain`[Help: ${name}](<${url}>)`,
-		/** a command's usage as its error answer, with a link to its page */
-		usageWithLink: (usage: Plain, link: string): Plain =>
-			plain`Usage: ${usage} (${link})`,
+			plain`-# [Help: ${name}](<${url}>)`,
 		/** a usage error whose arguments parsed but left words over */
 		extraArguments:
 			"There's more after the last option than the command takes.",
@@ -45,8 +47,8 @@ export const en = defineCatalog({
 		/** under an error page: its main page */
 		moreInfo: (path: string): Plain =>
 			plain`More info:\n{LinkSummary|${path}}`,
-		/** under an error answer quoted from a docs page */
-		moreInfoQuote: (link: string): Plain => plain`> More Info: ${link}`,
+		/** under an error answer taken from a docs page: the page on the website */
+		moreInfoLink: (url: string): Plain => plain`-# [More info](<${url}>)`,
 	},
 	/**
 	 * What the docs' helpers write themselves (docs/helpers.ts): their values are docs
@@ -123,7 +125,7 @@ export const en = defineCatalog({
 		/** an interaction answered too late to open a form */
 		// a template without values: prettier would format it as Markdown
 		// prettier-ignore
-		tooSlow: md`That took too long. Please try again.`,
+		tooSlow: md`That took too long. Try again.`,
 	},
 	/** what a command, route or element needs (requires.ts) */
 	requires: {
@@ -156,7 +158,8 @@ export const en = defineCatalog({
 			md`Fun commands and games are turned off on this server. A server admin can turn them on in ${settings} → General.`,
 		serverOnly: (action: Text) =>
 			md`You can only ${action} in a server, not in DMs.`,
-		ownerOnly: (action: Text) => md`Only the bot's owner can ${action}.`,
+		ownerOnly: (action: Text) =>
+			md`Only inter·punct's owner can ${action}.`,
 		botNeedsInServer: (permission: Plain, action: Text) =>
 			md`inter·punct needs the **${permission}** permission in this server to ${action}. Give it to inter·punct's role in Server Settings → Roles, then try again.`,
 		botNeedsHere: (permission: Plain, action: Text) =>
@@ -174,17 +177,17 @@ export const en = defineCatalog({
 		 * `permissions`: what they lack, as a list of permissionBold
 		 */
 		botManagerRole: (role: Text, permissions: Text, action: Text) =>
-			md`inter·punct's bot manager role was removed, so ${role} no longer lets you ${action}. You need ${permissions} now: a server admin gives permissions to roles in Server Settings → Roles.`,
-		/** why the bot can't post in a channel: sentences without their full stop */
+			md`inter·punct's bot manager role was removed, so ${role} no longer lets you ${action}. You need ${permissions} now. A server admin gives permissions to roles in Server Settings → Roles.`,
+		/** why the bot can't post in a channel: sentences, the last without its full stop */
 		// a template without values: prettier would format it as Markdown
 		// prettier-ignore
-		channelGone: md`That channel is gone: choose another channel`,
+		channelGone: md`That channel is gone. Choose another channel`,
 		notTextChannel: (channel: Text) =>
-			md`${channel} isn't a text channel: choose another channel`,
+			md`${channel} isn't a text channel. Choose another channel`,
 		cantSee: (channel: Text) =>
-			md`inter·punct can't see ${channel}: give it **View Channel** and **Send Messages** there, or choose another channel`,
+			md`inter·punct can't see ${channel}. Give it **View Channel** and **Send Messages** there, or choose another channel`,
 		cantSend: (channel: Text) =>
-			md`inter·punct can't send messages in ${channel}: give it **Send Messages** there, or choose another channel`,
+			md`inter·punct can't send messages in ${channel}. Give it **Send Messages** there, or choose another channel`,
 		/**
 		 * a command that posts or reads messages in its channel itself (not its answer, which
 		 * needs no permission), where the bot can't see the channel
@@ -197,13 +200,16 @@ export const en = defineCatalog({
 		cantSendThisChannel: md`This needs inter·punct to send messages in this channel, and it can't. Give inter·punct's role the **View Channel** and **Send Messages** permissions in this channel's permissions, then try again.`,
 		/** why the member may not have the bot post or change a channel: without a full stop */
 		youCantSend: (channel: Text) =>
-			md`You can't send messages in ${channel}, so inter·punct won't post there for you: choose another channel`,
+			md`You can't send messages in ${channel}, so inter·punct won't post there for you. Choose another channel`,
 		youCantManage: (channel: Text) =>
 			md`You can't see ${channel} or manage its permissions, so inter·punct won't change them for you`,
 	},
 	/** what an argument error shows: before its docs page's summary, or without a page (args/) */
 	args: {
-		/** a required argument the message stops before: "The message count is missing." */
+		/**
+		 * a required argument the message stops before: "The message count is missing.",
+		 * followed on the same line by what it takes
+		 */
 		missing: (label: Plain | string): Plain =>
 			plain`The ${label} is missing.`,
 		/** "no attachment given": a kind with no docs page */
@@ -220,34 +226,36 @@ export const en = defineCatalog({
 		expectedOneOfGot: (values: string, got: string): Plain =>
 			plain`Expected ${values}, got ${got}`,
 	},
-	/** answers to presses and commands the bot can't act on (elements, interactions, menu) */
+	/**
+	 * answers to presses and commands inter·punct can't act on (elements, interactions,
+	 * menu): what happened, then the command that gives a new one, where it's known
+	 */
 	stale: {
-		/** a stored element's row is gone */
+		/** a stored element's row is gone, from an element that doesn't name its command */
 		buttonsGone:
-			"These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
+			"These buttons stopped working because nobody used them for 90 days.",
 		buttonsGoneUse: (command: Text) =>
 			md`These buttons stopped working because nobody used them for 90 days. To get new ones, use ${command}.`,
-		/** Keep editing on a form that is gone (90 days unused) or was opened for someone else */
-		oldForm: "This form is out of date. Open it again to start a new one.",
+		/** Keep editing on a form that is gone, or a form no handler takes */
+		oldForm:
+			"This form is out of date. Open it again from its button or command.",
 		/** under a refused form's answer: opens the form again with what was typed */
 		keepEditing: "Keep editing",
-		/** a press that can't act and can't redraw the message */
+		/** a press that can't act and can't redraw the message, with no command to name */
 		inactive:
-			"This message is out of date, and inter·punct couldn't update it. Use the command again to get a new one.",
+			"This message is out of date, and inter·punct couldn't update it.",
+		inactiveUse: (command: Text) =>
+			md`This message is out of date, and inter·punct couldn't update it. To get a new one, use ${command}.`,
+		/** under a stale press's answer: opens the element's first page as a new private message */
+		openNew: "Open a new one",
 		/** a retired element's press, then where it went */
 		newHome: (now: Text) => md`These buttons have a new home. ${now}`,
-		/** a button the bot no longer has */
-		goneButton:
-			"This button doesn't exist anymore, so it does nothing. Use the command again to get new buttons.",
-		/** a form no handler takes */
-		expiredForm:
-			"This form is out of date. Open it again from its button or command.",
+		/** a button inter·punct no longer has */
+		goneButton: (help: Text) =>
+			md`This button doesn't exist anymore. To see the commands, use ${help}.`,
 		/** a slash command that was removed */
 		goneCommand: (help: Text) =>
 			md`This command no longer exists. To see the commands, use ${help}.`,
-		/** a command or press in DMs that only works in a server */
-		serverOnly:
-			"This only works in a server. Use it in a server channel inter·punct is in.",
 		/** someone else's press: "Only @a can change this panel." */
 		onlyFor: (who: Text, what: Plain | string) =>
 			md`Only ${who} can ${what}.`,
@@ -259,7 +267,7 @@ export const en = defineCatalog({
 		named: (name: string) => md`**${name}**`,
 		/** a button of a menu the bot posted before its message commands were separate */
 		actionGone: "That action is no longer available.",
-		messageGoneNow: "That message isn't there any more.",
+		messageGoneNow: "That message isn't there anymore.",
 	},
 	/** confirmations of destructive actions (asking.ts) */
 	asking: {
@@ -273,9 +281,20 @@ export const en = defineCatalog({
 		/** after it: how to do it yourself ("delete messages", "use /purge") */
 		yourself: (does: Plain | string, use: Text) =>
 			md`To ${does} yourself, ${use}.`,
+		/** under the question: when it can't be answered anymore (a relative timestamp) */
+		expires: (when: Text) => md`-# Expires ${when}`,
 		/** an expired confirmation: how long it lasted, what it didn't do, how to ask again */
 		expired: (duration: Plain, nothing: Plain | string, use: Text) =>
 			md`This confirmation expired after ${duration}, so ${nothing}. To try again, ${use}.`,
+	},
+	/** lists of cards (card-list.ts) */
+	cardList: {
+		/** a list with nothing in it: "No ranks yet." (`things` in the plural) */
+		empty: (things: Plain | string): Plain => plain`No ${things} yet.`,
+		/** a jump option for a page, past 25 items, and the items it holds under it */
+		pageOption: (page: number): Plain => plain`Page ${page}`,
+		range: (first: Plain | string, last: Plain | string): Plain =>
+			plain`${first} to ${last}`,
 	},
 	/** paged lists (paging.ts) */
 	paging: {
@@ -301,8 +320,8 @@ export const en = defineCatalog({
 		/** the server has more emojis than the menu lists */
 		unlisted: (n: number): Plain =>
 			plural(n, {
-				one: plain`${n} more of this server's isn't listed: type it`,
-				other: plain`${n} more of this server's aren't listed: type one`,
+				one: plain`${n} more of this server's isn't listed. Type it`,
+				other: plain`${n} more of this server's aren't listed. Type one`,
 			}),
 		form: {
 			title: "Emoji",
@@ -314,11 +333,11 @@ export const en = defineCatalog({
 		notAnEmoji: (typed: Text) =>
 			md`${typed} isn't an emoji or the name of one of this server's emojis.`,
 		notThisServer: (typed: Text) =>
-			md`${typed} isn't one of this server's emojis: inter·punct can only use this server's own, or emojis like 🏆.`,
+			md`${typed} isn't one of this server's emojis. inter·punct can only use this server's own, or emojis like 🏆.`,
 	},
 	/** a message too long to post (fill-member.ts) */
 	tooLong: (max: number, length: number) =>
-		md`That's too long: a message holds ${max} characters, and this one comes to ${length}. Shorten it.`,
+		md`That's too long. A message holds ${max} characters, and this one comes to ${length}.`,
 	/** designs (design/): what's wrong with one, and the hint under a message box */
 	design: {
 		/** the bot's own blocks a design can place, as the editor names them */
@@ -336,13 +355,13 @@ export const en = defineCatalog({
 		pictureNoAddress: "A picture in that design has no web address.",
 		buttonNoAddress: "A button in that design has no web address.",
 		pictureNotPosted:
-			"Pictures in a design have to be posted in Discord first: post the picture in any channel, then use its Copy Media Link (on a phone: hold it, Share, Copy Link).",
+			"Pictures in a design have to be posted in Discord first. Post the picture in any channel, then use its Copy Media Link (on a phone: hold it, Share, Copy Link).",
 		notText: "A section in that design has something that isn't text.",
 		tooMuchText: (max: number): Plain =>
 			plain`That design has more than ${max} characters of text.`,
 		notAPart: "That design has something that isn't a part.",
 		onlyLinkButtons:
-			"Buttons in a design can only be links, or inter·punct's own blocks from the editor: the bot doesn't know what another button would do.",
+			"Buttons in a design can only be links, or inter·punct's own blocks from the editor. inter·punct doesn't know what another button would do.",
 		noLabel: "A link button in that design has no label.",
 		sectionTexts: (max: number): Plain =>
 			plain`A section in that design needs 1 to ${max} texts.`,
@@ -354,17 +373,17 @@ export const en = defineCatalog({
 			plain`A gallery in that design needs 1 to ${max} pictures.`,
 		boxInBox: "A box in that design has another box in it.",
 		unknownPart:
-			"That design has a part the bot can't show (only text, sections, pictures, separators, boxes and link buttons).",
+			"That design has a part inter·punct can't show (only text, sections, pictures, separators, boxes and link buttons).",
 		brokenCode:
-			"That design code is cut short or changed: copy it from the website again.",
+			"That design code is cut short or changed. Copy it from the website again.",
 		/** a block of the bot's that the message has no part for */
 		strayBlock: (block: Plain | string) =>
-			md`The **${block}** block in that design isn't part of this message: take it out in the editor.`,
+			md`The **${block}** block in that design isn't part of this message. Take it out in the editor.`,
 		/** the editor link's words in the hint */
 		openInEditor: "open it in the editor on the website",
 		/** the hint under a message box that takes a design code */
 		hint: (editor: Text) =>
-			md`-# To make it fancy (boxes, pictures, link buttons): ${editor}, press **Copy design code**, and paste the code in the box above. For a picture: post it in Discord, then **Copy Media Link** from its menu (on a phone: hold it, **Share**, **Copy Link**) and paste that in the editor.`,
+			md`-# To make it fancy (boxes, pictures, link buttons), ${editor}, press **Copy design code**, and paste the code in the box above. For a picture: post it in Discord, then **Copy Media Link** from its menu (on a phone: hold it, **Share**, **Copy Link**) and paste that in the editor.`,
 	},
 	/** what an old command name answers (notices.ts) */
 	notices: {
@@ -379,6 +398,11 @@ export const en = defineCatalog({
 	},
 	/** the button at the top of a settings area's page that goes back to /settings */
 	allSettings: "‹ All settings",
+	/** a settings area from elsewhere (settings-area.ts): its Open button, and the denial's action */
+	areas: {
+		open: (name: Plain | string): Plain => plain`Open ${name}`,
+		openAction: (name: Plain | string): Plain => plain`open ${name}`,
+	},
 	format: {
 		/** the plural chooser: plural(n, { one: …, other: … }) */
 		plural,

@@ -276,7 +276,7 @@ describe("slash commands", () => {
 				type: 4,
 				data: {
 					content:
-						"This only works in a server. Use it in a server channel inter·punct is in.",
+						"<:error:0> You can only do that in a server, not in DMs.",
 					flags: EPHEMERAL,
 					allowed_mentions: { parse: [] },
 				},
@@ -541,11 +541,7 @@ describe("slash commands", () => {
 				stringOption("message", "x"),
 			]);
 			expect(r.data.content).toMatchInlineSnapshot(
-				`
-				"<:error:0> This needs a length of time, like 10s, 5m or 1h.
-				Usage: \`/remindme when:<time> message:[message]\`
-				[Help: remindme](<https://interpunct.info/help/fun/remindme>)"
-			`,
+				`"<:error:0> This needs a length of time, like 10s, 5m or 1h."`,
 			);
 		});
 	});

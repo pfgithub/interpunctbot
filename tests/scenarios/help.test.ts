@@ -144,7 +144,10 @@ describe("help", () => {
 		// the answer mentions /ticket once the slash commands' ids are read
 		await t.bot.waitForEvent({ event: "slashIdsRead" });
 		expect(await slash(setup(), "ticket welcome")).toMatchInlineSnapshot(
-			`"\`ip!ticket welcome\` has a new home. Tickets are set up in one place now: </ticket:<id>> has every setting, posts the button members press, and opens a test ticket."`,
+			`
+			"\`ip!ticket welcome\` has a new home. Tickets are set up in one place now: </ticket:<id>> has every setting, posts the button members press, and opens a test ticket.
+			[🎫 Open Tickets]"
+		`,
 		);
 	});
 

@@ -51,7 +51,7 @@ const docs = fakeDocs({
 });
 
 describe("docsError", () => {
-	it("renders the page for the surface, with the server's prefix and a link", async () => {
+	it("renders the page's fix for the surface, with the server's prefix, and one small link", async () => {
 		const text = await docsError(
 			testCtx({
 				surface: "text",
@@ -61,7 +61,7 @@ describe("docsError", () => {
 			"/errors/thing-broke",
 		);
 		expect(text.kind === "error" && markdownOf(text.error.text)).toBe(
-			"Try $thing.\n\n> More Info: <https://interpunct.info/errors/thing-broke>",
+			"Try $thing.\n-# [More info](<https://interpunct.info/errors/thing-broke>)",
 		);
 		const slash = await docsError(
 			testCtx({ surface: "slash", docs }),
@@ -80,7 +80,7 @@ describe("docsError", () => {
 });
 
 describe("docsUsage", () => {
-	it("the page's usage for the surface, with a link", async () => {
+	it("the page's usage for the surface, with a Help button that opens the page", async () => {
 		const text = await docsUsage(
 			testCtx({
 				surface: "text",
@@ -90,8 +90,11 @@ describe("docsUsage", () => {
 			"/help/thing",
 		);
 		expect(text.kind === "error" && markdownOf(text.error.text)).toBe(
-			"Usage: $thing <what> (<https://interpunct.info/help/thing>)",
+			"Usage: $thing <what>",
 		);
+		expect(text.kind === "error" && text.error.buttons).toMatchObject([
+			{ customId: "HELP_PAGE|/help/thing" },
+		]);
 	});
 });
 
@@ -134,16 +137,17 @@ describe("hidden pages", () => {
 	});
 
 	it("a usage error doesn't link a hidden page (it isn't on the website)", () => {
-		const answer = markdownOf(
-			usageErrorText(removed, undefined, hiddenDocs, en, {
-				slash: false,
-				prefix: "ip!",
-			}),
-		);
+		const usage = usageErrorText(removed, undefined, hiddenDocs, en, {
+			slash: false,
+			prefix: "ip!",
+		});
+		const answer = markdownOf(usage.text);
 		expect(answer).toBe(
-			"There's more after the last option than the command takes.\nUsage: ip!vote",
+			"There's more after the last option than the command takes.\n-# Usage: ip!vote",
 		);
 		expect(answer).not.toContain("interpunct.info");
+		// nor has a Help button
+		expect(usage.buttons).toEqual([]);
 	});
 });
 
@@ -180,6 +184,8 @@ describe("usage errors", () => {
 			en,
 			{ slash: false, prefix: "ip!" },
 		);
-		expect(markdownOf(answer)).toBe("That board is too big.\nUsage: vote");
+		expect(markdownOf(answer.text)).toBe(
+			"That board is too big.\n-# Usage: vote",
+		);
 	});
 });

@@ -407,10 +407,10 @@ describe("ticket commands", () => {
 			]);
 			expect(replies(await confirm.press("Turn tickets off", admin)))
 				.toMatchInlineSnapshot(`
-				[
-				  "Only <@<user:owner>> can answer this. To turn tickets off yourself, use </ticket:<id>>.",
-				]
-			`);
+					[
+					  "<:error:0> Only <@<user:owner>> can answer this. To turn tickets off yourself, use </ticket:<id>>.",
+					]
+				`);
 			// a member without it
 			expect(replies(await confirm.press("Turn tickets off", s.member)))
 				.toMatchInlineSnapshot(`

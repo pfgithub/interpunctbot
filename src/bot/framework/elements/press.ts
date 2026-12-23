@@ -9,7 +9,8 @@ import { fail, type Response } from "../response";
 import { logger } from "../../../observability/log";
 import type { AnyElement, ElementDef, Update } from "../elements";
 import { customId, renderAt } from "./custom-id";
-import { resolveModalAction } from "../message";
+import { button, resolveModalAction, type Button } from "../message";
+import type { Text } from "../markup";
 import type { Row } from "./store";
 
 const log = logger("elements");
@@ -26,21 +27,57 @@ function storedState<S>(el: ElementDef<S, unknown>, stored: unknown): S {
 	return state;
 }
 
-/** A press on a stored element whose row is gone: nobody pressed it for 90 days (retention.ts). */
+/**
+ * The custom_id prefix of "Open a new one" under a stale press's answer: `FRESH|<kind>`
+ * opens the element's first page (its `home`) as a new private message
+ * (interactions/run.ts).
+ */
+export const FRESH_PREFIX = "FRESH";
+
+/** "Open a new one" for an element that has a first page to open; undefined otherwise. */
+function freshButton(el: AnyElement, t: Catalog): Button<never> | undefined {
+	if (!el.home) return undefined;
+	return button({
+		label: t.framework.stale.openNew,
+		style: "primary",
+		customId: FRESH_PREFIX + "|" + el.kind,
+	});
+}
+
+/**
+ * A press on a stored element whose row is gone: nobody pressed it for 90 days
+ * (retention.ts). It names the command that makes a new one, with "Open a new one" where
+ * the element has a first page.
+ */
 async function goneText(el: AnyElement, ctx: Ctx): Promise<Response> {
 	const stale = ctx.t.framework.stale;
 	return fail(
 		el.openedBy
 			? stale.buttonsGoneUse(await nameCommand(ctx, el.openedBy))
 			: stale.buttonsGone,
+		[freshButton(el, ctx.t)],
 	);
 }
 /** An older version's "Keep editing": opening the form again starts a new one. */
 const oldForm = (t: Catalog) => fail(t.framework.stale.oldForm);
 
-/** A press that can't act and can't redraw the message either. */
-export const inactive = (t: Catalog): Response =>
-	fail(t.framework.stale.inactive);
+/**
+ * A press that can't act and can't redraw the message either; `use` names the command that
+ * gives a new one, where it's known.
+ */
+export const inactive = (t: Catalog, use?: Text): Response =>
+	fail(use ? t.framework.stale.inactiveUse(use) : t.framework.stale.inactive);
+
+/** As inactive, for a press on `el`: its command, and "Open a new one" where it can. */
+async function inactiveFor(el: AnyElement, ctx: Ctx): Promise<Response> {
+	const stale = ctx.t.framework.stale;
+	return fail(
+		el.openedBy
+			? stale.inactiveUse(await nameCommand(ctx, el.openedBy))
+			: stale.inactive,
+		[freshButton(el, ctx.t)],
+	);
+}
 
 /** What a press that couldn't act did: redrew the message, or answered without it. */
 type Stale = "redrawn" | "refused";
@@ -66,8 +103,11 @@ const answers = (...responses: Response[]): PressResult => ({
 	responses,
 	denied: false,
 });
-const refused = (t: Catalog, error?: unknown): PressResult => ({
-	responses: [inactive(t)],
+const refused = async (
+	{ el, ctx }: Press,
+	error?: unknown,
+): Promise<PressResult> => ({
+	responses: [await inactiveFor(el, ctx)],
 	denied: false,
 	stale: "refused",
 	error,
@@ -125,7 +165,7 @@ async function fromHome(
 /** The current state, instead of acting: never runs `update`. */
 async function redraw(p: Press, row: Row): Promise<PressResult> {
 	const { el, press, ctx, opts } = p;
-	if (!opts.message) return refused(ctx.t);
+	if (!opts.message) return await refused(p);
 	const denied = await deniedPress(p, "refused");
 	if (denied) return denied;
 	let view: View;
@@ -141,10 +181,10 @@ async function redraw(p: Press, row: Row): Promise<PressResult> {
 		);
 		wireView(view);
 	} catch (e) {
-		return (await fromHome(p, row, e)) ?? refused(ctx.t, e);
+		return (await fromHome(p, row, e)) ?? (await refused(p, e));
 	}
 	// a layout can't become a legacy message again (interactions/send.ts)
-	if (opts.message.layout && !isLayout(view)) return refused(ctx.t);
+	if (opts.message.layout && !isLayout(view)) return await refused(p);
 	return {
 		...answers({ kind: "update", message: view }),
 		stale: "redrawn",
@@ -172,7 +212,7 @@ async function act(
 		// any press on a stored element keeps it alive, an older render's too
 		await ctx.elements.touch(press.id, ctx.now());
 		// a row of another kind under this id: nothing of it is drawn
-		return row.kind === el.kind ? await redraw(p, row) : refused(ctx.t);
+		return row.kind === el.kind ? await redraw(p, row) : await refused(p);
 	}
 	const denied = await deniedPress(p);
 	if (denied) return denied;
@@ -225,7 +265,7 @@ async function act(
 		// another process stored first: show what it stored
 		const now = await ctx.elements.load(press.id);
 		if (!now) return answers(await goneText(el, ctx));
-		return now.kind === el.kind ? await redraw(p, now) : refused(ctx.t);
+		return now.kind === el.kind ? await redraw(p, now) : await refused(p);
 	}
 	return result.response
 		? answers(rendered, result.response)

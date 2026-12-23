@@ -10,6 +10,8 @@ import { localize, type Catalog } from "../i18n";
 import { loadCommandPrefix, typedCommand } from "../naming";
 import { ownGet } from "../../../lib/safekeys";
 import { fail, type Response } from "../response";
+import { button, type Button } from "../message";
+import { MAX_CUSTOM_ID } from "../limits";
 import {
 	docsUrl,
 	type DocsArg,
@@ -142,9 +144,11 @@ export function commandPage(cmd: Command, t: Catalog): CommandPage | undefined {
 
 /**
  * The reply to arguments that didn't parse (plans/ux-style.md rule 11): what went wrong (the
- * error's details, then its page's summary), the usage, an example on text commands, and
- * one link to the command's page (none for a hidden page, which isn't on the website).
- * `error` undefined: extra arguments. A command without a help page gives only the reason.
+ * error's details, then on the same line its page's summary), then on text commands the
+ * usage and an example in small print, and the command's Help button, which opens its page
+ * privately (none for a hidden page, which isn't on the website). Slash commands get no
+ * usage: Discord's form shows it. `error` undefined: extra arguments. A command without a
+ * help page gives only the reason.
  */
 export function usageErrorText(
 	cmd: Command,
@@ -152,43 +156,49 @@ export function usageErrorText(
 	docs: DocsLookup,
 	t: Catalog,
 	opts: { slash: boolean; prefix: string },
-): Text {
+): { text: Text; buttons: Button<never>[] } {
 	const path = docsPath(cmd);
 	const details = error?.details && localize(error.details, t);
 	const what = docsSeq(
-		...(details ? [docsTextOf(details), "\n"] : []),
+		...(details ? [docsTextOf(details), " "] : []),
 		whatWentWrong(error, docs, t),
 	);
-	if (path === undefined) return new Text(docs.toDiscord(what, opts));
+	if (path === undefined)
+		return { text: new Text(docs.toDiscord(what, opts)), buttons: [] };
 	const cmdPage = docs.page(path);
 	const usage = cmdPage?.usage;
 	if (!cmdPage || usage === undefined)
 		throw new Error(cmd.name + ": no docs page with a usage at " + path);
-	const example =
-		opts.slash || !("examples" in cmd.docs)
-			? undefined
-			: localize(cmd.docs.examples, t)[0];
-	const lines: DocsText[] = [
-		what,
-		t.framework.docs.usage(new Plain(usage)).node,
-	];
-	// an example has helper calls ({Mention|@member}); in a code span, as plain text
-	if (example !== undefined) {
-		const plain = docs.toPlain(docsTextOf(example), (c) =>
-			typedCommand(opts.prefix, c),
-		);
-		lines.push(
-			t.framework.docs.forExample(typedCommand(opts.prefix, plain)).node,
-		);
+	const lines: DocsText[] = [what];
+	if (!opts.slash) {
+		lines.push(t.framework.docs.usageSmall(new Plain(usage)).node);
+		// an example has helper calls ({Mention|@member}); in a code span, as plain text
+		const example =
+			"examples" in cmd.docs
+				? localize(cmd.docs.examples, t)[0]
+				: undefined;
+		if (example !== undefined) {
+			const plain = docs.toPlain(docsTextOf(example), (c) =>
+				typedCommand(opts.prefix, c),
+			);
+			lines.push(
+				t.framework.docs.forExample(typedCommand(opts.prefix, plain))
+					.node,
+			);
+		}
 	}
-	if (!cmdPage.hidden)
+	const help = cmdPage.hidden ? undefined : helpButton(t, path);
+	if (!cmdPage.hidden && !help)
 		lines.push(t.framework.docs.helpLink(cmd.name, docsUrl(path)).node);
-	return new Text(
-		docs.toDiscord(
-			docsSeq(...lines.flatMap((l, i) => (i ? ["\n", l] : [l]))),
-			opts,
+	return {
+		text: new Text(
+			docs.toDiscord(
+				docsSeq(...lines.flatMap((l, i) => (i ? ["\n", l] : [l]))),
+				opts,
+			),
 		),
-	);
+		buttons: help ? [help] : [],
+	};
 }
 
 /** An argument error's short reason as a sentence: "no number given" → "No number given." */
@@ -198,36 +208,37 @@ function sentence(text: string): string {
 }
 
 /**
- * An error answer that is a docs page's summary (an /errors/…
- * page, written as the reply), with a link to the page.
+ * An error answer from a docs page (an /errors/… page, written as the reply): what went
+ * wrong and how to fix it (the page's overview, without its "More info"), then one small
+ * link to the page.
  */
 export async function docsError(ctx: Ctx, path: string): Promise<Response> {
-	const { page, link } = pageFor(ctx, path);
+	const page = pageOf(ctx, path);
 	return fail(
 		await renderDocs(
 			ctx,
 			docsSeq(
-				page.description,
-				"\n\n",
-				ctx.t.framework.docs.moreInfoQuote(link).node,
+				page.overview ?? page.description,
+				"\n",
+				ctx.t.framework.docs.moreInfoLink(docsUrl(path)).node,
 			),
 		),
 	);
 }
 
 /**
- * A command page's usage line as the error answer, with a link
- * to the page, for a command that finds its arguments incomplete itself.
+ * A command page's usage line as the error answer, with its Help button, for a command
+ * that finds its arguments incomplete itself.
  */
 export async function docsUsage(ctx: Ctx, path: string): Promise<Response> {
-	const { page, link } = pageFor(ctx, path);
+	const page = pageOf(ctx, path);
 	if (page.usage === undefined) throw new Error(`${path}: no usage`);
 	return fail(
 		await renderDocs(
 			ctx,
-			ctx.t.framework.docs.usageWithLink(new Plain(page.usage), link)
-				.node,
+			ctx.t.framework.docs.usage(new Plain(page.usage)).node,
 		),
+		[page.hidden ? undefined : helpButton(ctx.t, path)],
 	);
 }
 
@@ -270,8 +281,36 @@ export async function renderDocs(ctx: Ctx, text: DocsText): Promise<Text> {
 	);
 }
 
-function pageFor(ctx: Ctx, path: string) {
+function pageOf(ctx: Ctx, path: string) {
 	const page = ctx.docs.page(path);
 	if (!page) throw new Error("no docs page " + path);
-	return { page, link: "<" + docsUrl(path) + ">" };
+	return page;
+}
+
+/**
+ * The custom_id prefix of the button that opens a help page privately: the help feature
+ * routes it (help/panel.ts).
+ */
+export const HELP_PAGE_PREFIX = "HELP_PAGE";
+
+/** Room for the position prefix (`#…#`) every bot component's custom_id gets (message.ts). */
+const POSITION_ROOM = 6;
+
+/**
+ * The Help button that opens the page at `path` as a private help panel; undefined if the
+ * path doesn't fit in a custom_id.
+ */
+export function helpButton(
+	t: Catalog,
+	path: string,
+): Button<never> | undefined {
+	const customId = HELP_PAGE_PREFIX + "|" + path;
+	if (customId.length + POSITION_ROOM > MAX_CUSTOM_ID || path.includes("|"))
+		return undefined;
+	return button({
+		label: t.framework.docs.help,
+		emoji: "❔",
+		style: "secondary",
+		customId,
+	});
 }

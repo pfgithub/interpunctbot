@@ -2,6 +2,7 @@
 
 import * as d from "discord-api-types/v10";
 import { FORM_PREFIX } from "../elements/forms";
+import { FRESH_PREFIX } from "../elements/press";
 import type { Surface } from "../context";
 import { MESSAGE_ACTION_PREFIX } from "../menu";
 import { usageName } from "../usage";
@@ -50,6 +51,11 @@ export function namesOf(
 			};
 		case "form":
 			return { usage: component(FORM_PREFIX), source: "form" };
+		case "fresh":
+			return {
+				usage: component(FRESH_PREFIX),
+				source: "route:" + FRESH_PREFIX,
+			};
 		case "action":
 			return {
 				usage: component(MESSAGE_ACTION_PREFIX),

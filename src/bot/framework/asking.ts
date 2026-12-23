@@ -18,9 +18,9 @@ import {
 	type Layout,
 } from "./layout";
 import { button, type Action, type Button } from "./message";
-import { type Text } from "./markup";
+import { timestamp, type Text } from "./markup";
 import type { Catalog, PlainLike, TextLike } from "./i18n";
-import { reply, update, type Response } from "./response";
+import { fail, update, type Response } from "./response";
 import { MINUTE } from "../../lib/time-units";
 import { textOf } from "./i18n";
 
@@ -42,9 +42,10 @@ function actionButton<M>(
 }
 
 /**
- * A red container with the bold question, what is kept and "You can't undo this.", then
- * the action as the danger button, "Don't ask again" (the action, and from then on the
- * action without the question: `skipAsks`) and Cancel (plans/ux-style.md rule 10).
+ * A red container with the bold question, what is kept and "You can't undo this.", when it
+ * expires (`askedAt` + 5 minutes, as a live timestamp), then the action as the danger
+ * button, "Don't ask again" (the action, and from then on the action without the question:
+ * `skipAsks`) and Cancel (plans/ux-style.md rule 10).
  */
 export function confirmation<M = never>(
 	t: Catalog,
@@ -55,6 +56,11 @@ export function confirmation<M = never>(
 		detail: TextLike;
 		/** the danger button's label: the action ("Delete 25 messages"), not "Yes" */
 		action: PlainLike;
+		/**
+		 * when it was asked (ms, as askedBy stores it): the question says when it expires;
+		 * undefined for a question stored without its time
+		 */
+		askedAt: number | undefined;
 		confirm: Action<M>;
 		/** the action, remembering that this member doesn't want the question again */
 		dontAsk: Action<M>;
@@ -66,6 +72,20 @@ export function confirmation<M = never>(
 	return layout([
 		container<M>({ accent: ACCENT.danger }, [
 			textBlock(asking.confirmWithDetail(question, textOf(opts.detail))),
+			...(opts.askedAt === undefined
+				? []
+				: [
+						textBlock(
+							asking.expires(
+								timestamp(
+									Math.ceil(
+										(opts.askedAt + CONFIRM_FOR_MS) / 1000,
+									),
+									"R",
+								),
+							),
+						),
+					]),
 			row<M>(
 				actionButton(opts.action, "danger", opts.confirm),
 				actionButton(asking.dontAskAgain, "secondary", opts.dontAsk),
@@ -118,14 +138,13 @@ export function checkAnswer(
 ): Response | undefined {
 	const asking = ctx.t.framework.asking;
 	if (ctx.user.id !== asked.user)
-		return reply(
+		return fail(
 			onlyFor(
 				ctx.t,
 				asked.user,
 				asking.answerThis,
 				asking.yourself(o.does, o.use),
 			),
-			{ visibility: "private" },
 		);
 	if (ctx.now() - asked.at > CONFIRM_FOR_MS)
 		return finished(expiredText(ctx.t, o));

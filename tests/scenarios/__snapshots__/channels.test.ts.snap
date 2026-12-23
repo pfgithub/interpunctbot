@@ -8,11 +8,9 @@ exports[`channel management > purge: more > the count must be a whole number > i
 
 exports[`channel management > purge: more > the count must be a whole number > ip!purge 1`] = `
 [
-  "<:error:0> The message count is missing.
-This needs a number, written with digits, like 25.
-Usage: \`ip!purge <message count> [member] [bots] [contains text]\`
-For example: \`ip!purge 4\`
-[Help: purge](<https://interpunct.info/help/channels/purge>)",
+  "<:error:0> The message count is missing. This needs a number, written with digits, like 25.
+-# Usage: \`ip!purge <message count> [member] [bots] [contains text]\`
+-# For example: \`ip!purge 4\`",
 ]
 `;
 
@@ -25,18 +23,16 @@ exports[`channel management > purge: more > the count must be a whole number > i
 exports[`channel management > purge: more > the count must be a whole number > ip!purge 3 4 1`] = `
 [
   "<:error:0> "4" isn't understood here. If it's meant for contains, write contains before it.
-Usage: \`ip!purge <message count> [member] [bots] [contains text]\`
-For example: \`ip!purge 4\`
-[Help: purge](<https://interpunct.info/help/channels/purge>)",
+-# Usage: \`ip!purge <message count> [member] [bots] [contains text]\`
+-# For example: \`ip!purge 4\`",
 ]
 `;
 
 exports[`channel management > purge: more > the count must be a whole number > ip!purge many 1`] = `
 [
   "<:error:0> This needs a number, written with digits, like 25.
-Usage: \`ip!purge <message count> [member] [bots] [contains text]\`
-For example: \`ip!purge 4\`
-[Help: purge](<https://interpunct.info/help/channels/purge>)",
+-# Usage: \`ip!purge <message count> [member] [bots] [contains text]\`
+-# For example: \`ip!purge 4\`",
 ]
 `;
 
@@ -267,18 +263,16 @@ exports[`channel management > send: more > the old names sendmsg and channels se
 exports[`channel management > slowmode: more > argument errors 1`] = `
 [
   "<:error:0> This needs a length of time, like 10s, 5m or 1h.
-Usage: \`ip!slowmode <time> [channel]\`
-For example: \`ip!slowmode 45 minutes\`
-[Help: slowmode](<https://interpunct.info/help/channels/slowmode>)",
+-# Usage: \`ip!slowmode <time> [channel]\`
+-# For example: \`ip!slowmode 45 minutes\`",
 ]
 `;
 
 exports[`channel management > slowmode: more > argument errors 2`] = `
 [
   "<:error:0> This needs a length of time, like 10s, 5m or 1h.
-Usage: \`ip!slowmode <time> [channel]\`
-For example: \`ip!slowmode 45 minutes\`
-[Help: slowmode](<https://interpunct.info/help/channels/slowmode>)",
+-# Usage: \`ip!slowmode <time> [channel]\`
+-# For example: \`ip!slowmode 45 minutes\`",
 ]
 `;
 

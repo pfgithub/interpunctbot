@@ -99,7 +99,13 @@ export async function handleInteraction(
 		) {
 			// a command that opts into DMs (or user installs) runs there
 			await responder.sendRaw(
-				ephemeral(textOf(t.framework.stale.serverOnly)),
+				ephemeral(
+					interactionErrorText(
+						t.framework.requires.serverOnly(
+							textOf(t.framework.requires.doThat),
+						),
+					),
+				),
 			);
 			result = "ok";
 		} else if (target.kind === "form") {

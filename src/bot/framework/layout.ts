@@ -284,6 +284,33 @@ export function fitsLimits<M>(l: Layout<M>): boolean {
 }
 
 /**
+ * How much of Discord's limits the layout uses: its components (of MAX_COMPONENTS, nested
+ * ones counted) and its text's characters (of MAX_LAYOUT_TEXT), counted as wireLayout
+ * counts them. For a panel that shows optional parts only while there's room.
+ */
+export function layoutSize<M>(l: Layout<M>): {
+	components: number;
+	textLength: number;
+} {
+	const w = new LayoutWriter();
+	for (const b of resolveLayoutActions(l, () => "x").layout) w.top(b);
+	return { components: w.count, textLength: w.textLength };
+}
+
+/**
+ * The largest n from `max` down to 0 for which `build(n)` fits Discord's limits
+ * (fitsLimits): how many of a list's items a panel can show in full. 0 if none fits.
+ */
+export function mostThatFit<M>(
+	max: number,
+	build: (n: number) => Layout<M>,
+): number {
+	let n = max;
+	while (n > 0 && !fitsLimits(build(n))) n--;
+	return n;
+}
+
+/**
  * The layout as Discord's JSON, with IS_COMPONENTS_V2. `edit`: for an edit of a message
  * that may be a legacy one: also clears its content and embeds, which Discord requires
  * when the flag is set on an existing message. Throws past Discord's limits.

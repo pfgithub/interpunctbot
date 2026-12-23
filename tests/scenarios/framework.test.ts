@@ -185,30 +185,25 @@ describe("command framework", () => {
 		const s = setup();
 		expect(await text(s.general, s.member, "ip!fwtest echo"))
 			.toMatchInlineSnapshot(`
-				"<:error:0> The word is missing.
-				This needs a word.
-				Usage: \`ip!fwtest echo <word>\`
-				[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>)"
+				"<:error:0> The word is missing. This needs a word.
+				-# Usage: \`ip!fwtest echo <word>\`"
 			`);
 		expect(await text(s.general, s.member, "ip!fwtest echo a b"))
 			.toMatchInlineSnapshot(`
 				"<:error:0> There's more after the last option than the command takes.
-				Usage: \`ip!fwtest echo <word>\`
-				[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>)"
+				-# Usage: \`ip!fwtest echo <word>\`"
 			`);
 		// the same as another feature's command (slowmode)
 		expect(await text(s.general, s.owner, "ip!slowmode 5s nowhere"))
 			.toMatchInlineSnapshot(`
 				"<:error:0> This needs a channel. Type # and pick the channel, or use its ID.
-				Usage: \`ip!slowmode <time> [channel]\`
-				For example: \`ip!slowmode 45 minutes\`
-				[Help: slowmode](<https://interpunct.info/help/channels/slowmode>)"
+				-# Usage: \`ip!slowmode <time> [channel]\`
+				-# For example: \`ip!slowmode 45 minutes\`"
 			`);
 		expect(await text(s.general, s.owner, "ip!fwtest channel nowhere 1h"))
 			.toMatchInlineSnapshot(`
 				"<:error:0> This needs a channel. Type # and pick the channel, or use its ID.
-				Usage: \`ip!fwtest channel <#channel> <time>\`
-				[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>)"
+				-# Usage: \`ip!fwtest channel <#channel> <time>\`"
 			`);
 		expect(
 			await text(
@@ -218,8 +213,7 @@ describe("command framework", () => {
 			),
 		).toMatchInlineSnapshot(`
 			"<:error:0> That isn't a unit of time. Use s, m, h, d, w, mo or y, like 10m.
-			Usage: \`ip!fwtest channel <#channel> <time>\`
-			[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>)"
+			-# Usage: \`ip!fwtest channel <#channel> <time>\`"
 		`);
 	});
 
@@ -424,7 +418,7 @@ describe("command framework", () => {
 			t.discord.clickButton(msg, s.member, id),
 		);
 		expect(res.data.content).toBe(
-			"<:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
+			"<:error:0> These buttons stopped working because nobody used them for 90 days.",
 		);
 	});
 

@@ -173,7 +173,7 @@ describe("pinbottom", () => {
 			  [Edit] [Stop]
 			  [📌 Keep a message at the bottom]
 			inter·punct (only mod, mod used a component):
-			  :warning: You can't send messages in #hidden, so inter·punct won't post there for you: choose another channel.
+			  :warning: You can't send messages in #hidden, so inter·punct won't post there for you. Choose another channel.
 			  Saved as you wrote it, but it isn't posted until that's fixed."
 		`);
 		expect(t.discord.botMessagesIn(hidden)).toEqual([]);
@@ -197,11 +197,11 @@ describe("pinbottom", () => {
 		await play(s, ...keep("other", typed));
 		expect(lastMessage(s, "general", "owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: That's too long: a message holds 2000 characters, and this one comes to 2500. Shorten it.
+			  :warning: That's too long. A message holds 2000 characters, and this one comes to 2500.
 			  Saved as you wrote it, but it isn't posted until that's fixed."
 		`);
 		expect(seen(s, "owner")).toContain(
-			"⚠️ That's too long: a message holds 2000 characters, and this one comes to 2500. Shorten it. Until then, it isn't posted.",
+			"⚠️ That's too long. A message holds 2000 characters, and this one comes to 2500. Until then, it isn't posted.",
 		);
 		expect(t.discord.botMessagesIn(other)).toEqual([]);
 		expect(await chat(s, other)).toEqual([]);
@@ -260,7 +260,7 @@ describe("pinbottom", () => {
 		await play(s, ...keep("voice", "rules"), {
 			expect: {
 				last: {
-					contains: "isn't a text channel: choose another channel.",
+					contains: "isn't a text channel. Choose another channel.",
 				},
 			},
 		});
@@ -282,7 +282,7 @@ describe("pinbottom", () => {
 		await play(s, ...keep("hidden", "rules"));
 		expect(lastMessage(s, "general", "owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: inter·punct can't see #hidden: give it **View Channel** and **Send Messages** there, or choose another channel.
+			  :warning: inter·punct can't see #hidden. Give it **View Channel** and **Send Messages** there, or choose another channel.
 			  Saved as you wrote it, but it isn't posted until that's fixed."
 		`);
 		expect(t.discord.botMessagesIn(hidden)).toEqual([]);
@@ -297,7 +297,7 @@ describe("pinbottom", () => {
 		await play(s, { submit: { Channel: [other.id], Message: "rules" } });
 		expect(lastMessage(s, "general", "owner")).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: That channel is gone: choose another channel.
+			  :warning: That channel is gone. Choose another channel.
 			  Saved as you wrote it, but it isn't posted until that's fixed."
 		`);
 		expect(t.discord.botMessagesIn(other)).toEqual([]);

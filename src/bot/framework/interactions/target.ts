@@ -7,8 +7,9 @@ import { FORM_PREFIX, splitForm } from "../elements/forms";
 import type { Command } from "../command";
 import type { AnyElement } from "../elements";
 import { parseCustomId } from "../elements/custom-id";
+import { FRESH_PREFIX } from "../elements/press";
 import type { FeatureRegistry } from "../feature";
-import type { MovedTo } from "../notices";
+import type { MovedSlash, MovedTo } from "../notices";
 import {
 	MESSAGE_ACTION_PREFIX,
 	type MessageCommand,
@@ -50,6 +51,8 @@ export type Target =
 	| { kind: "retired"; elementKind: string; now: MovedTo }
 	/** "Keep editing" under a refused form's answer (elements/forms.ts) */
 	| { kind: "form"; customId: string }
+	/** "Open a new one" under a stale press's answer: the element's first page (elements/press.ts) */
+	| { kind: "fresh"; element: AnyElement }
 	/**
 	 * nothing the bot has: a button, form or command that's gone (or never was);
 	 * `prefix`: a component's custom_id prefix, for the log; `moved`: a slash command a
@@ -58,7 +61,7 @@ export type Target =
 	| {
 			kind: "unknown";
 			prefix?: string;
-			moved?: { path: string; now: MovedTo };
+			moved?: MovedSlash;
 	  };
 
 /** A slash command's words and the options of the subcommand that was used. */
@@ -98,10 +101,8 @@ export function findTarget(
 		const words = path.join(" ");
 		const command = registry.slash.get(words);
 		if (command) return { kind: "slash", command, path, options };
-		const now = registry.movedSlash.get(words);
-		return now
-			? { kind: "unknown", moved: { path: words, now } }
-			: { kind: "unknown" };
+		const moved = registry.movedSlash.get(words);
+		return moved ? { kind: "unknown", moved } : { kind: "unknown" };
 	}
 	if (
 		i.type === d.InteractionType.ApplicationCommand &&
@@ -144,6 +145,11 @@ export function findTarget(
 			: stripPosition(i.data.custom_id);
 	if (customId.startsWith(FORM_PREFIX + "|"))
 		return { kind: "form", customId };
+	return componentTarget(registry, customId);
+}
+
+/** The handler of a component's or form's custom_id, its position taken off. */
+function componentTarget(registry: FeatureRegistry, customId: string): Target {
 	const press = parseCustomId(customId);
 	if (press) {
 		const element = registry.elements.get(press.kind);
@@ -157,6 +163,10 @@ export function findTarget(
 	const [prefix = "", ...parts] = customId.split("|");
 	if (prefix === MESSAGE_ACTION_PREFIX)
 		return { kind: "action", parts, commands: registry.oldMenuButtons };
+	if (prefix === FRESH_PREFIX) {
+		const element = registry.elements.get(parts[0] ?? "");
+		return element?.home ? { kind: "fresh", element } : { kind: "stale" };
+	}
 	const route = registry.routes.get(prefix);
 	if (!route) return { kind: "unknown", prefix };
 	if (!isElementRoute(route)) return { kind: "route", route, parts };

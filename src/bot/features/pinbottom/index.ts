@@ -11,10 +11,13 @@ export const pinbottom: Feature = {
 	settingsArea: pinbottomArea,
 	commands: [pinbottomCommand],
 	movedSlash: [
-		movedSlash("msgs pinbottom", async (ctx) =>
-			ctx.t.pinbottom.command.renamed(
-				await callOf(ctx, pinbottomCommand),
-			),
+		movedSlash(
+			"msgs pinbottom",
+			async (ctx) =>
+				ctx.t.pinbottom.command.renamed(
+					await callOf(ctx, pinbottomCommand),
+				),
+			"pinbottom",
 		),
 	],
 	elements: [pinbottomPanel],

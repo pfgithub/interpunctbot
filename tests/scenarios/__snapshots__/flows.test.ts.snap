@@ -221,11 +221,10 @@ inter·punct (only member, member used /purge):
 admin:
   ip!purge
 inter·punct:
-  :error: The message count is missing.
-  This needs a number, written with digits, like 25.
-  Usage: \`ip!purge <message count> [member] [bots] [contains text]\`
-  For example: \`ip!purge 4\`
-  [Help: purge](<https://interpunct.info/help/channels/purge>)
+  :error: The message count is missing. This needs a number, written with digits, like 25.
+  -# Usage: \`ip!purge <message count> [member] [bots] [contains text]\`
+  -# For example: \`ip!purge 4\`
+  [❔ Help]
 admin:
   ip!purj 5
 inter·punct:
@@ -796,6 +795,7 @@ admin:
   ip!newpanel
 inter·punct:
   \`ip!newpanel\` has a new home. Messages with buttons are made in one place now: /rolebuttons, then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **Edit role buttons**.
+  [🔘 Open Role buttons]
 inter·punct (only admin, admin used a component):
   These buttons have a new home. The panel editor is /rolebuttons now. Its menu opens the panels you saved, and **Post** posts one. To change a message you posted, right-click it → **Apps** → **Edit role buttons**."
 `;
@@ -1109,7 +1109,8 @@ inter·punct (only admin, edited, admin used /settings):
 admin:
   !set prefix ?
 inter·punct:
-  \`!set prefix\` has a new home. Open /settings, then **General**."
+  \`!set prefix\` has a new home. Open /settings, then **General**.
+  [⚙️ Open General]"
 `;
 
 exports[`demo flows > story-speedrun.json (after) 1`] = `
@@ -1388,7 +1389,7 @@ inter·punct (only admin, edited, admin used /welcome):
 inter·punct (only admin, edited, admin used /settings):
   👋 Welcome · #welcome
   -# Welcome @inter·punct! Say hi 👋
-  ⚠️ inter·punct can't send messages in #welcome: give it **Send Messages** there, or choose another channel. 2 members joined without it since <time>
+  ⚠️ inter·punct can't send messages in #welcome. Give it **Send Messages** there, or choose another channel. 2 members joined without it since <time>
   🚪 Goodbye · Off
   -# Nothing is posted when someone leaves.
   [‹ All settings]

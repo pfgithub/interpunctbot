@@ -78,11 +78,9 @@
 - "/fwtest echo (no options)"
 -
   respond: type=4
-    data:
-      content="<:error:0> D\nUsage: usage of /help/fwtest/echo\n[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>) (slash, ip!)"
-      allowed_mentions={"parse":[],"users":[],"roles":[]}
-      components=[]
-      flags=64
+    data: content="<:error:0> D (slash, ip!)" allowed_mentions={"parse":[],"users":[],"roles":[]} flags=64
+      ActionRow
+        Button style=Secondary custom_id="#0#HELP_PAGE|/help/fwtest/echo" label="Help" emoji={"name":"❔"} disabled=undefined
 - "/fwtest echo (as a member)"
 -
   respond: type=4
@@ -94,11 +92,9 @@
 - "/fwtest perms channel (no options)"
 -
   respond: type=4
-    data:
-      content="<:error:0> D\nUsage: usage of /help/fwtest/channel\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>) (slash, ip!)"
-      allowed_mentions={"parse":[],"users":[],"roles":[]}
-      components=[]
-      flags=64
+    data: content="<:error:0> D (slash, ip!)" allowed_mentions={"parse":[],"users":[],"roles":[]} flags=64
+      ActionRow
+        Button style=Secondary custom_id="#0#HELP_PAGE|/help/fwtest/channel" label="Help" emoji={"name":"❔"} disabled=undefined
 - "/fwtest perms channel (as a member)"
 -
   respond: type=4
@@ -142,11 +138,9 @@
 - "/fwtest post (no options)"
 -
   respond: type=4
-    data:
-      content="<:error:0> D\nUsage: usage of /help/fwtest/post\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>) (slash, ip!)"
-      allowed_mentions={"parse":[],"users":[],"roles":[]}
-      components=[]
-      flags=64
+    data: content="<:error:0> D (slash, ip!)" allowed_mentions={"parse":[],"users":[],"roles":[]} flags=64
+      ActionRow
+        Button style=Secondary custom_id="#0#HELP_PAGE|/help/fwtest/post" label="Help" emoji={"name":"❔"} disabled=undefined
 - "/fwtest post (as a member)"
 -
   respond: type=4
@@ -200,11 +194,9 @@
 - "/fwtest ping (no options)"
 -
   respond: type=4
-    data:
-      content="<:error:0> D\nUsage: usage of /help/fwtest/ping\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>) (slash, ip!)"
-      allowed_mentions={"parse":[],"users":[],"roles":[]}
-      components=[]
-      flags=64
+    data: content="<:error:0> D (slash, ip!)" allowed_mentions={"parse":[],"users":[],"roles":[]} flags=64
+      ActionRow
+        Button style=Secondary custom_id="#0#HELP_PAGE|/help/fwtest/ping" label="Help" emoji={"name":"❔"} disabled=undefined
 - "/fwtest ping (as a member)"
 -
   respond: type=4
@@ -368,7 +360,7 @@
 - "ip!setautodeletelimit 1 1"
 - send="20"
   body:
-    content="<:error:0> Only the bot's owner can use `ip!setautodeletelimit`."
+    content="<:error:0> Only inter·punct's owner can use `ip!setautodeletelimit`."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
@@ -376,21 +368,21 @@
 - react=["20","50","❌"]
 - send="20"
   body:
-    content="<:error:0> Only the bot's owner can use `ip!setautodeletelimit`."
+    content="<:error:0> Only inter·punct's owner can use `ip!setautodeletelimit`."
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
     components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!setautodeletelimit (no args)"
 - send="20"
   body:
-    content="<:error:0> Only the bot's owner can use `ip!setautodeletelimit`."
+    content="<:error:0> Only inter·punct's owner can use `ip!setautodeletelimit`."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
 - "ip!setautodeletelimit (as a member)"
 - send="20"
   body:
-    content="<:error:0> Only the bot's owner can use `ip!setautodeletelimit`."
+    content="<:error:0> Only inter·punct's owner can use `ip!setautodeletelimit`."
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
@@ -411,10 +403,11 @@
 - "ip!fwtest echo (no args)"
 - send="20"
   body:
-    content="<:error:0> The word is missing.\nD\nUsage: usage of /help/fwtest/echo\n[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>) (text, ip!)"
+    content="<:error:0> The word is missing. D\n-# Usage: usage of /help/fwtest/echo (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#HELP_PAGE|/help/fwtest/echo" label="Help" emoji={"name":"❔"} disabled=undefined
 - "ip!fwtest echo (as a member)"
 - send="20"
   body:
@@ -439,10 +432,11 @@
 - "ip!fwtest say (no args)"
 - send="20"
   body:
-    content="<:error:0> The word is missing.\nD\nUsage: usage of /help/fwtest/echo\n[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>) (text, ip!)"
+    content="<:error:0> The word is missing. D\n-# Usage: usage of /help/fwtest/echo (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#HELP_PAGE|/help/fwtest/echo" label="Help" emoji={"name":"❔"} disabled=undefined
 - "ip!fwtest say (as a member)"
 - send="20"
   body:
@@ -453,25 +447,28 @@
 - "ip!fwtest channel <#21> 1h 30min"
 - send="20"
   body:
-    content="<:error:0> D\nUsage: usage of /help/fwtest/channel\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>) (text, ip!)"
+    content="<:error:0> D\n-# Usage: usage of /help/fwtest/channel (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#HELP_PAGE|/help/fwtest/channel" label="Help" emoji={"name":"❔"} disabled=undefined
 - "ip!fwtest channel (alerting)"
 - react=["20","50","❌"]
 - send="20"
   body:
-    content="<:error:0> D\nUsage: usage of /help/fwtest/channel\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>) (text, ip!)"
+    content="<:error:0> D\n-# Usage: usage of /help/fwtest/channel (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#HELP_PAGE|/help/fwtest/channel" label="Help" emoji={"name":"❔"} disabled=undefined
 - "ip!fwtest channel (no args)"
 - send="20"
   body:
-    content="<:error:0> The {Mention|#channel} is missing.\nD\nUsage: usage of /help/fwtest/channel\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>) (text, ip!)"
+    content="<:error:0> The {Mention|#channel} is missing. D\n-# Usage: usage of /help/fwtest/channel (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#HELP_PAGE|/help/fwtest/channel" label="Help" emoji={"name":"❔"} disabled=undefined
 - "ip!fwtest channel (as a member)"
 - send="20"
   body:
@@ -527,32 +524,36 @@
 - "ip!fwtest post <#21>"
 - send="20"
   body:
-    content="<:error:0> D\nUsage: usage of /help/fwtest/post\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>) (text, ip!)"
+    content="<:error:0> D\n-# Usage: usage of /help/fwtest/post (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#HELP_PAGE|/help/fwtest/post" label="Help" emoji={"name":"❔"} disabled=undefined
 - "ip!fwtest post (alerting)"
 - react=["20","50","❌"]
 - send="20"
   body:
-    content="<:error:0> D\nUsage: usage of /help/fwtest/post\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>) (text, ip!)"
+    content="<:error:0> D\n-# Usage: usage of /help/fwtest/post (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#HELP_PAGE|/help/fwtest/post" label="Help" emoji={"name":"❔"} disabled=undefined
 - "ip!fwtest post (no args)"
 - send="20"
   body:
-    content="<:error:0> The {Mention|#channel} is missing.\nD\nUsage: usage of /help/fwtest/post\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>) (text, ip!)"
+    content="<:error:0> The {Mention|#channel} is missing. D\n-# Usage: usage of /help/fwtest/post (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#HELP_PAGE|/help/fwtest/post" label="Help" emoji={"name":"❔"} disabled=undefined
 - "ip!fwtest post (as a member)"
 - send="20"
   body:
-    content="<:error:0> D\nUsage: usage of /help/fwtest/post\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>) (text, ip!)"
+    content="<:error:0> D\n-# Usage: usage of /help/fwtest/post (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#HELP_PAGE|/help/fwtest/post" label="Help" emoji={"name":"❔"} disabled=undefined
 - "ip!fwtest fail "
 - send="20"
   body:
@@ -665,32 +666,36 @@
 - "ip!fwtest ping <@31>"
 - send="20"
   body:
-    content="<:error:0> D\nUsage: usage of /help/fwtest/ping\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>) (text, ip!)"
+    content="<:error:0> D\n-# Usage: usage of /help/fwtest/ping (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#HELP_PAGE|/help/fwtest/ping" label="Help" emoji={"name":"❔"} disabled=undefined
 - "ip!fwtest ping (alerting)"
 - react=["20","50","❌"]
 - send="20"
   body:
-    content="<:error:0> D\nUsage: usage of /help/fwtest/ping\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>) (text, ip!)"
+    content="<:error:0> D\n-# Usage: usage of /help/fwtest/ping (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[],"replied_user":true}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#HELP_PAGE|/help/fwtest/ping" label="Help" emoji={"name":"❔"} disabled=undefined
 - "ip!fwtest ping (no args)"
 - send="20"
   body:
-    content="<:error:0> The {Mention|@user} is missing.\nD\nUsage: usage of /help/fwtest/ping\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>) (text, ip!)"
+    content="<:error:0> The {Mention|@user} is missing. D\n-# Usage: usage of /help/fwtest/ping (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#HELP_PAGE|/help/fwtest/ping" label="Help" emoji={"name":"❔"} disabled=undefined
 - "ip!fwtest ping (as a member)"
 - send="20"
   body:
-    content="<:error:0> D\nUsage: usage of /help/fwtest/ping\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>) (text, ip!)"
+    content="<:error:0> D\n-# Usage: usage of /help/fwtest/ping (text, ip!)"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
-    components=[]
     message_reference={"message_id":"50","fail_if_not_exists":false}
+    ActionRow
+      Button style=Secondary custom_id="#0#HELP_PAGE|/help/fwtest/ping" label="Help" emoji={"name":"❔"} disabled=undefined
 - "ip!fwtest picture "
 - send="20"
   body:
@@ -821,7 +826,7 @@
 -
   respond: type=4
     data:
-      content="<:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones."
+      content="<:error:0> These buttons stopped working because nobody used them for 90 days."
       allowed_mentions={"parse":[],"users":[],"roles":[]}
       components=[]
       flags=64
@@ -829,7 +834,7 @@
 -
   respond: type=4
     data:
-      content="<:error:0> This message is out of date, and inter·punct couldn't update it. Use the command again to get a new one."
+      content="<:error:0> This message is out of date, and inter·punct couldn't update it."
       allowed_mentions={"parse":[],"users":[],"roles":[]}
       components=[]
       flags=64
@@ -837,7 +842,7 @@
 -
   respond: type=4
     data:
-      content="<:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones."
+      content="<:error:0> These buttons stopped working because nobody used them for 90 days."
       allowed_mentions={"parse":[],"users":[],"roles":[]}
       components=[]
       flags=64
@@ -859,7 +864,7 @@
 -
   respond: type=4
     data:
-      content="<:error:0> This message is out of date, and inter·punct couldn't update it. Use the command again to get a new one."
+      content="<:error:0> This message is out of date, and inter·punct couldn't update it."
       allowed_mentions={"parse":[],"users":[],"roles":[]}
       components=[]
       flags=64
@@ -874,10 +879,7 @@
 - "DM"
 -
   respond: type=4
-    data:
-      content="This only works in a server. Use it in a server channel inter·punct is in."
-      flags=64
-      allowed_mentions={"parse":[]}
+    data: content="<:error:0> You can only do that in a server, not in DMs." flags=64 allowed_mentions={"parse":[]}
 -
   messages:
     - content="" allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]

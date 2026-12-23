@@ -30,7 +30,7 @@ it("element kinds, route prefixes and timed-event kinds, by feature", () => {
 		  "emoji": "element EMOJI",
 		  "fun": "route REMINDCANCEL, route REMINDDROP, route REMINDSNOOZE, route REMINDMSG, timer send_pm, timer remind_snooze",
 		  "games": "element TTT, element CG, element PS2, element CALC, element UTTT, element C4, element CHK, element ITTT, element BTTL, element BSG, element BSB, element GOI, element RPS, element PLAY, element GFF, route GAME, route fancylib, route TRIVIA, timer GAME_LOBBY_EXPIRY",
-		  "help": "element HELP, route ONBOARD_HELP, route ONBOARD_SETTINGS",
+		  "help": "element HELP, route ONBOARD_HELP, route ONBOARD_SETTINGS, route HELP_PAGE",
 		  "logging": "",
 		  "msgtools": "route SENDMSG, route EDITMSG",
 		  "panels": "element PANEL_BUILD, element ROLE_PICK, retired PANL, route GRANTROLE, route PICKROLES, route ERROR_PERMS, route UNSUPPORTED, route CONFIRM, route NONE",

@@ -82,7 +82,7 @@ describe("panel buttons", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "<:error:0> This button doesn't exist anymore, so it does nothing. Use the command again to get new buttons.",
+				    "content": "<:error:0> This button doesn't exist anymore. To see the commands, use </help:<id>>.",
 				    "flags": 64,
 				  },
 				  "kind": "callback",

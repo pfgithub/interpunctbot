@@ -70,6 +70,7 @@ export const disableConfirmation = element<State, Msg, InServer>({
 			question: t.question,
 			detail: t.detail,
 			action: t.action,
+			askedAt: state.at,
 			confirm: { on: "disable" },
 			dontAsk: { on: "always" },
 			cancel: { on: "cancel" },

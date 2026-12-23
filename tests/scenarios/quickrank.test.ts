@@ -245,11 +245,7 @@ describe("quickrank / rank", () => {
 		expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> nonsense`))
 			.toMatchInlineSnapshot(`
 				"<:error:0> There's no rank by that name. See the rank names in \`ip!quickrank\`.
-
-				More info:
-				- Quickrank: \`ip!help quickrank\` — Let moderators give ranks from a member's message, by name or by a reaction.
-
-				> More Info: <https://interpunct.info/errors/quickrank/invalid-role>"
+				-# [More info](<https://interpunct.info/errors/quickrank/invalid-role>)"
 			`);
 	});
 
@@ -279,11 +275,7 @@ describe("quickrank / rank", () => {
 		expect(await cmd(s, mod, `ip!rank <@${s.member.id}> sub-10`))
 			.toMatchInlineSnapshot(`
 				"<:error:0> You can't give that role: it isn't below your highest role.
-
-				More info:
-				- Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
-
-				> More Info: <https://interpunct.info/errors/theirperms/manage-roles/not-high-enough>"
+				-# [More info](<https://interpunct.info/errors/theirperms/manage-roles/not-high-enough>)"
 			`);
 		expect(rolesOf(s.guild, s.member)).toEqual([]);
 	});
@@ -320,11 +312,7 @@ describe("quickrank / rank", () => {
 		expect(await cmd(s, admin, `ip!rank <@${s.member.id}> sub-10`))
 			.toMatchInlineSnapshot(`
 				"<:error:0> You can't give that role: it isn't below your highest role.
-
-				More info:
-				- Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
-
-				> More Info: <https://interpunct.info/errors/theirperms/manage-roles/not-high-enough>"
+				-# [More info](<https://interpunct.info/errors/theirperms/manage-roles/not-high-enough>)"
 			`);
 		expect(rolesOf(s.guild, s.member)).toEqual([]);
 	});
@@ -352,11 +340,7 @@ describe("quickrank / rank", () => {
 		expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`))
 			.toMatchInlineSnapshot(`
 				"<:error:0> inter·punct can't give that role: the role must be below inter·punct's highest role.
-
-				More info:
-				- Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
-
-				> More Info: <https://interpunct.info/errors/ourperms/manage-roles/not-high-enough>"
+				-# [More info](<https://interpunct.info/errors/ourperms/manage-roles/not-high-enough>)"
 			`);
 		expect(rolesOf(s.guild, s.member)).toEqual([]);
 	});
@@ -368,11 +352,7 @@ describe("quickrank / rank", () => {
 		expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`))
 			.toMatchInlineSnapshot(`
 				"<:error:0> inter·punct can't give that role: the role must be below inter·punct's highest role.
-
-				More info:
-				- Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
-
-				> More Info: <https://interpunct.info/errors/ourperms/manage-roles/not-high-enough>"
+				-# [More info](<https://interpunct.info/errors/ourperms/manage-roles/not-high-enough>)"
 			`);
 		expect(rolesOf(s.guild, s.member)).toEqual([]);
 	});
@@ -949,28 +929,23 @@ describe("quickrank / rank", () => {
 			expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> subway`))
 				.toMatchInlineSnapshot(`
 					"<:error:0> Give a number of minutes after sub, like sub-10.
-
-					More info:
-					- Quickrank: \`ip!help quickrank\` — Let moderators give ranks from a member's message, by name or by a reaction.
-
-					> More Info: <https://interpunct.info/errors/quickrank/invalid-sub-time>"
+					-# [More info](<https://interpunct.info/errors/quickrank/invalid-sub-time>)"
 				`);
 			expect(
 				await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-30`),
 			).toMatchInlineSnapshot(
-				`"<:error:0> Usage: \`ip!rank <member> <ranks>\` (<https://interpunct.info/help/quickrank/rank>)"`,
+				`"<:error:0> Usage: \`ip!rank <member> <ranks>\`"`,
 			);
 			expect(
 				await cmd(s, s.owner, `ip!rank <@${s.member.id}>`),
 			).toMatchInlineSnapshot(
-				`"<:error:0> Usage: \`ip!rank <member> <ranks>\` (<https://interpunct.info/help/quickrank/rank>)"`,
+				`"<:error:0> Usage: \`ip!rank <member> <ranks>\`"`,
 			);
 			expect(await cmd(s, s.owner, "ip!rank nobody sub-5"))
 				.toMatchInlineSnapshot(`
 					"<:error:0> This needs a user. Type @ and pick them, or use their user ID.
-					Usage: \`ip!rank <member> <ranks>\`
-					For example: \`ip!rank @member gold pot\`
-					[Help: rank](<https://interpunct.info/help/quickrank/rank>)"
+					-# Usage: \`ip!rank <member> <ranks>\`
+					-# For example: \`ip!rank @member gold pot\`"
 				`);
 		});
 
@@ -995,7 +970,7 @@ describe("quickrank / rank", () => {
 			expect(
 				await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-30`),
 			).toMatchInlineSnapshot(
-				`"<:error:0> Usage: \`ip!rank <member> <ranks>\` (<https://interpunct.info/help/quickrank/rank>)"`,
+				`"<:error:0> Usage: \`ip!rank <member> <ranks>\`"`,
 			);
 			expect(rolesOf(s.guild, s.member)).toEqual([]);
 		});
@@ -1012,11 +987,7 @@ describe("quickrank / rank", () => {
 			expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> gone`))
 				.toMatchInlineSnapshot(`
 					"<:error:0> One of the roles that rank gives was deleted. Delete the rank in \`ip!quickrank\` (Edit, then Delete this rank) and add it again with the new role.
-
-					More info:
-					- Quickrank: \`ip!help quickrank\` — Let moderators give ranks from a member's message, by name or by a reaction.
-
-					> More Info: <https://interpunct.info/errors/quickrank/deleted-role>"
+					-# [More info](<https://interpunct.info/errors/quickrank/deleted-role>)"
 				`);
 		});
 
@@ -1030,11 +1001,7 @@ describe("quickrank / rank", () => {
 			expect(await cmd(s, s.owner, `ip!rank <@${stranger.id}> sub-10`))
 				.toMatchInlineSnapshot(`
 					"<:error:0> Couldn't find that member on this server.
-
-					More info:
-					- Quickrank: \`ip!help quickrank\` — Let moderators give ranks from a member's message, by name or by a reaction.
-
-					> More Info: <https://interpunct.info/errors/quickrank/invalid-member>"
+					-# [More info](<https://interpunct.info/errors/quickrank/invalid-member>)"
 				`);
 			expect(
 				t.discord.callsSince(start, (c) => c.route === ROUTES.putRole),

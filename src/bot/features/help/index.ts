@@ -6,14 +6,14 @@ import { argPages } from "./arg-pages";
 import { commands } from "./commands";
 import { helpHomePage } from "./catalog";
 import { helpPages } from "./pages";
-import { helpPanel } from "./panel";
+import { helpPageButton, helpPanel } from "./panel";
 import { onboardingRoutes, welcomeNewServer } from "./onboarding";
 
 export const help: Feature = {
 	name: "help",
 	commands,
 	elements: [helpPanel],
-	routes: onboardingRoutes,
+	routes: [...onboardingRoutes, helpPageButton],
 	events: { guildJoined: welcomeNewServer },
 	docsPages: [helpHomePage, ...helpPages, ...argPages],
 };

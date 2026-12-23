@@ -213,6 +213,7 @@ async function ask(
 			action: which.filter
 				? ctx.t.channels.purge.actionMatching
 				: ctx.t.channels.purge.action(which.count),
+			askedAt: ctx.now(),
 			confirm: { customId: id("go") },
 			dontAsk: { customId: id("always") },
 			cancel: { customId: id("no") },

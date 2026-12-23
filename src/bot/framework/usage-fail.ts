@@ -20,16 +20,12 @@ export async function usageFail(
 	reason: LocalizedPlain,
 ): Promise<Response> {
 	const prefix = await loadCommandPrefix(ctx);
-	return fail(
-		usageErrorText(
-			cmd,
-			new ArgError({ message: reason }),
-			ctx.docs,
-			ctx.t,
-			{
-				slash: ctx.surface !== "text",
-				prefix,
-			},
-		),
+	const usage = usageErrorText(
+		cmd,
+		new ArgError({ message: reason }),
+		ctx.docs,
+		ctx.t,
+		{ slash: ctx.surface !== "text", prefix },
 	);
+	return fail(usage.text, usage.buttons);
 }

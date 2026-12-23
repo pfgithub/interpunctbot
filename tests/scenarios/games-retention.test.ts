@@ -79,8 +79,8 @@ describe("games retention", () => {
 		const res = await t.discord.waitForInteractionResponse(
 			t.discord.clickButton(msg, s.member, staleButton(RECENT)),
 		);
-		expect(res.data.content).toBe(
-			"<:error:0> This message is out of date, and inter·punct couldn't update it. Use the command again to get a new one.",
+		expect(t.discord.redact(res.data.content)).toBe(
+			"<:error:0> This message is out of date, and inter·punct couldn't update it. To get a new one, use </play:<id>>.",
 		);
 		expect(await lastUsed(RECENT)).toBeGreaterThanOrEqual(before);
 	});

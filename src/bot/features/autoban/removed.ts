@@ -14,4 +14,4 @@ export const removedCommands: Command[] = [
 	"autoban add",
 	"autoban list",
 	"autoban clear",
-].map((name) => moved(name, IN_THE_PANEL));
+].map((name) => moved(name, IN_THE_PANEL, "autoban"));

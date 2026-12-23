@@ -18,10 +18,6 @@ export const en = defineCatalog({
 		/** an area's line: its icon and name, then its summary or what it's for */
 		area: (icon: string, name: PlainLike, line: Text | Plain | string) =>
 			md`${icon} **${name}**\n-# ${line}`,
-		/** the button that opens an area from another message (help's Open) */
-		openArea: (name: Plain | string): Plain => plain`Open ${name}`,
-		/** what a member tried, when they may not open an area ("You need … to open Tickets") */
-		openAction: (name: Plain | string): Plain => plain`open ${name}`,
 	},
 	/** the General area */
 	general: {

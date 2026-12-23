@@ -234,7 +234,12 @@ export async function sendResponse(
 			return await sendRaw({
 				type: T.ChannelMessageWithSource,
 				data: {
-					...wireMessage(message(interactionErrorText(r.error.text))),
+					...wireMessage(
+						message(
+							interactionErrorText(r.error.text),
+							r.error.rows,
+						),
+					),
 					flags: d.MessageFlags.Ephemeral,
 				},
 			});

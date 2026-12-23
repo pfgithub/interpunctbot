@@ -64,7 +64,7 @@ describe("debug commands", () => {
 			["ip!setautodeletelimit 1 5", "setautodeletelimit"],
 		])
 			expect(await run(s.general, s.owner, cmd!)).toEqual([
-				`<:error:0> Only the bot's owner can use \`ip!${name}\`.`,
+				`<:error:0> Only inter·punct's owner can use \`ip!${name}\`.`,
 			]);
 	});
 

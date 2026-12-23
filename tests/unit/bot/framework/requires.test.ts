@@ -80,7 +80,7 @@ describe("requires", () => {
 		);
 		// someone with it is told why it stopped working
 		expect(await check(req, { roles: ["16"], settings })).toBe(
-			"inter·punct's bot manager role was removed, so @mentionable no longer lets you do that. You need **Manage Server** now: a server admin gives permissions to roles in Server Settings → Roles.",
+			"inter·punct's bot manager role was removed, so @mentionable no longer lets you do that. You need **Manage Server** now. A server admin gives permissions to roles in Server Settings → Roles.",
 		);
 	});
 
@@ -90,11 +90,11 @@ describe("requires", () => {
 			runner: ["manage_server", "manage_channels", "manage_roles"],
 		};
 		expect(await check(tickets, { roles: ["16"], settings })).toBe(
-			"inter·punct's bot manager role was removed, so @mentionable no longer lets you do that. You need **Manage Server**, **Manage Channels**, and **Manage Roles** now: a server admin gives permissions to roles in Server Settings → Roles.",
+			"inter·punct's bot manager role was removed, so @mentionable no longer lets you do that. You need **Manage Server**, **Manage Channels**, and **Manage Roles** now. A server admin gives permissions to roles in Server Settings → Roles.",
 		);
 		// only what they lack
 		expect(await check(tickets, { roles: ["16", "11"], settings })).toBe(
-			"inter·punct's bot manager role was removed, so @mentionable no longer lets you do that. You need **Manage Server** and **Manage Roles** now: a server admin gives permissions to roles in Server Settings → Roles.",
+			"inter·punct's bot manager role was removed, so @mentionable no longer lets you do that. You need **Manage Server** and **Manage Roles** now. A server admin gives permissions to roles in Server Settings → Roles.",
 		);
 		// Manage Server declared after another permission
 		expect(
@@ -103,7 +103,7 @@ describe("requires", () => {
 				{ roles: ["16"], settings },
 			),
 		).toBe(
-			"inter·punct's bot manager role was removed, so @mentionable no longer lets you do that. You need **Ban Members** and **Manage Server** now: a server admin gives permissions to roles in Server Settings → Roles.",
+			"inter·punct's bot manager role was removed, so @mentionable no longer lets you do that. You need **Ban Members** and **Manage Server** now. A server admin gives permissions to roles in Server Settings → Roles.",
 		);
 		// with Manage Server, the role isn't why: the plain denial
 		expect(await check(tickets, { roles: ["16", "10"], settings })).toBe(
@@ -239,7 +239,7 @@ describe("requires", () => {
 			await check({ runner: ["manage_server"] }, { guildId: null }),
 		).toBe("You can only do that in a server, not in DMs.");
 		expect(await check({ runner: ["bot_owner"] })).toBe(
-			"Only the bot's owner can do that.",
+			"Only inter·punct's owner can do that.",
 		);
 		expect(
 			await check(

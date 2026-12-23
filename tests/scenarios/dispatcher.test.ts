@@ -414,7 +414,7 @@ describe("dispatcher", () => {
 				.toMatchInlineSnapshot(`
 					[
 					  "<:error:0> There's more after the last option than the command takes.
-					Usage: \`ip!warn\`",
+					-# Usage: \`ip!warn\`",
 					]
 				`);
 		});

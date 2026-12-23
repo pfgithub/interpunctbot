@@ -28,6 +28,7 @@ import { logger } from "../../observability/log";
 import { Text, concatText, mergePings, splitText } from "./markup";
 import type { Catalog } from "./i18n";
 import { isLayout, prefixView, type View } from "./view";
+import type { Row } from "./message";
 import { checkRequires } from "./requires";
 import { handlerResponse, type Response } from "./response";
 import type {
@@ -205,20 +206,19 @@ export async function runTextCommand(
 				await out.error(outcome.text);
 				return "denied";
 			case "usage":
-			case "leftover":
-				await out.error(
-					usageErrorText(
-						cmd,
-						outcome.kind === "usage" ? outcome.error : undefined,
-						runtime.docs,
-						ctx.t,
-						{
-							slash: false,
-							prefix,
-						},
-					),
+			case "leftover": {
+				const usage = usageErrorText(
+					cmd,
+					outcome.kind === "usage" ? outcome.error : undefined,
+					runtime.docs,
+					ctx.t,
+					{ slash: false, prefix },
 				);
+				await out.error(usage.text, {
+					rows: usage.buttons.length ? [usage.buttons] : [],
+				});
 				return "usage";
+			}
 			case "response":
 				await out.send(outcome.response);
 				return "ok";
@@ -360,7 +360,7 @@ class TextReplies {
 				return;
 			}
 			case "error":
-				return await this.error(r.error.text);
+				return await this.error(r.error.text, { rows: r.error.rows });
 			case "defer":
 				// the text form of "thinking…"
 				await this.runtime.discord
@@ -508,7 +508,10 @@ class TextReplies {
 	 * shown anyway); ❌ on the message when alerting, and in place of a hidden error. A hidden error is counted, so the
 	 * owner can see how often the setting hides one.
 	 */
-	async error(text: Text, opts: { always?: true } = {}): Promise<void> {
+	async error(
+		text: Text,
+		opts: { always?: true; rows?: Row<never>[] } = {},
+	): Promise<void> {
 		const guild = this.ctx.guild;
 		const setting =
 			guild && !opts.always
@@ -528,7 +531,10 @@ class TextReplies {
 				.catch((e: unknown) => log.warn("reacting failed", { err: e }));
 			return;
 		}
-		await this.marked("error", { text });
+		await this.marked("error", {
+			text,
+			...(opts.rows?.length && { rows: opts.rows }),
+		});
 	}
 
 	/**

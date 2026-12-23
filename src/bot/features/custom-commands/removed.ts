@@ -37,15 +37,15 @@ const RENAMED: MovedTo = async (ctx) =>
 	);
 
 export const movedSlashCommands: MovedSlash[] = [
-	movedSlash("command", RENAMED),
+	movedSlash("command", RENAMED, "replies"),
 ];
 
 export const removedCommands: Command[] = [
-	moved("command", RENAMED),
-	moved("command add", REPLIES_IN_THE_PANEL),
-	moved("lists add", LISTS_IN_THE_PANEL),
-	moved("lists edit", LISTS_IN_THE_PANEL),
-	moved("command remove", REMOVED_IN_THE_PANEL),
-	moved("lists remove", REMOVED_IN_THE_PANEL),
-	moved("list remove", REMOVED_IN_THE_PANEL),
+	moved("command", RENAMED, "replies"),
+	moved("command add", REPLIES_IN_THE_PANEL, "replies"),
+	moved("lists add", LISTS_IN_THE_PANEL, "replies"),
+	moved("lists edit", LISTS_IN_THE_PANEL, "replies"),
+	moved("command remove", REMOVED_IN_THE_PANEL, "replies"),
+	moved("lists remove", REMOVED_IN_THE_PANEL, "replies"),
+	moved("list remove", REMOVED_IN_THE_PANEL, "replies"),
 ];

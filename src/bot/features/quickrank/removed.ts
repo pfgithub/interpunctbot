@@ -19,4 +19,4 @@ export const removedCommands: Command[] = [
 	"quickrank set role",
 	"quickrank remove role",
 	"quickrank list",
-].map((name) => moved(name, IN_THE_PANEL));
+].map((name) => moved(name, IN_THE_PANEL, "quickrank"));

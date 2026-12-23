@@ -7,6 +7,7 @@ import { runCommand } from "../command";
 import type { Ctx, Runtime } from "../context";
 import { usageErrorText } from "../docs/command-docs";
 import { inactive, pressElement } from "../elements/press";
+import type { AnyElement } from "../elements";
 import { runOldMenuButton } from "../menu";
 import { slashMention } from "../markup";
 import { loadCommandPrefix } from "../naming";
@@ -44,9 +45,10 @@ export async function run(
 		);
 		return "ok";
 	}
+	if (target.kind === "fresh") return await openFresh(r, target.element);
 	if (target.kind === "unknown") {
 		if (i.type === d.InteractionType.ModalSubmit) {
-			await send(fail(ctx.t.framework.stale.expiredForm));
+			await send(fail(ctx.t.framework.stale.oldForm));
 			return "ok";
 		}
 		if (i.type !== d.InteractionType.ApplicationCommand) {
@@ -54,7 +56,9 @@ export async function run(
 				log.info("unknown button", {
 					kind: target.prefix,
 				});
-			await send(fail(ctx.t.framework.stale.goneButton));
+			await send(
+				fail(ctx.t.framework.stale.goneButton(slashMention("help"))),
+			);
 			return "ok";
 		}
 		// a command: answered below
@@ -96,6 +100,7 @@ export async function run(
 					ctx,
 					"/" + target.moved.path,
 					target.moved.now,
+					target.moved.area,
 				),
 				{ visibility: "private" },
 			),
@@ -112,6 +117,27 @@ export async function run(
 	if (target.kind === "message" || target.kind === "user")
 		return await runContextCommand(r, target);
 	return await runSlashCommand(r, target);
+}
+
+/**
+ * "Open a new one" under a stale press's answer: the element's first page as a new private
+ * message, if the presser may use the element.
+ */
+async function openFresh(
+	{ runtime, ctx, send }: Run,
+	el: AnyElement,
+): Promise<UsageResult> {
+	const denied = await checkRequires(el.requires ?? {}, ctx, {
+		ownerIds: runtime.ownerIds,
+	});
+	if (denied) {
+		await send(fail(denied));
+		return "denied";
+	}
+	// the element's requires are met: its home gets the ctx it declares
+	const state: unknown = await el.home!(ctx);
+	await send(await el.create(ctx, state, { visibility: "private" }));
+	return "ok";
 }
 
 /** What a denial says the member tried: "use **Save as reply**". */
@@ -245,7 +271,7 @@ async function runSlashCommand(
 			await send(fail(outcome.text));
 			return "denied";
 		case "usage": {
-			const text = usageErrorText(
+			const usage = usageErrorText(
 				cmd,
 				outcome.error,
 				runtime.docs,
@@ -255,7 +281,7 @@ async function runSlashCommand(
 					prefix: await loadCommandPrefix(ctx),
 				},
 			);
-			await send(fail(text));
+			await send(fail(usage.text, usage.buttons));
 			return "usage";
 		}
 		case "response":

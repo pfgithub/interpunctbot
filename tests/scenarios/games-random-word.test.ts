@@ -305,9 +305,8 @@ describe("random word", () => {
 			.toMatchInlineSnapshot(`
 				[
 				  "<:error:0> There's more after the last option than the command takes.
-				Usage: \`ip!randomword\`
-				For example: \`ip!randomword\`
-				[Help: randomword](<https://interpunct.info/help/fun/randomword>)",
+				-# Usage: \`ip!randomword\`
+				-# For example: \`ip!randomword\`",
 				]
 			`);
 	});

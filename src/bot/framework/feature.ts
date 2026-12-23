@@ -7,6 +7,7 @@ import type { Command, SlashGroup } from "./command";
 import type { AnyElement } from "./elements";
 import { ELEMENT_PREFIX } from "./elements/custom-id";
 import { FORM_PREFIX } from "./elements/forms";
+import { FRESH_PREFIX } from "./elements/press";
 import type { FeatureEvents } from "./events";
 import {
 	MESSAGE_ACTION_PREFIX,
@@ -171,7 +172,7 @@ export class FeatureRegistry {
 	/** a retired element kind → where its job is done now */
 	readonly retiredElements = new Map<string, MovedTo>();
 	/** an old slash command's words → where it is now */
-	readonly movedSlash = new Map<string, MovedTo>();
+	readonly movedSlash = new Map<string, MovedSlash>();
 	readonly routes = new Map<string, AnyRoute>();
 	readonly timedEvents = new Map<string, AnyTimedEvent>();
 	readonly setupCounts: SetupCount[] = [];
@@ -207,7 +208,7 @@ export class FeatureRegistry {
 				add(this.slash, c.slashPath.join(" "), c, "slash commands");
 		}
 		for (const m of f.movedSlash ?? [])
-			add(this.movedSlash, m.path, m.now, "moved slash commands");
+			add(this.movedSlash, m.path, m, "moved slash commands");
 		for (const g of f.slashGroups ?? [])
 			add(this.slashGroups, g.slashGroup, g.description, "slash groups");
 		for (const c of f.messageCommands ?? []) {
@@ -244,7 +245,8 @@ export class FeatureRegistry {
 				if (
 					r.prefix === ELEMENT_PREFIX ||
 					r.prefix === MESSAGE_ACTION_PREFIX ||
-					r.prefix === FORM_PREFIX
+					r.prefix === FORM_PREFIX ||
+					r.prefix === FRESH_PREFIX
 				)
 					throw new Error(`the route prefix ${r.prefix} is taken`);
 				add(this.routes, r.prefix, r, "routes");
@@ -264,5 +266,21 @@ export class FeatureRegistry {
 			add(areaTags, a.tag, a, "settings area tags");
 		}
 		this.checkSlashTree();
+		this.checkNoticeAreas(areaIds);
+	}
+
+	/** Every moved command's Open button names an area a feature gives. */
+	private checkNoticeAreas(areas: ReadonlyMap<string, SettingsArea>): void {
+		const named = [
+			...[...this.text.values()].map((c) =>
+				"notice" in c.docs ? c.docs.area : undefined,
+			),
+			...[...this.movedSlash.values()].map((m) => m.area),
+		];
+		for (const area of named)
+			if (area !== undefined && !areas.has(area))
+				throw new Error(
+					`a moved command opens the unknown area ${area}`,
+				);
 	}
 }

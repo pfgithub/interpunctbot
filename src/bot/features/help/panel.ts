@@ -9,7 +9,11 @@
 // (tests/scenarios/help-site.test.ts records them), so a page is written once for both.
 
 import {
+	areaButton,
 	arg,
+	HELP_PAGE_PREFIX,
+	inactive,
+	route,
 	button,
 	callOf,
 	code,
@@ -51,7 +55,6 @@ import {
 	manageServer,
 	MAX_SELECT_OPTION_TEXT,
 } from "../../framework";
-import { areaButton } from "../settings";
 import {
 	HELP_CATEGORIES,
 	categoryAnchor,
@@ -566,6 +569,21 @@ export async function openHelp(ctx: Ctx, at: string): Promise<Response> {
 	if (!state) throw new Error("no help page " + at);
 	return helpPanel.create(ctx, state, { visibility: "private" });
 }
+
+/**
+ * The Help button under errors (the framework's helpButton): the page at its path, as a new
+ * private help panel.
+ */
+export const helpPageButton = route({
+	prefix: HELP_PAGE_PREFIX,
+	parse: ([path]) => (path ? { path } : undefined),
+	async handle(ctx, { path }): Promise<Response> {
+		const state = await stateAt(ctx, path);
+		// a page the docs no longer have: as a button that's no longer active
+		if (!state) return inactive(ctx.t);
+		return helpPanel.create(ctx, state, { visibility: "private" });
+	},
+});
 
 const NOT_FOUND = "/errors/help-path-not-found";
 

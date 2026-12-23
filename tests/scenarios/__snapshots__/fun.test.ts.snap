@@ -4,100 +4,87 @@ exports[`fun commands > argument errors 1`] = `
 {
   "accept all now": [
     "<:error:0> There's more after the last option than the command takes.
-Usage: \`ip!accept all\`
-For example: \`ip!accept all\`
-[Help: accept all](<https://interpunct.info/help/fun/accept-all>)",
+-# Usage: \`ip!accept all\`
+-# For example: \`ip!accept all\`",
   ],
   "award": [
-    "<:error:0> The user is missing.
-This needs a user. Type @ and pick them, or use their user ID.
-Usage: \`ip!award <user> <award>\`
-For example: \`ip!award @owner best owner\`
-[Help: award](<https://interpunct.info/help/fun/award>)",
+    "<:error:0> The user is missing. This needs a user. Type @ and pick them, or use their user ID.
+-# Usage: \`ip!award <user> <award>\`
+-# For example: \`ip!award @owner best owner\`",
   ],
   "award <@<user:owner>>": [
-    "<:error:0> Usage: \`ip!award <user> <award>\` (<https://interpunct.info/help/fun/award>)",
+    "<:error:0> Usage: \`ip!award <user> <award>\`",
   ],
   "award nobody best": [
     "<:error:0> This needs a user. Type @ and pick them, or use their user ID.
-Usage: \`ip!award <user> <award>\`
-For example: \`ip!award @owner best owner\`
-[Help: award](<https://interpunct.info/help/fun/award>)",
+-# Usage: \`ip!award <user> <award>\`
+-# For example: \`ip!award @owner best owner\`",
   ],
   "color": [
-    "<:error:0> The hex code is missing.
-This needs a word.
-Usage: \`ip!color <hex code>\`
-For example: \`ip!color #ff8800\`
-[Help: color](<https://interpunct.info/help/fun/color>)",
+    "<:error:0> The hex code is missing. This needs a word.
+-# Usage: \`ip!color <hex code>\`
+-# For example: \`ip!color #ff8800\`",
   ],
   "cube x": [
     "<:error:0> There's more after the last option than the command takes.
-Usage: \`ip!cube\`
-For example: \`ip!cube\`
-[Help: cube](<https://interpunct.info/help/fun/cube>)",
+-# Usage: \`ip!cube\`
+-# For example: \`ip!cube\`",
   ],
   "members nosuchrole": [
     "<:error:0> Couldn't find that role. Mention it, type its exact name, or use its ID.
-Usage: \`ip!members [role]\`
-For example: \`ip!members\`
-[Help: members](<https://interpunct.info/help/fun/members>)",
+-# Usage: \`ip!members [role]\`
+-# For example: \`ip!members\`",
   ],
   "minesweeper huge": [
     "<:error:0> There's no option huge. Options: a difficulty (easy, medium, hard, veryhard, epic, ultra), a mine percentage like 20%, a size like 10x10, a theme (numbers, customemojis, emojis), flag, group.
-Usage: \`ip!minesweeper [options]\`
-For example: \`ip!minesweeper 3x3 0%\`
-[Help: minesweeper](<https://interpunct.info/help/fun/minesweeper>)",
+-# Usage: \`ip!minesweeper [options]\`
+-# For example: \`ip!minesweeper 3x3 0%\`",
   ],
   "ping now": [
     "<:error:0> There's more after the last option than the command takes.
-Usage: \`ip!ping\`
-For example: \`ip!ping\`
-[Help: ping](<https://interpunct.info/help/fun/ping>)",
+-# Usage: \`ip!ping\`
+-# For example: \`ip!ping\`",
   ],
   "play": [
     "To play a game, use </play:<id>>. To pretend to play a song, give its name: \`ip!play never gonna give you up\`",
   ],
   "remindme": [
-    "<:error:0> The time is missing.
-This needs a length of time, like 10s, 5m or 1h.
-Usage: \`ip!remindme <time> [message]\`
-For example: \`ip!remindme 1d stretch\`
-[Help: remindme](<https://interpunct.info/help/fun/remindme>)",
+    "<:error:0> The time is missing. This needs a length of time, like 10s, 5m or 1h.
+-# Usage: \`ip!remindme <time> [message]\`
+-# For example: \`ip!remindme 1d stretch\`",
   ],
   "remindme soon x": [
     "<:error:0> This needs a length of time, like 10s, 5m or 1h.
-Usage: \`ip!remindme <time> [message]\`
-For example: \`ip!remindme 1d stretch\`
-[Help: remindme](<https://interpunct.info/help/fun/remindme>)",
+-# Usage: \`ip!remindme <time> [message]\`
+-# For example: \`ip!remindme 1d stretch\`",
   ],
   "small": [
-    "",
+    "<:error:0> The text is missing.
+-# Usage: \`ip!small <text>\`
+-# For example: \`ip!small Hello World\`",
   ],
   "stats now": [
     "<:error:0> There's more after the last option than the command takes.
-Usage: \`ip!stats\`
-For example: \`ip!stats\`
-[Help: stats](<https://interpunct.info/help/fun/stats>)",
+-# Usage: \`ip!stats\`
+-# For example: \`ip!stats\`",
   ],
   "time ET": [
     "<:error:0> Time zones aren't supported yet: send it without one.",
   ],
   "tiny": [
-    "",
+    "<:error:0> The text is missing.
+-# Usage: \`ip!tiny <text>\`
+-# For example: \`ip!tiny Hello World\`",
   ],
   "userinfo": [
-    "<:error:0> The user is missing.
-This needs a user. Type @ and pick them, or use their user ID.
-Usage: \`ip!userinfo <user>\`
-For example: \`ip!userinfo @owner\`
-[Help: userinfo](<https://interpunct.info/help/fun/userinfo>)",
+    "<:error:0> The user is missing. This needs a user. Type @ and pick them, or use their user ID.
+-# Usage: \`ip!userinfo <user>\`
+-# For example: \`ip!userinfo @owner\`",
   ],
   "userinfo nobody": [
     "<:error:0> This needs a user. Type @ and pick them, or use their user ID.
-Usage: \`ip!userinfo <user>\`
-For example: \`ip!userinfo @owner\`
-[Help: userinfo](<https://interpunct.info/help/fun/userinfo>)",
+-# Usage: \`ip!userinfo <user>\`
+-# For example: \`ip!userinfo @owner\`",
   ],
 }
 `;

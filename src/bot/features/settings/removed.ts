@@ -28,7 +28,7 @@ export const removedCommands: Command[] = [
 		"settings prefix",
 		"settings unknownCommandMessages",
 		"settings commandFailureMessages",
-	].map((name) => moved(name, general)),
+	].map((name) => moved(name, general, "general")),
 	retired(
 		"set managebotrole",
 		async (ctx) => ctx.t.settings.removed.noBotManagerRole,

@@ -44,6 +44,7 @@ import {
 } from "./format-rule";
 import {
 	elementPageButtons,
+	itemCard,
 	pageOf,
 	code,
 	areaHeader,
@@ -380,28 +381,17 @@ function card(ctx: GuildCtx, r: AutodeleteRule, edit = true) {
 	}
 	const disabled = r.type !== "inert" && r.disabled;
 	const problem = ruleProblem(ctx, r);
-	const text = words.card(head, sub, disabled);
-	return container<Msg>(
-		{
-			accent: disabled
-				? ACCENT.off
-				: problem
-					? ACCENT.warning
-					: ACCENT.on,
-		},
-		[
-			edit
-				? section<Msg>(
-						[text],
-						button({
-							label: words.edit,
-							on: { t: "edit", id: r.id },
-						}),
-					)
-				: textBlock(text),
-			...(problem ? [textBlock(problem)] : []),
-		],
-	);
+	return itemCard<Msg>({
+		text: words.card(head, sub, disabled),
+		...(disabled && { state: "off" }),
+		...(problem && { problem }),
+		...(edit && {
+			accessory: button<Msg>({
+				label: words.edit,
+				on: { t: "edit", id: r.id },
+			}),
+		}),
+	});
 }
 
 // ---------------------------------------------------------------- the list

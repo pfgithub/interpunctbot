@@ -335,8 +335,8 @@ const IN_THE_PANEL = inOnePlace(
 
 /** The old commands that the panel and the run card's buttons replaced. */
 const movedCommands: Command[] = [
-	moved("speedrun set", IN_THE_PANEL),
-	moved("speedrun disable", IN_THE_PANEL),
+	moved("speedrun set", IN_THE_PANEL, "speedrun"),
+	moved("speedrun disable", IN_THE_PANEL, "speedrun"),
 	moved("speedrun rules", async (ctx) =>
 		ctx.t.speedrun.commands.rulesMoved(await callOf(ctx, wr)),
 	),
@@ -349,7 +349,10 @@ export const movedSlashCommands: MovedSlash[] = [
 	movedSlash("wr", async (ctx) =>
 		ctx.t.speedrun.commands.renamed(await callOf(ctx, wr)),
 	),
-	movedSlash("speedrun", async (ctx) =>
-		ctx.t.speedrun.commands.renamed(await callOf(ctx, speedrunCommand)),
+	movedSlash(
+		"speedrun",
+		async (ctx) =>
+			ctx.t.speedrun.commands.renamed(await callOf(ctx, speedrunCommand)),
+		"speedrun",
 	),
 ];

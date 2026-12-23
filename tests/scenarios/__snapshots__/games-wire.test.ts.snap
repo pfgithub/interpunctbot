@@ -1890,14 +1890,14 @@ ip!randomword="<:error:0> Fun commands and games are turned off on this server. 
 `;
 
 exports[`the game commands' text forms > with words after the name 1`] = `
-ip!tictactoe extra words="<:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!tictactoe\`\\nFor example: \`ip!tictactoe\`\\n[Help: tictactoe](<https://interpunct.info/help/fun/tictactoe>)"
-ip!circlegame extra words="<:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!circlegame\`\\nFor example: \`ip!circlegame\`\\n[Help: circlegame](<https://interpunct.info/help/fun/circlegame>)"
-ip!papersoccer extra words="<:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!papersoccer\`\\n[Help: papersoccer](<https://interpunct.info/help/fun/papersoccer>)"
-ip!ultimatetictactoe extra words="<:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!ultimatetictactoe\`\\n[Help: ultimatetictactoe](<https://interpunct.info/help/fun/ultimatetictactoe>)"
+ip!tictactoe extra words="<board>"
+ip!circlegame extra words="<board>"
+ip!papersoccer extra words="<board>"
+ip!ultimatetictactoe extra words="<board>"
 ip!infinitetictactoe extra words="<board>"
 ip!connect4 extra words="<board>"
 ip!checkers extra words="<board>"
-ip!calculator extra words="<:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!calculator\`\\nFor example: \`ip!calculator\`\\n[Help: calculator](<https://interpunct.info/help/fun/calculator>)"
+ip!calculator extra words="<board>"
 ip!battleship extra words="<board>"
-ip!goi extra words="<:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!goi\`\\nFor example: \`ip!goi\`\\n[Help: goi](<https://interpunct.info/help/fun/goi>)"
+ip!goi extra words="<board>"
 `;

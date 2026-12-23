@@ -217,7 +217,7 @@ describe("welcome / goodbye messages", () => {
 			.toMatchInlineSnapshot(`
 				{
 				  "notes": [
-				    "<:warning:0> You can't send messages in <#<channel:staff-only>>, so inter·punct won't post there for you: choose another channel.
+				    "<:warning:0> You can't send messages in <#<channel:staff-only>>, so inter·punct won't post there for you. Choose another channel.
 				Saved as you wrote it, but it isn't posted until that's fixed.",
 				  ],
 				  "panel": "👋 Welcome · <#<channel:staff-only>>
@@ -289,11 +289,11 @@ describe("welcome / goodbye messages", () => {
 		});
 		expect(t.discord.redact(textOf(responses.at(-1)!.data)))
 			.toMatchInlineSnapshot(`
-			"<:warning:0> That's too long: a message holds 2000 characters, and this one comes to 2005. Shorten it.
-			Saved as you wrote it, but it isn't posted until that's fixed."
-		`);
+				"<:warning:0> That's too long. A message holds 2000 characters, and this one comes to 2005.
+				Saved as you wrote it, but it isn't posted until that's fixed."
+			`);
 		expect(t.discord.redact(panel.text)).toContain(
-			"⚠️ That's too long: a message holds 2000 characters, and this one comes to 2005. Shorten it. Until then, it isn't posted.",
+			"⚠️ That's too long. A message holds 2000 characters, and this one comes to 2005. Until then, it isn't posted.",
 		);
 		// nothing to preview: it can't be posted
 		expect(panel.button("Preview welcome")?.disabled).toBe(true);
@@ -343,18 +343,18 @@ describe("welcome / goodbye messages", () => {
 		const typed = "ipd1.cut-short";
 		expect(await save(s, "welcome", s.welcome, typed))
 			.toMatchInlineSnapshot(`
-			{
-			  "notes": [
-			    "<:warning:0> That design code is cut short or changed: copy it from the website again.
-			Saved as you wrote it, but it isn't posted until that's fixed.",
-			  ],
-			  "panel": "👋 Welcome · <#<channel:welcome>>
-			-# ipd1.cut-short
-			⚠️ That design code is cut short or changed: copy it from the website again. Until then, it isn't posted.
-			🚪 Goodbye · Off
-			-# Nothing is posted when someone leaves.",
-			}
-		`);
+				{
+				  "notes": [
+				    "<:warning:0> That design code is cut short or changed. Copy it from the website again.
+				Saved as you wrote it, but it isn't posted until that's fixed.",
+				  ],
+				  "panel": "👋 Welcome · <#<channel:welcome>>
+				-# ipd1.cut-short
+				⚠️ That design code is cut short or changed. Copy it from the website again. Until then, it isn't posted.
+				🚪 Goodbye · Off
+				-# Nothing is posted when someone leaves.",
+				}
+			`);
 		const panel = await Panel.open(
 			t.discord,
 			s.config,
@@ -376,9 +376,9 @@ describe("welcome / goodbye messages", () => {
 		const typed = "b".repeat(2001) + " {Mention}";
 		expect(await editPosted(s, posted, s.welcome, typed))
 			.toMatchInlineSnapshot(`
-			"<:warning:0> That's too long: a message holds 2000 characters, and this one comes to 2011. Shorten it.
-			Saved as you wrote it, but it isn't posted until that's fixed."
-		`);
+				"<:warning:0> That's too long. A message holds 2000 characters, and this one comes to 2011.
+				Saved as you wrote it, but it isn't posted until that's fixed."
+			`);
 		expect(t.discord.redact(posted.content)).toBe(
 			t.discord.redact(greet.body.content),
 		);
@@ -516,14 +516,14 @@ describe("welcome / goodbye messages", () => {
 		expect(await card()).toMatchInlineSnapshot(`
 			[
 			  "-# Bye inter·punct",
-			  "⚠️ inter·punct can't send messages in <#<channel:welcome>>: give it **Send Messages** there, or choose another channel. A member left without it <t:…:R>",
+			  "⚠️ inter·punct can't send messages in <#<channel:welcome>>. Give it **Send Messages** there, or choose another channel. A member left without it <t:…:R>",
 			]
 		`);
 		await nothingSent(() => t.discord.memberLeaves(s.guild, leavers[1]!));
 		expect(await card()).toMatchInlineSnapshot(`
 			[
 			  "-# Bye inter·punct",
-			  "⚠️ inter·punct can't send messages in <#<channel:welcome>>: give it **Send Messages** there, or choose another channel. 2 members left without it since <t:…:R>",
+			  "⚠️ inter·punct can't send messages in <#<channel:welcome>>. Give it **Send Messages** there, or choose another channel. 2 members left without it since <t:…:R>",
 			]
 		`);
 	});
@@ -733,7 +733,7 @@ describe("welcome / goodbye messages", () => {
 				  "notes": [],
 				  "panel": "👋 Welcome · <#<channel:locked>>
 				-# Welcome <@<user:bot>>
-				⚠️ inter·punct can't send messages in <#<channel:locked>>: give it **Send Messages** there, or choose another channel
+				⚠️ inter·punct can't send messages in <#<channel:locked>>. Give it **Send Messages** there, or choose another channel
 				🚪 Goodbye · Off
 				-# Nothing is posted when someone leaves.",
 				}
@@ -760,7 +760,7 @@ describe("welcome / goodbye messages", () => {
 		expect(await card()).toMatchInlineSnapshot(`
 			"👋 Welcome · <#<channel:welcome>>
 			-# Welcome <@<user:bot>>
-			⚠️ inter·punct can't send messages in <#<channel:welcome>>: give it **Send Messages** there, or choose another channel. 2 members joined without it since <t:…:R>
+			⚠️ inter·punct can't send messages in <#<channel:welcome>>. Give it **Send Messages** there, or choose another channel. 2 members joined without it since <t:…:R>
 			🚪 Goodbye · Off
 			-# Nothing is posted when someone leaves."
 		`);
@@ -900,15 +900,15 @@ describe("welcome / goodbye messages", () => {
 		const voice = s.guild.addChannel("voice", { type: 2 });
 		expect(await save(s, "welcome", voice, "hi {Mention}"))
 			.toMatchInlineSnapshot(`
-			{
-			  "notes": [],
-			  "panel": "👋 Welcome · <#<channel:voice>>
-			-# hi <@<user:bot>>
-			⚠️ <#<channel:voice>> isn't a text channel: choose another channel
-			🚪 Goodbye · Off
-			-# Nothing is posted when someone leaves.",
-			}
-		`);
+				{
+				  "notes": [],
+				  "panel": "👋 Welcome · <#<channel:voice>>
+				-# hi <@<user:bot>>
+				⚠️ <#<channel:voice>> isn't a text channel. Choose another channel
+				🚪 Goodbye · Off
+				-# Nothing is posted when someone leaves.",
+				}
+			`);
 		await nothingSent(() =>
 			s.guild.addMember(t.discord.createUser("newbie")),
 		);

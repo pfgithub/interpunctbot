@@ -9,7 +9,7 @@ import type { ChannelId, MessageId } from "../../lib/snowflake";
 import { UserError } from "./errors";
 import { raw, Text } from "./markup";
 import type { MarkdownLike, TextLike } from "./i18n";
-import { Modal, message } from "./message";
+import { Modal, message, type Button } from "./message";
 import type { View } from "./view";
 import { Plain } from "./i18n";
 
@@ -212,8 +212,21 @@ export function savedWarning(
 	return { ...warning(text), saved: true };
 }
 
-export function fail(text: TextLike): Extract<Response, { kind: "error" }> {
-	return { kind: "error", error: new UserError(text) };
+/**
+ * An error the user can fix, private on interactions; on text commands it follows the
+ * server's `commandErrors`. `buttons` lead on from it (Help, Open …), at most 5.
+ */
+export function fail(
+	text: TextLike,
+	buttons: readonly (Button<never> | undefined)[] = [],
+): Extract<Response, { kind: "error" }> {
+	return {
+		kind: "error",
+		error: new UserError(
+			text,
+			buttons.filter((b) => b !== undefined),
+		),
+	};
 }
 
 /**

@@ -232,7 +232,7 @@ describe("/rolebuttons builder", () => {
 		]);
 		expect(last()).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: That design code is cut short or changed: copy it from the website again.
+			  :warning: That design code is cut short or changed. Copy it from the website again.
 			  -# The text stays as you typed it, and can't be posted until that's fixed."
 		`);
 		expect(builder()).toMatchInlineSnapshot(`
@@ -240,7 +240,7 @@ describe("/rolebuttons builder", () => {
 			  ## 🔘 A message with buttons
 			  -# Members press a role's button to get it, and again to take it off.
 			  ipd1.i65WKqksSFWyMjT
-			  -# ⚠️ That design code is cut short or changed: copy it from the website again.
+			  -# ⚠️ That design code is cut short or changed. Copy it from the website again.
 			  [✏️ Write the text] [🔗 Add a link]
 			  ⟨select: Add role buttons⟩
 			  ⟨select: Post in⟩
@@ -251,7 +251,7 @@ describe("/rolebuttons builder", () => {
 		await play(session, [{ click: "Post" }]);
 		expect(last()).toMatchInlineSnapshot(`
 			"inter·punct (only owner, owner used a component):
-			  :warning: That design code is cut short or changed: copy it from the website again.
+			  :warning: That design code is cut short or changed. Copy it from the website again.
 			  -# The text stays as you typed it, and can't be posted until that's fixed."
 		`);
 		expect(publicIn(session)).toEqual([]);

@@ -125,7 +125,7 @@ describe("send", () => {
 			message: {
 				text: {
 					markdown:
-						"Sent in <#20000000000000001>.\n<#20000000000000002> isn't a text channel: choose another channel.",
+						"Sent in <#20000000000000001>.\n<#20000000000000002> isn't a text channel. Choose another channel.",
 				},
 			},
 		});

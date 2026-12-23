@@ -96,7 +96,8 @@ describe("misc commands", () => {
 		expect(await run(s.general, s.owner, "ip!settings prefix"))
 			.toMatchInlineSnapshot(`
 				[
-				  "\`ip!settings prefix\` has a new home. Open </settings:<id>>, then **General**.",
+				  "\`ip!settings prefix\` has a new home. Open </settings:<id>>, then **General**.
+				[⚙️ Open General]",
 				]
 			`);
 		expect(await run(s.general, s.owner, "ip!spacechannels"))
@@ -345,7 +346,7 @@ describe("misc commands", () => {
 			const s = setup();
 			for (const cmd of ["givetext hello", "giveemoji nope"])
 				expect(await run(s.general, s.member, "ip!" + cmd)).toEqual([
-					`\`ip!${cmd.split(" ")[0]}\` has a new home. Messages with buttons are made in one place now: </rolebuttons:<id>>, then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **Edit role buttons**.`,
+					`\`ip!${cmd.split(" ")[0]}\` has a new home. Messages with buttons are made in one place now: </rolebuttons:<id>>, then **Add role buttons** and **Post**. To change one you posted, right-click it → **Apps** → **Edit role buttons**.\n[🔘 Open Role buttons]`,
 				]);
 			// postmsg (a message-creator code for a long-text prompt) was removed with the codes
 			const [postmsg] = await run(s.general, s.member, "ip!postmsg");

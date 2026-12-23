@@ -57,6 +57,6 @@ ip!inertmenu="<:error:0> Fun commands and games are turned off on this server. A
 `;
 
 exports[`debug samples > with words after the name 1`] = `
-ip!spooky extra words="<:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!spooky\`"
-ip!inertmenu extra words="<:error:0> There's more after the last option than the command takes.\\nUsage: \`ip!inertmenu\`"
+ip!spooky extra words="<:error:0> There's more after the last option than the command takes.\\n-# Usage: \`ip!spooky\`"
+ip!inertmenu extra words="<:error:0> There's more after the last option than the command takes.\\n-# Usage: \`ip!inertmenu\`"
 `;
